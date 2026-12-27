@@ -227,6 +227,10 @@ pub struct Plan {
     pub policy_problems: Vec<Obstacle>,
     pub unknown: Vec<Unknown>,
     pub origin: Origin,
+    /// Whether objects may be stored: not when all that is generated is of a
+    /// profile that generates from its own models, as qed's own types are.
+    /// Hazards to stored data are then counted in the summary, not told.
+    pub stores: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

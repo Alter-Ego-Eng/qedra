@@ -10,6 +10,7 @@ use qed_model::tuml::{self, Element, ElementKind, PrintError, names::words};
 use crate::changes::{self, Comparison, Kind, badge, compare};
 use crate::diff::{Change, ChangeKind, diff};
 use crate::mermaid::{self, Mark, Marks};
+use crate::nesting;
 use crate::risk::Hazard;
 
 /// A description as Markdown blocks: headings shifted down by `shift` levels
@@ -248,6 +249,20 @@ pub fn document(model: &Model) -> Result<String, PrintError> {
                 s.push_str("States:\n\n");
                 list(&mut s, &described);
             }
+            let mut does: Vec<Item> = Vec::new();
+            for st in &sm.states {
+                for (words, action) in [("Entering", &st.entry), ("Leaving", &st.exit)] {
+                    if let Some(a) = action {
+                        let head = format!("{words} {}", st.name);
+                        let text = format!(": {}.", tuml::action_text(&st.id, a)?);
+                        does.push((head, text, a.description.clone()));
+                    }
+                }
+            }
+            if !does.is_empty() {
+                s.push_str("Entering and leaving states:\n\n");
+                list(&mut s, &does);
+            }
             s.push_str("Transitions:\n\n");
             let mut items: Vec<Item> = Vec::new();
             for t in &sm.transitions {
@@ -407,7 +422,10 @@ fn affected(old: &Model, new: &Model, changes: &[Change]) -> Vec<(String, Vec<St
             let mut whole: Vec<&String> = r
                 .satisfied_by
                 .iter()
-                .filter(|t| touches(t, &e.id, &e.owner))
+                .filter(|t| {
+                    touches(t, &e.id, &e.owner)
+                        || [old, new].iter().any(|m| nesting::reaches(m, &e.id, t))
+                })
                 .collect();
             whole.sort_by_key(|t| std::cmp::Reverse(t.len()));
             if let Some(t) = direct.or(whole.first().copied()) {
@@ -469,7 +487,8 @@ fn section(kind: ElementKind) -> u8 {
         }
         ElementKind::StateMachine => 3,
         ElementKind::State => 4,
-        ElementKind::Transition => 5,
+        ElementKind::Action => 5,
+        ElementKind::Transition => 6,
     }
 }
 
@@ -480,7 +499,7 @@ fn diff_lines(out: &mut String, sign: char, e: &Element) {
             ("  ", format!("- {}", e.text))
         }
         ElementKind::State => ("  ", format!("- state {}", e.text)),
-        ElementKind::Transition => ("  ", format!("- {}", e.text)),
+        ElementKind::Action | ElementKind::Transition => ("  ", format!("- {}", e.text)),
         _ => ("", e.text.clone()),
     };
     out.push_str(&format!("{sign} {indent}{text}\n"));
@@ -524,6 +543,14 @@ fn icon(k: Kind) -> &'static str {
     }
 }
 
+/// The state whose action has this identifier (`Pump.Therapy[entering
+/// Running]`).
+fn of_action(sm: &qed_model::ir::StateMachine, id: &str) -> Option<String> {
+    let name = id.strip_suffix(']')?.rsplit(' ').next()?;
+    let state = sm.states.iter().find(|s| s.name == name)?;
+    Some(state.id.clone())
+}
+
 /// The merged state machine of a class: the new machine with the states and
 /// transitions the change removed, its state marks and transition marks.
 fn merged_machine(
@@ -562,6 +589,11 @@ fn merged_machine(
                     sm.transitions.push(t.clone());
                 }
                 edges.insert(e.id.clone(), mark);
+            }
+            ElementKind::Action => {
+                if let Some(st) = of_action(&sm, &e.id) {
+                    states.entry(st).or_insert(Mark::Changed);
+                }
             }
             _ => {}
         }
@@ -680,6 +712,15 @@ fn state_marks(changes: &[Change], model: &Model, class: &str, after: bool) -> M
                 };
                 if present && let Some(t) = find_transition(model, &e.id) {
                     marks.entry(t.source.clone()).or_insert(Mark::Changed);
+                }
+            }
+            (ElementKind::Action, ..) => {
+                let machines = model.classes.iter().filter_map(|c| c.statemachine.as_ref());
+                if let Some(st) = machines
+                    .filter(|sm| e.id.starts_with(&format!("{}[", sm.id)))
+                    .find_map(|sm| of_action(sm, &e.id))
+                {
+                    marks.entry(st).or_insert(Mark::Changed);
                 }
             }
             _ => {}
@@ -846,7 +887,10 @@ pub fn review_of(c: &Comparison<'_>, hazards: &[Hazard]) -> Result<String, Print
             let e = c.element();
             if matches!(
                 e.kind,
-                ElementKind::StateMachine | ElementKind::State | ElementKind::Transition
+                ElementKind::StateMachine
+                    | ElementKind::State
+                    | ElementKind::Action
+                    | ElementKind::Transition
             ) && !v.contains(&e.owner.as_str())
             {
                 v.push(e.owner.as_str());

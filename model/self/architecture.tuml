@@ -128,7 +128,7 @@ The Part Harness has:
   - path: "crates/harness"
   - making: Handwritten
   - models: "model/self/commands.tuml"
-  - uses: "crates/adapters", "crates/cartridge-api", "crates/codegen", "crates/core", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
+  - uses: "crates/adapters", "crates/cartridge-api", "crates/codegen", "crates/core", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/records", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"
 
 The Part Lowering has:
 > Runs the lowering to platforms written in qed.
@@ -148,7 +148,7 @@ The Part Codegen has:
 > The registry of cartridges and the writer of artifacts.
   - path: "crates/codegen"
   - making: Handwritten
-  - uses: "crates/cartridge-api", "crates/cartridges/c-embedded", "crates/cartridges/deploy-compose", "crates/cartridges/deploy-k8s", "crates/cartridges/python-firestore", "crates/cartridges/python-mcp", "crates/cartridges/python-types", "crates/cartridges/rust-axum", "crates/cartridges/rust-no-std", "crates/cartridges/self", "crates/cartridges/sql-postgres", "crates/cartridges/typescript-types", "crates/cartridges/verilog", "crates/cartridges/wasm-component" and "crates/model"
+  - uses: "crates/cartridge-api", "crates/cartridges/c-embedded", "crates/cartridges/deploy-compose", "crates/cartridges/deploy-k8s", "crates/cartridges/python-firestore", "crates/cartridges/python-mcp", "crates/cartridges/python-types", "crates/cartridges/rust-axum", "crates/cartridges/rust-no-std", "crates/cartridges/self", "crates/cartridges/sql-postgres", "crates/cartridges/typescript-types", "crates/cartridges/verilog", "crates/cartridges/wasm-component", "crates/cartridges/web-app" and "crates/model"
   - next: "56c"
 
 The Part CartridgeApi has:
@@ -368,7 +368,7 @@ The Part Core has:
   - path: "crates/core"
   - making: Handwritten
   - models: "model/self/library.tuml", "model/self/ownership.tuml", "model/self/plan.tuml", "model/self/summary.tuml", "model/transformations/plan-summary.tuml" and "model/grammar/summary.print.ebnf"
-  - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/review" and "crates/transform"
+  - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/records", "crates/review" and "crates/transform"
 
 The Part PythonRuntime has:
 > The hand-written runtime of the Python binding (step 60b), which the
@@ -416,3 +416,23 @@ The Part Evaluator has:
   - making: Port
   - models: "model/self/interpreters.tuml" and "model/self/library.tuml"
   - uses: "crates/model"
+
+The Part Records has:
+> Text formats of numbered records, read by the grammar that prints them
+> and edited with every other byte left as it is (step 50). A package of
+> its own, on the models and grammars alone: qed's library takes it only
+> as a feature, which the command and the bindings ask for.
+  - path: "crates/records"
+  - making: Handwritten
+  - models: "model/self/grammars.tuml"
+  - uses: "crates/model"
+
+The Part WebAppCartridge has:
+> Web applications over a service, in TypeScript: the inputs of the
+> transformation, the classes an application reaches, its design tokens
+> as CSS, and the runtime, the same for every application, which shows
+> what the transformation writes.
+  - path: "crates/cartridges/web-app"
+  - making: Handwritten
+  - models: "model/self/application.tuml", "model/transformations/web-app.tuml" and "model/grammar/typescript.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/cartridges/typescript-types", "crates/mda", "crates/model" and "crates/transform"

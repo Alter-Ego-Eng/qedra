@@ -267,9 +267,9 @@ impl Tools<'_> {
         if let Some(diagnostics) = &mut found
             && !self.generic_hints
         {
-            gatefix::concrete(model, diagnostics);
+            gatefix::concrete(&qed_model::nested::flatten(model), diagnostics);
         }
-        Ok(found)
+        Ok(found.map(|d| crate::nested::told(model, d)))
     }
 
     pub fn platform(&self, platform: &psm::Platform) -> Result<Option<Vec<Diagnostic>>> {

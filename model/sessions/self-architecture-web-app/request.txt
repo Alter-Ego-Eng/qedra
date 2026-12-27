@@ -1,0 +1,1 @@
+A cartridge writes web applications (step 51d).

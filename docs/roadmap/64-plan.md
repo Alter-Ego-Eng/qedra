@@ -70,6 +70,9 @@ affected; it does not say what is kept, converted or lost.
   the oracle of a test. Left: the sentences of missing approvals (`owning`), and the frame of the review
   page (its headings and the lines of its lists).
 
+  **States inside others** (step 42a) are told too: states put inside one that held none, a state in another
+  place, what a state does on entering and leaving.
+
 ## Measured
 
 - Plans of the recorded sessions: every file that applying them changes is in the plan, and no

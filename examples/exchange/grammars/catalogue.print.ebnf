@@ -1,0 +1,46 @@
+(* The exchange file of `metamodels/catalogue.tuml`, written and read: one
+   record a line, a comment or a line break anywhere between two words. *)
+? width 200 ?
+? comment from "/*" to "*/" ?
+? comment from "//" ?
+? class TAG written as "#" then one or more digits ?
+? class TYPE written as an uppercase letter then any number of uppercase letters or digits or characters of "_" ?
+? identifiers TAG ?
+? changes follow Product.parts ?
+
+file returns Catalogue =
+    "EXCHANGE" release=NATURAL ? glue ? ";" ? newline ?
+    "TITLE" title=SQL_STRING ? glue ? ";" ? newline ?
+    { records+=record ? newline ? }
+    "END" ? glue ? ";" ? newline ? ;
+
+record returns Record = #Supplier supplier | #Product product | #Part part | #Other other ;
+
+supplier returns Supplier =
+    number=TAG "=" "SUPPLIER" ? glue ? "(" ? glue ?
+    key=SQL_STRING ? glue ? "," name=SQL_STRING ? glue ? ","
+    ( city=SQL_STRING | city=ABSENT "$" )
+    ? glue ? ")" ? glue ? ";" ;
+
+product returns Product =
+    number=TAG "=" "PRODUCT" ? glue ? "(" ? glue ?
+    key=SQL_STRING ? glue ? "," name=SQL_STRING ? glue ? ","
+    ( price=INTEGER | price=ABSENT computed?="*" | price=ABSENT "$" ) ? glue ? ","
+    ( supplier=TAG | supplier=ABSENT "$" ) ? glue ? ","
+    "(" ? glue ? [ parts+=TAG { ? glue ? "," parts+=TAG } ] ? glue ? ")" ? glue ? ","
+    "(" ? glue ? [ labels+=SQL_STRING { ? glue ? "," labels+=SQL_STRING } ] ? glue ? ")"
+    ? glue ? ")" ? glue ? ";" ;
+
+part returns Part =
+    number=TAG "=" "PART" ? glue ? "(" ? glue ?
+    name=SQL_STRING ? glue ? "," quantity=INTEGER ? glue ? ","
+    ( price=INTEGER | price=ABSENT "$" ) ? glue ? ","
+    ( size=size | size=ABSENT "$" )
+    ? glue ? ")" ? glue ? ";" ;
+
+size returns Size =
+    "(" ? glue ? width=INTEGER ? glue ? "," height=INTEGER
+    [ ? glue ? "," depth=INTEGER ] ? glue ? ")" ;
+
+other returns Other =
+    number=TAG "=" type=TYPE ? glue ? content=ENCLOSED ? glue ? ";" ;

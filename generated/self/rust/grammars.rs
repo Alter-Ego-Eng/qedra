@@ -21,6 +21,9 @@ pub const DECLARED: &[&str] = &[
     "PrintingGrammar",
     "GrammarRule",
     "Term",
+    "WordClass",
+    "Comment",
+    "Carrier",
 ];
 
 /// How an assignment reads its attribute (step 54b): `name=NAME` the
@@ -224,6 +227,23 @@ pub struct PrintingGrammar {
     /// says where each name ends: `of` after the name of a derived value,
     /// `for` and an article after the name of an operation.
     pub name_ends: Vec<String>,
+    /// The grammar's own classes of words (step 50), written before the
+    /// first rule as `? class TAG written as "#" then one or more digits
+    /// ?`.
+    pub classes: Vec<WordClass>,
+    /// The comments a text of the format may hold between any two words,
+    /// written before the first rule as `? comment from "/*" to "*/" ?`,
+    /// or `? comment from "//" ?` when one ends with its line. They are
+    /// read as spaces and never printed.
+    pub comments: Vec<Comment>,
+    /// The class of words that names a record and refers to one, written
+    /// before the first rule as `? identifiers TAG ?`.
+    pub identifiers: Option<String>,
+    /// The references that carry a change: a record that refers to another
+    /// by one of them may no longer hold once the other has changed.
+    /// Written before the first rule as `? changes follow Kit.parts,
+    /// Offer.kit ?`; every reference when none is named.
+    pub carriers: Vec<Carrier>,
 }
 
 /// A rule: its name, the term it stands for and, in a printing grammar,
@@ -280,6 +300,34 @@ pub enum Term {
     /// of a choice, what is said when no other alternative begins. It derives
     /// no text: printers and the grammar's checking form leave it out.
     Expectation { what: String },
+}
+
+/// A class of words a grammar defines: its words are the texts of a
+/// pattern, written as they are.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WordClass {
+    /// In capitals (`TAG`).
+    pub name: String,
+    /// In the words of a text format (`"#" then one or more digits`).
+    pub pattern: String,
+}
+
+/// How a comment is written.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Comment {
+    pub start: String,
+    /// What closes it; none: the end of its line.
+    pub end: Option<String>,
+}
+
+/// A reference that carries a change (`Kit.parts`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Carrier {
+    pub class: String,
+    pub attribute: String,
 }
 
 impl Term {

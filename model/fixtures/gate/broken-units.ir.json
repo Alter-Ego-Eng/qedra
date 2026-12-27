@@ -455,16 +455,24 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Room.Life.Planned",
+            "innerInitial": null,
             "name": "Planned",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": true,
             "id": "Room.Life.Built",
+            "innerInitial": null,
             "name": "Built",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -473,6 +481,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -562,6 +571,7 @@
             },
             "id": "Room.Life[Planned->Built on build]",
             "source": "Room.Life.Planned",
+            "stays": false,
             "target": "Room.Life.Built",
             "updates": []
           }

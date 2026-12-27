@@ -141,6 +141,8 @@ pub fn name(e: &Element) -> String {
         }
         ElementKind::Transition => e.text.trim_end_matches(':').to_string(),
         ElementKind::Right => format!("\"{}\"", e.text.trim_end_matches('.')),
+        // `entering Running`: what it does is in the diff.
+        ElementKind::Action => e.text.split(", ").next().unwrap_or(&e.text).to_string(),
         ElementKind::Model => e.text.clone(),
         _ => names::last_segment(&e.id).to_string(),
     }
@@ -187,6 +189,7 @@ fn told(
             let short = short.split(", then ").next().unwrap_or(short);
             format!("\"{short}\"")
         }
+        ElementKind::Action => format!("\"{}\"", name(e)),
         _ => name(e),
     };
     let some = |s: &str| (!s.is_empty()).then(|| s.to_string());

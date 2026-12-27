@@ -7,14 +7,16 @@ Transformation PlanSummary, version 1, from Plan to Summary.
 The element of a Change is (the old of the change if the change has an old, otherwise the new of the change).
 > As people know it: under its old name.
 
-The noun of a Change is ("model" if the kind of the change is equal to "WholeModel", "enumeration" if the kind of the change is equal to "Enumeration", "value" if the kind of the change is equal to "Choice", "class" if the kind of the change is equal to "Class", "computed value" if the kind of the change is equal to "DerivedValue", "rule" if the kind of the change is equal to "Rule", "state machine" if the kind of the change is equal to "StateMachine", "state" if the kind of the change is equal to "State", "transition" if the kind of the change is equal to "Transition", "association" if the kind of the change is equal to "Association", "end" if the kind of the change is equal to "AssociationEnd", "operation" if the kind of the change is equal to "Operation", "query" if the kind of the change is equal to "Query", "requirement" if the kind of the change is equal to "Requirement", "element defined in code" if the kind of the change is equal to "CodeElement", "object" if the kind of the change is equal to "Instance", "value" if the kind of the change is equal to "InstanceValue", "preference" if the kind of the change is equal to "Preference", "actor" if the kind of the change is equal to "Actor", "right" if the kind of the change is equal to "Right", "kind of text" if the kind of the change is equal to "TextKind", otherwise "attribute").
+The noun of a Change is ("model" if the kind of the change is equal to "WholeModel", "enumeration" if the kind of the change is equal to "Enumeration", "value" if the kind of the change is equal to "Choice", "class" if the kind of the change is equal to "Class", "computed value" if the kind of the change is equal to "DerivedValue", "rule" if the kind of the change is equal to "Rule", "state machine" if the kind of the change is equal to "StateMachine", "state" if the kind of the change is equal to "State", "action" if the kind of the change is equal to "StateAction", "transition" if the kind of the change is equal to "Transition", "association" if the kind of the change is equal to "Association", "end" if the kind of the change is equal to "AssociationEnd", "operation" if the kind of the change is equal to "Operation", "query" if the kind of the change is equal to "Query", "requirement" if the kind of the change is equal to "Requirement", "element defined in code" if the kind of the change is equal to "CodeElement", "object" if the kind of the change is equal to "Instance", "value" if the kind of the change is equal to "InstanceValue", "preference" if the kind of the change is equal to "Preference", "actor" if the kind of the change is equal to "Actor", "right" if the kind of the change is equal to "Right", "kind of text" if the kind of the change is equal to "TextKind", otherwise "attribute").
 
 The nouns of a Change is ("kinds of text" if the kind of the change is equal to "TextKind", "elements defined in code" if the kind of the change is equal to "CodeElement", otherwise the plural of the noun of the change).
 
 The owner of a PlannedChange is (the owner of the element of the change of the planned change if the element of the change of the planned change has an owner, otherwise nothing).
 
-The group of a PlannedChange is the noun of the change of the planned change followed by " " followed by (the owner of the planned change if the planned change has an owner, otherwise "").
-> What is told together: one kind of element, of one owner.
+The newness of a PlannedChange is ("new " if the alteration of the change of the planned change is equal to "Added", otherwise "").
+
+The group of a PlannedChange is the newness of the planned change followed by the noun of the change of the planned change followed by " " followed by (the owner of the planned change if the planned change has an owner, otherwise "").
+> What is told together: one kind of element, of one owner, new or not.
 
 The wholes of a PlannedChange are each other of the changes of the plan such that the alteration of the change of the other is equal to the alteration of the change of the planned change and (the alteration of the change of the other is equal to "Added" or the alteration of the change of the other is equal to "Removed") and the kind of the change of the other is not equal to "Transition" and the label of the other is equal to (the owner of the planned change if the planned change has an owner, otherwise "").
 > What it comes or goes with: a class, for its attributes.
@@ -25,12 +27,19 @@ The covered of a PlannedChange is whether there is a whole of the wholes of the 
 > Whether what comes of it is told of its whole: what is stored of a class
 > is lost with its attributes.
 
-The ranks of a Plan are the texts "RuleGone", "ConditionGone", "ConditionReversed", "ConditionWeaker", "Unbounded", "Exposed", "MayDoMore", "ConditionChanged", "RuleChanged", "Lost", "Converted", "Missing", "MayNotFit", "Withdrawn", "Renamed", "CallsOtherwise", "NoLongerHappens", "ConditionStricter", "BehavesOtherwise", "StartsOtherwise", "AcceptsMore" and "NeedsMemory".
+The ranks of a Plan are the texts "RuleGone", "ConditionGone", "ConditionReversed", "ConditionWeaker", "Unbounded", "Exposed", "MayDoMore", "ConditionChanged", "RuleChanged", "Lost", "Converted", "HoldsOthers", "Missing", "MayNotFit", "Withdrawn", "Renamed", "CallsOtherwise", "NoLongerHappens", "ConditionStricter", "FollowsOthers", "BehavesOtherwise", "StartsOtherwise", "AcceptsMore" and "NeedsMemory".
 > What may come of a change, the most serious first.
 
 The open of a Plan are each planned change of the changes of the plan such that the covered of the planned change is equal to false.
 
-The leads of a Plan are for each rank of the ranks of the plan such that there is a hazard of the hazards of the change of the open of the plan such that the consequence of the hazard is equal to the rank, the first of (each hazard of the hazards of the change of the open of the plan such that the consequence of the hazard is equal to the rank).
+The stored ranks of a Plan are the texts "Lost", "Converted", "HoldsOthers", "Missing" and "MayNotFit".
+> Those of stored data.
+
+The told ranks of a Plan are each rank of the ranks of the plan such that the stores of the plan is equal to true or not (there is an other of the stored ranks of the plan such that the other is equal to the rank).
+> A model that nothing stores has no stored data to warn of: these are
+> counted.
+
+The leads of a Plan are for each rank of the told ranks of the plan such that there is a hazard of the hazards of the change of the open of the plan such that the consequence of the hazard is equal to the rank, the first of (each hazard of the hazards of the change of the open of the plan such that the consequence of the hazard is equal to the rank).
 > The first hazard of each consequence there is.
 
 The told leads of a Plan are each item of the leads of the plan such that the number of the part of the leads of the plan before the item is less than 6.
@@ -46,7 +55,7 @@ The told parties of a Hazard are each item of the parties of the hazard such tha
 
 The rest of a Hazard are each planned change of the sharers of the hazard such that not (there is a party of the told parties of the hazard such that the group of the party is equal to the group of the planned change).
 
-The told of a PlannedChange is whether not (the alteration of the change of the planned change is equal to "Added") and there is a hazard of the hazards of the change of the planned change such that there is a lead of the told leads of the plan such that the consequence of the lead is equal to the consequence of the hazard.
+The told of a PlannedChange is whether there is a hazard of the hazards of the change of the planned change such that there is a lead of the told leads of the plan such that the consequence of the lead is equal to the consequence of the hazard.
 > Whether a danger names it, and says what is done to it.
 
 The left of a Plan are each planned change of the changes of the plan such that the wording of the change of the planned change is equal to false and the told of the planned change is equal to false and the number of the wholes of the planned change is equal to 0.
@@ -141,7 +150,7 @@ Make a Danger from a Hazard:
   - new: (the new of the hazard if the number of the sharers of the hazard is equal to 1 and the hazard has an old and the hazard has a new, otherwise nothing)
 
 Make a Thing, the harmed, from a PlannedChange and a Hazard:
-  - noun: (the noun of the change of the planned change if 1 is equal to the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change), otherwise the nouns of the change of the planned change)
+  - noun: the newness of the planned change followed by (the noun of the change of the planned change if 1 is equal to the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change), otherwise the nouns of the change of the planned change)
   - count: the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change)
   - several: whether 3 is less than the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change)
   - names: (a Name from the planned change followed by a Name from the first of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change and not (the other is equal to the planned change)) if 3 is less than the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change), otherwise a Name from each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change)

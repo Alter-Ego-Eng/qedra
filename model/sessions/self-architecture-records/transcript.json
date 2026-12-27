@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-records/before.tuml",
+  "change": "Texts of formats of numbered records, read and edited by the grammar that prints them, are a crate of their own that stands on the grammars and the models alone: name it among the parts of qed.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nAdd:\n  The Part Records has:\n  > Text formats of numbered records, read by the grammar that prints them\n  > and edited with every other byte left as it is (step 50). A package of\n  > its own, on the models and grammars alone: qed's library takes it only\n  > as a feature, which the command and the bindings ask for.\n    - path: \"crates/records\"\n    - making: Handwritten\n    - models: \"model/self/grammars.tuml\"\n    - uses: \"crates/model\"\n\nChange:\n  The Part Core has:\n    - uses: \"crates/ask\", \"crates/cartridge-api\", \"crates/codegen\", \"crates/evaluate\", \"crates/mda\", \"crates/model\", \"crates/records\", \"crates/review\" and \"crates/transform\"\n\n  The Part Harness has:\n    - uses: \"crates/adapters\", \"crates/cartridge-api\", \"crates/codegen\", \"crates/core\", \"crates/lift\", \"crates/mda\", \"crates/model\", \"crates/ocl\", \"crates/records\", \"crates/review\", \"crates/roundtrip\", \"crates/sim\", \"crates/transform\" and \"crates/translate\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

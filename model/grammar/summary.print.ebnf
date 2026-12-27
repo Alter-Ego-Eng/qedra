@@ -45,6 +45,8 @@ danger returns Danger =
   | consequence=#RuleChanged things_first ( one?="changes" | "change" ) "and may be weaker" ? glue ? "."
   | consequence=#Lost "Stored data is lost with" things ? glue ? "."
   | consequence=#Converted "Stored data must be converted for" things [ becomes ] ? glue ? "."
+  | consequence=#HoldsOthers "Stored objects in a state that now holds others must be in one inside it, such as" things ? glue ? "."
+  | consequence=#FollowsOthers things_first ( one?="is in another place, and follows" | "are in another place, and follow" ) "the transitions of the states around" ( one?="it" | "them" ) [ becomes ] ? glue ? "."
   | consequence=#Missing "Stored objects have no value for" things ? glue ? ", and need one" ? glue ? "."
   | consequence=#MayNotFit "Stored data may not fit" things [ becomes ] ? glue ? "."
   | consequence=#Withdrawn "Callers can no longer use" things ? glue ? "."

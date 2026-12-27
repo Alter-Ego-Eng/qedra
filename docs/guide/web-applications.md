@@ -1,0 +1,348 @@
+# Web applications
+
+`qed gen web` writes an interactive web application from a model: screens over a **versioned
+document that people change by a few typed commands**. Somebody signs in, opens a document, selects
+elements in a table, an outline or a view of the team's own, fills in a command, says why, and sees the
+new version, what it touched and the history. All rules and all computation stay with the service; the
+page shows, selects and asks.
+
+The result is a folder of static files in strict TypeScript, for the application's own domain. It is a
+first version (roadmap step 51): [what it does not do yet](#limits) is at the end.
+
+```text
+qed check model/fixtures/application/house-planner.tuml
+qed gen web --model model/fixtures/application/house-planner.tuml
+# writes generated/web/house_planner/web-app/
+cd generated/web/house_planner/web-app && npm ci --ignore-scripts && npm run build
+# dist/: the files to serve
+```
+
+## What a team writes
+
+| File | What | Who else writes it |
+| --- | --- | --- |
+| `model/plans.tuml` | the data: what the service takes and answers, the commands | lifted from [OpenAPI](#a-service-described-by-openapi), if the service has it |
+| `model/planner.tuml` | the application: its flow, screens and components | |
+| `web/outside.ts` | the team's view components and other languages; `{ components: {} }` if none | |
+| `profiles/web.toml` | where `outside.ts` is | |
+| `model/tokens.tuml` | optional: colours, spaces and sizes | lifted from [design tokens](design-tokens.md) |
+
+The example of this page is whole in
+[`model/fixtures/application/`](../../model/fixtures/application/): plans of houses, with a drawing
+in SVG as the component from outside.
+
+## The data
+
+The classes of the objects that go to the service and come back. JSON is that of qed's
+[types](types-in-typescript.md#json): names in snake case, the kind of an object under `kind`. The
+commands are the kinds of one abstract class: that is the closed set.
+
+```tuml
+Model Rooms, version 1.
+
+A Room has:
+  - id: identifier
+  - name: text of at least 1 and at most 40 characters
+  - width: measure in centimetres from 100 to 1500
+
+A Change is abstract.
+> What may be done to a plan.
+
+A WidenRoom is a kind of Change and has:
+> Moves the east wall of a room.
+  - room: reference to Room
+  - by: measure in centimetres from 1 to 300
+    > How far the wall moves.
+
+A ChangeRequest has:
+  - plan: identifier
+  - base: integer from 1 to 100000
+    > The version the change was made for.
+  - change: Change
+  - reason: text of at least 3 and at most 200 characters
+
+A PlanVersion has:
+  - plan: identifier
+  - version: integer from 1 to 100000
+  - rooms: list of Room
+  - touched: list of references to Room
+```
+
+A form is made from the class of its command: `by` becomes a field with its unit, its range
+and its description, and what somebody writes is checked before it is sent. The service checks again.
+
+## The application
+
+An application is **instances** of the classes of [`Application`](../../model/self/application.tuml),
+which qed brings, as it brings those of [ownership](ownership.md): there is no file to copy. We chose
+instances over sentences of their own because each says one thing on one line, and patches, diffs, the
+gate and the editor work on them already. Only the flow has sentences, those of any
+[state machine](language.md#state-machines):
+
+```text
+Model HousePlanner, version 1, uses Application and HousePlans.
+
+A Visit has no attributes.
+
+State machine Flow for a Visit:
+  - states: SigningIn (initial), Choosing, Editing
+  - on signed in, SigningIn becomes Choosing
+  - on open plan, Choosing becomes Editing
+  - on leave, Editing becomes Choosing
+  - on sign out, Choosing becomes SigningIn
+  - on sign out, Editing becomes SigningIn
+
+A Viewer is an actor.
+A Drafter is an actor and a kind of Viewer.
+
+The WebApplication Planner has:
+  - title: "House plans"
+  - flow: "Visit"
+  - service: PlanService
+  - documents: Plan
+  - outside components: PlanView
+  - screens: SignInScreen, PlansScreen and PlanScreen
+
+The VersionedDocument Plan has:
+  - opens: OpenPlan
+  - changes: ChangePlan
+  - undoes: UndoPlan
+  - watches: LatestPlan
+  - document: "plan"
+  - version: "version"
+  - base: "base"
+  - command: "change"
+  - reason: "reason"
+  - touched: "touched"
+  - elements: Rooms
+
+The ViewContainer PlanScreen has:
+  - state: "Editing"
+  - title: "Plan"
+  - document: Plan
+  - components: Drawing, Outline, RoomTable, Inspector, Widen, InWords and Versions
+  - flows: BackToPlans and LeaveFromPlan
+
+The CommandForm Widen has:
+  - title: "Widen the room"
+  - seen by: "Drafter"
+  - command: "WidenRoom"
+  - about: "room"
+  - elements: Rooms
+  - button: "Widen"
+```
+
+Texts in quotes name a class (`"WidenRoom"`), or a value of one in the words of the model (`"room"`).
+The names of the parts are those of OMG's IFML: [what is covered](../reference/ifml.md).
+
+| Part of a screen | Shows or does |
+| --- | --- |
+| `SignInForm` | asks for an address; the service sends a link |
+| `ResultList` | a table of what an operation answers; choosing a row can `open` a document |
+| `ElementTable` | elements of the document in a table, selected there |
+| `OutlineList` | the elements by group (a floor, a layer), each group shown or hidden |
+| `DetailsView` | every value of what is selected |
+| `CommandForm` | one command for what is selected, with its reason |
+| `WordsForm` | a command in somebody's own words, which the service turns into a typed one to confirm |
+| `HistoryList` | the versions, by whom and why, and undo |
+| `OutsideView` | a [component from outside](#a-component-from-outside) |
+
+**One selection** is shared by the whole screen, whoever makes it. **A newer version** saved by
+somebody else is noticed (`watches`, every 20 seconds and when the window is looked at again), and a command
+made for an old one is refused by the service and never sent again by itself: what was written stays in
+the form.
+
+### What is checked
+
+The gate checks the flow and the instances as in any model: every screen is reached, no event has two
+outcomes, every part has what it needs. `qed gen web` refuses the rest, at the instance it is about:
+
+- a screen without a state or a state without a screen; an event the flow does not have there; a
+  transition that nothing on the screen makes happen;
+- a name that no class has: a column, a group, the reason, what the service says of who is signed in;
+- a command that no form gives, a form for something that is no command, and a form that could not be
+  sent because no control writes one of its values;
+- an actor that the model does not have;
+- an input of a component without a value or with one of another type, an event that nothing
+  follows or ignores.
+
+```text
+qed: cartridge `web-app`: Widen: it names `room`, which is no value of the command
+```
+
+## The service
+
+Each operation is a `POST` of one JSON object to `path` + its own path, on the page's own domain.
+
+- **The session** is a cookie: `HttpOnly`, `Secure`, `SameSite=Lax` or `Strict`. The page cannot read
+  it, and never asks. The operation `session` answers who is signed in, what they are (`roles`, the
+  actors of the model) and a `token` against forged requests, which the page keeps in memory and sends
+  back in a header (`X-CSRF-Token`). Nothing of a session is in an address or in the browser's storage.
+- **Answers.** 200 with the class in `answers`; 401: nobody is signed in, and the page goes to the first
+  screen; 409 (or the `outdated status`): the version is not the latest; any other 4xx with the
+  `refusal` class: its reason is shown at the value it names, or on the form. An answer that is not of
+  its class is never shown.
+- **Rights.** `seen by` hides what somebody may not do. That is a courtesy: the service must refuse it.
+- **The files.** Serve `dist/` with the headers of `headers.json`: the content security policy of the
+  page again, with `frame-ancestors`, which a page cannot say of itself. It allows the page's own files
+  and its own service, nothing else: no script inside the page, no other host.
+
+### A service described by OpenAPI
+
+```text
+qed lift --openapi service.json --operations plans_open plans_change --model PlanService --out model/plan-service.tuml
+```
+
+writes a class for each object the named operations take and answer, an abstract class for objects
+told apart by `kind`, an enumeration for each closed set of texts, and a `ServiceOperation` for each
+operation, from OpenAPI 3.1. Only what is named, and what it leads to: a service may have
+hundreds. `--types NAME...` lifts types alone, from the schemas of the same file or the `$defs` of a
+JSON Schema, for the contract of a component, say.
+
+What a model cannot say is listed with its place in the file (a `pattern`, a list of lists, a
+value of any type). It is left out when it comes from the service or may be absent, and refused when
+the service requires it: `qed` never guesses.
+
+Such a service has a JSON of its own. Say so, and list the names (the lift writes them):
+
+```text
+The OutsideService PlanService has:
+  - foreign: true
+  - names: Name1, Name2 and Name3
+  …
+```
+
+Decimals are then numbers, what is absent is left out, and values the model does not know are passed
+over. Not lifted yet: operations that are not a `POST` or take parameters outside the body, more than one
+file, a choice told apart by another name than `kind`.
+
+## A component from outside
+
+A plan, a map, a chart or a [scene](scene.md)
+in three dimensions is drawn by code of its own. The model says what goes in and out, and nothing of
+how it draws:
+
+```text
+A PlanViewInputs has:
+  - rooms: list of Room
+  - selected: list of references to Room
+  - hidden: list of references to Room
+
+A PlanViewEvent is abstract.
+
+A RoomsPicked is a kind of PlanViewEvent and has:
+  - rooms: list of references to Room
+
+A PlanViewCommand is abstract.
+
+A ShowEverything is a kind of PlanViewCommand.
+
+The OutsideComponent PlanView has:
+  - inputs: "PlanViewInputs"
+  - events: "PlanViewEvent"
+  - commands: "PlanViewCommand"
+
+The OutsideView Drawing has:
+  - title: "Drawing"
+  - component: PlanView
+  - shows: "rooms"
+  - selection: "selected"
+  - hidden: "hidden"
+  - selects: "RoomsPicked"
+  - offers: "ShowEverything"
+  - instead: "The outline and the table list the same rooms, and select them too."
+```
+
+`shows` are values of the document's version of the same name; `selection` and `hidden` are given what
+is selected and what is in a hidden group. After an event under `selects`, the elements it lists are
+what is selected; one under `follows` is an event of the flow; `ignores` says that nothing follows. A
+command that carries nothing can be a button (`offers`). Elements are named by their identifiers, or by
+objects with a `kind` and an `id` when the input is a list of such objects and the `ElementList` says its
+`kind`.
+
+The component is one function, in any library or none:
+
+```typescript
+import type { OutsideComponent } from "…/web-app/src/runtime/component.ts";
+import { RoomsPicked, type PlanViewCommand, … } from "…/web-app/src/kit.ts";
+
+export const planView: OutsideComponent<PlanViewInputs, PlanViewEvent, PlanViewCommand> =
+  (element, inputs, onEvent, host) => {
+    // draw `inputs` in `element`, which is empty and has its size
+    // onEvent(RoomsPicked({ rooms: [room.id] })) says what happened
+    return {
+      update: (inputs) => { /* draw these: all of them, each time */ },
+      command: (command) => { /* do it once */ },
+      dispose: () => { /* give everything back */ },
+    };
+  };
+```
+
+and `outside.ts` gives it to the page, by the name the model has for it:
+
+```typescript
+import type { Given } from "…/web-app/src/application.ts";
+import { planView } from "./plan-view.ts";
+
+export const outside: Given = { components: { PlanView: planView } };
+```
+
+- **Inputs are state.** A component never changes them: it says what happened, and is given others.
+- **What it sends is checked** when it sends it. An event out of the contract is reported and ignored.
+- **Its failures stay inside.** When one of its functions throws, or it calls `host.fail`, the page takes
+  it away, says so and offers to start it again. `host.signal` is aborted when it goes: give it to `fetch`
+  and to `addEventListener`.
+- **Large data** does not go through the page: give the component a path as an input, and let it fetch from
+  the same service.
+- **Workers** need `- workers: true` on the `OutsideComponent`: the policy forbids them otherwise.
+- **Names are text.** A name comes from somebody's file: `textContent`, never `innerHTML`. The policy
+  refuses markup written from a text (trusted types) in the browsers that know it.
+- **Who cannot see it** needs the same elsewhere on the screen, as the outline and the table give it
+  here; `instead` says where.
+- **A component in a package of its own** cannot be passed directly. The types of each generated
+  package are its own (branded, so that a `RoomId` is no other text), so those it was compiled with are
+  not the application's, though the data is the same. Such a package exports a function that is
+  given the application's readers, `sceneComponent({ event: (data) => fromData(SceneEvent, data), … })` of [the scene](scene.md),
+  and gives back a component in the application's types.
+
+## Words and languages
+
+Every text of the page is in two objects: `words` of `src/application.ts`, those of the model, by element,
+and those of the page itself in `src/runtime/words.ts`. Another language is an entry of `languages` in
+`outside.ts` with the same keys, and the compiler says which are missing. The page takes the first of the
+reader's languages it has.
+
+## Colours and sizes
+
+An application that uses no tokens is drawn with ours, light and dark. To draw it with a design system,
+[lift its tokens](design-tokens.md) and add the model to `uses`. The page draws with the colours `ink`,
+`paper`, `card`, `line`, `edge`, `quiet`, `accent`, `on-accent`, `focus` and `wrong` (all of them, in the groups
+`color.light` and `color.dark`), and with `space.small`, `space.medium`, `space.large`, `size.text`,
+`size.heading`, `size.title`, `radius.control`, `radius.card` and `font.body` (any of them).
+Every pair of colours the page draws must be a pair whose contrast the tokens declare, so that it is
+checked: [`page.tokens.json`](../../model/fixtures/application/page.tokens.json) has them all.
+
+## Accessible by construction
+
+Each part is a section with a heading; tables have headings for rows and columns; each field has a label,
+its help and what is wrong with it tied to it, and the first one at fault gets the keyboard. A new
+screen's heading gets the keyboard, and what happens is said in a live region. Nothing is told by
+colour alone. Everything is done with the keyboard, on a window 360 pixels wide too.
+`scripts/check-web-app.sh` follows every flow of the example in a real browser and runs
+[axe](https://github.com/dequelabs/axe-core) on each screen and state, in both themes and two widths. axe
+finds part of what can be wrong: a component of yours, and your words, need people.
+
+## How it is made
+
+`model/transformations/web-app.tuml` checks the names of the application and writes it as data,
+`src/application.ts`, printed by the grammar of TypeScript that `typescript-types` uses. A runtime in
+React, the same for every application, shows it. What is generated has no markup, so neither the model, nor
+the transformation, nor the grammar knows of a framework; the price is that a screen cannot be changed
+except in the model or the runtime. In production the page needs `react` and `react-dom` (MIT), pinned.
+
+## Limits
+
+Planned, in [step 51](../roadmap/51-design-systems-and-interfaces.md): jobs with progress and cancel,
+comments on an element, two versions side by side, screens in screens and dialogs, fields for lists, moments and
+a second element of a command, conditions on data, uploads and downloads, installation as an application.
+Operations are `POST` only, and the element groups are those of one value.

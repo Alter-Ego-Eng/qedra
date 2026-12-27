@@ -3,7 +3,7 @@
 
 use serde::Deserialize;
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {
     pub name: String,
@@ -22,6 +22,14 @@ pub struct Profile {
     /// gives them (step 49).
     #[serde(default)]
     pub commands: std::collections::BTreeMap<String, Command>,
+    /// Cartridges written in qed and kept outside it (`[outside.plates]`),
+    /// by the name `cartridges` gives them (step 50).
+    #[serde(default)]
+    pub outside: std::collections::BTreeMap<String, crate::outside::Outside>,
+    /// The name of the profile's file as it was given, by whoever read it:
+    /// the paths of `outside` are relative to its directory.
+    #[serde(skip)]
+    pub file: Option<String>,
     /// The directory of the profile's file, set by whoever reads it: what
     /// `{profile_dir}` in a command's program stands for (step 50).
     #[serde(skip)]
@@ -34,10 +42,23 @@ pub struct Profile {
     /// keys, immutability, concurrency, tenancy and roles of a Firestore
     /// store. Not yet in the profile metamodel either.
     pub firestore: Option<crate::firestore::Firestore>,
+    /// The settings of the `web-app` cartridge (`[web]`). Not yet in the
+    /// profile metamodel either.
+    pub web: Option<Web>,
     /// The settings of the cartridges that write a model's types
     /// (`[types]`), such as `python-types`; the defaults when absent.
     #[serde(default)]
     pub types: Option<Types>,
+}
+
+/// How a web application is written (`[web]`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Web {
+    /// The TypeScript file of the team that exports `outside`: its view
+    /// components, its other languages. As the generated `src/main.ts`
+    /// names it: relative to that file, or a package.
+    pub components: String,
 }
 
 /// How the types of a model's data are written (`[types]`).
@@ -296,6 +317,19 @@ impl Profile {
                 ));
             }
         }
+        for (name, o) in &p.outside {
+            if !p.cartridges.contains(name) {
+                return Err(format!(
+                    "outside cartridge `{name}` is not among the cartridges; add it to `cartridges`"
+                ));
+            }
+            if p.commands.contains_key(name) {
+                return Err(format!(
+                    "`{name}` is both a command and an outside cartridge; give one another name"
+                ));
+            }
+            o.check(name)?;
+        }
         Ok(p)
     }
 
@@ -363,6 +397,11 @@ impl Profile {
                         Rerun::OnCheck => m::Rerun::OnCheck,
                     },
                 })
+                .collect(),
+            outside: self
+                .outside
+                .iter()
+                .map(|(name, o)| o.to_model(name))
                 .collect(),
             scaling: self.scaling.as_ref().map(|s| m::ScalingSettings {
                 min_replicas: s.min_replicas,

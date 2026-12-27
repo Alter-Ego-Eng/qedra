@@ -4,7 +4,9 @@
 //! matrix or a single number mis-ranks (Cox 2008) and colour alone biases;
 //! so each hazard is a sentence with a category word, counted per category.
 
-use qed_model::ir::{Attribute, Class, Expr, Model, Range, Sensitivity, Transition, TypeRef};
+use qed_model::ir::{
+    Attribute, Class, Expr, Model, Range, Sensitivity, State, Transition, TypeRef,
+};
 use qed_model::library::{Consequence, Strictness};
 use qed_model::telling::{Aspect, HazardTold};
 use qed_model::tuml::names::replace_word;
@@ -12,7 +14,7 @@ use qed_model::tuml::{Element, ElementKind, names};
 
 use crate::changes::{Comparison, Item, Kind, name};
 use crate::differences::of_conditions;
-use crate::{data, telling};
+use crate::{data, nesting, telling};
 
 /// What a hazard puts at stake, most serious first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -122,31 +124,57 @@ fn stored(m: &Model, owner: &str) -> bool {
     class(m, owner).is_some() || m.associations.iter().any(|a| a.name == owner)
 }
 
+/// The state with this identifier.
+fn state<'m>(m: &'m Model, id: &str) -> Option<&'m State> {
+    let machines = m.classes.iter().filter_map(|c| c.statemachine.as_ref());
+    machines.flat_map(|sm| &sm.states).find(|s| s.id == id)
+}
+
 /// What a removed transition changes: the event goes elsewhere (a new
-/// transition from the same state on the same event), or is no longer
-/// accepted in that state. With the new state, when there is one.
-fn removed_transition(old: &Model, new: &Model, t: &Transition) -> (Aspect, Option<String>) {
-    let same = |m: &Model| -> Vec<Transition> {
+/// transition from the same state on the same event, or one of a state around
+/// it, which happens inside too), or is no longer accepted in that state.
+/// With the new state, when there is one; none when a state around it does
+/// the same.
+fn removed_transition(
+    old: &Model,
+    new: &Model,
+    t: &Transition,
+) -> Option<(Aspect, Option<String>)> {
+    let same = |m: &Model, source: &str| -> Vec<Transition> {
         m.classes
             .iter()
             .filter_map(|c| c.statemachine.as_ref())
             .flat_map(|m| m.transitions.iter())
-            .filter(|u| u.source == t.source && u.event.name == t.event.name)
+            .filter(|u| u.source == source && u.event.name == t.event.name)
             .cloned()
             .collect()
     };
-    let before = same(old);
-    let added: Vec<Transition> = same(new)
-        .into_iter()
+    let before = same(old, &t.source);
+    let after = same(new, &t.source);
+    let added: Vec<&Transition> = after
+        .iter()
         .filter(|u| !before.iter().any(|b| b.id == u.id))
         .collect();
-    match added.as_slice() {
-        [u] => {
-            let now = names::last_segment(&u.target).to_string();
-            (Aspect::BecomesOther, Some(now))
+    let becomes = |u: &Transition| Some(names::last_segment(&u.target).to_string());
+    if let [u] = added.as_slice() {
+        return Some((Aspect::BecomesOther, becomes(u)));
+    }
+    if !after.is_empty() {
+        return Some((Aspect::BecomesNone, None));
+    }
+    let around = nesting::around(new, &t.source);
+    let outer = (around.iter().map(|s| same(new, s))).find(|all| !all.is_empty());
+    match outer.as_deref() {
+        None => Some((Aspect::EventRefused, None)),
+        Some([u]) if u.target != t.target => Some((Aspect::BecomesOther, becomes(u))),
+        Some([u])
+            if (&u.guard, &u.effect, &u.updates, &u.calls)
+                == (&t.guard, &t.effect, &t.updates, &t.calls) =>
+        {
+            None
         }
-        _ if !same(new).is_empty() => (Aspect::BecomesNone, None),
-        _ => (Aspect::EventRefused, None),
+        Some([_]) => Some((Aspect::Doing, None)),
+        Some(_) => Some((Aspect::BecomesNone, None)),
     }
 }
 
@@ -347,20 +375,71 @@ pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
             (ElementKind::Rule, Kind::Added) if class(old, owner).is_some() => {
                 put(Category::Data, told(C::MayNotFit));
             }
+            // Objects are stored in innermost states only.
             (ElementKind::State, Kind::Removed | Kind::Renamed) => {
-                put(Category::Data, told(C::Converted));
+                let was = i.before.as_ref().and_then(|b| state(c.old, &b.id));
+                if was.is_none_or(|s| s.inner_initial.is_none()) {
+                    put(Category::Data, told(C::Converted));
+                }
             }
-            (ElementKind::Transition, Kind::Removed) => {
-                if let Some(t) = transition(old, &e.id) {
-                    let (aspect, now) = removed_transition(old, new, t);
+            (ElementKind::State, Kind::Added | Kind::Changed) => {
+                let Some(now) = state(new, &e.id) else {
+                    continue;
+                };
+                // The state around it held no others: an object could be in
+                // it, and is in one of its inner states from now on.
+                if let Some(around) = now.parent.as_ref().and_then(|p| state(old, p))
+                    && around.inner_initial.is_none()
+                    && state(new, &around.id)
+                        .is_some_and(|p| p.inner_initial.as_ref() == Some(&now.id))
+                {
+                    put(
+                        Category::Data,
+                        HazardTold {
+                            target: Some(around.name.clone()),
+                            ..told(C::HoldsOthers)
+                        },
+                    );
+                }
+                if let Some(was) = state(old, &e.id)
+                    && was.parent != now.parent
+                {
+                    let place =
+                        |s: &Option<String>| s.as_ref().map(|p| names::last_segment(p).to_string());
                     put(
                         Category::Behaviour,
                         HazardTold {
+                            old: place(&was.parent),
+                            new: place(&now.parent),
+                            ..told(C::FollowsOthers)
+                        },
+                    );
+                }
+            }
+            // Of a state that is new too, nothing did otherwise before.
+            (ElementKind::Action, Kind::Added | Kind::Changed | Kind::Removed)
+                if nesting::state_of(old, &e.id).is_some() =>
+            {
+                put(Category::Behaviour, told(C::BehavesOtherwise));
+            }
+            (ElementKind::Transition, Kind::Removed) => {
+                if let Some(t) = transition(old, &e.id) {
+                    let Some((aspect, now)) = removed_transition(old, new, t) else {
+                        continue;
+                    };
+                    let consequence = match aspect {
+                        Aspect::Doing => C::BehavesOtherwise,
+                        _ => C::NoLongerHappens,
+                    };
+                    put(
+                        Category::Behaviour,
+                        HazardTold {
+                            target: Some(names::last_segment(&t.target).into()),
                             event: Some(names::words(&t.event.name)),
                             source: Some(names::last_segment(&t.source).into()),
                             old: Some(names::last_segment(&t.target).into()),
                             new: now,
-                            ..about(C::NoLongerHappens, aspect)
+                            ..about(consequence, aspect)
                         },
                     );
                 }

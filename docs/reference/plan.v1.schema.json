@@ -194,6 +194,11 @@
           "type": "string"
         },
         {
+          "const": "HoldsOthers",
+          "description": "A state now holds others, and what is stored in it must be in one of\nthem.",
+          "type": "string"
+        },
+        {
           "const": "Missing",
           "description": "What is stored has no value where one is needed now.",
           "type": "string"
@@ -221,6 +226,11 @@
         {
           "const": "NoLongerHappens",
           "description": "An event no longer does what it did in a state.",
+          "type": "string"
+        },
+        {
+          "const": "FollowsOthers",
+          "description": "A state is inside another one than before, and follows the\ntransitions of the states around it.",
           "type": "string"
         },
         {
@@ -460,6 +470,11 @@
         {
           "const": "State",
           "description": "A state.",
+          "type": "string"
+        },
+        {
+          "const": "StateAction",
+          "description": "What a state does when it is entered or left.",
           "type": "string"
         },
         {
@@ -1433,6 +1448,10 @@
         "null"
       ]
     },
+    "stores": {
+      "description": "Whether objects may be stored: not when all that is generated is of a\nprofile that generates from its own models, as qed's own types are.\nHazards to stored data are then counted in the summary, not told.",
+      "type": "boolean"
+    },
     "unknown": {
       "items": {
         "$ref": "#/$defs/Unknown"
@@ -1457,7 +1476,8 @@
     "refuses",
     "policyProblems",
     "unknown",
-    "origin"
+    "origin",
+    "stores"
   ],
   "title": "qed plan v1",
   "type": "object"

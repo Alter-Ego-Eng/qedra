@@ -1,0 +1,3 @@
+An exchange file: numbered records, one after the other, that refer to each
+other by number. `$` stands for a value that is absent, `*` for one that is
+computed from others.

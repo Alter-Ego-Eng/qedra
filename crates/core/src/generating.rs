@@ -16,7 +16,7 @@ use crate::contract::{Run, normalised};
 use crate::found::{Asked, Found, unread_model};
 use crate::gate::Tools;
 use crate::report::Sources;
-use crate::{Error, Result, Workspace, unbounded};
+use crate::{Error, Result, Workspace, outside, unbounded};
 
 /// Files by their path, `/` between directories.
 pub type Files = BTreeMap<String, Vec<u8>>;
@@ -191,7 +191,7 @@ pub fn generate(
         clock::look();
         let platform = lowered.and_then(|l| l.platform.as_ref());
         let sources = lowered.map(Lowered::sources).unwrap_or_default();
-        match cartridge(id, model, used, profile, platform, &sources, tools) {
+        match cartridge(ws, id, model, used, profile, platform, &sources, tools) {
             Ok(files) => {
                 out.files.push((id.clone(), files));
                 true
@@ -246,7 +246,9 @@ pub fn generate(
 }
 
 /// The files one cartridge generates from a model that passed the gate.
+#[allow(clippy::too_many_arguments)]
 pub fn cartridge(
+    ws: &Workspace,
     id: &str,
     model: &Model,
     used: &[Model],
@@ -269,6 +271,19 @@ pub fn cartridge(
         };
         let model = qed_model::lowering::lower(&tuml::workspace::compose(model, used));
         return programs.run(id, c, &model, p);
+    }
+    if p.outside.contains_key(id) {
+        let model = qed_model::lowering::lower(&tuml::workspace::compose(model, used));
+        return kept_outside(ws, id, &model, p, tools).map_err(|e| match e {
+            outside::Failure::Failed(e) => e,
+            outside::Failure::Refused(all) => {
+                let lines: Vec<String> = all.iter().map(|(e, r)| format!("{e}: {r}")).collect();
+                Error::Refused {
+                    message: format!("cartridge `{id}`: {}", lines.join("\n")),
+                    problems: refusals(all.into_iter(), &format!("Gen.{id}"), sources),
+                }
+            }
+        });
     }
     let cartridge =
         qed_codegen::find(id).ok_or_else(|| Error::Misuse(format!("unknown cartridge `{id}`")))?;
@@ -299,6 +314,55 @@ pub fn cartridge(
         .iter()
         .map(|(k, v)| (k.clone(), v.clone().into_bytes()))
         .collect())
+}
+
+/// The longest an outside cartridge may take, when the caller sets no
+/// limit: a grammar can be written that tries for ever.
+const OUTSIDE: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// The files of a cartridge written in qed and kept outside it, from a
+/// lowered model; checked first, so a part that is wrong is told whatever
+/// the model is.
+pub fn kept_outside(
+    ws: &Workspace,
+    id: &str,
+    model: &Model,
+    p: &Profile,
+    tools: &Tools<'_>,
+) -> std::result::Result<Files, outside::Failure> {
+    if qed_codegen::find(id).is_some() {
+        return Err(Error::Misuse(format!(
+            "outside cartridge `{id}` has the name of a cartridge of qed; give it another name"
+        ))
+        .into());
+    }
+    limited(id, || {
+        let loaded = outside::load(ws, p, id, tools)?;
+        loaded.run(&outside::Input { model, profile: p })
+    })
+}
+
+/// `work` under the caller's limit, or else under qed's own.
+fn limited<T>(
+    id: &str,
+    work: impl FnOnce() -> std::result::Result<T, outside::Failure>,
+) -> std::result::Result<T, outside::Failure> {
+    if clock::current().is_some() {
+        return work();
+    }
+    let limit = clock::Limit::of(Some(OUTSIDE));
+    let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        clock::under(Some(limit), work)
+    }));
+    match done {
+        Ok(done) => done,
+        Err(e) if e.is::<clock::Stopped>() => Err(Error::Misuse(format!(
+            "outside cartridge `{id}` took more than {} seconds",
+            OUTSIDE.as_secs()
+        ))
+        .into()),
+        Err(e) => std::panic::resume_unwind(e),
+    }
 }
 
 /// What a cartridge refuses: each element with the reason.

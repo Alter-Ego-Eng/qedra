@@ -1,0 +1,6 @@
+Model Options, version 1.
+> What a profile says of a catalogue (`[outside.catalogue.settings]`).
+
+An Options has:
+  - release: integer from 1 to 99
+  - title: text

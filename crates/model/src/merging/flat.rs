@@ -145,7 +145,13 @@ pub(super) fn json(flat: &Flat, key: &str) -> Value {
 }
 
 pub(super) fn model(flat: &Flat) -> serde_json::Result<Model> {
-    serde_json::from_value(json(flat, ROOT))
+    let mut m: Model = serde_json::from_value(json(flat, ROOT))?;
+    // Two sides may each have added states: those inside others come after
+    // the machine's own, as the language writes them.
+    for sm in m.classes.iter_mut().filter_map(|c| c.statemachine.as_mut()) {
+        crate::nested::in_order(&mut sm.states);
+    }
+    Ok(m)
 }
 
 /// An element and everything it holds, itself first.

@@ -73,6 +73,30 @@ pub trait Operations {
     /// name as it is. `base` is the model it was written against; empty when
     /// the patch says it (`Written against:`).
     fn rebase(&self, file: &str, patch: &str, base: &str) -> Result<Rebased, Failure>;
+    /// A data file, read by the printing grammar of its format into an instance
+    /// of its metamodel, as `qed read`. All three are texts of the workspace.
+    /// The file is read once for each workspace.
+    fn read_data(&self, file: &str, grammar: &str, metamodel: &str) -> Result<DataRead, Failure>;
+    /// The records of these identifiers alone, each with its place and those
+    /// who refer to it. A large file takes less this way than whole.
+    fn read_records(
+        &self,
+        file: &str,
+        grammar: &str,
+        metamodel: &str,
+        ids: &[String],
+    ) -> Result<DataRead, Failure>;
+    /// A data file with records changed, copied, added or removed, every other
+    /// byte left as it is, as `qed edit`. The guide gives the shape of the
+    /// edits, a JSON object whose values are those of the metamodel. Nothing is
+    /// written.
+    fn edit_data(
+        &self,
+        file: &str,
+        grammar: &str,
+        metamodel: &str,
+        edits: &str,
+    ) -> Result<DataEdited, Failure>;
 }
 
 /// The settings when none is given.

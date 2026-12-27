@@ -6,17 +6,20 @@ mod agents;
 mod agree;
 mod architecture;
 mod ask;
+mod cartridge_test;
 mod change;
 mod command;
 mod command_test;
 mod commands;
 mod conform;
+mod data;
 mod evaluate;
 mod impact;
 mod lift;
 mod lsp;
 mod mcp;
 mod merge;
+mod openapi;
 mod owners;
 mod plan;
 mod roundtrip;
@@ -100,6 +103,9 @@ fn command_line() -> ExitCode {
             plan::apply(file, rest)
         }
         ["plan", model, rest @ ..] => plan::run(model, rest),
+        ["cartridge-test", rest @ ..] => cartridge_test::run(rest),
+        ["read", file, rest @ ..] => data::read(file, rest),
+        ["edit", file, rest @ ..] => data::edit(file, rest),
         ["apply", model, patch, rest @ ..] => match patches_and_flags(rest) {
             Some(([], f)) => apply(model, patch, f),
             Some((more, f)) => apply_several(model, &[&[*patch], more].concat(), &f),
@@ -139,6 +145,7 @@ fn command_line() -> ExitCode {
         ["diff", old, rest @ ..] => diff_command(old, rest),
         ["trace", model, places @ ..] => trace::run(model, places).map_err(Into::into),
         ["lift", "--tokens", rest @ ..] => tokens::run(rest),
+        ["lift", "--openapi", rest @ ..] => openapi::run(rest),
         ["lift", dir, rest @ ..] if rest.contains(&"--model") => roundtrip::run(dir, rest),
         ["agree", rest @ ..] => agree::run(rest),
         ["conform", dir, rest @ ..] => conform::run(dir, rest),
@@ -267,13 +274,13 @@ fn ir_lower(file: &str) -> Result<()> {
     Ok(())
 }
 
-/// The model with derived values and calls expanded, compactly: what
+/// The model with nested machines made flat, and derived values and calls
+/// expanded, compactly: what
 /// `qed-check --expand` gives (the IR agreement script compares them).
 fn ir_expand(file: &str) -> Result<()> {
     let model = canonical::from_str::<Model>(&std::fs::read_to_string(file)?)?;
-    let model = qed_model::units::expand(&qed_model::invoke::expand(&qed_model::derived::expand(
-        &model,
-    )));
+    let model = qed_model::derived::expand(&qed_model::nested::flatten(&model));
+    let model = qed_model::units::expand(&qed_model::invoke::expand(&model));
     println!("{}", serde_json::to_string(&serde_json::to_value(&model)?)?);
     Ok(())
 }
@@ -408,6 +415,7 @@ fn run_cartridge(
 ) -> Result<command::Files> {
     let sources = Sources::default();
     Ok(generating::cartridge(
+        &Workspace::on_disk(),
         id,
         model,
         used,
@@ -604,9 +612,11 @@ fn explain_model(found: &Found, run: &Run) -> Result<()> {
     show(found, Format::Text, run)
 }
 
-/// `qed export --ocl FILE.tuml`.
+/// `qed export --ocl FILE.tuml`: OCL's contracts are of one event each, so a
+/// machine with states inside others is written flat.
 fn export_ocl(file: &str) -> Result<()> {
-    print!("{}", qed_ocl::export(&load_model(file)?)?);
+    let model = qed_model::nested::flat_as_written(&load_model(file)?);
+    print!("{}", qed_ocl::export(&model)?);
     Ok(())
 }
 

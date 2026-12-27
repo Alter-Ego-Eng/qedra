@@ -132,6 +132,8 @@ jobs:
         run: scripts/check-plan-recipe.sh
       - name: A plan is what applying and generating change, on recorded sessions (step 64a)
         run: EVERY=5 scripts/check-plans.sh
+      - name: The example project outside qed (its own cartridge, its files read and edited without loss)
+        run: scripts/check-exchange.sh
       - name: Generated code is up to date (qed's own IR, a fixed point; services, deployments, embedded, hardware, wasm)
         run: scripts/check-generated.sh
       - name: qed's parts are as its architecture model says; self-hosting measured (job summary)
@@ -287,6 +289,19 @@ jobs:
           node-version: "24.24.0"
       - name: The types generated in TypeScript compile for every model under the strictest options, tsc refuses each wrong use, objects refuse what the model refuses, and JSON is that of Python's types
         run: scripts/check-typescript-types.sh
+      - name: The web application of the example compiles, asks no other host, and in a real browser follows every flow of its model, without a fault axe can find
+        run: |
+          (cd crates/cartridges/web-app/tests/web && npm ci --ignore-scripts --no-audit --no-fund && npx playwright install --with-deps chromium-headless-shell)
+          scripts/check-web-app.sh "$RUNNER_TEMP/web"
+      - name: Pictures of every screen and state, for people to look at
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-application-screens
+          path: |
+            ${{ runner.temp }}/web/screenshots
+            ${{ runner.temp }}/web/test-results
+          if-no-files-found: ignore
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-tools

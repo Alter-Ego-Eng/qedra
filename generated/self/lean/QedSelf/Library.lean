@@ -457,6 +457,8 @@ inductive ElementKind where
   | StateMachine
   /-- A state. -/
   | State
+  /-- What a state does when it is entered or left. -/
+  | StateAction
   /-- What an event does in a state. -/
   | Transition
   /-- An association, or how it is read. -/
@@ -495,6 +497,7 @@ instance : ToJson ElementKind where
     | .Rule => .str "Rule"
     | .StateMachine => .str "StateMachine"
     | .State => .str "State"
+    | .StateAction => .str "StateAction"
     | .Transition => .str "Transition"
     | .Association => .str "Association"
     | .AssociationEnd => .str "AssociationEnd"
@@ -520,6 +523,7 @@ instance : FromJson ElementKind where
     | .str "Rule" => .ok .Rule
     | .str "StateMachine" => .ok .StateMachine
     | .str "State" => .ok .State
+    | .str "StateAction" => .ok .StateAction
     | .str "Transition" => .ok .Transition
     | .str "Association" => .ok .Association
     | .str "AssociationEnd" => .ok .AssociationEnd
@@ -536,7 +540,7 @@ instance : FromJson ElementKind where
 
 /-- Every value, in the order of the model. -/
 def ElementKind.all : _root_.List ElementKind :=
-  [.WholeModel, .Enumeration, .TextKind, .Choice, .Class, .Attribute, .DerivedValue, .Rule, .StateMachine, .State, .Transition, .Association, .AssociationEnd, .Operation, .Query, .Requirement, .CodeElement, .Instance, .InstanceValue, .Preference, .Actor, .Right]
+  [.WholeModel, .Enumeration, .TextKind, .Choice, .Class, .Attribute, .DerivedValue, .Rule, .StateMachine, .State, .StateAction, .Transition, .Association, .AssociationEnd, .Operation, .Query, .Requirement, .CodeElement, .Instance, .InstanceValue, .Preference, .Actor, .Right]
 
 /-- The value's name in the model. -/
 def ElementKind.name : ElementKind → _root_.String
@@ -550,6 +554,7 @@ def ElementKind.name : ElementKind → _root_.String
   | .Rule => "Rule"
   | .StateMachine => "StateMachine"
   | .State => "State"
+  | .StateAction => "StateAction"
   | .Transition => "Transition"
   | .Association => "Association"
   | .AssociationEnd => "AssociationEnd"
@@ -575,6 +580,7 @@ def ElementKind.description : ElementKind → _root_.String
   | .Rule => "A rule."
   | .StateMachine => "A state machine."
   | .State => "A state."
+  | .StateAction => "What a state does when it is entered or left."
   | .Transition => "What an event does in a state."
   | .Association => "An association, or how it is read."
   | .AssociationEnd => "An end of an association."
@@ -705,6 +711,9 @@ inductive Consequence where
   | Lost
   /-- What is stored must be converted. -/
   | Converted
+  /-- A state now holds others, and what is stored in it must be in one of
+    them. -/
+  | HoldsOthers
   /-- What is stored has no value where one is needed now. -/
   | Missing
   /-- What is stored may no longer be allowed. -/
@@ -717,6 +726,9 @@ inductive Consequence where
   | CallsOtherwise
   /-- An event no longer does what it did in a state. -/
   | NoLongerHappens
+  /-- A state is inside another one than before, and follows the
+    transitions of the states around it. -/
+  | FollowsOthers
   /-- What happens, or what is answered, is different. -/
   | BehavesOtherwise
   /-- New objects start with another value. -/
@@ -741,12 +753,14 @@ instance : ToJson Consequence where
     | .ConditionStricter => .str "ConditionStricter"
     | .Lost => .str "Lost"
     | .Converted => .str "Converted"
+    | .HoldsOthers => .str "HoldsOthers"
     | .Missing => .str "Missing"
     | .MayNotFit => .str "MayNotFit"
     | .Withdrawn => .str "Withdrawn"
     | .Renamed => .str "Renamed"
     | .CallsOtherwise => .str "CallsOtherwise"
     | .NoLongerHappens => .str "NoLongerHappens"
+    | .FollowsOthers => .str "FollowsOthers"
     | .BehavesOtherwise => .str "BehavesOtherwise"
     | .StartsOtherwise => .str "StartsOtherwise"
     | .AcceptsMore => .str "AcceptsMore"
@@ -766,12 +780,14 @@ instance : FromJson Consequence where
     | .str "ConditionStricter" => .ok .ConditionStricter
     | .str "Lost" => .ok .Lost
     | .str "Converted" => .ok .Converted
+    | .str "HoldsOthers" => .ok .HoldsOthers
     | .str "Missing" => .ok .Missing
     | .str "MayNotFit" => .ok .MayNotFit
     | .str "Withdrawn" => .ok .Withdrawn
     | .str "Renamed" => .ok .Renamed
     | .str "CallsOtherwise" => .ok .CallsOtherwise
     | .str "NoLongerHappens" => .ok .NoLongerHappens
+    | .str "FollowsOthers" => .ok .FollowsOthers
     | .str "BehavesOtherwise" => .ok .BehavesOtherwise
     | .str "StartsOtherwise" => .ok .StartsOtherwise
     | .str "AcceptsMore" => .ok .AcceptsMore
@@ -780,7 +796,7 @@ instance : FromJson Consequence where
 
 /-- Every value, in the order of the model. -/
 def Consequence.all : _root_.List Consequence :=
-  [.RuleGone, .ConditionGone, .ConditionReversed, .ConditionWeaker, .ConditionChanged, .RuleChanged, .Unbounded, .Exposed, .MayDoMore, .ConditionStricter, .Lost, .Converted, .Missing, .MayNotFit, .Withdrawn, .Renamed, .CallsOtherwise, .NoLongerHappens, .BehavesOtherwise, .StartsOtherwise, .AcceptsMore, .NeedsMemory]
+  [.RuleGone, .ConditionGone, .ConditionReversed, .ConditionWeaker, .ConditionChanged, .RuleChanged, .Unbounded, .Exposed, .MayDoMore, .ConditionStricter, .Lost, .Converted, .HoldsOthers, .Missing, .MayNotFit, .Withdrawn, .Renamed, .CallsOtherwise, .NoLongerHappens, .FollowsOthers, .BehavesOtherwise, .StartsOtherwise, .AcceptsMore, .NeedsMemory]
 
 /-- The value's name in the model. -/
 def Consequence.name : Consequence → _root_.String
@@ -796,12 +812,14 @@ def Consequence.name : Consequence → _root_.String
   | .ConditionStricter => "ConditionStricter"
   | .Lost => "Lost"
   | .Converted => "Converted"
+  | .HoldsOthers => "HoldsOthers"
   | .Missing => "Missing"
   | .MayNotFit => "MayNotFit"
   | .Withdrawn => "Withdrawn"
   | .Renamed => "Renamed"
   | .CallsOtherwise => "CallsOtherwise"
   | .NoLongerHappens => "NoLongerHappens"
+  | .FollowsOthers => "FollowsOthers"
   | .BehavesOtherwise => "BehavesOtherwise"
   | .StartsOtherwise => "StartsOtherwise"
   | .AcceptsMore => "AcceptsMore"
@@ -821,12 +839,14 @@ def Consequence.description : Consequence → _root_.String
   | .ConditionStricter => "A condition lets less through."
   | .Lost => "What is stored is lost."
   | .Converted => "What is stored must be converted."
+  | .HoldsOthers => "A state now holds others, and what is stored in it must be in one of\nthem."
   | .Missing => "What is stored has no value where one is needed now."
   | .MayNotFit => "What is stored may no longer be allowed."
   | .Withdrawn => "Whoever calls the system can no longer use something."
   | .Renamed => "Whoever calls the system, or reads its data, must use another name."
   | .CallsOtherwise => "Whoever calls or implements it must follow a change."
   | .NoLongerHappens => "An event no longer does what it did in a state."
+  | .FollowsOthers => "A state is inside another one than before, and follows the\ntransitions of the states around it."
   | .BehavesOtherwise => "What happens, or what is answered, is different."
   | .StartsOtherwise => "New objects start with another value."
   | .AcceptsMore => "Values never seen before are accepted."
@@ -1966,6 +1986,64 @@ instance : FromJson Rebased where
       kept := (← j.getWith fromJson? "kept"),
       notes := (← j.getWith (Json.toArray fromJson?) "notes"),
       conflicts := (← j.getWith (Json.toArray fromJson?) "conflicts") }
+
+/-- What a data file says. -/
+structure DataRead where
+  /-- Which gate checked the grammar and the metamodel, with its version. -/
+  gate : Option String
+  /-- Why it does not read; or, as warnings, the references that find no
+    record. -/
+  problems : Array Problem
+  /-- How many the file has. -/
+  records : Int
+  /-- The instance of the metamodel, or the records asked for; none when
+    the file does not read. -/
+  json : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson DataRead where
+  toJson x := .obj #[
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("records", toJson x.records),
+    ("json", (Json.ofOption toJson) x.json)]
+
+instance : FromJson DataRead where
+  fromJson? j := do
+    return {
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      records := (← j.getWith fromJson? "records"),
+      json := (← j.getWith (Json.toOption fromJson?) "json") }
+
+/-- A data file as edits would leave it. -/
+structure DataEdited where
+  /-- Which gate checked the grammar and the metamodel, with its version. -/
+  gate : Option String
+  /-- Why the edits cannot be made: then nothing is. -/
+  problems : Array Problem
+  /-- The new text; none when there is a problem. -/
+  text : Option String
+  /-- The numbers given to new records, the records changed and removed,
+    and those that may no longer hold, as `qed edit --report` writes
+    them. -/
+  json : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson DataEdited where
+  toJson x := .obj #[
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("text", (Json.ofOption toJson) x.text),
+    ("json", (Json.ofOption toJson) x.json)]
+
+instance : FromJson DataEdited where
+  fromJson? j := do
+    return {
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      text := (← j.getWith (Json.toOption fromJson?) "text"),
+      json := (← j.getWith (Json.toOption fromJson?) "json") }
 
 /-! ## Rules -/
 

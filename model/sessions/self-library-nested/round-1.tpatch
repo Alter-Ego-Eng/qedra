@@ -1,0 +1,106 @@
+Patch for Library, version 1.
+
+Replace:
+  An ElementKind is one of:
+  > What kind of element of a model a change is about.
+    - WholeModel
+      > Its name, its version, the models it uses, or a rule for all its
+      > texts.
+    - Enumeration
+      > An enumeration (`A Level is one of: …`).
+    - TextKind
+      > A kind of text (`A RunId is text written as …`).
+    - Choice
+      > A value of an enumeration.
+    - Class
+      > A class (`A Step has:`), or how it is declared.
+    - Attribute
+      > An attribute (`- tread: …`).
+    - DerivedValue
+      > A value computed from others (`The area of a Room is …`).
+    - Rule
+      > A rule.
+    - StateMachine
+      > A state machine.
+    - State
+      > A state.
+    - StateAction
+      > What a state does when it is entered or left.
+    - Transition
+      > What an event does in a state.
+    - Association
+      > An association, or how it is read.
+    - AssociationEnd
+      > An end of an association.
+    - Operation
+      > An operation.
+    - Query
+      > A query.
+    - Requirement
+      > A requirement.
+    - CodeElement
+      > An element defined in code.
+    - Instance
+      > An object the model gives (`The Room Galley has:`).
+    - InstanceValue
+      > A value or a link written for an instance.
+    - Preference
+      > A preference.
+    - Actor
+      > Who has rights.
+    - Right
+      > What an actor may do.
+
+  A Consequence is one of:
+  > What may come of a change, so that hazards alike can be told together. It
+  > says no more than the sentence of the hazard does.
+    - RuleGone
+      > What a rule guaranteed is no longer checked.
+    - ConditionGone
+      > What a condition held back now always happens.
+    - ConditionReversed
+      > A condition lets through what it stopped, and stops what it let through.
+    - ConditionWeaker
+      > A condition lets more through.
+    - ConditionChanged
+      > A condition is another one, perhaps weaker.
+    - RuleChanged
+      > A rule is another one, perhaps weaker.
+    - Unbounded
+      > Nothing bounds a value any more.
+    - Exposed
+      > A value is less protected: no longer a secret, or personal data.
+    - MayDoMore
+      > Somebody may be able to do more than before.
+    - ConditionStricter
+      > A condition lets less through.
+    - Lost
+      > What is stored is lost.
+    - Converted
+      > What is stored must be converted.
+    - HoldsOthers
+      > A state now holds others, and what is stored in it must be in one of
+      > them.
+    - Missing
+      > What is stored has no value where one is needed now.
+    - MayNotFit
+      > What is stored may no longer be allowed.
+    - Withdrawn
+      > Whoever calls the system can no longer use something.
+    - Renamed
+      > Whoever calls the system, or reads its data, must use another name.
+    - CallsOtherwise
+      > Whoever calls or implements it must follow a change.
+    - NoLongerHappens
+      > An event no longer does what it did in a state.
+    - FollowsOthers
+      > A state is inside another one than before, and follows the
+      > transitions of the states around it.
+    - BehavesOtherwise
+      > What happens, or what is answered, is different.
+    - StartsOtherwise
+      > New objects start with another value.
+    - AcceptsMore
+      > Values never seen before are accepted.
+    - NeedsMemory
+      > Targets of fixed size need more memory.

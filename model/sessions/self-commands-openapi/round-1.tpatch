@@ -1,0 +1,57 @@
+Patch for Commands, version 1.
+
+Replace:
+  The Command Gen has:
+  > Run the profile's cartridges (`profiles/PROFILE.toml`). `self`
+  > regenerates qed's own types. `local` and `cloud` lower `MODEL` (both
+  > gates included) and write a [service and its deployment](services.md) to
+  > `generated/PROFILE/<service>/<cartridge>/`, or to `DIR/<cartridge>/`.
+  > `embedded` checks `MODEL` and writes [C for a
+  > microcontroller](embedded.md) to
+  > `generated/embedded/<model>/c-embedded/`; `hardware` writes
+  > [SystemVerilog](hardware.md) to `generated/hardware/<model>/verilog/`;
+  > `wasm` writes a [WebAssembly component](wasm.md) and its `no_std` core
+  > to `generated/wasm/<model>/`. `mcp` writes a [Python MCP server](mcp.md)
+  > serving the model's library operations as tools to
+  > `generated/mcp/<model>/python-mcp/`. `firestore` writes [Python
+  > Firestore repositories](firestore.md) of the model's classes, with
+  > indexes and rules, to `generated/firestore/<model>/python-firestore/`.
+  > `types` writes the [types of the model's data in Python and in
+  > TypeScript](types.md) to `generated/types/<model>/python-types/` and
+  > `typescript-types/`. `web` writes a [web
+  > application](web-applications.md) to `generated/web/<model>/web-app/`.
+  > A profile can also run [command
+  > cartridges](commands.md), programs outside qed named under
+  > `[commands.NAME]`. `--check` fails if the committed output differs
+    - words: "gen"
+    - synopsis: "PROFILE [--model MODEL] [--out DIR] [--check]"
+    - summary: "generate artifacts for profiles/PROFILE.toml; a deployment profile lowers MODEL (gates included) into generated/PROFILE/<service>/<cartridge>/ (or DIR/<cartridge>/); --check: fail if the committed output differs"
+    - arguments: ArgProfile
+    - flags: FlagModel, FlagOutDir and FlagCheck
+
+Add:
+  The Flag FlagOpenApi has:
+    - spelling: "--openapi"
+    - placeholder: "FILE.json"
+    - kind: Path
+
+  The Flag FlagOperations has:
+    - spelling: "--operations"
+    - placeholder: "NAME..."
+    - kind: Name
+
+  The Flag FlagTypes has:
+    - spelling: "--types"
+    - placeholder: "NAME..."
+    - kind: Name
+
+  The Command LiftOpenApi has:
+  > [Operations of a service](web-applications.md#a-service-described-by-openapi)
+  > described by OpenAPI 3.1, and types of a JSON Schema, only those named,
+  > as a model: a class for each object, and an instance of
+  > `ServiceOperation` for each operation. What a model cannot say is
+  > refused or listed, with its place in the file
+    - words: "lift"
+    - synopsis: "--openapi FILE.json [--operations NAME...] [--types NAME...] [--model NAME] [--out MODEL.tuml]"
+    - summary: "the named operations of a service described by OpenAPI 3.1, or types of a JSON Schema, as a model a web application uses; what a model cannot say is refused or listed"
+    - flags: FlagOpenApi, FlagOperations, FlagTypes, FlagModelName and FlagOutModel

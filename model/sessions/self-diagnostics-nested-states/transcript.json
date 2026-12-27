@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-nested-states/before.tuml",
+  "change": "The gate judges states inside other states and their entry and exit actions (roadmap step 42a): that they nest well, that a state that is finished as soon as it is entered does not go on for ever, and that the actions of one event have one meaning.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  A ModelRule is one of:\n    - SMNested\n      > Element: state.\n      > Proof: sound.\n      > an inner state is inside a state of the machine that starts in one\n      > of its inner states, no state is inside itself, and a final state\n      > has no inner states\n    - SMInside\n      > Element: transition.\n      > Proof: sound.\n      > the state a transition moves to without leaving its source (`Running\n      > stays and moves to Delivering`) is inside the source\n    - SMFinished\n      > Element: transition.\n      > Proof: sound.\n      > the transitions `when finished` that follow an event come to an end:\n      > the states they pass through never come back to one passed before,\n      > and a new object does not start in a finished state that a\n      > transition leaves\n    - SMSequence\n      > Element: transition or state.\n      > Proof: sound.\n      > what an event does in turn (leaving states, the transition, entering\n      > states) reads only values it knows: no action reads or changes an\n      > attribute that an earlier action of the same event set to the\n      > result of an operation outside the model or one that may refuse, or\n      > reads a list that an earlier action changed\n    - SMEntered\n      > Element: state.\n      > Proof: sound.\n      > entering the states a new object starts in only gives its attributes\n      > values known beforehand: an object is made with them\n    - SMPassed\n      > Element: transition; a warning.\n      > Proof: true finding.\n      > the transition can be taken from some state an object may be in\n      > between two events: every state it leaves is not left at once by a\n      > transition `when finished` without a condition, nor takes its event by\n      > a transition of a state further inside without one\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

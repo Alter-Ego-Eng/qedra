@@ -85,6 +85,7 @@ fn property(h: &HazardTold) -> Option<&'static str> {
         (Some(Aspect::EventRefused), _) => "event",
         (Some(Aspect::Result | Aspect::Answer), _) => "condition",
         (None, C::StartsOtherwise) => "initial",
+        (None, C::HoldsOthers | C::FollowsOthers) => "parent",
         (None, _) => return None,
     })
 }
@@ -121,6 +122,7 @@ pub(crate) fn kind(k: ElementKind) -> Of {
         ElementKind::Rule => Of::Rule,
         ElementKind::StateMachine => Of::StateMachine,
         ElementKind::State => Of::State,
+        ElementKind::Action => Of::StateAction,
         ElementKind::Transition => Of::Transition,
         ElementKind::Association => Of::Association,
         ElementKind::End => Of::AssociationEnd,

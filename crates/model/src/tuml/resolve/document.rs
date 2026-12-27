@@ -549,6 +549,7 @@ impl Resolver {
                     name,
                     context,
                     states,
+                    actions,
                     transitions,
                     description,
                 } => {
@@ -562,7 +563,8 @@ impl Resolver {
                         ));
                         continue;
                     }
-                    let Some(mut sm) = r.statemachine(&model, idx, name, states, transitions)
+                    let Some(mut sm) =
+                        r.statemachine(&model, idx, name, states, actions, transitions)
                     else {
                         continue;
                     };

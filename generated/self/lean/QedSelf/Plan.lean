@@ -8,7 +8,7 @@ import QedSelf.Ownership
 namespace Qed.Plan
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
-export Qed.Library (Id Decimal Verdict Severity Detail Metamodel FailureKind Outcome Relation Cause Alteration ElementKind Strictness Stake Consequence Failure Settings Location Edit Fix Problem Document TextFile Parsed Formatted Evaluation Checked Correction Applied Reviewed Lowered Generated Conflict Merged Misfit Way Finding Reason Judgement Evaluated Stated Difference Element Hazard Change Rewording Compared Asked Held AppliedAll Rebased Checked.aPassHasAGate Applied.anAppliedPatchPassedAGate Merged.aMergeThatPassesPassedAGate Evaluated.factsAreEvaluatedOnAModelThatPassedAGate AppliedAll.patchesThatPassPassedAGate Rebased.aPatchThatPassesPassedAGate)
+export Qed.Library (Id Decimal Verdict Severity Detail Metamodel FailureKind Outcome Relation Cause Alteration ElementKind Strictness Stake Consequence Failure Settings Location Edit Fix Problem Document TextFile Parsed Formatted Evaluation Checked Correction Applied Reviewed Lowered Generated Conflict Merged Misfit Way Finding Reason Judgement Evaluated Stated Difference Element Hazard Change Rewording Compared Asked Held AppliedAll Rebased DataRead DataEdited Checked.aPassHasAGate Applied.anAppliedPatchPassedAGate Merged.aMergeThatPassesPassedAGate Evaluated.factsAreEvaluatedOnAModelThatPassedAGate AppliedAll.patchesThatPassPassedAGate Rebased.aPatchThatPassesPassedAGate)
 export Qed.Ownership (Matter Enforcement Person Team Area Need Policy Proposal Approval Touch Lack Ignored Decision Area.aPartOfAModelNamesItsModel)
 
 
@@ -481,6 +481,10 @@ structure Plan where
   policyProblems : Array Obstacle
   unknown : Array Unknown
   origin : Origin
+  /-- Whether objects may be stored: not when all that is generated is of a
+    profile that generates from its own models, as qed's own types are.
+    Hazards to stored data are then counted in the summary, not told. -/
+  stores : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Plan where
@@ -504,7 +508,8 @@ instance : ToJson Plan where
     ("refuses", toJson x.refuses),
     ("policyProblems", (Json.ofArray toJson) x.policyProblems),
     ("unknown", (Json.ofArray toJson) x.unknown),
-    ("origin", toJson x.origin)]
+    ("origin", toJson x.origin),
+    ("stores", toJson x.stores)]
 
 instance : FromJson Plan where
   fromJson? j := do
@@ -528,6 +533,7 @@ instance : FromJson Plan where
       refuses := (← j.getWith fromJson? "refuses"),
       policyProblems := (← j.getWith (Json.toArray fromJson?) "policyProblems"),
       unknown := (← j.getWith (Json.toArray fromJson?) "unknown"),
-      origin := (← j.getWith fromJson? "origin") }
+      origin := (← j.getWith fromJson? "origin"),
+      stores := (← j.getWith fromJson? "stores") }
 
 end Qed.Plan

@@ -1,0 +1,1 @@
+qed lift reads the operations of a service described by OpenAPI, and types of a JSON Schema, into a model that a web application uses (step 51c).

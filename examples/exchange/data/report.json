@@ -1,0 +1,42 @@
+{
+  "affected": [
+    {
+      "class": "Product",
+      "id": "#21",
+      "through": "Product.parts",
+      "to": "#12"
+    },
+    {
+      "class": "Product",
+      "id": "#40",
+      "through": "Product.parts",
+      "to": "#12"
+    }
+  ],
+  "changed": [
+    "#12",
+    "#21",
+    "#40"
+  ],
+  "followed": [
+    "Product.parts"
+  ],
+  "format": "qed.edit.v1",
+  "named": {
+    "?handle": "#43",
+    "?milk jug": "#42",
+    "?set lid": "#41"
+  },
+  "passedOver": {},
+  "removed": [
+    "#22"
+  ],
+  "unknown": [
+    {
+      "class": "Other",
+      "id": "#31",
+      "through": null,
+      "to": "#21"
+    }
+  ]
+}

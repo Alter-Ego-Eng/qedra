@@ -62,6 +62,8 @@ pub const DECLARED: &[&str] = &[
     "Held",
     "AppliedAll",
     "Rebased",
+    "DataRead",
+    "DataEdited",
 ];
 
 /// What a result says of a model.
@@ -504,6 +506,8 @@ pub enum ElementKind {
     StateMachine,
     /// A state.
     State,
+    /// What a state does when it is entered or left.
+    StateAction,
     /// What an event does in a state.
     Transition,
     /// An association, or how it is read.
@@ -533,7 +537,7 @@ pub enum ElementKind {
 impl ElementKind {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 23] = [
         Self::WholeModel,
         Self::Enumeration,
         Self::TextKind,
@@ -544,6 +548,7 @@ impl ElementKind {
         Self::Rule,
         Self::StateMachine,
         Self::State,
+        Self::StateAction,
         Self::Transition,
         Self::Association,
         Self::AssociationEnd,
@@ -571,6 +576,7 @@ impl ElementKind {
             Self::Rule => "Rule",
             Self::StateMachine => "StateMachine",
             Self::State => "State",
+            Self::StateAction => "StateAction",
             Self::Transition => "Transition",
             Self::Association => "Association",
             Self::AssociationEnd => "AssociationEnd",
@@ -601,6 +607,7 @@ impl ElementKind {
             Self::Rule => "A rule.",
             Self::StateMachine => "A state machine.",
             Self::State => "A state.",
+            Self::StateAction => "What a state does when it is entered or left.",
             Self::Transition => "What an event does in a state.",
             Self::Association => "An association, or how it is read.",
             Self::AssociationEnd => "An end of an association.",
@@ -733,6 +740,9 @@ pub enum Consequence {
     Lost,
     /// What is stored must be converted.
     Converted,
+    /// A state now holds others, and what is stored in it must be in one of
+    /// them.
+    HoldsOthers,
     /// What is stored has no value where one is needed now.
     Missing,
     /// What is stored may no longer be allowed.
@@ -745,6 +755,9 @@ pub enum Consequence {
     CallsOtherwise,
     /// An event no longer does what it did in a state.
     NoLongerHappens,
+    /// A state is inside another one than before, and follows the
+    /// transitions of the states around it.
+    FollowsOthers,
     /// What happens, or what is answered, is different.
     BehavesOtherwise,
     /// New objects start with another value.
@@ -758,7 +771,7 @@ pub enum Consequence {
 impl Consequence {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 24] = [
         Self::RuleGone,
         Self::ConditionGone,
         Self::ConditionReversed,
@@ -771,12 +784,14 @@ impl Consequence {
         Self::ConditionStricter,
         Self::Lost,
         Self::Converted,
+        Self::HoldsOthers,
         Self::Missing,
         Self::MayNotFit,
         Self::Withdrawn,
         Self::Renamed,
         Self::CallsOtherwise,
         Self::NoLongerHappens,
+        Self::FollowsOthers,
         Self::BehavesOtherwise,
         Self::StartsOtherwise,
         Self::AcceptsMore,
@@ -798,12 +813,14 @@ impl Consequence {
             Self::ConditionStricter => "ConditionStricter",
             Self::Lost => "Lost",
             Self::Converted => "Converted",
+            Self::HoldsOthers => "HoldsOthers",
             Self::Missing => "Missing",
             Self::MayNotFit => "MayNotFit",
             Self::Withdrawn => "Withdrawn",
             Self::Renamed => "Renamed",
             Self::CallsOtherwise => "CallsOtherwise",
             Self::NoLongerHappens => "NoLongerHappens",
+            Self::FollowsOthers => "FollowsOthers",
             Self::BehavesOtherwise => "BehavesOtherwise",
             Self::StartsOtherwise => "StartsOtherwise",
             Self::AcceptsMore => "AcceptsMore",
@@ -828,12 +845,18 @@ impl Consequence {
             Self::ConditionStricter => "A condition lets less through.",
             Self::Lost => "What is stored is lost.",
             Self::Converted => "What is stored must be converted.",
+            Self::HoldsOthers => {
+                "A state now holds others, and what is stored in it must be in one of\nthem."
+            }
             Self::Missing => "What is stored has no value where one is needed now.",
             Self::MayNotFit => "What is stored may no longer be allowed.",
             Self::Withdrawn => "Whoever calls the system can no longer use something.",
             Self::Renamed => "Whoever calls the system, or reads its data, must use another name.",
             Self::CallsOtherwise => "Whoever calls or implements it must follow a change.",
             Self::NoLongerHappens => "An event no longer does what it did in a state.",
+            Self::FollowsOthers => {
+                "A state is inside another one than before, and follows the\ntransitions of the states around it."
+            }
             Self::BehavesOtherwise => "What happens, or what is answered, is different.",
             Self::StartsOtherwise => "New objects start with another value.",
             Self::AcceptsMore => "Values never seen before are accepted.",
@@ -1407,6 +1430,38 @@ pub struct Rebased {
     /// What was followed (a rename) or found done, each in a sentence.
     pub notes: Vec<String>,
     pub conflicts: Vec<Conflict>,
+}
+
+/// What a data file says.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DataRead {
+    /// Which gate checked the grammar and the metamodel, with its version.
+    pub gate: Option<String>,
+    /// Why it does not read; or, as warnings, the references that find no
+    /// record.
+    pub problems: Vec<Problem>,
+    /// How many the file has.
+    pub records: i64,
+    /// The instance of the metamodel, or the records asked for; none when
+    /// the file does not read.
+    pub json: Option<String>,
+}
+
+/// A data file as edits would leave it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DataEdited {
+    /// Which gate checked the grammar and the metamodel, with its version.
+    pub gate: Option<String>,
+    /// Why the edits cannot be made: then nothing is.
+    pub problems: Vec<Problem>,
+    /// The new text; none when there is a problem.
+    pub text: Option<String>,
+    /// The numbers given to new records, the records changed and removed,
+    /// and those that may no longer hold, as `qed edit --report` writes
+    /// them.
+    pub json: Option<String>,
 }
 
 #[rustfmt::skip]

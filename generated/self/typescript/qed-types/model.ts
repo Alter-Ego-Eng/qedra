@@ -2436,18 +2436,36 @@ export interface State {
    * as the state wherever its name is (catalogue entry S.Synonym).
    */
   readonly synonyms: readonly string[];
+  /**
+   * The state it is inside of (`inside Running: Priming (initial),
+   * Delivering`); none for a state of the machine itself.
+   */
+  readonly parent: StateId | null;
+  /**
+   * The inner state entered when this one is: every state with inner states has
+   * one.
+   */
+  readonly innerInitial: StateId | null;
+  /** Done when the state is entered, after those of the states around it. */
+  readonly entry: StateAction | null;
+  /** Done when the state is left, before those of the states around it. */
+  readonly exit: StateAction | null;
 }
 
-export const State: Maker<State, "description" | "synonyms"> = record(
-  "State",
-  () => ({
-    id: StateId,
-    name: text,
-    final: truth,
-    description: optional(text),
-    synonyms: list(text),
-  }),
-);
+export const State: Maker<
+  State,
+  "description" | "synonyms" | "parent" | "innerInitial" | "entry" | "exit"
+> = record("State", () => ({
+  id: StateId,
+  name: text,
+  final: truth,
+  description: optional(text),
+  synonyms: list(text),
+  parent: optional(StateId),
+  innerInitial: optional(StateId),
+  entry: optional(StateAction),
+  exit: optional(StateAction),
+}));
 
 /** A change of state on an event, optionally guarded, with effects. */
 export interface Transition {
@@ -2484,6 +2502,19 @@ export interface Transition {
    * model: a `time in state` attribute and a `time passes with elapsed` event.
    */
   readonly after: bigint | null;
+  /**
+   * `on adjust, Running stays`: the source is not left, and nothing is entered
+   * (the target is the source); with a target inside it (`on skip, Running
+   * stays and moves to Delivering`), only what is inside the source changes.
+   */
+  readonly stays: boolean;
+  /**
+   * `when finished, Running becomes Idle`: happens in the event that finishes
+   * the source, once it is finished: when a final state inside it is entered
+   * or, for a state without inner states, when it is entered itself. Its event
+   * is `finished`.
+   */
+  readonly completion: boolean;
 }
 
 export const Transition: Maker<
@@ -2507,6 +2538,8 @@ export const Transition: Maker<
   calls: list(Call),
   afterwards: optional(Expr),
   after: optional(bigInteger),
+  stays: truth,
+  completion: truth,
 }));
 
 /** An Event. */
@@ -2562,6 +2595,27 @@ export const Call: Maker<Call, "args"> = record("Call", () => ({
   operation: OperationId,
   args: list(Expr),
   refuse: truth,
+}));
+
+/**
+ * What a state does when it is entered or left (`entering Running, set the
+ * motor to On`). Its values are read when it runs: after the actions of the
+ * same event that come before it. An event's parameters are not read here, as a
+ * state may be entered by several events.
+ */
+export interface StateAction {
+  readonly effect: readonly Assignment[];
+  readonly updates: readonly ListUpdate[];
+  readonly description: string | null;
+}
+
+export const StateAction: Maker<
+  StateAction,
+  "effect" | "updates" | "description"
+> = record("StateAction", () => ({
+  effect: list(Assignment),
+  updates: list(ListUpdate),
+  description: optional(text),
 }));
 
 /**

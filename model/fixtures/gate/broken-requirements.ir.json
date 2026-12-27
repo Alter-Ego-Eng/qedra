@@ -80,16 +80,24 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Filling.Idle",
+            "innerInitial": null,
             "name": "Idle",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Tank.Filling.Full",
+            "innerInitial": null,
             "name": "Full",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -98,6 +106,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -107,6 +116,7 @@
             "guard": null,
             "id": "Tank.Filling[Idle->Full on fill]",
             "source": "Tank.Filling.Idle",
+            "stays": false,
             "target": "Tank.Filling.Full",
             "updates": []
           }

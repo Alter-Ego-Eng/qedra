@@ -299,6 +299,8 @@ pub fn hazards(c: &Comparison<'_>) -> Vec<(Category, String)> {
                     name(e)
                 ),
             ),
+            (ElementKind::State, Kind::Removed | Kind::Renamed)
+                if holds_others(c.old, &i.before.as_ref().unwrap().id) => {}
             (ElementKind::State, Kind::Removed) => put(
                 Category::Data,
                 format!(
@@ -306,6 +308,61 @@ pub fn hazards(c: &Comparison<'_>) -> Vec<(Category, String)> {
                     names::last_segment(&e.id)
                 ),
             ),
+            (ElementKind::State, Kind::Added | Kind::Changed) => {
+                let of = |m: &'_ Model, id: &str| {
+                    let machines = m.classes.iter().filter_map(|c| c.statemachine.as_ref());
+                    machines
+                        .flat_map(|sm| &sm.states)
+                        .find(|s| s.id == id)
+                        .cloned()
+                };
+                let Some(now) = of(new, &e.id) else { continue };
+                // The state around it held no others: an object could be in
+                // it, and is in one of its inner states from now on.
+                if let Some(around) = now.parent.as_ref().and_then(|p| of(old, p))
+                    && around.inner_initial.is_none()
+                    && of(new, &around.id)
+                        .is_some_and(|p| p.inner_initial.as_ref() == Some(&now.id))
+                {
+                    put(
+                        Category::Data,
+                        format!(
+                            "puts states inside {} of {owner}: stored objects in {} need to be in one of them",
+                            around.name, around.name
+                        ),
+                    );
+                }
+                if let Some(was) = of(old, &e.id)
+                    && was.parent != now.parent
+                {
+                    let place = |s: &Option<String>| {
+                        s.as_ref().map_or("the machine itself".to_string(), |p| {
+                            names::last_segment(p).to_string()
+                        })
+                    };
+                    put(
+                        Category::Behaviour,
+                        format!(
+                            "moves the state {} of {owner} from {} to {}: objects in it follow the transitions of the states around it",
+                            now.name,
+                            place(&was.parent),
+                            place(&now.parent)
+                        ),
+                    );
+                }
+            }
+            (ElementKind::Action, Kind::Added | Kind::Changed | Kind::Removed)
+                if crate::nesting::state_of(old, &e.id).is_some() =>
+            {
+                let what = names::last_segment(&e.id).trim_end_matches(']');
+                let what = what.split('[').next_back().unwrap_or(what);
+                put(
+                    Category::Behaviour,
+                    format!(
+                        "changes what {what} does, in every transition that does so in {owner}"
+                    ),
+                );
+            }
             (ElementKind::State, Kind::Renamed) => put(
                 Category::Data,
                 format!(
@@ -478,6 +535,12 @@ pub fn hazards(c: &Comparison<'_>) -> Vec<(Category, String)> {
     out
 }
 
+fn holds_others(m: &Model, id: &str) -> bool {
+    let machines = m.classes.iter().filter_map(|c| c.statemachine.as_ref());
+    let mut states = machines.flat_map(|sm| &sm.states);
+    states.any(|s| s.id == id && s.inner_initial.is_some())
+}
+
 fn where_(owner: &str) -> String {
     if owner.is_empty() {
         "the model".into()
@@ -498,6 +561,7 @@ fn sentence(kind: Kind, before: Option<&Element>, after: Option<&Element>) -> St
             let short = short.split(", then ").next().unwrap_or(short);
             format!("\"{short}\"")
         }
+        ElementKind::Action => format!("\"{}\"", name(e)),
         _ => name(e),
     };
     match (kind, before, after) {

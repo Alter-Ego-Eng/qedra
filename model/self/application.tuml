@@ -1,0 +1,264 @@
+Model Application, version 1.
+> An interactive web application over a versioned document that a closed set of
+> typed commands changes (roadmap steps 51a and 51b), with the names of OMG's
+> IFML where they fit. A team writes its application as a model of instances
+> that uses this one, which qed brings, and the model of its data. The flow
+> between the screens is a state machine of that model, so the gate checks it as
+> any other. Nothing here is of a framework: the transformation
+> `model/transformations/web-app.tuml` writes the application in TypeScript.
+
+A WebApplication has:
+> An application in a browser over the operations of a service. There is
+> exactly one. It says what each screen shows and does, and for whom, never
+> how: nothing here belongs to a framework. All rules and all computation
+> stay with the service; the page shows, selects and asks.
+  - id: optional identifier
+    > The name of the instance, unless it says another.
+  - title: text of at least 1 and at most 80 characters
+  - flow: text
+    > The class whose state machine is the flow between the screens: a state
+    > is a screen, an event is something that happens on one.
+  - service: OutsideService
+  - documents: list of VersionedDocument
+  - outside components: list of OutsideComponent
+  - screens: one or more ViewContainer
+
+An OutsideService has:
+> A service that something else implements, behind the page's own domain:
+> each operation is a `POST` of one object that answers one object. Who is
+> signed in is the service's to know, by a cookie that the page cannot read.
+  - path: text
+    > What the paths of its operations start with (`/api`).
+  - operations: one or more ServiceOperation
+    > Those the application uses; the service may have hundreds.
+  - session: reference to ServiceOperation
+    > Says who is signed in; it refuses when nobody is.
+  - signed in: text, initially "signed in"
+    > The event of the flow that happens when somebody is.
+  - person name: text
+    > The value of the session that names the person.
+  - roles: optional text
+    > The value of the session that lists the actors the person is.
+  - token: optional text
+    > The value of the session sent back in a header with each operation,
+    > against forged requests. The page keeps it in memory only.
+  - token header: text, initially "X-CSRF-Token"
+  - refusal: text
+    > The class of the answer to what the service refuses.
+  - refusal reason: text
+    > Its value that says why, in words.
+  - refusal field: optional text
+    > Its value that names the value of the command at fault.
+  - foreign: boolean, initially false
+    > Whether its JSON is its own, not that of the model's classes: its
+    > names (`names`), its decimals as numbers, what is absent left out, and
+    > values the model does not have, which are passed over.
+  - names: list of WireName
+
+A WireName has:
+> What the JSON of a service calls something, when that is not its name in
+> snake case.
+  - element: text
+    > A class (`WidenRoom`), one of its values (`WidenRoom.by`) or a value of
+    > an enumeration (`Use.Living`), as the model identifies it.
+  - name: text
+
+A ServiceOperation has:
+> An operation of the service, with the class of what it takes and of what
+> it answers: classes of the model, which is the contract.
+  - id: optional identifier
+    > The name of the instance, unless it says another.
+  - path: text
+  - accepts: optional text
+  - answers: optional text
+
+A VersionedDocument has:
+> Something kept in versions, changed only by commands: opening it gives its
+> latest version, and a command is sent with the version it was made for, so
+> that nobody's work is overwritten. Its operations name their values alike.
+  - id: optional identifier
+  - opens: reference to ServiceOperation
+    > Takes which document; answers its latest version.
+  - changes: reference to ServiceOperation
+    > Takes the document, the version the command is for, the command and the
+    > reason; answers the new version.
+  - undoes: optional reference to ServiceOperation
+    > Takes the same without a command; answers the new version.
+  - watches: optional reference to ServiceOperation
+    > Takes which document; answers its latest version number, asked now and
+    > then: none, and only a refused command shows that there is another.
+  - document: text
+    > The value that says which document, in what the operations take.
+  - version: text
+    > The value that numbers the version, in what they answer.
+  - base: text
+    > The value that says which version a command is for.
+  - command: text
+    > The value that holds the command: an object of an abstract class,
+    > whose kinds are the closed set of commands.
+  - reason: text
+    > The value that holds why.
+  - called: optional text
+    > The value of a version that names the document.
+  - touched: optional text
+    > The value of a version that lists the elements the last command
+    > touched.
+  - elements: one or more ElementList
+  - outdated status: integer from 400 to 499, initially 409
+    > How the service refuses a command for a version that is not the latest.
+
+An ElementList has:
+> A list of a version whose objects somebody selects. The selection is one
+> for the whole screen, whoever makes it.
+  - id: optional identifier
+  - inside: optional text
+    > The value of the version that holds the list; none: the version.
+  - list: text
+  - key: text, initially "id"
+    > The value that identifies an element, unlike any other of the document.
+  - label: text
+    > The value that names it to a person.
+  - group: optional text
+    > The value by which elements are listed together, shown and hidden.
+  - kind: optional text
+    > What a component calls these elements, when it names an element by its
+    > kind and its identifier.
+
+An OutsideComponent has:
+> Something drawn by code written elsewhere: a plan, a map, a scene. Three
+> classes of the model are its contract, and there is nothing of how it
+> draws. Its inputs are state it never changes; it says what happened by an
+> event, and the screen decides what follows.
+  - id: optional identifier
+  - inputs: text
+    > The class of what it is given.
+  - events: optional text
+    > An abstract class: each kind is an event with what it carries.
+  - commands: optional text
+    > An abstract class: each kind is something it can be asked to do once.
+  - workers: boolean, initially false
+    > Whether it runs workers of its own, files beside the page: the page
+    > forbids them otherwise.
+
+A ViewContainer has:
+> What somebody sees in one state of the flow: a view container of IFML.
+> The screens exclude each other, and the default one is that of the
+> initial state.
+  - id: optional identifier
+  - state: text
+    > The state of the flow it stands for.
+  - title: text of at least 1 and at most 80 characters
+  - document: optional reference to VersionedDocument
+    > The document the screen is of.
+  - components: one or more ViewComponent
+  - flows: list of NavigationFlow
+
+A NavigationFlow has:
+> A way to another screen: an event of the person, and what it leads to.
+  - id: optional identifier
+  - label: text of at least 1 and at most 40 characters
+  - event: text
+  - asks: optional reference to ServiceOperation
+    > An operation asked before the event happens (`sign out`).
+
+A ViewComponent is abstract and has:
+> A list, the details of something or a form in a screen, one after the
+> other as they are read: a view component of IFML.
+  - id: optional identifier
+  - title: text of at least 1 and at most 80 characters
+  - seen by: list of text
+    > An activation condition of IFML on who is signed in.
+    > The actors who see it; none: everybody. The service decides what they
+    > may do, whatever the page shows.
+
+A SignInForm is a kind of ViewComponent and has:
+> Asks for an address and has the service send a link to it.
+  - asks: reference to ServiceOperation
+  - sent: text
+    > What the page says then.
+
+A ResultList is a kind of ViewComponent and has:
+> A table of what an operation answers.
+  - loads: reference to ServiceOperation
+  - list: text
+    > The value of the answer that holds the rows.
+  - columns: one or more text
+  - empty: text, initially "There is nothing here yet."
+    > What the page says when there are no rows.
+  - opens: optional text
+    > The event of the flow that choosing a row makes happen; the row says
+    > which document comes next.
+  - key: text, initially "id"
+    > The value of a row that identifies it.
+
+An ElementTable is a kind of ViewComponent and has:
+> A table of elements of the document, where they are selected.
+  - elements: reference to ElementList
+  - columns: one or more text
+
+An OutlineList is a kind of ViewComponent and has:
+> The elements by group, each group shown or hidden, each element selected
+> by its name.
+  - elements: reference to ElementList
+
+A DetailsView is a kind of ViewComponent and has:
+> Every value of what is selected.
+  - empty: text, initially "Nothing is selected."
+    > What the page says when nothing is.
+
+A CommandForm is a kind of ViewComponent and has:
+> One command of the closed set, given for what is selected: a control for
+> each value, with its range, its length, its choices and its unit.
+  - command: text
+    > The class of the command, a kind of what the document takes.
+  - about: optional text
+    > The value that names the element, or the elements, it is for.
+  - elements: optional reference to ElementList
+    > Those it may be for.
+  - button: text of at least 1 and at most 40 characters
+
+A WordsForm is a kind of ViewComponent and has:
+> A command in somebody's own words: the service reads it, and answers a
+> command of the closed set, which the person confirms, or refuses it.
+  - reads: reference to ServiceOperation
+    > Takes the document, the version and the words, and what is selected
+    > when it has a value for it.
+  - wording: text
+    > The value that holds the words.
+  - selected: optional text
+    > The value that lists what is selected.
+  - meaning: text
+    > The value of the answer that says the command in words.
+  - button: text of at least 1 and at most 40 characters
+
+A HistoryList is a kind of ViewComponent and has:
+> The versions of the document with who made them and why, and undo.
+  - loads: reference to ServiceOperation
+  - list: text
+  - columns: one or more text
+  - undo: optional text
+    > What the button that undoes the last command says; none: no button.
+
+An OutsideView is a kind of ViewComponent and has:
+> A view component on a screen: which values are its inputs, and what
+> follows each of its events. Every input has a value and every event a
+> use, one that is ignored too.
+  - component: reference to OutsideComponent
+  - shows: list of text
+    > The inputs that are values of the document's version of the same name.
+  - selection: optional text
+    > The input that is what somebody selected.
+  - hidden: optional text
+    > The input that is the elements of the groups that somebody hid.
+  - selects: list of text
+    > The events after which the elements they list are what is selected.
+  - follows: list of text
+    > The events that are events of the flow, of the same name.
+  - ignores: list of text
+    > The events that nothing follows.
+  - offers: list of text
+    > The commands of the component that carry nothing, each behind a
+    > button with its name.
+  - instead: text of at least 1 and at most 300 characters
+    > What the page says beside it, for whom the drawing says nothing:
+    > where the same is shown and done without it.

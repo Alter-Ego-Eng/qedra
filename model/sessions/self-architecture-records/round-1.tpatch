@@ -1,0 +1,19 @@
+Patch for Architecture, version 1.
+
+Add:
+  The Part Records has:
+  > Text formats of numbered records, read by the grammar that prints them
+  > and edited with every other byte left as it is (step 50). A package of
+  > its own, on the models and grammars alone: qed's library takes it only
+  > as a feature, which the command and the bindings ask for.
+    - path: "crates/records"
+    - making: Handwritten
+    - models: "model/self/grammars.tuml"
+    - uses: "crates/model"
+
+Change:
+  The Part Core has:
+    - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/records", "crates/review" and "crates/transform"
+
+  The Part Harness has:
+    - uses: "crates/adapters", "crates/cartridge-api", "crates/codegen", "crates/core", "crates/lift", "crates/mda", "crates/model", "crates/ocl", "crates/records", "crates/review", "crates/roundtrip", "crates/sim", "crates/transform" and "crates/translate"

@@ -10,16 +10,71 @@ pub(super) fn time_passes(pos: Pos) -> Name {
     }
 }
 
+/// The event of a transition `when finished`, at `pos`.
+pub(super) fn finished(pos: Pos) -> Name {
+    Name {
+        words: vec![super::super::names::FINISHED.to_string()],
+        pos,
+    }
+}
+
 impl<'t> Parser<'t> {
-    /// `on EVENT` or `after N UNIT` (a timed transition, whose event is
-    /// `time passes`): the event and, for a timed transition, its milliseconds.
-    pub(super) fn trigger(&mut self) -> Result<(Name, Option<i64>), Error> {
+    /// `on EVENT`, `after N UNIT` (a timed transition, whose event is
+    /// `time passes`) or `when finished` (whose event is `finished`).
+    pub(super) fn trigger(&mut self) -> Result<(Name, Way), Error> {
+        let pos = self.pos();
         if self.eat_word("after") {
             let (ms, pos) = self.tuml_duration()?;
-            return Ok((time_passes(pos), Some(ms)));
+            let after = Some(ms);
+            return Ok((
+                time_passes(pos),
+                Way {
+                    after,
+                    ..Way::default()
+                },
+            ));
+        }
+        if self.eat_word("when") {
+            self.word("finished")?;
+            let completion = true;
+            return Ok((
+                finished(pos),
+                Way {
+                    completion,
+                    ..Way::default()
+                },
+            ));
         }
         self.word("on")?;
-        Ok((self.name("an event name")?, None))
+        Ok((self.name("an event name")?, Way::default()))
+    }
+
+    /// `STATE becomes STATE`, `STATE stays` or `STATE stays and moves to
+    /// STATE`: the source, whether it stays, and the target.
+    pub(super) fn moves(&mut self) -> Result<(Ident, bool, Ident), Error> {
+        let source = self.upper("a state name")?;
+        if self.eat_word("stays") {
+            let target = if self.eat_word("and") {
+                self.word("moves")?;
+                self.word("to")?;
+                self.upper("a state name")?
+            } else {
+                source.clone()
+            };
+            return Ok((source, true, target));
+        }
+        self.word("becomes")?;
+        let target = self.upper("a state name")?;
+        Ok((source, false, target))
+    }
+
+    /// A transition as it is named: its trigger and what it does to its
+    /// source, without its condition and effects.
+    pub(super) fn transition_named(&mut self) -> Result<(Name, Way, Ident, Ident), Error> {
+        let (event, way) = self.trigger()?;
+        self.punct(Tok::Comma)?;
+        let (source, stays, target) = self.moves()?;
+        Ok((event, Way { stays, ..way }, source, target))
     }
 
     /// `N UNIT` after `after`: its milliseconds, and where `after` is.

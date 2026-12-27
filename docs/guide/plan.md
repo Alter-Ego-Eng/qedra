@@ -47,9 +47,10 @@ and weakens a rule:
 
 ```text
 The attribute "patient name" of Treatment is less protected than before.
-Somebody may be able to do more than before, by the right "A Clerk may read a Treatment" of Clerk.
+Somebody may be able to do more than before, by the new right "A Clerk may read a Treatment" of
+Clerk.
 The rule "a strong drug runs slowly" of Treatment changes and may be weaker.
-The gate accepts this change, which also adds the right "A Clerk may read a Treatment" of Clerk.
+The gate accepts this change.
 Two generated files are written for "types".
 It cannot be applied yet. It needs approval: two for Dosing (ada, ben or carla), one for Everything
 (carla or dora) and one for Everything (ada, ben, carla or two more).
@@ -144,7 +145,12 @@ profile included. Some things are worth knowing:
 - A profile that can no longer take the model is told with the reason, and its files stay as they are.
 - A profile that runs programs of its own (`[commands]`) runs them, as `qed gen` does.
 
-**Requirements.** Those that the change concerns, with what meets them, how many transitions the
+**States inside others.** Objects are stored in innermost states only, so a new name for a state that holds
+others is no hazard to them, and putting states inside one that held none is. An event that a state
+around another takes over is not told as lost.
+
+**Requirements.** Those that the change concerns, with what meets them (a state around the one that changes,
+or a transition that enters a state which now does something else on entering, count too), how many transitions the
 [conformance tests](requirements.md) must fire for each, and whether they check it after every step. `To run
 again` has the tests and the proofs of the files that change, as far as qed knows them.
 
@@ -232,4 +238,6 @@ shown without mark-up, links or mentions.
   the project that use it are read by the policy, not planned.
 - A plan of a new state that came with other new models beside it can be kept, and is applied only once those
   models are in the project.
+- Where all that is generated is of a profile that generates from its own models, as the types of qed's own data
+  are, nothing stores objects: hazards to stored data are then counted in the summary, not told.
 - `qed apply` of a plan compares, then writes. Do not change the project meanwhile.

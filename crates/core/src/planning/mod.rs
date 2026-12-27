@@ -14,7 +14,7 @@ use qed_model::plan::{
     PlannedProfile, Relocation, Ruling, Source, TouchedRequirement, Unknown, Verification,
 };
 use qed_model::tuml::{self, original, patch_json};
-use qed_model::{canonical, rules};
+use qed_model::{canonical, lowering, rules};
 use qed_review::risk;
 
 use crate::applying::{self, Moved, Notes, Options};
@@ -182,6 +182,7 @@ pub fn plan(
         file: file.to_string(),
         name: String::new(),
         change: String::new(),
+        stores: true,
         ruling: out.ruling,
         problems: out.problems,
         patches: patches
@@ -259,6 +260,11 @@ pub fn plan(
         }
         compared(&mut plan, ws, &after, &out.texts, around, tools)?;
         generated(&mut plan, &mut writes, (ws, &after), targets, around, tools)?;
+        let own = |p: &PlannedProfile| {
+            let t = targets.iter().find(|t| t.profile.name == p.name);
+            t.is_some_and(|t| t.profile.output.is_some())
+        };
+        plan.stores = plan.profiles.is_empty() || !plan.profiles.iter().all(own);
         still_unknown(&mut plan);
     }
     Ok(Planned {
@@ -461,11 +467,15 @@ fn compared(
                 .into_iter()
                 .map(|r| r.declaration)
                 .collect();
+            let flat = |m: &Model| lowering::lower(&tuml::workspace::compose(m, &all));
+            let (flat_old, flat_new) = (flat(&old), flat(&new));
             for (name, because) in qed_review::concerned(&old, &new).map_err(Error::unread)? {
                 let of = |m: &Model| m.requirements.iter().find(|r| r.name == name).cloned();
-                let evidence = match (of(&new), of(&old)) {
-                    (Some(r), _) => qed_review::evidence(&new, &r),
-                    (None, Some(r)) => qed_review::evidence(&old, &r),
+                // As the tests see them: a machine with states inside others is
+                // made flat, and what a requirement names with it.
+                let evidence = match (of(&flat_new), of(&flat_old)) {
+                    (Some(r), _) => qed_review::evidence(&flat_new, &r),
+                    (None, Some(r)) => qed_review::evidence(&flat_old, &r),
                     (None, None) => continue,
                 };
                 plan.requirements.push(TouchedRequirement {
@@ -501,18 +511,8 @@ fn compared(
 /// A change with the names a person knows its element by.
 fn planned(change: Change) -> PlannedChange {
     let label = |e: &qed_model::library::Element| match change.kind {
-        // `Pump.Therapy[Running->Paused on pause]`
         ElementKind::Transition => {
-            let inner = e.id.rsplit_once('[').and_then(|(_, t)| t.strip_suffix(']'));
-            let parts = inner.and_then(|t| {
-                let (states, event) = t.split_once(" on ")?;
-                let (from, to) = states.split_once("->")?;
-                Some(format!(
-                    "on {}, {from} becomes {to}",
-                    tuml::names::words(event)
-                ))
-            });
-            parts.unwrap_or_else(|| e.name.clone())
+            tuml::names::transition_words(&e.id).unwrap_or_else(|| e.name.clone())
         }
         // One that is told by its identifier only (`Pump.Therapy`).
         ElementKind::StateMachine => tuml::names::last_segment(&e.name).to_string(),
@@ -725,7 +725,7 @@ fn still_unknown(plan: &mut Plan) {
     let stake = |s: Stake| hazards().any(|h| h.stake == s);
     let mut files = plan.profiles.iter().flat_map(|p| &p.files);
     let mut out = Vec::new();
-    if stake(Stake::Data) {
+    if stake(Stake::Data) && plan.stores {
         out.push(Unknown::StoredData);
     }
     if stake(Stake::Interface) || files.any(|f| f.interface && f.follows) {

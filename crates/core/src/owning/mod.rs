@@ -618,6 +618,7 @@ fn matters(pair: &Pair, m: &Made) -> BTreeSet<&'static str> {
             || kind(&[
                 K::Transition,
                 K::State,
+                K::StateAction,
                 K::StateMachine,
                 K::Operation,
                 K::Query,

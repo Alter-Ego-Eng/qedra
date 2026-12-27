@@ -158,9 +158,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Basket.Filling.Open",
+            "innerInitial": null,
             "name": "Open",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -169,6 +173,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -219,6 +224,7 @@
             },
             "id": "Basket.Filling[Open->Open on put]",
             "source": "Basket.Filling.Open",
+            "stays": false,
             "target": "Basket.Filling.Open",
             "updates": [
               {
@@ -236,6 +242,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -318,6 +325,7 @@
             "guard": null,
             "id": "Basket.Filling[Open->Open on weigh]",
             "source": "Basket.Filling.Open",
+            "stays": false,
             "target": "Basket.Filling.Open",
             "updates": []
           },
@@ -325,6 +333,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -334,6 +343,7 @@
             "guard": null,
             "id": "Basket.Filling[Open->Open on empty]",
             "source": "Basket.Filling.Open",
+            "stays": false,
             "target": "Basket.Filling.Open",
             "updates": [
               {

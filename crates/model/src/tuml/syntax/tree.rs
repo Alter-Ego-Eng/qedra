@@ -98,7 +98,10 @@ pub enum Decl {
     StateMachine {
         name: Ident,
         context: Ident,
+        /// Those inside another one after the machine's own.
         states: Vec<StateDecl>,
+        /// `entering Running, …`, `leaving Running, …`.
+        actions: Vec<ActionDecl>,
         transitions: Vec<TransitionDecl>,
         description: Option<String>,
     },
@@ -271,8 +274,8 @@ pub enum TraceItem {
     /// `on dose, Running becomes Running`.
     Transition {
         event: Name,
-        /// `after 30 seconds, …`: the milliseconds of a timed transition.
-        after: Option<i64>,
+        /// `after 30 seconds`, `when finished`, or a source that stays.
+        way: Way,
         source: Ident,
         target: Ident,
         pos: Pos,
@@ -406,12 +409,14 @@ pub enum MachineItem {
     /// A transition, written as in the model without condition and effects.
     Transition {
         event: Name,
-        /// `after 30 seconds, …`: the milliseconds of a timed transition.
-        after: Option<i64>,
+        /// `after 30 seconds`, `when finished`, or a source that stays.
+        way: Way,
         source: Ident,
         target: Ident,
         pos: Pos,
     },
+    /// `entering Running` or `leaving Running`: what the state does then.
+    Action { leaving: bool, state: Ident },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -579,6 +584,33 @@ pub struct StateDecl {
     pub description: Option<String>,
     /// `Running (also called Active)` (step 37a).
     pub synonyms: Vec<Ident>,
+    /// `inside Running: …`: the state it is inside of (step 42a).
+    pub container: Option<Ident>,
+}
+
+/// `entering STATE, EFFECTS` or `leaving STATE, EFFECTS` (step 42a).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActionDecl {
+    pub leaving: bool,
+    pub state: Ident,
+    pub effects: Vec<(Name, Expr)>,
+    pub updates: Vec<(Name, Option<Expr>)>,
+    /// Refused when names are resolved: a call belongs to a transition.
+    pub calls: Vec<CallDecl>,
+    pub pos: Pos,
+    pub description: Option<String>,
+}
+
+impl ActionDecl {
+    /// `entering Running`: what tells it from the others.
+    pub fn words(&self) -> String {
+        action_words(self.leaving, &self.state.text)
+    }
+}
+
+/// `entering Running` or `leaving Running`.
+pub fn action_words(leaving: bool, state: &str) -> String {
+    format!("{} {state}", if leaving { "leaving" } else { "entering" })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -587,8 +619,13 @@ pub struct TransitionDecl {
     /// `after 30 seconds, …`: a timed transition, its milliseconds; its
     /// event is `time passes`.
     pub after: Option<i64>,
+    /// `when finished, …`; its event is `finished`.
+    pub completion: bool,
     pub params: Vec<ParamDecl>,
     pub source: Ident,
+    /// `Running stays …`: the source is not left.
+    pub stays: bool,
+    /// The source itself when it stays and nothing inside it changes.
     pub target: Ident,
     pub guard: Option<Expr>,
     pub effects: Vec<(Name, Expr)>,
@@ -600,6 +637,16 @@ pub struct TransitionDecl {
     pub afterwards: Option<Expr>,
     pub pos: Pos,
     pub description: Option<String>,
+}
+
+impl TransitionDecl {
+    pub fn way(&self) -> Way {
+        Way {
+            after: self.after,
+            completion: self.completion,
+            stays: self.stays,
+        }
+    }
 }
 /// `the house stands on the parcel`: the words after `the`, split into the
 /// subject end, the verb and the object end when names are resolved.

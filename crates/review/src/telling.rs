@@ -38,6 +38,7 @@ mod tests {
     use std::path::Path;
 
     use qed_model::ir::Model;
+    use qed_model::library::{Alteration, ElementKind as Of};
     use qed_model::tuml::{self, workspace};
 
     use crate::{compare, oracle, risk};
@@ -60,9 +61,21 @@ mod tests {
             assert_eq!(i.sentence, oracle::change(i));
         }
         let made = risk::every_hazard(&c);
-        let was = oracle::hazards(&c);
+        // Rust did not look at the states around one for the event of a
+        // transition that is removed.
+        let nested = |m: &Model| {
+            let machines = m.classes.iter().filter_map(|c| c.statemachine.as_ref());
+            machines.flat_map(|s| &s.states).any(|s| s.parent.is_some())
+        };
+        let nested = nested(&old) || nested(&new);
+        let mut was = oracle::hazards(&c);
+        was.retain(|(_, s)| !nested || !(s.contains(": on ") || s.contains(": the event ")));
         let is: Vec<_> = made
             .iter()
+            .filter(|h| {
+                let t = &h.told;
+                !nested || t.kind != Of::Transition || t.alteration != Alteration::Removed
+            })
             .map(|h| (h.category, h.sentence.clone()))
             .collect();
         assert_eq!(is, was);
@@ -115,10 +128,61 @@ mod tests {
                 }
             }
         }
+        for (a, b) in [(LAMP, INSIDE), (INSIDE, LAMP), (INSIDE, OUTSIDE)] {
+            n += same(Path::new(ROOT), a, b, &mut seen);
+        }
         assert!(n > 5000, "{n}");
         // Every kind of sentence was reached.
         let missing: Vec<&&str> = KINDS.iter().filter(|k| !seen.contains(**k)).collect();
         assert!(missing.is_empty(), "{missing:#?}\nof {seen:#?}");
+    }
+
+    const LAMP: &str = "Model M, version 1.\n\nA Lamp has:\n  - warm: boolean, initially false\n\nState machine Light for a Lamp:\n  - states: Off (initial), On, Dim\n  - on press, Off becomes On\n  - on dim, On becomes Dim\n  - on press, On becomes Off\n  - on press, Dim becomes Off\n";
+    const INSIDE: &str = "Model M, version 1.\n\nA Lamp has:\n  - warm: boolean, initially false\n\nState machine Light for a Lamp:\n  - states: Off (initial), On\n  - inside On: Bright (initial), Dim\n  - entering On, set the warm to true\n  - on press, Off becomes On\n  - on dim, On stays and moves to Dim\n  - on press, On becomes Off\n";
+    const OUTSIDE: &str = "Model M, version 1.\n\nA Lamp has:\n  - warm: boolean, initially false\n\nState machine Light for a Lamp:\n  - states: Off (initial), Lit\n  - inside Lit: Bright (initial), Dim\n  - entering Lit, set the warm to false\n  - on press, Off becomes Lit\n  - on dim, Lit stays and moves to Dim\n  - on press, Lit becomes Off\n";
+
+    /// What a state around another does for it: an event it takes over is
+    /// not lost, and a state that holds others is nowhere stored.
+    #[test]
+    fn states_around_others_count() {
+        let hazards = |a: &str, b: &str| -> Vec<String> {
+            let (a, b) = (tuml::parse(a).unwrap(), tuml::parse(b).unwrap());
+            let all = risk::every_hazard(&compare(&a, &b).unwrap());
+            all.into_iter().map(|h| h.sentence).collect()
+        };
+        let inside = hazards(LAMP, INSIDE);
+        for s in [
+            "puts states inside On of Lamp: stored objects in On need to be in one of them",
+            "moves the state Dim of Lamp from the machine itself to On: objects in it follow the transitions of the states around it",
+            "changes what entering On does, in every transition that does so in Lamp",
+        ] {
+            assert!(inside.iter().any(|h| h == s), "{s}\n{inside:#?}");
+        }
+        // `on press, Dim becomes Off` is done by `on press, On becomes Off`.
+        assert!(!inside.iter().any(|h| h.contains("press")), "{inside:#?}");
+        let named = hazards(INSIDE, &INSIDE.replace("On", "Lit"));
+        assert!(!named.iter().any(|h| h.contains("stored")), "{named:#?}");
+    }
+
+    /// A requirement met by a state around, or by a transition that enters the
+    /// state, is concerned by what the state does when it is entered.
+    #[test]
+    fn requirements_follow_the_nesting() {
+        let met = "\nRequirement \"R-1 lit\" for a Lamp:\n> It is lit.\n  - on press, Off becomes On\n\nRequirement \"R-2 off\" for a Lamp:\n> It is off.\n  - state Off\n\nRequirement \"R-3 on\" for a Lamp:\n> It is on.\n  - state On\n";
+        let before = format!("{INSIDE}{met}");
+        let of = |after: &str| -> Vec<String> {
+            let (a, b) = (tuml::parse(&before).unwrap(), tuml::parse(after).unwrap());
+            let all = crate::concerned(&a, &b).unwrap();
+            all.into_iter().map(|(n, _)| n).collect()
+        };
+        assert_eq!(
+            of(&before.replace("warm to true", "warm to false")),
+            ["R-1 lit", "R-3 on"]
+        );
+        assert_eq!(
+            of(&before.replace("Dim\n  - entering", "Dim, Low\n  - entering")),
+            ["R-3 on"]
+        );
     }
 
     const EDITS: &[(&str, &str)] = &[
@@ -177,6 +241,9 @@ mod tests {
         "Rule RuleChanged None",
         "Rule MayNotFit None",
         "State Converted None",
+        "State HoldsOthers None",
+        "State FollowsOthers None",
+        "StateAction BehavesOtherwise None",
         "Transition ConditionGone None",
         "Transition ConditionChanged None",
         "Transition ConditionReversed Some(Comparison)",

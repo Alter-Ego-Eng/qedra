@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use qed_core::planning::{self, Around, Planned, To, summary};
+use qed_core::planning::{self, Around, Planned, Target, To, summary};
 use qed_core::{Gate, Limit, Question, Result, Tools, Workspace};
 use qed_model::lexicon::Lexicon;
 use qed_model::library::{Alteration, Severity};
@@ -346,6 +346,45 @@ fn a_change_that_is_refused_still_has_a_plan() {
     let no = patched(BOX, "This cannot be done, because:\n> a box has no lid.\n");
     assert_eq!(no.plan.ruling, Ruling::Declined);
     assert!(!holds("a refusal", &no.plan).contains("lid"));
+}
+
+/// Data of which only its own types are generated is stored by nothing: what
+/// is said of stored data is then in the lists, and counted.
+#[test]
+fn a_model_that_nothing_stores_has_no_stored_data() {
+    let text = "name = \"own\"\nmodels = [\"m.tuml\"]\ncartridges = [\"python-types\"]\noutput = \"out\"\n";
+    let target = Target {
+        called: "own".into(),
+        profile: qed_core::Profile::parse(text).unwrap(),
+        text: text.into(),
+        named: true,
+    };
+    let new = BOX.replace("from 0 to 100", "from 0 to 50");
+    let around = Around {
+        holds: &|_| None,
+        judge: &|_| Ok(None),
+    };
+    let (gate, lexicon) = (Says("[]".into()), Lexicon::load());
+    let tools = Tools {
+        gate: Some(&gate),
+        lexicon: &lexicon,
+        generic_hints: false,
+        programs: None,
+    };
+    let ws = Workspace::new([("m.tuml", BOX)]);
+    let to = To::State(&new, &[]);
+    let made = planning::plan(&ws, "m.tuml", to, false, &[target], &around, &tools).unwrap();
+    let text = holds("own data", &made.plan);
+    assert!(!text.contains("tored"), "{text}");
+    assert!(
+        text.starts_with("Two more things to check are in the list below.\n"),
+        "{text}"
+    );
+    assert!(
+        summary::report(&made.plan)
+            .unwrap()
+            .contains("- data: narrows")
+    );
 }
 
 /// What people write is quoted, and cut: it never reads as qed's words, and

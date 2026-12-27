@@ -1,0 +1,1 @@
+Say whether anything that is generated stores objects, since a model of qed's own data warns of stored data in vain (step 64a).

@@ -67,9 +67,15 @@ fn models_under(dir: &str) -> Result<Vec<String>> {
 }
 
 /// What the profile called `name` refuses in a model, as diagnostics.
-pub(super) fn profile_diagnostics(model: &Model, name: &str) -> Result<Vec<Diagnostic>> {
+pub(super) fn profile_diagnostics(
+    model: &Model,
+    used: &[Model],
+    name: &str,
+) -> Result<Vec<Diagnostic>> {
     Ok(checking::profile_diagnostics(
+        &Workspace::on_disk(),
         model,
+        used,
         name,
         &load_profile(name)?,
         &tools(),

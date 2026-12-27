@@ -21,7 +21,7 @@ napi = { version = "3.18", default-features = false, features = ["napi8", "dyn-s
 napi-derive = "3.9"
 serde = "1"
 serde_json = "1"
-qed-core = { package = "qedra-core", path = "../../../crates/core" }
+qed-core = { package = "qedra-core", path = "../../../crates/core", features = ["records"] }
 
 [build-dependencies]
 napi-build = "2"

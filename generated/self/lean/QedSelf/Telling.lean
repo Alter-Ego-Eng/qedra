@@ -7,7 +7,7 @@ import QedSelf.Library
 namespace Qed.Telling
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
-export Qed.Library (Id Decimal Verdict Severity Detail Metamodel FailureKind Outcome Relation Cause Alteration ElementKind Strictness Stake Consequence Failure Settings Location Edit Fix Problem Document TextFile Parsed Formatted Evaluation Checked Correction Applied Reviewed Lowered Generated Conflict Merged Misfit Way Finding Reason Judgement Evaluated Stated Difference Element Hazard Change Rewording Compared Asked Held AppliedAll Rebased Checked.aPassHasAGate Applied.anAppliedPatchPassedAGate Merged.aMergeThatPassesPassedAGate Evaluated.factsAreEvaluatedOnAModelThatPassedAGate AppliedAll.patchesThatPassPassedAGate Rebased.aPatchThatPassesPassedAGate)
+export Qed.Library (Id Decimal Verdict Severity Detail Metamodel FailureKind Outcome Relation Cause Alteration ElementKind Strictness Stake Consequence Failure Settings Location Edit Fix Problem Document TextFile Parsed Formatted Evaluation Checked Correction Applied Reviewed Lowered Generated Conflict Merged Misfit Way Finding Reason Judgement Evaluated Stated Difference Element Hazard Change Rewording Compared Asked Held AppliedAll Rebased DataRead DataEdited Checked.aPassHasAGate Applied.anAppliedPatchPassedAGate Merged.aMergeThatPassesPassedAGate Evaluated.factsAreEvaluatedOnAModelThatPassedAGate AppliedAll.patchesThatPassPassedAGate Rebased.aPatchThatPassesPassedAGate)
 
 
 /-- What of an element a hazard is about, where its consequence alone does not

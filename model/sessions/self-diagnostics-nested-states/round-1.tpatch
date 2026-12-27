@@ -1,0 +1,42 @@
+Patch for Diagnostics, version 1.
+
+Add:
+  A ModelRule is one of:
+    - SMNested
+      > Element: state.
+      > Proof: sound.
+      > an inner state is inside a state of the machine that starts in one
+      > of its inner states, no state is inside itself, and a final state
+      > has no inner states
+    - SMInside
+      > Element: transition.
+      > Proof: sound.
+      > the state a transition moves to without leaving its source (`Running
+      > stays and moves to Delivering`) is inside the source
+    - SMFinished
+      > Element: transition.
+      > Proof: sound.
+      > the transitions `when finished` that follow an event come to an end:
+      > the states they pass through never come back to one passed before,
+      > and a new object does not start in a finished state that a
+      > transition leaves
+    - SMSequence
+      > Element: transition or state.
+      > Proof: sound.
+      > what an event does in turn (leaving states, the transition, entering
+      > states) reads only values it knows: no action reads or changes an
+      > attribute that an earlier action of the same event set to the
+      > result of an operation outside the model or one that may refuse, or
+      > reads a list that an earlier action changed
+    - SMEntered
+      > Element: state.
+      > Proof: sound.
+      > entering the states a new object starts in only gives its attributes
+      > values known beforehand: an object is made with them
+    - SMPassed
+      > Element: transition; a warning.
+      > Proof: true finding.
+      > the transition can be taken from some state an object may be in
+      > between two events: every state it leaves is not left at once by a
+      > transition `when finished` without a condition, nor takes its event by
+      > a transition of a state further inside without one

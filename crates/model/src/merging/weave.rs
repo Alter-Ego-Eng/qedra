@@ -149,19 +149,32 @@ fn members(block: &str) -> Option<Vec<(String, String)>> {
             .collect(),
         Decl::StateMachine {
             states,
+            actions,
             transitions,
             ..
         } => {
-            let first = states.first()?.name.pos.line as usize;
-            // `- states:` on the line before a list of them.
-            let own = text.lines().nth(first - 1)?.contains("states:");
-            let states = (if own { first } else { first - 1 }, "states:".to_string());
+            // `- states:` and `- inside Running:`, on the line of the first
+            // of their states or on the line before a list of them.
+            let mut groups: Vec<(usize, String)> = Vec::new();
+            for s in states {
+                let head = match &s.container {
+                    None => "states:".to_string(),
+                    Some(c) => format!("inside {}:", c.text),
+                };
+                if groups.iter().any(|g| g.1 == head) {
+                    continue;
+                }
+                let first = s.name.pos.line as usize;
+                let own = text.lines().nth(first - 1)?.contains(&head);
+                groups.push((if own { first } else { first - 1 }, head));
+            }
             let of = transitions.iter().map(|t| {
                 let event = camel(&t.event.words);
-                let id = transition_id("", &t.source.text, &t.target.text, &event, t.after);
+                let id = transition_id("", &t.source.text, &t.target.text, &event, t.way());
                 (t.pos.line as usize, id)
             });
-            std::iter::once(states).chain(of).collect()
+            let does = actions.iter().map(|a| (a.pos.line as usize, a.words()));
+            groups.into_iter().chain(does).chain(of).collect()
         }
         _ => return None,
     };
@@ -175,7 +188,7 @@ fn members(block: &str) -> Option<Vec<(String, String)>> {
         let lines = &lines[from - 1..to - 1];
         let described = lines
             .iter()
-            .position(|l| key != "states:" && l.trim_start().starts_with('>'))
+            .position(|l| !key.ends_with(':') && l.trim_start().starts_with('>'))
             .unwrap_or(lines.len());
         out.push((key.to_string(), lines[..described].join("\n")));
         out.push((format!("{key} >"), lines[described..].join("\n")));

@@ -615,7 +615,9 @@ The Command Gen has:
 > indexes and rules, to `generated/firestore/<model>/python-firestore/`.
 > `types` writes the [types of the model's data in Python and in
 > TypeScript](types.md) to `generated/types/<model>/python-types/` and
-> `typescript-types/`. A profile can also run [command
+> `typescript-types/`. `web` writes a [web
+> application](web-applications.md) to `generated/web/<model>/web-app/`.
+> A profile can also run [command
 > cartridges](commands.md), programs outside qed named under
 > `[commands.NAME]`. `--check` fails if the committed output differs
   - words: "gen"
@@ -1725,3 +1727,89 @@ The Tool PlanTool has:
   - summary: "what a patch will do, before it is applied: a summary to show to the person who decides, then the lists"
   - parameters: PlanModel, PlanPatch and PlanProfiles
   - runs: PlanChange
+
+The Flag FlagGrammar has:
+  - spelling: "--grammar"
+  - placeholder: "FILE.ebnf"
+  - kind: Path
+
+The Flag FlagEdits has:
+  - spelling: "--edits"
+  - placeholder: "EDITS.json"
+  - kind: Path
+
+The Flag FlagOutFile has:
+  - spelling: "--out"
+  - placeholder: "FILE"
+  - kind: Path
+
+The Flag FlagReport has:
+  - spelling: "--report"
+  - placeholder: "REPORT.json"
+  - kind: Path
+
+The Flag FlagRecordId has:
+  - spelling: "--record"
+  - placeholder: "ID"
+  - kind: Name
+  - repeatable: true
+
+The Flag FlagPositions has:
+  - spelling: "--positions"
+
+The Command CartridgeTest has:
+> [The test](own-cartridge.md#its-test) of a cartridge written in qed and
+> kept outside it (`[outside.NAME]`): reads and checks every part, runs
+> it twice on the model, and names the parts nothing uses
+  - words: "cartridge-test"
+  - synopsis: "(PROFILE | --profile-file PATH) --model MODEL [--cartridge NAME] [--format text|json]"
+  - summary: "the test of cartridges written in qed and kept outside it: check every part, run each twice on MODEL, name the parts nothing uses"
+  - arguments: ArgProfile
+  - flags: FlagProfileFile, FlagModel, FlagCartridge and FlagFormatTextJson
+
+The Command Read has:
+> [Read a data file](own-cartridge.md#reading-a-file) by the printing
+> grammar of its format into instances of its metamodel, as canonical
+> JSON; `--record ID` (repeatable) gives these records only, each with
+> who refers to it, `--positions` where every record is
+  - words: "read"
+  - synopsis: "FILE --grammar FILE.ebnf --metamodel MODEL.tuml [--record ID]... [--positions] [--out FILE]"
+  - summary: "read a data file by the grammar of its format into instances of its metamodel (canonical JSON); --record ID: these records and who refers to them; --positions: where each record is"
+  - arguments: ArgFile
+  - flags: FlagGrammar, FlagMetamodel, FlagRecordId, FlagPositions and FlagOutFile
+
+The Command Edit has:
+> [Change records of a data file](own-cartridge.md#editing-without-loss),
+> copy, add and remove some, and leave every other byte as it is; says
+> which records may no longer hold (`--report` lists them as JSON)
+  - words: "edit"
+  - synopsis: "FILE --grammar FILE.ebnf --metamodel MODEL.tuml --edits EDITS.json [--out FILE] [--report REPORT.json]"
+  - summary: "change, copy, add and remove records of a data file and leave every other byte as it is; --report lists what was done and the records that may no longer hold"
+  - arguments: ArgFile
+  - flags: FlagGrammar, FlagMetamodel, FlagEdits, FlagOutFile and FlagReport
+
+The Flag FlagOpenApi has:
+  - spelling: "--openapi"
+  - placeholder: "FILE.json"
+  - kind: Path
+
+The Flag FlagOperations has:
+  - spelling: "--operations"
+  - placeholder: "NAME..."
+  - kind: Name
+
+The Flag FlagTypes has:
+  - spelling: "--types"
+  - placeholder: "NAME..."
+  - kind: Name
+
+The Command LiftOpenApi has:
+> [Operations of a service](web-applications.md#a-service-described-by-openapi)
+> described by OpenAPI 3.1, and types of a JSON Schema, only those named,
+> as a model: a class for each object, and an instance of
+> `ServiceOperation` for each operation. What a model cannot say is
+> refused or listed, with its place in the file
+  - words: "lift"
+  - synopsis: "--openapi FILE.json [--operations NAME...] [--types NAME...] [--model NAME] [--out MODEL.tuml]"
+  - summary: "the named operations of a service described by OpenAPI 3.1, or types of a JSON Schema, as a model a web application uses; what a model cannot say is refused or listed"
+  - flags: FlagOpenApi, FlagOperations, FlagTypes, FlagModelName and FlagOutModel

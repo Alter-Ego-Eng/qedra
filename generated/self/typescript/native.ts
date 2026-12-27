@@ -63,4 +63,24 @@ export interface NativeWorkspace {
     patch: string,
     base: string,
   ): Promise<Answer>;
+  readData(
+    stop: Stop,
+    file: string,
+    grammar: string,
+    metamodel: string,
+  ): Promise<Answer>;
+  readRecords(
+    stop: Stop,
+    file: string,
+    grammar: string,
+    metamodel: string,
+    ids: readonly string[],
+  ): Promise<Answer>;
+  editData(
+    stop: Stop,
+    file: string,
+    grammar: string,
+    metamodel: string,
+    edits: string,
+  ): Promise<Answer>;
 }

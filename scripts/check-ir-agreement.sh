@@ -46,4 +46,14 @@ for f in model/fixtures/*.ir.json model/fixtures/gate/*.ir.json; do
     echo "EXPANSIONS DISAGREE: $f"; status=1
   fi
 done
+# And nested machines, which each makes flat by itself (step 42a): the
+# gate's flat machine, which its proof is about, is the generators'.
+for f in model/pssm/*.tuml; do
+  "$qed" parse "$f" >"$work/nested.ir.json"
+  if diff <("$qed" ir expand "$work/nested.ir.json") <("$check" --expand "$work/nested.ir.json") >/dev/null; then
+    echo "expansions agree: $f"
+  else
+    echo "EXPANSIONS DISAGREE: $f"; status=1
+  fi
+done
 exit $status

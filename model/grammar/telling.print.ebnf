@@ -25,6 +25,7 @@ hazard returns HazardTold =
   | kind=#Attribute attribute
   | kind=#Rule rule
   | kind=#State state
+  | kind=#StateAction "changes what" name=WORD "does, in every transition that does so in" owner=WORD
   | kind=#Transition transition
   | kind=#Choice choice
   | kind=#Right right
@@ -62,7 +63,9 @@ rule returns HazardTold =
   | consequence=#MayNotFit "adds the rule" name=WORD "to" owner=WORD ? glue ? ": stored objects may break it" ;
 
 state returns HazardTold =
-    alteration=#Removed "removes the state" name=WORD "of" owner=WORD ? glue ? ": stored objects in it need another state"
+    consequence=#HoldsOthers "puts states inside" target=WORD "of" owner=WORD ? glue ? ": stored objects in" target=WORD "need to be in one of them"
+  | consequence=#FollowsOthers "moves the state" name=WORD "of" owner=WORD "from" ( old=WORD | "the machine itself" ) "to" ( new=WORD | "the machine itself" ) ? glue ? ": objects in it follow the transitions of the states around it"
+  | alteration=#Removed "removes the state" name=WORD "of" owner=WORD ? glue ? ": stored objects in it need another state"
   | "renames the state" name=WORD "of" owner=WORD ? glue ? ": stored states need converting" ;
 
 transition returns HazardTold =

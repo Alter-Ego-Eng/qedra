@@ -305,7 +305,7 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
                 Ok((model, map)) => {
                     let mut diagnostics = run_gate(&tuml::workspace::compose(&model, &used))?;
                     for p in &o.profiles {
-                        diagnostics.extend(profile_diagnostics(&model, p)?);
+                        diagnostics.extend(profile_diagnostics(&model, &used, p)?);
                     }
                     let errors: Vec<&Diagnostic> = diagnostics
                         .iter()

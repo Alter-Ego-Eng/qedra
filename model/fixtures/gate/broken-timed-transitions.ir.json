@@ -58,16 +58,24 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Lamp.Light.Off",
+            "innerInitial": null,
             "name": "Off",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Lamp.Light.On",
+            "innerInitial": null,
             "name": "On",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -76,6 +84,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -85,6 +94,7 @@
             "guard": null,
             "id": "Lamp.Light[Off->On on press]",
             "source": "Lamp.Light.Off",
+            "stays": false,
             "target": "Lamp.Light.On",
             "updates": []
           },
@@ -92,6 +102,7 @@
             "after": 5000,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -101,6 +112,7 @@
             "guard": null,
             "id": "Lamp.Light[On->Off after 5 seconds]",
             "source": "Lamp.Light.On",
+            "stays": false,
             "target": "Lamp.Light.Off",
             "updates": []
           }

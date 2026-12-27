@@ -235,6 +235,20 @@ pub fn typescript() -> &'static Model {
     &TYPESCRIPT
 }
 
+static APPLICATION: LazyLock<Model> = LazyLock::new(|| {
+    parse(
+        "application",
+        include_str!("../../../model/self/application.tuml"),
+        &[],
+    )
+});
+
+/// A web application over a versioned document (`application.tuml`, step
+/// 51a).
+pub fn application() -> &'static Model {
+    &APPLICATION
+}
+
 static TARGET: LazyLock<Model> = LazyLock::new(|| {
     parse(
         "target",
@@ -333,4 +347,46 @@ pub fn plan() -> &'static Model {
 /// The summary of a plan (`summary.tuml` with its packages).
 pub fn summary() -> &'static Model {
     &PLANS.1
+}
+
+/// A metamodel, read when it is first asked for.
+type Metamodel = fn() -> &'static Model;
+
+/// The metamodels an outside transformation may name (step 50), by the names
+/// of their models.
+const NAMED: &[(&str, Metamodel)] = &[
+    ("Qed", qed),
+    ("Bounded", bounded),
+    ("Procedure", procedure),
+    ("Profile", profile),
+    ("Target", target),
+    ("Psm", psm),
+    ("Structure", structure),
+    ("DataTypes", data_types),
+    ("ToolServer", tool_server),
+    ("DocumentStore", document_store),
+    ("Interface", interface),
+    ("C", c),
+    ("SystemVerilog", system_verilog),
+    ("Python", python),
+    ("TypeScript", typescript),
+    ("Sql", sql),
+    ("Firestore", firestore),
+    ("Plan", plan),
+    ("Summary", summary),
+];
+
+/// The metamodel of qed's own of that name.
+pub fn named(name: &str) -> Option<&'static Model> {
+    NAMED.iter().find(|(n, _)| *n == name).map(|(_, m)| m())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_metamodel_is_found_by_the_name_of_its_model() {
+        for (name, m) in super::NAMED {
+            assert_eq!(m().name, *name);
+        }
+    }
 }

@@ -92,9 +92,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Meter.Counting.Counting",
+            "innerInitial": null,
             "name": "Counting",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -127,6 +131,7 @@
               }
             },
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -196,6 +201,7 @@
             },
             "id": "Meter.Counting[Counting->Counting on add]",
             "source": "Meter.Counting.Counting",
+            "stays": false,
             "target": "Meter.Counting.Counting",
             "updates": []
           },
@@ -223,6 +229,7 @@
               }
             },
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -273,6 +280,7 @@
             },
             "id": "Meter.Counting[Counting->Counting on record]",
             "source": "Meter.Counting.Counting",
+            "stays": false,
             "target": "Meter.Counting.Counting",
             "updates": [
               {
@@ -304,6 +312,7 @@
               }
             },
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -313,6 +322,7 @@
             "guard": null,
             "id": "Meter.Counting[Counting->Counting on check]",
             "source": "Meter.Counting.Counting",
+            "stays": false,
             "target": "Meter.Counting.Counting",
             "updates": []
           },
@@ -334,6 +344,7 @@
               }
             },
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -343,6 +354,7 @@
             "guard": null,
             "id": "Meter.Counting[Counting->Counting on keep]",
             "source": "Meter.Counting.Counting",
+            "stays": false,
             "target": "Meter.Counting.Counting",
             "updates": []
           }
