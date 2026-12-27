@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-nostd/before.tuml",
+  "change": "The `rust-no-std` cartridge is a transformation and a printing grammar (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part NoStdCartridge has:\n  > no_std Rust.\n    - path: \"crates/cartridges/rust-no-std\"\n    - making: Handwritten\n    - models: \"model/transformations/rust-no-std.tuml\" and \"model/grammar/rust.print.ebnf\"\n    - uses: \"crates/cartridge-api\", \"crates/model\" and \"crates/transform\"\n    - next: \"56c\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

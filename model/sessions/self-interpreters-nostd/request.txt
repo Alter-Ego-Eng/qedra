@@ -1,0 +1,1 @@
+The contract of the transformation engine names the oracle of the transformation that makes the `no_std` crate: what the printer it replaced wrote, recorded, and the crate itself, checked and run (step 56c).
