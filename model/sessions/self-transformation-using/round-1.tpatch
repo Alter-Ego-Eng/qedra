@@ -1,0 +1,58 @@
+Patch for Transformation, version 1.
+
+Replace:
+  A Naming is one of: SnakeCase, KebabCase, Plural, CamelCase, ConstantCase, Words, Article, CapitalArticle, FirstLine, SingleLine, SentenceCase, Phrase, PascalCase.
+  > The naming conventions of the platform (`docs/guide/lowering.md`):
+  > `itemCount` in snake case is `item_count`, in kebab case `item-count`;
+  > the plural of `order_line` is `order_lines`; `Progress` in camel case is
+  > `progress`, as attributes are named; `itemCount` in constant case is
+  > `ITEM_COUNT`, as C names the values of its enumerations; `EUR` in
+  > pascal case is `Eur` and `itemCount` `ItemCount`, as Rust names types
+  > and variants; the words of
+  > `startInfusion` are `start infusion`, as models write it. The article
+  > of `Order` is `an` and of `User` `a`, as qed's language writes them
+  > (step 56a); the capital article is `An` and `A`. The first line of a
+  > description is what a note of one line holds: up to its first line
+  > break, without the spaces at its end. The single line of a description
+  > is the whole of it on one line, its line breaks and runs of spaces one
+  > space each. `start infusion` in sentence case is `Start infusion`, as a
+  > title is written. The phrase of `How a label rounds.` is `how a label
+  > rounds`: a sentence as a part of another one.
+
+  A Transformation has:
+    - name: text
+    - version: integer
+    - sources: list of text
+      > The source metamodels, by model name, in order: a class name is looked
+      > up in the first that defines it.
+    - target: optional text
+      > The target metamodel, by model name; none for one that only adds
+      > attributes to the source classes, for others to use.
+    - uses: list of text
+      > The transformations it uses, by name (`using BoundedReading`), which
+      > read the same source metamodels: their derived attributes, mappings
+      > and refusals come after its own, as if written in it. Its own
+      > definition of an attribute of a class stands instead of theirs.
+    - description: optional text
+    - derived: list of Derived
+    - mappings: list of Mapping
+      > The first is the entry: it makes the output from the first input,
+      > or from every input when it has a source for each.
+    - refusals: list of Refusal
+      > What the target cannot hold, checked on the inputs before the output
+      > is made and on the output after: every refusal that applies is
+      > reported, none is an output.
+
+  An Each is a kind of Term and has:
+  > `each move of the moves of the event such that ...`, in the order of
+  > the list or `sorted by` a value of each element; with a class, `each
+  > Call within the rule such that ...`: every object of that class
+  > contained, at any depth, in the value, itself included, in the order it
+  > is written.
+    - variable: text
+    - class: optional text
+    - list: Term
+    - condition: optional Term
+    - key: optional Term
+      > `sorted by the name of the secret`: elements in the order of this
+      > value (texts or numbers), equal ones as they were.

@@ -135,7 +135,7 @@ fn made(
     inputs: &[serde_json::Value],
 ) -> Result<serde_json::Value, CartridgeError> {
     static TRANSFORMATION: LazyLock<Transformation> = LazyLock::new(|| {
-        qed_model::tuml::transformation::parse(include_str!(
+        qed_transform::shipped(include_str!(
             "../../../../model/transformations/c-embedded.tuml"
         ))
         .unwrap_or_else(|e| panic!("model/transformations/c-embedded.tuml: {e}"))

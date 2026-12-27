@@ -1,0 +1,4 @@
+Give Rust's metamodel the expressions, the statements and the fields that
+the `rust-no-std` cartridge writes as text, so that a transformation makes
+them and the grammar prints them; empty lines between items are the
+grammar's (steps 54d and 56c).

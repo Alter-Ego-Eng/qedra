@@ -333,7 +333,11 @@ instance : FromJson Firing where
   (`scripts/check-mcp.sh`). `python-firestore.tuml` and `firestore.tuml` are
   checked the same way: by the stores the printers they replaced wrote,
   recorded, and by the store they give, run against the Firestore emulator
-  (`scripts/check-firestore.sh`). -/
+  (`scripts/check-firestore.sh`). `rust-no-std.tuml` is checked by the outputs
+  of the Rust printer it replaced, recorded, by the crate it gives, compiled,
+  linted and tested (`scripts/check-embedded.sh`), and by that crate run back
+  to back with the simulator (`qed conform`); `bounded-reading.tuml`, which
+  only adds attributes to the inputs, by the three that use it. -/
 structure Run where
   transformation : String
   /-- The source metamodels the transformation names, in its order. -/

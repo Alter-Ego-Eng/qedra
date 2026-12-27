@@ -7,6 +7,7 @@ use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
 use qed_model::ir::{Attribute, Class, Model};
+use qed_model::transformation::Naming;
 use serde_json::Value;
 
 use crate::{Run, V};
@@ -115,6 +116,35 @@ impl<'a> Derived<'a> {
     pub(crate) fn keep(&self, of: Object<'a>, name: &'a str, v: &V<'a>) {
         let mut known = self.0.borrow_mut();
         known.entry(of).or_default().push((name, v.clone()));
+    }
+}
+
+/// The names already written by a naming convention: a transformation asks
+/// for one of the same few names again and again (whether it is a reserved
+/// word is asked of every word).
+#[derive(Default)]
+pub(crate) struct Names(RefCell<Map<String, Vec<(Naming, String)>>>);
+
+impl<'a> Run<'a> {
+    /// `the snake case of …`: a text by a naming convention; nothing stays
+    /// nothing.
+    pub(crate) fn named(&self, convention: &Naming, value: V<'a>) -> Result<V<'a>, String> {
+        let V::Text(t) = &value else {
+            return crate::text::named(convention, value);
+        };
+        if let Some(known) = self.names.0.borrow().get(t.as_str())
+            && let Some((_, s)) = known.iter().find(|(c, _)| c == convention)
+        {
+            return Ok(V::Text(s.clone()));
+        }
+        let key = t.clone();
+        let made = crate::text::named(convention, value)?;
+        if let V::Text(s) = &made {
+            let mut names = self.names.0.borrow_mut();
+            let known = names.entry(key).or_default();
+            known.push((convention.clone(), s.clone()));
+        }
+        Ok(made)
     }
 }
 

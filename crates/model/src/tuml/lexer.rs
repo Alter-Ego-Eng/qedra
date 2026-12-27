@@ -70,10 +70,19 @@ pub(super) fn tokenize_unmeasured(text: &str, patch: bool) -> Result<Vec<Token>,
     tokenize_written(text, patch).map(accept_variants)
 }
 
+/// A word or a number, its characters ASCII: the text is as long as they
+/// are many, so it is allocated once.
+fn written(chars: &[char]) -> String {
+    let mut s = String::with_capacity(chars.len());
+    s.extend(chars);
+    s
+}
+
 /// The tokens as written: accepted phrases not yet replaced.
 pub fn tokenize_written(text: &str, patch: bool) -> Result<Vec<Token>, Error> {
     let chars: Vec<char> = text.chars().collect();
-    let mut out = Vec::new();
+    // Texts have about six characters a word: a list that grows less often.
+    let mut out = Vec::with_capacity(text.len() / 6);
     let (mut i, mut line, mut col) = (0usize, 1u32, 1u32);
     // Open emphasis/code markers on the current line, with their positions.
     let mut open: Vec<(String, Pos)> = Vec::new();
@@ -181,7 +190,7 @@ pub fn tokenize_written(text: &str, patch: bool) -> Result<Vec<Token>, Error> {
                 while i < chars.len() && chars[i].is_ascii_alphanumeric() {
                     i += 1;
                 }
-                let word: String = chars[start..i].iter().collect();
+                let word = written(&chars[start..i]);
                 match FUNCTIONS.iter().find(|f| **f == word) {
                     Some(f) if chars.get(i) == Some(&'(') => {
                         i += 1;
@@ -201,7 +210,7 @@ pub fn tokenize_written(text: &str, patch: bool) -> Result<Vec<Token>, Error> {
                         i += 1;
                     }
                 }
-                Tok::Number(chars[start..i].iter().collect())
+                Tok::Number(written(&chars[start..i]))
             }
             '"' => {
                 i += 1;

@@ -32,8 +32,20 @@ impl Parser<'_> {
             self.next();
             sources.push(self.upper()?);
         }
-        self.word("to")?;
-        let target = self.upper()?;
+        let mut target = None;
+        if self.is_word("to") {
+            self.next();
+            target = Some(self.upper()?);
+        }
+        let mut uses = Vec::new();
+        if self.is_word("using") {
+            self.next();
+            uses.push(self.upper()?);
+            while self.is_word("and") {
+                self.next();
+                uses.push(self.upper()?);
+            }
+        }
         self.tok(Tok::Period, "\".\"")?;
         let description = self.description();
         let mut t = Transformation {
@@ -41,6 +53,7 @@ impl Parser<'_> {
             version,
             sources,
             target,
+            uses,
             description,
             derived: Vec::new(),
             mappings: Vec::new(),

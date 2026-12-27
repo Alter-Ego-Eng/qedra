@@ -28,6 +28,9 @@ pub use port::{run, run_entry};
 mod refuse;
 mod text;
 pub mod tuml;
+mod using;
+
+pub use using::{shipped, using};
 
 use check::check_names;
 use make::join;
@@ -98,6 +101,8 @@ struct Run<'a> {
     derived: lookup::Derived<'a>,
     /// The objects within those looked through so far.
     inside: lookup::Inside<'a>,
+    /// The names written by a naming convention so far.
+    names: lookup::Names,
     /// The inputs, named by their class (`the model`, `the profile`)
     /// wherever no nearer name hides them; in the check of the output, the
     /// output too (`the platform`).
@@ -134,10 +139,19 @@ fn prepare<'a>(
             return Err(format!("expected the metamodel {name}, given {}", m.name));
         }
     }
-    if target.name != t.target {
+    if let Some(name) = &t.target
+        && target.name != *name
+    {
         return Err(format!(
-            "expected the target metamodel {}, given {}",
-            t.target, target.name
+            "expected the target metamodel {name}, given {}",
+            target.name
+        ));
+    }
+    if !t.uses.is_empty() {
+        return Err(format!(
+            "{} uses {}: give them (`qed_transform::using`)",
+            t.name,
+            t.uses.join(" and ")
         ));
     }
     let mut models = sources.to_vec();
@@ -151,6 +165,7 @@ fn prepare<'a>(
         deepest: std::cell::Cell::new(0),
         derived: lookup::Derived::default(),
         inside: lookup::Inside::default(),
+        names: lookup::Names::default(),
         globals: Vec::new(),
     })
 }
@@ -481,6 +496,8 @@ impl<'a> Run<'a> {
                     .ok_or_else(|| format!("a {class} has no \"{}\"", words(name)))?;
                 Ok(self.made_field(target, a, fields.get(&a.name).unwrap_or(&NULL)))
             }
+            // How many characters a text has: what a decision of width reads.
+            V::Text(t) if name == "length" => Ok(V::Int(t.chars().count() as i64)),
             other => Err(format!(
                 "\"the {} of\" needs an object, found {}",
                 words(name),
@@ -583,12 +600,20 @@ impl<'a> Run<'a> {
             }
             Term::Each {
                 variable,
+                class,
                 list,
                 condition,
                 key,
             } => {
-                let V::List(items) = self.eval(list, scope)? else {
-                    return Err(format!("\"each {} of\" needs a list", words(variable)));
+                let items = match (class, self.eval(list, scope)?) {
+                    (Some(c), v) => {
+                        self.source_class(c)?;
+                        self.inside(&v, c)?
+                    }
+                    (None, V::List(items)) => items,
+                    (None, _) => {
+                        return Err(format!("\"each {} of\" needs a list", words(variable)));
+                    }
                 };
                 let mut out = Vec::new();
                 for i in items {
@@ -696,7 +721,7 @@ impl<'a> Run<'a> {
             Term::Decimal { count, decimals } => {
                 text::decimal(self.eval(count, scope)?, self.eval(decimals, scope)?)?
             }
-            Term::Named { naming, text } => text::named(naming, self.eval(text, scope)?)?,
+            Term::Named { naming, text } => self.named(naming, self.eval(text, scope)?)?,
             Term::Cases {
                 values,
                 conditions,

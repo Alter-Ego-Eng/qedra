@@ -472,6 +472,7 @@ pub fn tuml() -> Result<String, CartridgeError> {
 fn refused(t: &Term) -> Option<&'static str> {
     match t {
         Term::Instance { .. } => Some("an object made in place"),
+        Term::Each { class: Some(_), .. } => Some("the objects of a class within another"),
         _ => None,
     }
 }

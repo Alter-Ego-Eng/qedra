@@ -1,0 +1,126 @@
+Transformation BoundedReading, version 1, from Bounded and Procedure and Qed and Target.
+> What the transformations of fixed-size targets read of a model alike
+> (step 56c): the element of the model behind a part of the bounded view
+> or of the procedures, the class each belongs to, the type an integer is
+> stored in, and the names a value reads. `c-embedded.tuml`,
+> `rust-no-std.tuml` and `verilog.tuml` use it.
+
+The moves of an Event are each Transition identified by the transitions of the event.
+> The transitions on the event, in the order of the state machine.
+
+The parameters of an Event are the params of the event of the first of the moves of the event.
+> The transitions on one event share its parameters.
+
+The model class of a BoundedClass is the Class identified by the class of the bounded class.
+
+The machine procedures of a BoundedClass are for each machine of the machines of the procedures such that the class of the machine is equal to the class of the bounded class, the procedures of the machine.
+> What each event of the class does.
+
+The class rules of a BoundedClass are each rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class.
+
+The class selections of a BoundedClass are each selection of the selections of the procedures such that the class of the selection is equal to the class of the bounded class.
+> The queries on the lists of a class.
+
+The model attribute of a Value is the Attribute identified by the attribute of the value.
+
+The owner of a Value is the first of (each bounded class of the classes of the view such that there is an other of the values of the bounded class such that the other is equal to the value).
+> The class a stored value belongs to.
+
+The storage of a Value is (the first of (each storage type of the types of the target such that the min of the storage type is at most the min of the range of the kind of the value and the max of the storage type is at least the max of the range of the kind of the value) if the kind of the value is an IntKind, otherwise nothing).
+> The first type of the target that holds the value's range.
+
+The above of a Value is whether the kind of the value is an IntKind and the min of the range of the kind of the value is greater than the min of the storage of the value.
+> Whether the range of an integer starts above the lowest value its type
+> holds: then it is checked.
+
+The below of a Value is whether the kind of the value is an IntKind and the max of the range of the kind of the value is less than the max of the storage of the value.
+
+The checked of a Value is whether the above of the value is equal to true or the below of the value is equal to true.
+
+The low of a Range is ("negative " followed by negative the min of the range if the min of the range is less than 0, otherwise the min of the range).
+> A bound as the documentation writes it: `negative 40`.
+
+The high of a Range is ("negative " followed by negative the max of the range if the max of the range is less than 0, otherwise the max of the range).
+
+The low of a Parameter is ("negative " followed by negative the min of the range of the parameter if the min of the range of the parameter is less than 0, otherwise the min of the range of the parameter).
+
+The high of a Parameter is ("negative " followed by negative the max of the range of the parameter if the max of the range of the parameter is less than 0, otherwise the max of the range of the parameter).
+
+The stored of a Field is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the field).
+> The stored value a rule reads.
+
+The stored of a Count is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the count).
+
+The stored of an Item is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the item).
+
+The stored of a Total is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the total).
+
+The stored of a Pick is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the pick).
+
+The stored of an Exists is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the exists).
+
+The stored of a ForAll is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the for all).
+
+The stored of an Accumulate is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the accumulate).
+
+The stored of an Earlier is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the earlier).
+
+The stored of a Write is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the write).
+
+The stored of an Update is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the update).
+
+The stored of an Invocation is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the invocation).
+
+The model query of a Selection is the Query identified by the query of the selection.
+> The query of the model a selection is made from.
+
+The stored list of a Selection is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the selection).
+> The list a query reads, as the class stores it.
+
+The called of an Invocation is the Operation identified by the operation of the invocation.
+> The operation an invocation calls.
+
+The procedure of a Branch is the first of (for each machine of the machines of the procedures, each procedure of the procedures of the machine such that there is an other of the branches of the procedure such that the other is equal to the branch).
+
+The earlier of a Branch are each other of the part of the branches of the procedure of the branch before the branch such that the source of the other is equal to the source of the branch.
+> The branches tried before this one in its source state: their
+> conditions did not hold when it is taken.
+
+The simple of a Binary is whether ((the operator of the binary is equal to "Add" or the operator of the binary is equal to "Sub") and the right of the binary is a Constant and the value of the right of the binary is equal to 0) or (the operator of the binary is equal to "Mul" and the right of the binary is a Constant and the value of the right of the binary is equal to 1).
+> `x + 0`, `x - 0`, `x * 1`: left by expanding a call with such an
+> argument, and written as `x` (for C, MISRA C:2012 rule 2.2: no dead
+> code).
+
+The names of a Name are the name.
+> The names a value reads outside the loops within it.
+
+The names of a Unary are the names of the operand of the unary.
+
+The names of a Binary are the names of the left of the binary followed by the names of the right of the binary.
+
+The names of a Choice are the names of the condition of the choice followed by the names of the chosen of the choice followed by the names of the other of the choice.
+
+The names of an Exists are for each other of the names of the condition of the exists such that not (the name of the other is equal to the variable of the exists), the other.
+
+The names of a ForAll are for each other of the names of the condition of the for all such that not (the name of the other is equal to the variable of the for all), the other.
+
+The names of an Accumulate are for each other of the names of the value of the accumulate such that not (the name of the other is equal to the variable of the accumulate), the other.
+> The names a sum reads besides its element.
+
+The names of a Repeat are for each other of (the names of the start of the repeat followed by the names of the step of the repeat followed by the names of the stop of the repeat) such that not (the name of the other is equal to the var of the repeat), the other.
+
+The names of a Value of Procedure are nothing.
+
+The model operation of a Computation is the Operation identified by the operation of the computation.
+> The operation of the model a computation is the body of.
+
+The home of an Alternative is the first of (each computation of the computations of the procedures such that there is an other of the cases of the computation such that the other is equal to the alternative).
+
+The bound name of an Accumulate is the variable of the accumulate.
+> The name a loop, sum or rounds gives its element inside it.
+
+The bound name of a Repeat is the var of the repeat.
+
+The bound name of a Value of Procedure is "".
+> For the kinds that name nothing; what a transformation that uses this one
+> says of others comes before it.

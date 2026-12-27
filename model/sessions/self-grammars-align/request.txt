@@ -1,0 +1,3 @@
+A layout mark for notes that line up: what follows `? align ?` starts at
+one column in lines that follow one another, as rustfmt writes the notes
+of a structure's fields (step 54d, the `rust-no-std` cartridge).

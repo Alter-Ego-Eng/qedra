@@ -92,6 +92,7 @@ const NAMINGS: &[(&[&str], Naming)] = &[
     (&["plural", "of"], Naming::Plural),
     (&["camel", "case", "of"], Naming::CamelCase),
     (&["constant", "case", "of"], Naming::ConstantCase),
+    (&["pascal", "case", "of"], Naming::PascalCase),
     (&["words", "of"], Naming::Words),
     (&["article", "of"], Naming::Article),
     (&["capital", "article", "of"], Naming::CapitalArticle),
@@ -425,6 +426,31 @@ impl<'t> Parser<'t> {
         false
     }
 
+    /// `each move of …`, after its `of` or `within`: the list, then its
+    /// condition and its order.
+    fn each(&mut self, variable: String, class: Option<String>) -> Result<Term, Error> {
+        let list = Box::new(self.primary()?);
+        let condition = if self.is_word("such") {
+            self.words("such that")?;
+            Some(Box::new(self.condition()?))
+        } else {
+            None
+        };
+        let key = if self.is_word("sorted") {
+            self.words("sorted by")?;
+            Some(Box::new(self.primary()?))
+        } else {
+            None
+        };
+        Ok(Term::Each {
+            variable,
+            class,
+            list,
+            condition,
+            key,
+        })
+    }
+
     fn primary(&mut self) -> Result<Term, Error> {
         match self.peek() {
             Tok::LParen => {
@@ -539,35 +565,23 @@ impl<'t> Parser<'t> {
                     self.next();
                     if self.is_upper() {
                         let class = self.upper()?;
-                        self.words("identified by")?;
-                        let ids = self.primary()?;
-                        return Ok(Term::Lookup {
-                            class,
-                            ids: Box::new(ids),
-                            each: true,
-                        });
+                        if !self.is_word("within") {
+                            self.words("identified by")?;
+                            let ids = self.primary()?;
+                            return Ok(Term::Lookup {
+                                class,
+                                ids: Box::new(ids),
+                                each: true,
+                            });
+                        }
+                        // `each Call within the rule`: every object of the
+                        // class in it, named by its class.
+                        self.next();
+                        return self.each(variable(&class), Some(class));
                     }
                     let variable = self.name()?;
                     self.word("of")?;
-                    let list = self.primary()?;
-                    let condition = if self.is_word("such") {
-                        self.words("such that")?;
-                        Some(Box::new(self.condition()?))
-                    } else {
-                        None
-                    };
-                    let key = if self.is_word("sorted") {
-                        self.words("sorted by")?;
-                        Some(Box::new(self.primary()?))
-                    } else {
-                        None
-                    };
-                    Ok(Term::Each {
-                        variable,
-                        list: Box::new(list),
-                        condition,
-                        key,
-                    })
+                    self.each(variable, None)
                 }
                 "the" => {
                     self.next();

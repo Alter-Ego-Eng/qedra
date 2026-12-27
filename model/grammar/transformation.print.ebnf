@@ -41,7 +41,8 @@
 
 transformation returns Transformation =
     "Transformation" name=WORD ? glue ? "," "version" version=NATURAL ? glue ? ","
-    "from" sources+=WORD { "and" sources+=WORD } "to" target=WORD ? glue ? "." ? newline ?
+    "from" sources+=WORD { "and" sources+=WORD } [ "to" target=WORD ]
+    [ "using" uses+=WORD { "and" uses+=WORD } ] ? glue ? "." ? newline ?
     [ description=TUML_DESCRIPTION ? newline ? ]
     { derived+=derived | refusals+=refusal | mappings+=mapping
       | ? expected "The", "Refuse", "Make" or the end of the text ? } ;
@@ -111,7 +112,7 @@ named returns Term = #Named "the" naming=naming "of" text=primary ;
 
 naming returns Naming =
     #SnakeCase "snake" "case" | #KebabCase "kebab" "case" | #CamelCase "camel" "case"
-  | #ConstantCase "constant" "case" | #Words "words" | #Plural "plural"
+  | #ConstantCase "constant" "case" | #PascalCase "pascal" "case" | #Words "words" | #Plural "plural"
   | #Article "article" | #CapitalArticle "capital" "article"
   | #FirstLine "first" "line" | #SingleLine "single" "line"
   | #SentenceCase "sentence" "case" | #Phrase "phrase" ;
@@ -119,19 +120,23 @@ naming returns Naming =
 (* A condition or an order before the comma ends where the `from` list of
    a value would not: in parentheses when it is open. *)
 for_each returns Term =
-    #ForEach "for" "each" variable=TUML_WORDS "of" list=closed
-    [ "and" "each" secondVariable=TUML_WORDS "of" secondList=closed ]
+    #ForEach "for" "each" variable=TUML_WORDS "of" list=listed
+    [ "and" "each" secondVariable=TUML_WORDS "of" secondList=listed ]
     [ "such" "that" condition=closed_condition ] ? glue ? "," body=primary ;
 
+(* `each move of …`, or `each Call within …`: every object of the class in
+   a value, named by its class. *)
 each returns Term =
-    #Each "each" variable=TUML_WORDS "of" list=primary
+    #Each "each" ( class=WORD "within" | variable=TUML_WORDS "of" ) list=ordered
+    condition=ABSENT "sorted" "by" key=primary
+  | #Each "each" ( class=WORD "within" | variable=TUML_WORDS "of" ) list=gathered
     [ "such" "that" condition=condition ] [ "sorted" "by" key=primary ] ;
 
 (* A list chosen by a condition or put in order. *)
 each_bounded returns Term =
-    #Each "each" variable=TUML_WORDS "of" list=primary
+    #Each "each" ( class=WORD "within" | variable=TUML_WORDS "of" ) list=gathered
     "such" "that" condition=condition [ "sorted" "by" key=primary ]
-  | #Each "each" variable=TUML_WORDS "of" list=primary "sorted" "by" key=primary ;
+  | #Each "each" ( class=WORD "within" | variable=TUML_WORDS "of" ) list=ordered "sorted" "by" key=primary ;
 
 (* Sources before `, and` that end with a `from` list of their own are
    closed. *)
@@ -191,6 +196,17 @@ primary returns Term = "(" ? glue ? ( join | difference ) ? glue ? ")" | term ;
 operand returns Term = "(" ? glue ? ( each_bounded | for_each ) ? glue ? ")" | primary ;
 closed returns Term = "(" ? glue ? open ? glue ? ")" | primary ;
 
+(* A list that `such that` may follow: every object of a class in a value,
+   with no condition of its own, in parentheses, or it would take it. *)
+chosen returns Term = "(" ? glue ? each_within ? glue ? ")" | term ;
+listed returns Term = "(" ? glue ? each_within ? glue ? ")" | closed ;
+gathered returns Term = "(" ? glue ? each_within ? glue ? ")" | primary ;
+(* The same before `sorted by` alone, which a list with a condition or an
+   order of its own would take too. *)
+ordered returns Term = "(" ? glue ? each_bounded ? glue ? ")" | gathered ;
+each_within returns Term =
+    #Each "each" class=WORD "within" list=primary condition=ABSENT key=ABSENT ;
+
 (* Open values: those that end with a `from` list. A value read as an
    operand or a primary is open when what ends it is, unless it is in
    parentheses there. *)
@@ -210,19 +226,21 @@ open_operand_kind returns Term =
   | #Decimal "the" "decimal" "of" count=operand "with" "decimals" decimals=open_operand
   | #Opposite "negative" part=open_operand ;
 open_for_each returns Term =
-    #ForEach "for" "each" variable=TUML_WORDS "of" list=closed
-    [ "and" "each" secondVariable=TUML_WORDS "of" secondList=closed ]
+    #ForEach "for" "each" variable=TUML_WORDS "of" list=listed
+    [ "and" "each" secondVariable=TUML_WORDS "of" secondList=listed ]
     [ "such" "that" condition=closed_condition ] ? glue ? "," body=open ;
 open_lookup returns Term = #Lookup ( each?="each" | "the" ) class=WORD "identified" "by" ids=open ;
 open_named returns Term = #Named "the" naming=naming "of" text=open ;
 open_each returns Term =
-    #Each "each" variable=TUML_WORDS "of" list=primary
-    [ "such" "that" condition=condition ] "sorted" "by" key=open
-  | #Each "each" variable=TUML_WORDS "of" list=primary
+    #Each "each" ( class=WORD "within" | variable=TUML_WORDS "of" ) list=ordered
+    condition=ABSENT "sorted" "by" key=open
+  | #Each "each" ( class=WORD "within" | variable=TUML_WORDS "of" ) list=gathered
+    "such" "that" condition=condition "sorted" "by" key=open
+  | #Each "each" ( class=WORD "within" | variable=TUML_WORDS "of" ) list=gathered
     "such" "that" condition=open_condition_part key=ABSENT
   | open_each_plain ;
 open_each_plain returns Term =
-    #Each "each" variable=TUML_WORDS "of" list=open condition=ABSENT key=ABSENT ;
+    #Each "each" ( class=WORD "within" | variable=TUML_WORDS "of" ) list=open condition=ABSENT key=ABSENT ;
 (* An instance whose last value is a word or `the …` that is open, then
    in parentheses all the same. *)
 open_instance returns Term =
@@ -268,21 +286,21 @@ relation returns Relation =
    condition, in parentheses when it has several parts: how far `such
    that` reaches is then plain to read. *)
 exists returns Term =
-    #Exists "there" "is" class=TUML_A_CLASS "within" list=term condition=truth_true
+    #Exists "there" "is" class=TUML_A_CLASS "within" list=chosen condition=truth_true
   | exists_such
-  | #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that" condition=truth_true "true"
-  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that" condition=truth_true "true" ;
+  | #Exists "there" "is" class=TUML_A_CLASS "within" list=chosen "such" "that" condition=truth_true "true"
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=chosen "such" "that" condition=truth_true "true" ;
 exists_such returns Term =
-    #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that" condition=such
-  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that" condition=such
+    #Exists "there" "is" class=TUML_A_CLASS "within" list=chosen "such" "that" condition=such
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=chosen "such" "that" condition=such
     class=ABSENT ;
 exists_such_any returns Term =
-    #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that" condition=such_any
-  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that" condition=such_any
+    #Exists "there" "is" class=TUML_A_CLASS "within" list=chosen "such" "that" condition=such_any
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=chosen "such" "that" condition=such_any
     class=ABSENT ;
 exists_such_all returns Term =
-    #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that" condition=such_all
-  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that" condition=such_all
+    #Exists "there" "is" class=TUML_A_CLASS "within" list=chosen "such" "that" condition=such_all
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=chosen "such" "that" condition=such_all
     class=ABSENT ;
 (* The condition of `such that` other than the truth true. *)
 such returns Term =
@@ -306,9 +324,9 @@ open_condition_part returns Term =
   | #Exists "there" "is" class=TUML_A_CLASS "within" list=open condition=truth_true
   | #Exists "there" "is" variable=TUML_A_WORDS "of" list=open "such" "that"
     condition=truth_true "true" class=ABSENT
-  | #Exists "there" "is" class=TUML_A_CLASS "within" list=term "such" "that"
+  | #Exists "there" "is" class=TUML_A_CLASS "within" list=chosen "such" "that"
     condition=open_condition_part
-  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=term "such" "that"
+  | #Exists "there" "is" variable=TUML_A_WORDS "of" list=chosen "such" "that"
     condition=open_condition_part class=ABSENT
   | open ;
 closed_condition returns Term = "(" ? glue ? open_condition ? glue ? ")" | condition ;

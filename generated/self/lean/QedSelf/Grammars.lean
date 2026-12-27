@@ -79,6 +79,9 @@ inductive LayoutKind where
     when its layout fits the grammar's longest line, else the next
     one that can print the value (the first layout that fits). -/
   | Fits
+  /-- What follows starts at one column in lines that follow one another,
+    each with this mark: notes after the fields of a structure. -/
+  | Align
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson LayoutKind where
@@ -92,6 +95,7 @@ instance : ToJson LayoutKind where
     | .End => .str "End"
     | .Line => .str "Line"
     | .Fits => .str "Fits"
+    | .Align => .str "Align"
 
 instance : FromJson LayoutKind where
   fromJson?
@@ -104,11 +108,12 @@ instance : FromJson LayoutKind where
     | .str "End" => .ok .End
     | .str "Line" => .ok .Line
     | .str "Fits" => .ok .Fits
+    | .str "Align" => .ok .Align
     | _ => .error "expected a LayoutKind"
 
 /-- Every value, in the order of the model. -/
 def LayoutKind.all : _root_.List LayoutKind :=
-  [.Newline, .Indent, .Dedent, .Glue, .Flush, .Group, .End, .Line, .Fits]
+  [.Newline, .Indent, .Dedent, .Glue, .Flush, .Group, .End, .Line, .Fits, .Align]
 
 /-- The value's name in the model. -/
 def LayoutKind.name : LayoutKind → _root_.String
@@ -121,6 +126,7 @@ def LayoutKind.name : LayoutKind → _root_.String
   | .End => "End"
   | .Line => "Line"
   | .Fits => "Fits"
+  | .Align => "Align"
 
 /-- The value's description in the model (empty if it has none). -/
 def LayoutKind.description : LayoutKind → _root_.String
@@ -133,6 +139,7 @@ def LayoutKind.description : LayoutKind → _root_.String
   | .End => "Ends the group that the last unended `? group ?` started."
   | .Line => "A space when its group is written on one line, else the end of\nthe line."
   | .Fits => "At the start of an alternative: the alternative is taken only\nwhen its layout fits the grammar's longest line, else the next\none that can print the value (the first layout that fits)."
+  | .Align => "What follows starts at one column in lines that follow one another,\neach with this mark: notes after the fields of a structure."
 
 /-- One alternative of a rule: its name on the left, the symbols it
   derives on the right, in order; an empty right side derives no word. -/

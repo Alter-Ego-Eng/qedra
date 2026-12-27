@@ -207,6 +207,7 @@ fn term_text(t: &Term, top: bool) -> String {
                 LayoutKind::Dedent => "dedent",
                 LayoutKind::Glue => "glue",
                 LayoutKind::Flush => "flush",
+                LayoutKind::Align => "align",
                 LayoutKind::Group => "group",
                 LayoutKind::End => "end",
                 LayoutKind::Line => "line",
@@ -542,13 +543,14 @@ impl Parser {
                         "dedent" => LayoutKind::Dedent,
                         "glue" => LayoutKind::Glue,
                         "flush" => LayoutKind::Flush,
+                        "align" => LayoutKind::Align,
                         "group" => LayoutKind::Group,
                         "end" => LayoutKind::End,
                         "line" => LayoutKind::Line,
                         "fits" => LayoutKind::Fits,
                         _ => {
                             return Err(format!(
-                                "line {line}: ? {text} ? is no layout mark: write ? newline ?, ? indent ?, ? dedent ?, ? glue ?, ? flush ?, ? group ? (or ? group N ?), ? end ?, ? line ?, ? fits ? or ? expected WHAT ?"
+                                "line {line}: ? {text} ? is no layout mark: write ? newline ?, ? indent ?, ? dedent ?, ? glue ?, ? flush ?, ? align ?, ? group ? (or ? group N ?), ? end ?, ? line ?, ? fits ? or ? expected WHAT ?"
                             ));
                         }
                     },
@@ -719,6 +721,26 @@ mod tests {
             "a_long_condition\n&& another;"
         );
         assert!(parse_ebnf("t", "a = ? group 0 ? \"x\" ? end ? ;").is_err());
+    }
+
+    #[test]
+    fn notes_line_up_in_lines_that_follow_one_another() {
+        let g = parse_ebnf(
+            "t",
+            "a = { fields+=f } ; f = name=WORD ? glue ? \"=\" ? glue ? size=RUST_INT ? glue ? \",\" [ ? align ? \"//\" note=WORD ] ? newline ? ;",
+        )
+        .unwrap();
+        assert!(to_ebnf(&g).contains("? align ? \"//\""));
+        let x = serde_json::json!({ "fields": [
+            { "name": "a", "size": 1, "note": "one" },
+            { "name": "longer", "size": -240_000, "note": "two" },
+            { "name": "alone", "size": 99_999 },
+            { "name": "b", "size": 1_000_000, "note": "three" },
+        ] });
+        assert_eq!(
+            crate::grammar::unparse::print(&g, "a", &x).unwrap(),
+            "a=1,             // one\nlonger=-240_000, // two\nalone=99999,\nb=1_000_000, // three\n"
+        );
     }
 
     #[test]
