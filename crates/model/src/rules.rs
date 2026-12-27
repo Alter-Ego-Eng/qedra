@@ -6,8 +6,8 @@
 //! matches the catalogue value, so a misspelled rule does not compile.
 
 pub use crate::diagnostics::{
-    AssemblyRule, CodeRule, GrammarRule, LanguageRule, MergeRule, ModelRule, PlatformRule,
-    ProcedureRule, TargetRule, TraceRule, ViewRule,
+    AssemblyRule, CodeRule, GrammarRule, LanguageRule, MergeRule, ModelRule, OwnershipRule,
+    PlatformRule, ProcedureRule, TargetRule, TraceRule, ViewRule,
 };
 
 /// A catalogue value's name as reports write it: the family is the leading
@@ -100,7 +100,8 @@ lists!(
     AssemblyRule,
     GrammarRule,
     CodeRule,
-    MergeRule
+    MergeRule,
+    OwnershipRule
 );
 
 /// The Markdown table of one list of the catalogue, as the reference

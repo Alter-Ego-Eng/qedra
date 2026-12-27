@@ -16,8 +16,8 @@ mod lift;
 mod lsp;
 mod mcp;
 mod merge;
+mod owners;
 mod roundtrip;
-mod sha256;
 mod tokens;
 mod trace;
 mod transform;
@@ -104,6 +104,9 @@ fn command_line() -> ExitCode {
         ["merge", base, ours, theirs, rest @ ..] => merge::run([base, ours, theirs], rest),
         ["setup", "git", rest @ ..] => merge::setup(rest),
         ["rebase", model, patch, rest @ ..] => rebase(model, patch, rest),
+        ["may", old, rest @ ..] => owners::may(old, rest),
+        ["propose", old, rest @ ..] => owners::record("propose", old, rest),
+        ["approve", old, rest @ ..] => owners::record("approve", old, rest),
         ["change", model, rest @ ..] => change::run(model, rest),
         ["fix", model, rest @ ..] => fix(model, rest),
         ["lsp"] => lsp::run(),
@@ -160,6 +163,7 @@ fn command_line() -> ExitCode {
                 profiles,
                 base: None,
                 record: false,
+                approvals: None,
             }) => check(file, format, &profiles),
             _ => {
                 eprint!("{}", commands::usage());
@@ -199,6 +203,7 @@ fn command_line() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) if e.is::<Rejected>() => ExitCode::FAILURE,
         Err(e) if e.is::<Refused>() => ExitCode::from(REFUSED),
+        Err(e) if e.is::<owners::Unapproved>() => ExitCode::from(owners::AWAITING),
         Err(e) => {
             eprintln!("qed: {e}");
             ExitCode::FAILURE
@@ -478,6 +483,8 @@ struct Flags<'a> {
     base: Option<&'a str>,
     /// `apply --record`: write into the patch what it was written against.
     record: bool,
+    /// `apply --approvals FILE`: who proposed and approved the change.
+    approvals: Option<&'a str>,
 }
 
 /// The other patches of `apply`, and its flags.
@@ -495,6 +502,7 @@ fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
         format: Format::Text,
         base: None,
         record: false,
+        approvals: None,
     };
     let mut it = flags.iter();
     while let Some(f) = it.next() {
@@ -508,6 +516,7 @@ fn parse_flags<'a>(flags: &[&'a str]) -> Option<Flags<'a>> {
             "--review" => out.review = Some(*it.next()?),
             "--base" => out.base = Some(*it.next()?),
             "--record" => out.record = true,
+            "--approvals" => out.approvals = Some(*it.next()?),
             _ => return None,
         }
     }

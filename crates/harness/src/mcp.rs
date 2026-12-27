@@ -57,7 +57,8 @@ fn qed(args: &[&str]) -> (String, bool) {
                 text.push_str(&err);
             }
             let code = out.status.code().unwrap_or(2);
-            (text, code > 1)
+            // A change that waits for an approval is an answer too.
+            (text, code > 1 && code != i32::from(crate::owners::AWAITING))
         }
         Err(e) => (format!("cannot run qed: {e}"), true),
     }
@@ -211,6 +212,14 @@ fn call(name: &str, args: &Value, seen: &mut Seen) -> std::result::Result<(Strin
                 seen.applies(&model, args["patch"].as_str().unwrap_or_default());
             }
             done
+        }
+        "may" => {
+            let model = inside(args, "model")?;
+            let patch = args["patch"]
+                .as_str()
+                .ok_or("the argument \"patch\" is required")?;
+            let patch = TempPatch::new(patch).map_err(|e| e.to_string())?;
+            qed(&["may", &model, "--patch", patch.path()])
         }
         "apply_all" => {
             let model = inside(args, "model")?;

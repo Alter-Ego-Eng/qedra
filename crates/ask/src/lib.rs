@@ -36,6 +36,7 @@ mod subject;
 
 pub use forms::forms;
 pub use objects::Evaluation;
+pub use references::{Naming, namings};
 pub use subject::{Source, Subject};
 
 /// Evaluates every preference of a model on every instance of its class, as

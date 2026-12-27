@@ -25,17 +25,19 @@ pub enum Progress {
     Accepted,
     Abandoned,
     Refused,
+    Awaiting,
 }
 
 impl Progress {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Proposing,
         Self::Checking,
         Self::Accepted,
         Self::Abandoned,
         Self::Refused,
+        Self::Awaiting,
     ];
 
     /// The value's name in the model.
@@ -46,6 +48,7 @@ impl Progress {
             Self::Accepted => "Accepted",
             Self::Abandoned => "Abandoned",
             Self::Refused => "Refused",
+            Self::Awaiting => "Awaiting",
         }
     }
 
@@ -57,6 +60,7 @@ impl Progress {
             Self::Accepted => "",
             Self::Abandoned => "",
             Self::Refused => "",
+            Self::Awaiting => "",
         }
     }
 }
@@ -65,7 +69,9 @@ impl Progress {
 /// patches for a requested change, qed checks each against the grammar and
 /// the gates, and answers a refused one with every problem, until a patch
 /// passes, the source says that the change cannot be done, or the rounds run
-/// out. The model file is written only once the change is accepted.
+/// out. The model file is written only once the change is accepted: a patch
+/// that passes and that the project's policy lets nobody make alone waits
+/// for its approvals (step 61f).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Change {
@@ -108,13 +114,18 @@ impl Change {
     }
 
     /// Event "check": fires the first transition whose state and condition hold; whether one did.
-    pub fn check(&mut self, errors: i64) -> bool {
+    pub fn check(&mut self, errors: i64, lacks: i64) -> bool {
         let errors = &errors;
-        if !(0..=10000).contains(errors) {
+        let lacks = &lacks;
+        if !(0..=10000).contains(errors) || !(0..=10000).contains(lacks) {
             return false;
         }
-        if self.progress == Progress::Checking && ((*errors) == 0) {
+        if self.progress == Progress::Checking && (((*errors) == 0) && ((*lacks) == 0)) {
             self.progress = Progress::Accepted;
+            return true;
+        }
+        if self.progress == Progress::Checking && (((*errors) == 0) && ((*lacks) > 0)) {
+            self.progress = Progress::Awaiting;
             return true;
         }
         if self.progress == Progress::Checking && ((*errors) > 0) {

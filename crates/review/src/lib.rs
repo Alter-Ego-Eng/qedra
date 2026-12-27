@@ -16,7 +16,7 @@ mod stated;
 pub mod term;
 
 pub use changes::{Comparison, Item, Kind, badge, change_set, compare};
-pub use data::data;
+pub use data::{data, written};
 pub use diff::{Change, ChangeKind, diff};
 pub use differences::differences;
 pub use page::{document, review, review_of};

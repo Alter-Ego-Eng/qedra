@@ -1,0 +1,34 @@
+Model Infusion, version 1, uses Drugs.
+> The infusions of a clinic: the fixture of who may change what (step 61f).
+
+A Treatment has:
+  - patient name: text of at most 80 characters, personal data
+  - rate: integer from 0 to 300, initially 0
+    > Millilitres per hour.
+  - volume left: integer from 0 to 5000, initially 0
+  - strength: Strength, initially Weak
+  - note: optional text of at most 200 characters
+
+Rule "a strong drug runs slowly" for a Treatment:
+  the strength is not equal to Strong or the rate is at most 100.
+
+State machine Course for a Treatment:
+  - states: Planned (initial), Running, Done (final)
+  - on start, Planned becomes Running if the volume left is greater than 0
+  - on stop, Running becomes Done
+
+Requirement "SYS-1 safe delivery".
+> The treatment never harms by its rate.
+
+Requirement "SRS-1 strong drugs" for a Treatment, refining "SYS-1 safe delivery":
+> A strong drug is given slowly.
+  - Rule "a strong drug runs slowly"
+  - the rate
+
+A Nurse is an actor.
+> Who looks after a treatment.
+
+A Clerk is an actor.
+> Who sends the bills.
+
+A Nurse may read a Treatment.

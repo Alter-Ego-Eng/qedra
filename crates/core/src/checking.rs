@@ -290,10 +290,21 @@ pub fn check_together(
         out.diagnostics.extend(found);
         models.push((path, text, model));
     }
-    let json = models
+    let mut json = models
         .iter()
         .map(|(_, _, m)| canonical_text(m))
         .collect::<Result<Vec<_>>>()?;
+    // A model that qed brings is a part of the assembly that uses it.
+    let mut brought: Vec<&str> = models
+        .iter()
+        .flat_map(|(_, _, m)| m.uses.iter().map(String::as_str))
+        .filter(|u| !models.iter().any(|(_, _, m)| m.name == *u))
+        .collect();
+    brought.sort_unstable();
+    brought.dedup();
+    for text in brought.into_iter().filter_map(tuml::workspace::shipped) {
+        json.push(canonical_text(&tuml::parse(text).map_err(Error::unread)?)?);
+    }
     let answer = tools.ask(Question::Assembly, &format!("[{}]", json.join(",")))?;
     out.asked = Asked::of(&answer);
     let assembly: Vec<Diagnostic> = answer.unwrap_or_default();

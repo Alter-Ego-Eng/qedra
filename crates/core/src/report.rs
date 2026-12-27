@@ -11,8 +11,9 @@ use serde_json::{Value, json};
 
 use crate::contract::Run;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Format {
+    #[default]
     Text,
     Json,
     Markdown,

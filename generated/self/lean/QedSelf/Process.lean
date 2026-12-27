@@ -20,6 +20,7 @@ inductive Progress where
   | Accepted
   | Abandoned
   | Refused
+  | Awaiting
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Progress where
@@ -29,6 +30,7 @@ instance : ToJson Progress where
     | .Accepted => .str "Accepted"
     | .Abandoned => .str "Abandoned"
     | .Refused => .str "Refused"
+    | .Awaiting => .str "Awaiting"
 
 instance : FromJson Progress where
   fromJson?
@@ -37,11 +39,12 @@ instance : FromJson Progress where
     | .str "Accepted" => .ok .Accepted
     | .str "Abandoned" => .ok .Abandoned
     | .str "Refused" => .ok .Refused
+    | .str "Awaiting" => .ok .Awaiting
     | _ => .error "expected a Progress"
 
 /-- Every value, in the order of the model. -/
 def Progress.all : _root_.List Progress :=
-  [.Proposing, .Checking, .Accepted, .Abandoned, .Refused]
+  [.Proposing, .Checking, .Accepted, .Abandoned, .Refused, .Awaiting]
 
 /-- The value's name in the model. -/
 def Progress.name : Progress → _root_.String
@@ -50,6 +53,7 @@ def Progress.name : Progress → _root_.String
   | .Accepted => "Accepted"
   | .Abandoned => "Abandoned"
   | .Refused => "Refused"
+  | .Awaiting => "Awaiting"
 
 /-- The value's description in the model (empty if it has none). -/
 def Progress.description : Progress → _root_.String
@@ -58,12 +62,15 @@ def Progress.description : Progress → _root_.String
   | .Accepted => ""
   | .Abandoned => ""
   | .Refused => ""
+  | .Awaiting => ""
 
 /-- One run of the change loop (`qed change`, step 27): a source proposes
   patches for a requested change, qed checks each against the grammar and
   the gates, and answers a refused one with every problem, until a patch
   passes, the source says that the change cannot be done, or the rounds run
-  out. The model file is written only once the change is accepted. -/
+  out. The model file is written only once the change is accepted: a patch
+  that passes and that the project's policy lets nobody make alone waits
+  for its approvals (step 61f). -/
 structure Change where
   /-- The rounds proposed so far. -/
   round : Int
@@ -109,9 +116,10 @@ def Change.propose (x : Change) : Option Change :=
   none
 
 /-- Event "check": the Change after the first transition whose state and condition hold, or none. -/
-def Change.check (x : Change) (errors : Int) : Option Change :=
-  if ¬ ((0 : Int) ≤ errors ∧ errors ≤ (10000 : Int)) then none else
-  if x.progress = Progress.Checking ∧ (errors = (0 : Int)) then some { x with progress := Progress.Accepted } else
+def Change.check (x : Change) (errors : Int) (lacks : Int) : Option Change :=
+  if ¬ ((0 : Int) ≤ errors ∧ errors ≤ (10000 : Int) ∧ (0 : Int) ≤ lacks ∧ lacks ≤ (10000 : Int)) then none else
+  if x.progress = Progress.Checking ∧ ((errors = (0 : Int)) ∧ (lacks = (0 : Int))) then some { x with progress := Progress.Accepted } else
+  if x.progress = Progress.Checking ∧ ((errors = (0 : Int)) ∧ (lacks > (0 : Int))) then some { x with progress := Progress.Awaiting } else
   if x.progress = Progress.Checking ∧ (errors > (0 : Int)) then some { x with progress := Progress.Proposing } else
   none
 

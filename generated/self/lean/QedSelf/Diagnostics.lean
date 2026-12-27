@@ -1736,4 +1736,106 @@ def MergeRule.description : MergeRule → _root_.String
   | .MSurprising => "Element: any; a warning.\nProof: not a gate: a check of `qed merge`, in Rust, without a proof.\none change sets or bounds what the other's change reads: the gate\naccepts both, and their authors have not seen them together"
   | .MUnrecorded => "Element: any with parts; a warning.\nProof: not a gate: a check of `qed apply`, in Rust, without a proof.\na patch that replaces an element with parts, and changes several of\nthem, says what it was written against (`Written against:`):\notherwise a change made by someone else since cannot be told from\nthe patch's own, and is lost"
 
+/-- What `qed may` finds in a policy of who may change what, and in the
+  changes it judges (`crates/core/src/owning`, steps 61f and 63d). The
+  rules on one part of a policy alone are those of
+  `model/self/ownership.tuml`, which the gate checks (`I.Rule`). -/
+inductive OwnershipRule where
+  /-- Element: model.
+    Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    a policy uses `Ownership` alone, and has exactly one `Policy` -/
+  | WPolicy
+  /-- Element: area.
+    Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    the model an area names is a model of the project; until it is, the
+    area holds the whole project -/
+  | WModel
+  /-- Element: area.
+    Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    the elements and the requirements an area names are in its model;
+    until they are, the area holds the whole model -/
+  | WElement
+  /-- Element: person.
+    Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    no two people have the same account, whatever its capitals -/
+  | WAccount
+  /-- Element: need, policy.
+    Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    as many may approve as approvals are asked for: different accounts,
+    and people where an agent does not count -/
+  | WApprovers
+  /-- Element: need, policy; a warning.
+    Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    one more may approve than approvals are asked for: otherwise a
+    change that one of them proposes cannot be approved -/
+  | WProposer
+  /-- Element: area; a warning.
+    Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    some need applies to the area: otherwise anybody changes it alone -/
+  | WNeedless
+  /-- Element: need; a warning.
+    Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    no other need is about the same matters of the same areas with the
+    same approvers: every need that applies holds, so only the one that
+    asks for more says anything -/
+  | WRepeated
+  /-- Element: any.
+    Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    a change has the approvals that the policy asks for -/
+  | WApproval
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson OwnershipRule where
+  toJson
+    | .WPolicy => .str "WPolicy"
+    | .WModel => .str "WModel"
+    | .WElement => .str "WElement"
+    | .WAccount => .str "WAccount"
+    | .WApprovers => .str "WApprovers"
+    | .WProposer => .str "WProposer"
+    | .WNeedless => .str "WNeedless"
+    | .WRepeated => .str "WRepeated"
+    | .WApproval => .str "WApproval"
+
+instance : FromJson OwnershipRule where
+  fromJson?
+    | .str "WPolicy" => .ok .WPolicy
+    | .str "WModel" => .ok .WModel
+    | .str "WElement" => .ok .WElement
+    | .str "WAccount" => .ok .WAccount
+    | .str "WApprovers" => .ok .WApprovers
+    | .str "WProposer" => .ok .WProposer
+    | .str "WNeedless" => .ok .WNeedless
+    | .str "WRepeated" => .ok .WRepeated
+    | .str "WApproval" => .ok .WApproval
+    | _ => .error "expected a OwnershipRule"
+
+/-- Every value, in the order of the model. -/
+def OwnershipRule.all : _root_.List OwnershipRule :=
+  [.WPolicy, .WModel, .WElement, .WAccount, .WApprovers, .WProposer, .WNeedless, .WRepeated, .WApproval]
+
+/-- The value's name in the model. -/
+def OwnershipRule.name : OwnershipRule → _root_.String
+  | .WPolicy => "WPolicy"
+  | .WModel => "WModel"
+  | .WElement => "WElement"
+  | .WAccount => "WAccount"
+  | .WApprovers => "WApprovers"
+  | .WProposer => "WProposer"
+  | .WNeedless => "WNeedless"
+  | .WRepeated => "WRepeated"
+  | .WApproval => "WApproval"
+
+/-- The value's description in the model (empty if it has none). -/
+def OwnershipRule.description : OwnershipRule → _root_.String
+  | .WPolicy => "Element: model.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\na policy uses `Ownership` alone, and has exactly one `Policy`"
+  | .WModel => "Element: area.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nthe model an area names is a model of the project; until it is, the\narea holds the whole project"
+  | .WElement => "Element: area.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nthe elements and the requirements an area names are in its model;\nuntil they are, the area holds the whole model"
+  | .WAccount => "Element: person.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nno two people have the same account, whatever its capitals"
+  | .WApprovers => "Element: need, policy.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nas many may approve as approvals are asked for: different accounts,\nand people where an agent does not count"
+  | .WProposer => "Element: need, policy; a warning.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\none more may approve than approvals are asked for: otherwise a\nchange that one of them proposes cannot be approved"
+  | .WNeedless => "Element: area; a warning.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nsome need applies to the area: otherwise anybody changes it alone"
+  | .WRepeated => "Element: need; a warning.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nno other need is about the same matters of the same areas with the\nsame approvers: every need that applies holds, so only the one that\nasks for more says anything"
+  | .WApproval => "Element: any.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\na change has the approvals that the policy asks for"
+
 end Qed.Diagnostics

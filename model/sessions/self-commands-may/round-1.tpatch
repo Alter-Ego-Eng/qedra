@@ -1,0 +1,145 @@
+Patch for Commands, version 1.
+
+Replace:
+  The Command Change has:
+  > [The change loop](change-loop.md): a source proposes a patch, the
+  > grammar and the gate (and with `--profile`, the profile's generators)
+  > check it, every problem goes back to the source, up to N rounds (3,
+  > at most 20). The model is rewritten only by a patch that passes; exit
+  > status 1 if none did, 3 if the source answers that [it cannot be
+  > done](change-loop.md#saying-no), with its reason, 4 if a patch passes
+  > and [waits for an approval](ownership.md): it is printed, and the model
+  > is unchanged
+    - words: "change"
+    - synopsis: "MODEL.tuml (--request TEXT | --request-file FILE) (--patches FILE... | --command CMD | --claude [--llm-model ID] [--effort E]) [--rounds N] [--transcript FILE.json] [--review FILE.md] [--dry-run] [--profile P]..."
+    - summary: "the change loop: a source proposes a patch, the grammar and the Lean gate (and with --profile, the profile's generators) check it, every problem goes back to the source, up to N rounds (default 3); MODEL is rewritten only by a patch that passes; exit 3 if the source answers that it cannot be done, 4 if the patch passes and the project's policy asks for approvals (it is then printed). The source: recorded patches, one per round; a command (JSON request on stdin, patch on stdout); or Claude"
+    - arguments: ArgModelFile
+    - flags: FlagRequest, FlagRequestFile, FlagPatches, FlagCommand, FlagClaude, FlagLlmModel, FlagEffort, FlagRounds, FlagTranscript, FlagReview, FlagDryRun and FlagProfiles
+
+  The Command Apply has:
+  > Apply a [patch](patches.md), run the gate, and rewrite the model in
+  > canonical form only if the gate passes. Every problem of the patch is
+  > reported at once. `--fix` first corrects what has one plausible
+  > correction, and says so. Problems point into the patch for the
+  > elements it wrote. `--dry-run` prints the result instead; `--review`
+  > writes the [review page](review.md) of the change; `--base FILE` is
+  > the model as the author of the patch had read it: [what others have
+  > changed since](patches.md#what-a-patch-was-written-against) is not
+  > lost; `--record` writes into the patch what it was written against.
+  > [Several patches](patches.md#several-patches) are merged: those that
+  > hold are applied, the others are told, and the exit status is then 1.
+  > An answer [that says
+  > no](patches.md#saying-no) is told as such: exit status 3. In a project
+  > with [a policy](ownership.md), what the change still needs is said, or
+  > the change is refused with exit status 4; `--approvals FILE`: who
+  > proposed and approved it
+    - words: "apply"
+    - synopsis: "MODEL.tuml PATCH.tpatch... [--fix] [--dry-run] [--format text|json|markdown] [--json] [--review FILE.md] [--base FILE] [--record] [--approvals FILE]"
+    - summary: "apply a patch, run the gate, and rewrite the model only if the gate passes (--dry-run: print the patched model instead of writing it; --fix: correct misspelled names that have one plausible correction first; --review: write the review page of the change; --base: the model the patch was written against, if this one has changed since; --record: write into the patch what it was written against; --approvals: who proposed and approved the change, for a project with a policy); several patches: apply all that hold together"
+    - arguments: ArgModelFile and ArgPatchFiles
+    - flags: FlagFix, FlagDryRun, FlagFormatReport, FlagJson, FlagReview, FlagBase, FlagRecord and FlagApprovals
+
+  The Tool ApplyTool has:
+    - name: "apply"
+    - description: "Apply a patch to a model. Misspelled names with one plausible correction are corrected first (and reported). The model file is rewritten only if the patch follows the grammar and the gate accepts the result; otherwise every problem is returned, with fixes. If someone else has changed the model since you read it with context, what the patch would undo of their change is a conflict: read the model again and write the patch on it. If the project's policy asks for somebody's approval, the result says whose and why: tell the person you work for, and do not try another way. dry_run returns the patched model without writing it."
+    - summary: "apply a patch; the model is rewritten only if the gate passes (`dry_run` to try)"
+    - parameters: ApplyModel, ApplyPatch and ApplyDryRun
+    - runs: Apply
+
+Add:
+  The Argument ArgOldState has:
+    - placeholder: "OLD"
+    - kind: Path
+
+  The Argument ArgNewState has:
+    - placeholder: "NEW"
+    - kind: Path
+
+  The Flag FlagPolicy has:
+    - spelling: "--policy"
+    - placeholder: "FILE"
+    - kind: Path
+    - default: "owners.tuml"
+
+  The Flag FlagBy has:
+    - spelling: "--by"
+    - placeholder: "ACCOUNT"
+    - kind: Phrase
+
+  The Flag FlagProposers has:
+    - spelling: "--by"
+    - placeholder: "ACCOUNT"
+    - kind: Phrase
+    - repeatable: true
+
+  The Flag FlagApprovals has:
+    - spelling: "--approvals"
+    - placeholder: "FILE"
+    - kind: Path
+
+  The Flag FlagReviews has:
+    - spelling: "--reviews"
+    - placeholder: "FILE"
+    - kind: Path
+
+  The Flag FlagAt has:
+    - spelling: "--at"
+    - placeholder: "COMMIT"
+    - kind: Phrase
+
+  The Command May has:
+  > Whether a change may be made, by the project's policy of [who may change
+  > what](ownership.md): accepted, or what it still needs, from whom, for
+  > which element and why. `OLD` and `NEW` are models or directories; the
+  > policy is the one of `OLD` (`owners.tuml` there, or beside where qed runs
+  > when `OLD` is a model), never the one the change brings. `--by`: who
+  > proposed it; `--approvals`: the approvals kept beside it; `--reviews
+  > FILE --at COMMIT`: the reviews of a pull request, as GitHub's API gives
+  > them, of which those of that commit count. With `OLD` alone, the policy
+  > itself is checked. Exit status 0 if accepted, 4 if an approval is
+  > missing, 1 if the policy or a model is wrong
+    - words: "may"
+    - synopsis: "OLD [NEW | --patch PATCH] [--policy FILE] [--by ACCOUNT]... [--approvals FILE] [--reviews FILE --at COMMIT] [--format text|json]"
+    - summary: "whether a change may be made by the project's policy (owners.tuml), or whose approval it still needs and why (--by: who proposed it; --approvals: the approvals kept beside it; --reviews, --at: GitHub's reviews of that commit); OLD alone: check the policy; exit 4 if an approval is missing"
+    - arguments: ArgOldState and ArgNewState
+    - flags: FlagPatch, FlagPolicy, FlagProposers, FlagApprovals, FlagReviews, FlagAt and FlagFormatTextJson
+
+  The Command Propose has:
+  > Write into `FILE` [who proposes a change and
+  > why](ownership.md#the-record), with the digest of the change. Approvals
+  > of another change that the file held are dropped, and said
+    - words: "propose"
+    - synopsis: "OLD (NEW | --patch PATCH) --approvals FILE --by ACCOUNT [--because TEXT] [--policy FILE]"
+    - summary: "write who proposes a change, and why, into FILE, beside the change"
+    - arguments: ArgOldState and ArgNewState
+    - flags: FlagPatch, FlagApprovals, FlagBy, FlagBecause and FlagPolicy
+
+  The Command Approve has:
+  > Add to `FILE` [who approves a change and why](ownership.md#the-record).
+  > The change must be the one proposed there, whoever approves must be in
+  > the policy, and nobody approves what they proposed. The file is a
+  > record: it proves nothing of who wrote it
+    - words: "approve"
+    - synopsis: "OLD (NEW | --patch PATCH) --approvals FILE --by ACCOUNT [--because TEXT] [--policy FILE]"
+    - summary: "add to FILE who approves the change proposed there, and why; a change edited since needs a new proposal"
+    - arguments: ArgOldState and ArgNewState
+    - flags: FlagPatch, FlagApprovals, FlagBy, FlagBecause and FlagPolicy
+
+  The Parameter MayModel has:
+    - name: "model"
+    - shape: JsonPath
+    - description: "the .tuml model the patch changes"
+    - required: true
+
+  The Parameter MayPatch has:
+    - name: "patch"
+    - shape: JsonText
+    - description: "the patch text, starting with `Patch for NAME, version N.`"
+    - required: true
+
+  The Tool MayTool has:
+    - name: "may"
+    - description: "Whether a patch may be made by the project's policy (owners.tuml), or whose approval it needs, for which elements and why. Ask before you work long on a change. You cannot approve a change, nor change the policy to avoid an approval: that change needs an approval too."
+    - summary: "whose approval a patch needs by the project's policy, and why"
+    - parameters: MayModel and MayPatch
+    - runs: May
