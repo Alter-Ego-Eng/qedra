@@ -1,0 +1,310 @@
+Model Scene, version 1.
+> The contract of the view in three dimensions (`qedra-scene`): what it is
+> given, what it says and what it can be asked. It knows elements by their
+> identifiers, groups by their names, and numbers. What is drawn is not here: layers
+> give it (docs/guide/scene.md).
+
+A text has at most 200 characters unless it says otherwise.
+
+An ElementId is text of at least 1 and at most 200 characters written as at least 1 character.
+> Names an element, unlike any other of the view.
+
+A GroupName is text of at least 1 and at most 200 characters written as at least 1 character.
+> Names a group of elements; the name of a layer is a group of all it holds.
+
+A UpAxis is one of: Z, Y.
+> Which axis of the content points up.
+
+A Projection is one of: Perspective, Orthographic.
+
+A Tool is one of:
+> What a press or a drag of the main button does. Turning, moving and
+> coming closer stay possible with every tool.
+  - Select
+    > A press selects; a drag turns the view.
+  - BoxSelect
+    > A drag to the right takes what lies wholly inside, to the left what it touches.
+  - MeasureDistance
+    > Between two points of what is drawn, with its parts and its slope.
+  - MeasureClearance
+    > Between the closest points of two elements.
+  - PlacePin
+  - MoveSection
+    > A drag moves the first enabled section plane along its normal.
+
+A Palette is one of:
+> Colours of a scale: each can be told apart by its lightness alone, except
+> that the two sides of `Diverging` differ in hue.
+  - Sequential
+  - Diverging
+    > Light at zero, darker on both sides, in two hues.
+
+A Direction is one of: Top, Bottom, Front, Back, Left, Right, Corner.
+> Where the view looks from.
+
+A SelectionCause is one of: Press, Box, Keyboard, Clear.
+
+A BoxMode is one of: Inside, Touching.
+
+A PinState is one of: Open, Resolved.
+
+A MeasureKind is one of: Distance, Clearance.
+
+A Problem is one of:
+  - NoGraphics
+    > The browser has no WebGL 2: nothing is drawn.
+  - GraphicsLost
+    > The graphics card was taken away. The view comes back by itself.
+  - RefusedContent
+    > A layer holds something wrong, and is not drawn.
+  - RefusedInput
+    > An input or a command asks for what is not there.
+
+A Position has:
+> A point or a direction in the coordinates of the content.
+  - x: decimal
+  - y: decimal
+  - z: decimal
+
+A Viewpoint has:
+> Where the view is seen from.
+  - name: optional text
+  - position: Position
+  - target: Position
+  - up: Position
+  - projection: Projection, initially Perspective
+  - angle: decimal from 1 to 150, initially 45
+    > How wide the view is from bottom to top, in degrees, in perspective.
+  - height: decimal greater than 0, initially 1
+    > How much is seen from bottom to top at the target, without perspective.
+
+An ElementSet has:
+  - elements: list of element id
+
+A GroupLook has:
+> How the elements of a group are drawn. An element of several groups is hidden
+> if one of them is, and as faint as the faintest.
+  - group: group name
+  - shown: boolean, initially true
+  - opacity: decimal from 0 to 1, initially 1
+
+A SectionPlane has:
+> A plane that cuts away the half of space its normal points to.
+  - key: text
+  - point: Position
+  - normal: Position
+  - enabled: boolean, initially true
+  - filled: boolean, initially true
+    > Whether solids are closed where it cuts them.
+
+A SectionBox has:
+> Only what is inside is drawn.
+  - low: Position
+  - high: Position
+  - enabled: boolean, initially true
+  - filled: boolean, initially true
+
+A Colouring has:
+> Elements in the colours of a field that the layers hold.
+  - field: text
+  - palette: Palette, initially Sequential
+  - steps: optional integer from 2 to 32
+    > Bands of one colour each; none: a continuous scale.
+  - minimum: optional decimal
+    > None: the least value there is.
+  - maximum: optional decimal
+
+An Anchor has:
+> A place that a pin stays at. With an element it follows the element: `offset` counts
+> from the centre of the element, and `point` is where it was placed.
+  - element: optional element id
+  - point: Position
+  - offset: optional Position
+
+A Pin has:
+  - key: text
+  - anchor: Anchor
+  - label: text
+  - state: PinState, initially Open
+
+A SceneWords has:
+> What the view says to a person, for an application in another language.
+> `{count}`, `{name}`, `{distance}` and `{unit}` stand for a value.
+  - role: text, initially "3D view"
+  - keys: text of at most 1000 characters, initially "Arrow keys turn the view, with Shift they move it. Plus and minus come closer and go away. F shows everything. Space selects what is in the middle. Escape clears the selection."
+  - selected one: text, initially "{name} is selected"
+  - selected many: text, initially "{count} elements are selected"
+  - selected none: text, initially "Nothing is selected"
+  - nothing here: text, initially "There is nothing in the middle of the view"
+  - measured: text, initially "Distance: {distance} {unit}"
+  - pin open: text, initially "Open: {name}"
+  - pin resolved: text, initially "Resolved: {name}"
+  - no graphics: text, initially "This browser cannot draw in three dimensions."
+
+A SceneInputs has:
+> The state of the view, which the application holds. The view never changes it: it says
+> what somebody did, and draws what it is given next.
+  - description: text of at least 1 and at most 1000 characters, initially "A view in three dimensions"
+    > What is to be seen, for those who cannot see it.
+  - unit: text of at most 20 characters, initially ""
+    > What one unit of the coordinates is called (`mm`).
+  - up: UpAxis, initially Z
+  - projection: Projection, initially Perspective
+  - angle: decimal from 1 to 150, initially 45
+  - viewpoint: optional Viewpoint
+    > Another value moves the camera. None: the camera stays, and shows everything at first.
+  - selected: list of element id
+  - hidden: list of element id
+  - isolated: optional ElementSet
+    > Only these are drawn as they are, the others as ghosts.
+  - groups: list of GroupLook
+  - surroundings: list of group name
+    > Left out when the view shows everything, at first and when it is asked to: the ground around a building.
+  - planes: list of at most 6 SectionPlane
+  - box: optional SectionBox
+  - colouring: optional Colouring
+  - pins: list of Pin
+  - tool: Tool, initially Select
+  - hovering: boolean, initially true
+    > Whether what is under the pointer is shown and told.
+  - words: optional SceneWords
+
+A SceneEvent is abstract.
+> What the view says.
+
+A Picked is a kind of SceneEvent and has:
+> A press or a tap on the view, without a drag.
+  - element: optional element id
+  - point: optional Position
+    > None: there is nothing there.
+  - normal: optional Position
+  - layer: optional text
+  - part: optional text
+  - primitive: optional integer from 0 to 4294967295
+    > Which triangle, segment or point of the part.
+  - instance: optional integer from 0 to 4294967295
+  - cap: boolean, initially false
+    > Whether a section plane cuts a solid there.
+  - across: decimal
+    > In pixels from the left edge of the view.
+  - down: decimal
+  - button: integer from 0 to 4
+  - shift: boolean
+  - control: boolean
+    > Or the command key.
+  - alternate: boolean
+
+A SelectionChanged is a kind of SceneEvent and has:
+> Somebody selected: `selected` is all there would be. With Shift it adds,
+> with Control it adds or takes away.
+  - selected: list of element id
+  - cause: SelectionCause
+
+A BoxSelected is a kind of SceneEvent and has:
+  - elements: list of element id
+  - mode: BoxMode
+
+A Hovered is a kind of SceneEvent and has:
+> The pointer is over something else than before, or over nothing.
+  - element: optional element id
+  - point: optional Position
+  - layer: optional text
+  - part: optional text
+  - primitive: optional integer from 0 to 4294967295
+  - instance: optional integer from 0 to 4294967295
+  - cap: boolean, initially false
+
+A CameraMoved is a kind of SceneEvent and has:
+  - viewpoint: Viewpoint
+  - moving: boolean
+    > False when it has come to rest.
+
+A ViewpointSaved is a kind of SceneEvent and has:
+  - viewpoint: Viewpoint
+  - picture: optional text of at most 40000000 characters
+    > A small PNG, as a `data:` address.
+
+A PictureTaken is a kind of SceneEvent and has:
+  - picture: text of at most 40000000 characters
+    > A PNG, as a `data:` address.
+
+A Measured is a kind of SceneEvent and has:
+> Of what is drawn, in the units of the content.
+  - kind of measure: MeasureKind
+  - start: Position
+  - finish: Position
+  - start element: optional element id
+  - finish element: optional element id
+  - distance: decimal at least 0
+  - rise: decimal
+    > How much higher the finish is than the start.
+  - run: decimal at least 0
+    > How far apart they are on a plan.
+  - slope: decimal
+    > In degrees from the level: below zero when it goes down.
+
+A PinPlaced is a kind of SceneEvent and has:
+  - anchor: Anchor
+
+A PinChosen is a kind of SceneEvent and has:
+  - key: text
+
+A SectionMoved is a kind of SceneEvent and has:
+  - planes: list of at most 6 SectionPlane
+
+A LegendChanged is a kind of SceneEvent and has:
+> What the colours mean, for the application to draw a legend.
+  - field: text
+  - label: text
+  - unit: text
+  - palette: Palette
+  - minimum: decimal
+  - maximum: decimal
+  - clamped: boolean
+    > Whether there are values beyond, drawn in the colour of the end.
+  - colours: list of text
+    > From the least to the greatest, as `#rrggbb`: one for each step, or 32 of a continuous scale.
+
+A LayerReady is a kind of SceneEvent and has:
+> A layer is drawn, and the pointer finds what it holds.
+  - layer: text
+  - elements: integer from 0 to 4294967295
+  - triangles: integer from 0 to 9007199254740991
+
+A GraphicsRestored is a kind of SceneEvent.
+> The graphics card is back, and everything is drawn again.
+
+A ViewFailed is a kind of SceneEvent and has:
+  - problem: Problem
+  - message: text of at most 1000 characters
+    > For who develops the application.
+
+A SceneCommand is abstract.
+> What the view is asked to do once.
+
+A ShowAll is a kind of SceneCommand.
+> Moves the camera so that everything is seen that is neither hidden nor of the
+> surroundings.
+
+A ShowSelected is a kind of SceneCommand.
+
+A ShowElements is a kind of SceneCommand and has:
+  - elements: list of element id
+
+A ShowAllBut is a kind of SceneCommand and has:
+> Everything but some groups; none: really everything.
+  - groups: list of group name
+
+A LookFrom is a kind of SceneCommand and has:
+  - from: Direction
+
+A SaveViewpoint is a kind of SceneCommand and has:
+  - name: text
+  - pictured: boolean, initially true
+
+A TakePicture is a kind of SceneCommand and has:
+  - width: optional integer from 1 to 8192
+    > In pixels. None: as large as the view.
+  - height: optional integer from 1 to 8192
+
+A ClearMeasures is a kind of SceneCommand.

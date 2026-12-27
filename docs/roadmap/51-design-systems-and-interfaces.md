@@ -170,6 +170,49 @@ Native mobile and desktop come later, from the same models.
    tokens and components, flaws as diagnostics with fixes, a proposed
    coherent design system, and fixes written back into the code.
 
+## A first web application (2026-12-27)
+
+Asked by the maintainer for two projects that build on qed, ink among them. Both need the same
+thing first: **screens and flows over a versioned document changed by a closed set of typed
+commands**. Somebody selects elements, in a table or in a view of their own; fills in a command;
+the server runs it; the new version comes back with what it touched. Around it: who may do what,
+jobs with progress, histories with reasons.
+
+- **51a. The application model** (`model/self/application.tuml`, with IFML's names): screens with
+  their parts, flows as state machines, what each part shows (queries, documents, results), what
+  it does (events of the model, operations of a service), and for whom (actors and rights as the
+  model has them).
+- **51b. View components from outside.** A component is declared: typed inputs, events and
+  commands, and nothing of how it draws. The generated page mounts it; its types are generated for
+  whoever writes it; what it sends is checked at run time. A drawing, a map or a scene in 3D
+  is such a component, and stays with who wrote it.
+- **51c. Services from outside.** Operations of a service described by OpenAPI or JSON Schema, lifted
+  into the model as contracts, with a typed client; only those that the application uses.
+- **51d. The web cartridge:** a transformation and the printing grammar of TypeScript that `typescript-types`
+  brought (step 56c). Accessible by construction, tokens from a design system as CSS, a strict content
+  security policy, no script from elsewhere. Tests of each flow in a browser.
+
+- **51e. A view in three dimensions.** A component of qed's own, open like the rest, behind the boundary of
+  51b: rendering, camera, picking, showing and hiding by group, opacity, section planes and boxes,
+  measuring, pins, a view fitted to what is chosen. It knows meshes, identifiers, groups and scalar
+  fields, and nothing of what they stand for; layers that do register on it. Written by hand on a
+  library with a permissive licence; its contract is a model, its types generated.
+  *Considered on 2026-12-27.* A declarative scene graph (X3D 4 with X3DOM or X_ITE; three.js as elements of
+  React or Vue with react-three-fiber or TresJS) describes a scene object by object. That reads well for
+  scenes of tens or hundreds of objects. Here one mesh holds thousands of elements, drawn in few calls, and what a
+  person wants to describe (what is shown, selected, coloured, cut) is already the contract, which is
+  declarative. So the component stays on three.js alone, for any framework. Standards come in at the edges:
+  **glTF** to read and write geometry, with the identifiers of elements (`EXT_mesh_features`), and **X3D 4**
+  as an export for archives and other viewers if somebody asks, both by transformations.
+
+- **51f. IFML, as far as it carries.** The application model takes IFML's concepts and names, and a page
+  says construct by construct what is covered, as is done for fUML and Alf: view containers (landmark, default,
+  alternatives) and components (list, details, form), events, actions, navigation and data flows,
+  parameter bindings, activation conditions, contexts. What qed adds is said as an addition: behaviour as state
+  machines that the gate checks, a closed set of typed commands on a versioned document, components
+  from outside, rights. Written in sentences; the IFML diagram is a projection in the review pages.
+  An export for IFML tools when somebody needs one.
+
 ## Progress
 
 - 2026-12-18: planned, then extended the same day with reverse engineering
@@ -184,3 +227,14 @@ Native mobile and desktop come later, from the same models.
   `org.qedra.contrast`, in every theme. The checks run in Rust for now; the
   gate re-checks each pair's ratio (`I.Rule`). Open: the `DT.*` rules in the
   catalogue, a Lean token checker, CSS and Style Dictionary input, scales.
+- 2026-12-27: a view in three dimensions (51e), `components/scene`, a package of its own that is
+  not published ([guide](../guide/scene.md)): layers of meshes, instances, segments, points and
+  labels; turning, moving and coming closer with a mouse, fingers and keys; picking by trees
+  that a worker builds; groups shown, hidden and faded; planes and a box that cut, with solids
+  filled where they are closed; fields in colours; selection by rectangle, distances and
+  clearances, pins, viewpoints, pictures. Its contract is a model
+  (`components/scene/contract/scene.tuml`), and `sceneComponent` mounts it in an application's own
+  types (51b). Left: a reader of glTF files (GLB; identifiers from `EXT_mesh_features` and
+  `EXT_structural_metadata`, else from the names of nodes; no decoder in WebAssembly); walking and
+  flying through; levels of detail; moving the sides of the box by hand; loading in parts with
+  checksums and progress; the frame rate on real graphics cards; the package's final name.
