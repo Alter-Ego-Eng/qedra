@@ -1,0 +1,9 @@
+Model Drugs, version 1.
+> What the clinic knows of its drugs. Other models use it.
+
+A Strength is one of: Weak, Strong.
+
+A Drug has:
+  - name: text of at most 40 characters
+  - highest rate: integer from 1 to 500
+    > Millilitres per hour.

@@ -552,6 +552,26 @@ codebase shows (`crates/lift/src/check.rs`):
 | `C.Undefined` | C or C++ function | declared in a header, defined nowhere in the C and C++ code read; the message says how many concepts use it | not a gate: a check of `qed lift`, in Rust, without a proof |
 <!-- end qed rules -->
 
+## Who may change what
+
+What `qed may` finds in the policy of a project and in the changes it
+judges ([Who may change what](../guide/ownership.md)). `W.Approval` is not a fault of
+the model: it says whose approval lacks.
+
+<!-- qed rules OwnershipRule -->
+| Rule | Element | Specification | Proof |
+| --- | --- | --- | --- |
+| `W.Policy` | model | a policy uses `Ownership` alone, and has exactly one `Policy` | not a gate: a check of `qed may`, in Rust, without a proof |
+| `W.Model` | area | the model an area names is a model of the project; until it is, the area holds the whole project | not a gate: a check of `qed may`, in Rust, without a proof |
+| `W.Element` | area | the elements and the requirements an area names are in its model; until they are, the area holds the whole model | not a gate: a check of `qed may`, in Rust, without a proof |
+| `W.Account` | person | no two people have the same account, whatever its capitals | not a gate: a check of `qed may`, in Rust, without a proof |
+| `W.Approvers` | need, policy | as many may approve as approvals are asked for: different accounts, and people where an agent does not count | not a gate: a check of `qed may`, in Rust, without a proof |
+| `W.Proposer` (warning) | need, policy | one more may approve than approvals are asked for: otherwise a change that one of them proposes cannot be approved | not a gate: a check of `qed may`, in Rust, without a proof |
+| `W.Needless` (warning) | area | some need applies to the area: otherwise anybody changes it alone | not a gate: a check of `qed may`, in Rust, without a proof |
+| `W.Repeated` (warning) | need | no other need is about the same matters of the same areas with the same approvers: every need that applies holds, so only the one that asks for more says anything | not a gate: a check of `qed may`, in Rust, without a proof |
+| `W.Approval` | any | a change has the approvals that the policy asks for | not a gate: a check of `qed may`, in Rust, without a proof |
+<!-- end qed rules -->
+
 ## Several people at once
 
 What `qed apply` finds when a model has changed since a patch was written

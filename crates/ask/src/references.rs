@@ -122,6 +122,31 @@ pub(crate) fn references(subject: &Subject) -> Vec<Reference> {
     out
 }
 
+/// Every place where a model names an element, for one that asks of a model
+/// without its text: what is named, the attribute of the metamodel that
+/// names it, and the elements around the place, the nearest first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Naming {
+    pub to: String,
+    pub feature: String,
+    pub within: Vec<String>,
+}
+
+/// The namings of a model, in the order of the metamodel.
+pub fn namings(model: &Model) -> Vec<Naming> {
+    let value = serde_json::to_value(model).unwrap_or(Value::Null);
+    let mut out = Vec::new();
+    let (meta, all) = (Metamodel::new(), |_: &str| true);
+    collect(&meta, "Model", &value, &all, &mut Vec::new(), &mut out);
+    out.into_iter()
+        .map(|r| Naming {
+            to: r.to,
+            feature: r.feature,
+            within: r.within,
+        })
+        .collect()
+}
+
 /// The references of one object of the metamodel, such as a condition.
 pub(crate) fn references_of(class: &str, object: &Value) -> Vec<Reference> {
     let mut out = Vec::new();

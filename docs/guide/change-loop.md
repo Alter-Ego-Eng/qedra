@@ -34,6 +34,10 @@ Each round:
    the gate's report in Markdown: every error at once, each with its rule, the
    offending line quoted, and how to fix it.
 5. A patch that passes ends the loop; the model is written in canonical form.
+   If the project has a policy of [who may change what](ownership.md), and it asks for
+   somebody's approval, the loop ends with exit status 4: what is needed is
+   told, the patch is printed, and the model is unchanged unless the policy says
+   otherwise. A grammar is not a permission, whatever wrote the patch.
 
 With `--profile P` (repeatable), a patch must also be accepted by the
 profile's lowering, platform gate and generators: their refusals come back in
@@ -50,12 +54,12 @@ The loop itself is a model: the state machine `Progress` of
 [`model/self/process.tuml`](../../model/self/process.tuml), generated into
 Rust (`qed_model::process`) and Lean (`Qed.Process`). `qed change` fires its
 events as it goes (`propose`, `check` with the number of errors of the
-grammar and the gates, `refuse`, `exhaust`, `run out`), so the round limit and the
+grammar and the gates and of approvals that lack, `refuse`, `exhaust`, `run out`), so the round limit and the
 decision to accept are the model's conditions, and `lean/Qed/Process.lean`
 proves from the generated functions that a proposal counts one round and
 never passes the limit, that a patch is accepted exactly when it has no
-error, that a refusal ends the run without accepting it,
-and that an accepted, refused or abandoned run moves no more.
+error and lacks no approval, that one that only lacks an approval waits, that a refusal ends the run without accepting it,
+and that an accepted, waiting, refused or abandoned run moves no more.
 
 ## Saying no
 
@@ -158,7 +162,7 @@ the source at a proxy. qed can be built without HTTPS:
 
 `--transcript FILE.json` records the session: the model, the change, the
 source, whether a patch passed, and for each round the patch, the outcome
-(`accepted`, `invalid`, `rejected`, `refused`), the gate rules broken, the feedback, the
+(`accepted`, `awaiting`, `invalid`, `rejected`, `refused`), the gate rules broken, the feedback, the
 corrections qed made, and the tokens used. It contains no times, so a replayed session gives the same
 bytes.
 

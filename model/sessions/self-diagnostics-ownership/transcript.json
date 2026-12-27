@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-ownership/before.tuml",
+  "change": "The rules of a policy of who may change what, and of the changes it judges (steps 61f, 63d).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  An OwnershipRule is one of:\n  > What `qed may` finds in a policy of who may change what, and in the\n  > changes it judges (`crates/core/src/owning`, steps 61f and 63d). The\n  > rules on one part of a policy alone are those of\n  > `model/self/ownership.tuml`, which the gate checks (`I.Rule`).\n    - WPolicy\n      > Element: model.\n      > Proof: not a gate: a check of `qed may`, in Rust, without a proof.\n      > a policy uses `Ownership` alone, and has exactly one `Policy`\n    - WModel\n      > Element: area.\n      > Proof: not a gate: a check of `qed may`, in Rust, without a proof.\n      > the model an area names is a model of the project; until it is, the\n      > area holds the whole project\n    - WElement\n      > Element: area.\n      > Proof: not a gate: a check of `qed may`, in Rust, without a proof.\n      > the elements and the requirements an area names are in its model;\n      > until they are, the area holds the whole model\n    - WAccount\n      > Element: person.\n      > Proof: not a gate: a check of `qed may`, in Rust, without a proof.\n      > no two people have the same account, whatever its capitals\n    - WApprovers\n      > Element: need, policy.\n      > Proof: not a gate: a check of `qed may`, in Rust, without a proof.\n      > as many may approve as approvals are asked for: different accounts,\n      > and people where an agent does not count\n    - WProposer\n      > Element: need, policy; a warning.\n      > Proof: not a gate: a check of `qed may`, in Rust, without a proof.\n      > one more may approve than approvals are asked for: otherwise a\n      > change that one of them proposes cannot be approved\n    - WNeedless\n      > Element: area; a warning.\n      > Proof: not a gate: a check of `qed may`, in Rust, without a proof.\n      > some need applies to the area: otherwise anybody changes it alone\n    - WRepeated\n      > Element: need; a warning.\n      > Proof: not a gate: a check of `qed may`, in Rust, without a proof.\n      > no other need is about the same matters of the same areas with the\n      > same approvers: every need that applies holds, so only the one that\n      > asks for more says anything\n    - WApproval\n      > Element: any.\n      > Proof: not a gate: a check of `qed may`, in Rust, without a proof.\n      > a change has the approvals that the policy asks for\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

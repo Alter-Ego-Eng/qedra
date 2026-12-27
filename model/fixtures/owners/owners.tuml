@@ -1,0 +1,59 @@
+Model Owners, version 1, uses Ownership.
+> Who may change what in the models of the clinic.
+
+The Person Ada has:
+  - account: "ada"
+
+The Person Ben has:
+  - account: "ben"
+
+The Person Carla has:
+  - account: "carla"
+
+The Person Dora has:
+  - account: "dora"
+
+The Person Checker has:
+> A program that reads each change of the drugs.
+  - account: "model-checker[bot]"
+  - agent: true
+
+The Team Clinicians has:
+  - members: Ada, Ben and Carla
+
+The Team Privacy has:
+  - members: Dora and Carla
+
+The Team Reviewers has:
+  - members: Ada, Ben, Carla, Dora and Checker
+
+The Area Dosing has:
+> Everything that keeps a treatment safe.
+  - model: "Infusion"
+  - requirements: "SYS-1 safe delivery"
+  - teams: Clinicians
+
+The Area Everything has:
+  - teams: Reviewers
+
+The Need TwoForDosing has:
+> Two clinicians read a change of what keeps a patient safe.
+  - areas: Dosing
+  - matters: AnyMeaning and RequirementChange
+  - approvals: 2
+  - persons only: true
+
+The Need PrivacyForPatients has:
+  - areas: Everything
+  - matters: PersonalData and RightChange
+  - persons only: true
+  - teams: Privacy
+
+The Need OneForMeaning has:
+> A person or the checker reads any other change that means something.
+  - areas: Everything
+  - matters: AnyMeaning
+
+The Policy Ours has:
+  - teams: Clinicians
+  - enforcement: Refuses

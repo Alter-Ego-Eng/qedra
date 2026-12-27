@@ -157,7 +157,7 @@ pub fn prepare(
                 format!("cannot read the pinned file {file}: {e}"),
             )
         })?;
-        let actual = crate::sha256::hex(&bytes);
+        let actual = qed_core::sha256::hex(&bytes);
         if &actual != expected {
             return Err(Problem::error(
                 "command.pinned",

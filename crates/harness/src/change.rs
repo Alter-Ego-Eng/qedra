@@ -14,6 +14,10 @@
 //! cannot be done, because:`): an answer, not an error. The run ends there,
 //! the model is unchanged, and the exit status is [`crate::REFUSED`].
 //!
+//! A patch that passes, and that the project's policy lets nobody make alone,
+//! ends the run too (step 63d): what it needs is told, the patch is printed,
+//! and the exit status is [`crate::owners::AWAITING`].
+//!
 //! The transcript (`--transcript FILE`) records each round: the patch, the
 //! outcome, the rules broken, the feedback, and the tokens an LLM used. Replayed
 //! from recorded patches (`--patches`), it is deterministic, and golden tests
@@ -149,6 +153,8 @@ enum Outcome {
     Rejected,
     /// The source says that the change cannot be done.
     Refused,
+    /// The patch passed, and the project's policy asks for approvals.
+    Awaiting,
 }
 
 #[derive(Serialize)]
@@ -176,6 +182,9 @@ struct Transcript<'a> {
     /// Why the source says that it cannot be done, when it does.
     #[serde(skip_serializing_if = "Option::is_none")]
     refusal: Option<&'a Refusal>,
+    /// What the policy still asks for, when the patch passes and waits.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    decision: Option<serde_json::Value>,
     rounds: Vec<Round>,
 }
 
@@ -194,6 +203,8 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
     let mut feedback: Option<String> = None;
     let mut accepted = None;
     let mut refused = None;
+    // What the policy of the project says of the patch that passes.
+    let mut judged = None;
     // The loop is the state machine of `model/self/process.tuml`, generated:
     // each step fires its event, and the round limit is the model's guard.
     let mut run = Change {
@@ -301,7 +312,14 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
                         .filter(|d| d.severity == Severity::Error)
                         .collect();
                     if errors.is_empty() {
-                        (Outcome::Accepted, Vec::new(), String::new(), Some(model), 0)
+                        // A grammar is not a permission (step 63d).
+                        let text = tuml::splice_with(&model_text, Some(&patch), &model, &used)?;
+                        judged = crate::owners::judge(&[(model_file.to_string(), text)], None)?;
+                        let outcome = match judged.as_ref().is_none_or(|j| j.accepted()) {
+                            true => Outcome::Accepted,
+                            false => Outcome::Awaiting,
+                        };
+                        (outcome, Vec::new(), String::new(), Some(model), 0)
                     } else {
                         let sources = Sources {
                             model: Some((model_file, &model_text)),
@@ -322,6 +340,9 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
             };
         match &outcome {
             Outcome::Accepted => eprintln!("qed: round {round}: the patch passes the gate"),
+            Outcome::Awaiting => {
+                eprintln!("qed: round {round}: the patch passes the gate, and awaits approval");
+            }
             Outcome::Invalid => eprintln!("qed: round {round}: invalid patch: {}", fb.trim()),
             Outcome::Rejected => eprintln!(
                 "qed: round {round}: the gate refuses the patch: {}",
@@ -350,8 +371,10 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
         });
         // The state machine decides: accepted exactly when there is no error.
         let count = i64::try_from(count.min(10_000)).expect("at most 10000");
-        assert!(run.check(count), "a proposal is being checked");
-        if let (Progress::Accepted, Some(m)) = (&run.progress, model) {
+        let lacks = judged.as_ref().map_or(0, qed_core::owning::Judged::lacks);
+        let lacks = i64::try_from(lacks.min(10_000)).expect("at most 10000");
+        assert!(run.check(count, lacks), "a proposal is being checked");
+        if let (Progress::Accepted | Progress::Awaiting, Some(m)) = (&run.progress, model) {
             accepted = Some((m, patch));
             break;
         }
@@ -359,9 +382,10 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
     }
     debug_assert!(matches!(
         run.progress,
-        Progress::Accepted | Progress::Refused | Progress::Abandoned
+        Progress::Accepted | Progress::Refused | Progress::Abandoned | Progress::Awaiting
     ));
 
+    let waits = judged.filter(|_| run.progress == Progress::Awaiting);
     if let Some(path) = o.transcript {
         let t = Transcript {
             model: model_file,
@@ -369,6 +393,7 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
             source: &source_name,
             accepted: run.progress == Progress::Accepted,
             refusal: refused.as_ref(),
+            decision: waits.as_ref().map(|j| j.json()).transpose()?,
             rounds,
         };
         std::fs::write(path, format!("{}\n", serde_json::to_string_pretty(&t)?))?;
@@ -398,6 +423,18 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
         );
         std::fs::write(page, format!("{page_text}\n"))?;
     }
+    if let Some(j) = &waits {
+        for l in j.text().lines() {
+            eprintln!("qed: policy: {l}");
+        }
+        let writes = j.policy.as_ref().is_some_and(|p| p.writes_unapproved());
+        if o.dry_run || !writes {
+            // The patch is what is proposed, for whoever approves it.
+            eprintln!("qed: {model_file} is unchanged; the patch:");
+            print!("{patch}");
+            return Err(crate::owners::Unapproved.into());
+        }
+    }
     if o.dry_run {
         print!("{text}");
         return Ok(());
@@ -409,7 +446,11 @@ pub fn run(model_file: &str, args: &[&str]) -> Result<()> {
     }
     std::fs::write(model_file, text)?;
     eprintln!("qed: {model_file} changed; it passes the gate");
-    Ok(())
+    match waits {
+        // Written as the project says, and still to be approved.
+        Some(_) => Err(crate::owners::Unapproved.into()),
+        None => Ok(()),
+    }
 }
 
 /// The tokens a proposal took, when its source reports them.

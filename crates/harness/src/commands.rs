@@ -13,8 +13,7 @@
 use std::sync::LazyLock;
 
 use qed_model::commands::{Command, JsonShape, Parameter, Tool};
-use qed_model::instances::Datum;
-use qed_model::ir::{Expr, Model};
+use qed_model::objects;
 use serde_json::{Map, Value, json};
 
 /// The model, compiled in.
@@ -56,63 +55,13 @@ fn read(text: &str) -> Result<Catalogue, String> {
             "Command" => commands.push(Entry {
                 name: i.name.clone(),
                 description: i.description.clone().unwrap_or_default(),
-                command: serde_json::from_value(object(&model, &i.name)?)
-                    .map_err(|e| format!("{}: {e}", i.name))?,
+                command: objects::read(&model, &i.name)?,
             }),
-            "Tool" => tools.push(
-                serde_json::from_value(object(&model, &i.name)?)
-                    .map_err(|e| format!("{}: {e}", i.name))?,
-            ),
+            "Tool" => tools.push(objects::read(&model, &i.name)?),
             _ => {}
         }
     }
     Ok(Catalogue { commands, tools })
-}
-
-/// An instance as the JSON its generated type reads: every attribute of
-/// its class by name, the instances it names in full, an attribute not
-/// written its initial value, none, or an empty list.
-fn object(model: &Model, name: &str) -> Result<Value, String> {
-    let i = model
-        .instances
-        .iter()
-        .find(|i| i.name == name)
-        .ok_or(format!("no instance {name}"))?;
-    let class = model
-        .classes
-        .iter()
-        .find(|c| c.id == i.class)
-        .ok_or(format!("{name}: no class {}", i.class))?;
-    let mut out = Map::new();
-    for a in &class.attrs {
-        let value = match i.slots.iter().find(|s| s.feature == a.id) {
-            Some(s) => datum(model, &s.value)?,
-            None if a.multiplicity.upper != Some(1) => json!([]),
-            None => match &a.initial {
-                Some(Expr::BoolLit { value }) => json!(value),
-                Some(Expr::IntLit { value }) => json!(value),
-                _ => Value::Null,
-            },
-        };
-        out.insert(a.name.clone(), value);
-    }
-    Ok(Value::Object(out))
-}
-
-fn datum(model: &Model, d: &Datum) -> Result<Value, String> {
-    Ok(match d {
-        Datum::IntDatum { value } => json!(value),
-        Datum::DecimalDatum { value } | Datum::TextDatum { value } => json!(value),
-        Datum::BoolDatum { value } => json!(value),
-        Datum::LiteralDatum { literal } => json!(literal.rsplit('.').next().unwrap_or_default()),
-        Datum::ObjectDatum { instance } => object(model, instance)?,
-        Datum::ListDatum { items } => Value::Array(
-            items
-                .iter()
-                .map(|d| datum(model, d))
-                .collect::<Result<_, _>>()?,
-        ),
-    })
 }
 
 /// Where the summaries start in `qed help`, and the width they fill.

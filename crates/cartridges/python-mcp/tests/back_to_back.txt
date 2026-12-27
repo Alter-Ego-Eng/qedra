@@ -238,6 +238,9 @@ a1233c97e6031934 wrapped e0b61c34e83fcffb model/fixtures/gate/decimal-ranges.tum
 a1e347a85a5b9ad0 optional 5f4974ce8f3f6298 docs/guide/language.md
 a1e347a85a5b9ad0 plain da7525c5073818d4 docs/guide/language.md
 a1e347a85a5b9ad0 wrapped 7f5d640c9aa8f1f4 docs/guide/language.md
+a3bd43d42e5e94b7 optional 033ade6b9c2ee7e9 model/fixtures/owners/model/drugs.tuml
+a3bd43d42e5e94b7 plain 5f805abd03b809a7 model/fixtures/owners/model/drugs.tuml
+a3bd43d42e5e94b7 wrapped b3c00ee7277a3e57 model/fixtures/owners/model/drugs.tuml
 a494cc03e5349432 optional 0943dcc0f62ccd13 model/domain/house.tuml
 a494cc03e5349432 plain 5e780e816b56a0a4 model/domain/house.tuml
 a494cc03e5349432 wrapped 5be37f7d046c7403 model/domain/house.tuml

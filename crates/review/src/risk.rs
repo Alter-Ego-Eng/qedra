@@ -188,13 +188,16 @@ fn guard_change(before: &Expr, after: &Expr) -> Option<String> {
 /// The hazards of a change set, most serious category first, in the order
 /// of the change set within a category.
 pub fn hazards(c: &Comparison<'_>) -> Vec<Hazard> {
-    // An element of both states has one identifier in these two.
-    let (old, new) = (&c.followed, c.new);
     // An ablation for studies and benchmarks: the review without hazards
     // (and so in change-set order), as `QED_HINTS=generic` is for hints.
-    if off() {
-        return Vec::new();
-    }
+    if off() { Vec::new() } else { every_hazard(c) }
+}
+
+/// [`hazards`] whatever the environment says: for a decision, which nobody
+/// may change by setting a variable.
+pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
+    // An element of both states has one identifier in these two.
+    let (old, new) = (&c.followed, c.new);
     let mut out: Vec<Hazard> = Vec::new();
     let item = std::cell::Cell::new(0);
     let mut put = |category, sentence: String| {

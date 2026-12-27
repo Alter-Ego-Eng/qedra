@@ -1,0 +1,170 @@
+Patch for Ownership, version 1.
+> Who answers for which part of the models of a project, and what a change of
+> it needs before it is accepted (steps 61f and 63d). A project writes its
+> policy as a model of instances, `owners.tuml`, which uses this one: qed
+> brings it, so there is no file to copy. The same model holds the approvals
+> kept beside a change, and what `qed may` answers.
+
+Add:
+  A Matter is one of:
+  > What a change is about, as a need names it. It is read from the changes
+  > `qed diff` finds; one change may be about several matters.
+    - AnyChange
+      > Every change, one of wording too: descriptions are read by people
+      > and by agents.
+    - AnyMeaning
+      > Every change but one of wording only.
+    - SafetyRule
+      > A rule is changed or removed, or something else that protected is:
+      > the condition of a transition, a range taken away, a value no longer
+      > secret or personal.
+    - RequirementChange
+      > A requirement: its words, what it refines, what meets it.
+    - RightChange
+      > Who an actor is, or what an actor may do.
+    - PersonalData
+      > An attribute or a kind of text that is personal data or a secret,
+      > before the change or after it, and a right on what holds one.
+    - StoredData
+      > Stored values must be converted, or are lost.
+    - InterfaceChange
+      > Whoever calls the system sees another interface, or another model
+      > uses the element.
+    - WiderRange
+      > An attribute may hold values that it could not hold before.
+    - Behaviour
+      > What happens on an event, a state, or what an operation gives.
+    - Removal
+      > The element is no longer there.
+
+  An Enforcement is one of:
+  > What `qed apply` does with a change that still needs an approval.
+    - Warns
+      > It applies the change, and says what is still needed.
+    - Refuses
+      > It changes nothing, and says what is still needed.
+
+  An Account is text of at least 1 and at most 100 characters written as 1 to 100 letters or digits or characters of "-_.@+[]".
+  > The name a person or a program has where identities are checked, such as
+  > a login of GitHub. Plain letters only, so that two names that look alike
+  > are alike. Capitals make no difference.
+
+  A Digest is text of exactly 64 characters written as 64 digits or characters of "abcdef".
+  > Which change, exactly: the SHA-256 of the models that change, before and
+  > after, and of the policy, before and after.
+
+  A Person has:
+  > Someone who may approve changes, or an agent that may.
+    - account: account
+    - agent: boolean, initially false
+      > Whether it is a program and not a person.
+
+  A Team has:
+  > People who answer together; one person may be a team.
+    - members: one or more Person
+
+  An Area has:
+  > A part of the models of a project: a model, some elements of it, what
+  > requirements trace to, or everything. A change is in the area when it
+  > touches one of these, under its old name or its new one, and when it
+  > touches what one of these reads, in this model or in one it uses.
+    - model: optional text
+      > The name of the model (`Pump`); none: every model of the project.
+    - elements: list of text
+      > Elements of that model, each with its parts, by identifier
+      > (`Pump.rate`, `Pump.Therapy`) or as the model names it (`Pump.alarm
+      > count`). With neither elements nor requirements: the whole model.
+    - requirements: list of text
+      > Requirements by name, each with those that refine it and all the
+      > elements that meet them.
+    - teams: one or more Team
+      > Those who answer for it: a member of any of them.
+
+  A Need has:
+  > What a change needs. Every need that applies has to be met.
+    - areas: list of Area
+      > None: every area.
+    - matters: one or more Matter
+    - approvals: integer from 1 to 20, initially 1
+      > How many approve, of those who answer for the area. Nobody counts
+      > who proposed the change.
+    - persons only: boolean, initially false
+      > Whether an agent's approval does not count.
+    - teams: list of Team
+      > Who approves, instead of those who answer for the area.
+
+  A Policy has:
+  > What holds for the policy itself. There is exactly one. A change of the
+  > policy needs approvals of the teams named here before the change; an
+  > agent's never counts.
+    - teams: one or more Team
+    - approvals: integer from 1 to 20, initially 1
+    - enforcement: Enforcement, initially Warns
+    - writes unapproved: boolean, initially false
+      > Whether `qed change` writes the model although the change still
+      > needs an approval.
+
+  A Proposal has:
+  > Who proposed a change, and why. Kept beside the change with its
+  > approvals. A name in a file proves nothing: whoever can write the file
+  > can write any name.
+    - change: digest
+    - accounts: one or more account
+    - because: optional text
+
+  An Approval has:
+  > Who approved a change, and why. It is of this change only: once the
+  > change is another, its digest is too, and the approval counts no more.
+    - change: digest
+    - account: account
+    - because: optional text
+
+  A Touch has:
+  > A change that a need is about.
+    - model: text
+    - element: text
+      > The identifier of the element, as it was before the change if it was
+      > there.
+    - sentence: text
+      > The change, as the review says it.
+    - because: optional text
+      > Why it is in the area, when the area does not name the element: what
+      > the area holds and the change reaches.
+
+  A Lack has:
+  > Something a change still needs.
+    - area: text
+      > The area, or the policy (`Owners`).
+    - need: optional text
+      > The need of the policy that asks for it; none for the policy itself.
+    - approvals: integer
+      > How many it asks for.
+    - given: list of text
+      > The accounts whose approvals count.
+    - candidates: list of text
+      > The accounts that may still approve.
+    - persons only: boolean
+    - touches: list of Touch
+    - sentence: text
+      > What is needed, from whom and for what.
+
+  An Ignored has:
+  > An approval that does not count, and why.
+    - account: text
+    - sentence: text
+
+  A Decision has:
+  > Whether a change may be made, and what it still needs. It says nothing
+  > of whether the model is right: the gate does.
+    - accepted: boolean
+    - change: text
+      > The digest that approvals of this change carry.
+    - proposers: list of text
+    - lacks: list of Lack
+    - ignored: list of Ignored
+    - met: list of Lack
+      > What was needed and is given.
+
+  Rule "a part of a model names its model" for an Area:
+    the model is present or (the number of the elements is equal to 0 and the number of the requirements is equal to 0).
+  > Elements and requirements are those of one model.

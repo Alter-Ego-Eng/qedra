@@ -1,0 +1,1 @@
+A policy says who may change which part of a project's models, a decision says what a change still needs, and approvals are kept beside it (steps 61f, 63d).

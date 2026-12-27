@@ -46,7 +46,8 @@ pub fn data(
     Ok(order.into_iter().map(one).collect())
 }
 
-fn written(e: &Element) -> Said {
+/// An element as a person is told it.
+pub fn written(e: &Element) -> Said {
     // A declaration is a part of nothing.
     let part = !e.owner.is_empty() && e.owner != last_segment(&e.id) && e.owner != e.id;
     let name = name(e);

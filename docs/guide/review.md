@@ -221,6 +221,9 @@ from what to what, with units (`the tread`, `AtLeast`, `28` to `30`,
 
 ## On pull requests
 
+Whether a pull request may be merged, by whom it is approved, is another question:
+[who may change what](ownership.md#on-github).
+
 The `model review` workflow (`.github/workflows/model-review.yml`) runs on
 every pull request that changes a file under `model/`. It posts the review of
 each changed model as one comment, updated on every push: the change in the

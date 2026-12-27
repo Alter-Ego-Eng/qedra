@@ -198,3 +198,20 @@ A Ref is a kind of Expr and has:
         "{err}"
     );
 }
+
+/// What a requirement names is found without the classes above the one it is
+/// for, which may be of another model.
+#[test]
+fn a_requirement_for_a_kind_of_a_used_class_is_printed() {
+    let base =
+        "Model Base, version 1.\n\nA Device has:\n  - power: integer from 0 to 9, initially 0\n";
+    let own = "Model Own, version 1, uses Base.\n\nA Pump is a kind of Device and has:\n  - rate: integer from 0 to 9, initially 0\n\nRequirement \"SRS-1 bounded\" for a Pump:\n> The rate is bounded.\n  - the rate\n";
+    let used = [tuml::parse(base).unwrap()];
+    let model = tuml::tuml::parse_with(own, &used).unwrap();
+    assert_eq!(tuml::print(&model).unwrap(), own);
+    // Never left out: a name that is not in the model is an error.
+    let inherits = own.replace("- the rate", "- the power");
+    let model = tuml::tuml::parse_with(&inherits, &used).unwrap();
+    let e = tuml::print(&model).unwrap_err().to_string();
+    assert!(e.contains("Device.power"), "{e}");
+}

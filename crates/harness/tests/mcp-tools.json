@@ -79,7 +79,7 @@
     "name": "check"
   },
   {
-    "description": "Apply a patch to a model. Misspelled names with one plausible correction are corrected first (and reported). The model file is rewritten only if the patch follows the grammar and the gate accepts the result; otherwise every problem is returned, with fixes. If someone else has changed the model since you read it with context, what the patch would undo of their change is a conflict: read the model again and write the patch on it. dry_run returns the patched model without writing it.",
+    "description": "Apply a patch to a model. Misspelled names with one plausible correction are corrected first (and reported). The model file is rewritten only if the patch follows the grammar and the gate accepts the result; otherwise every problem is returned, with fixes. If someone else has changed the model since you read it with context, what the patch would undo of their change is a conflict: read the model again and write the patch on it. If the project's policy asks for somebody's approval, the result says whose and why: tell the person you work for, and do not try another way. dry_run returns the patched model without writing it.",
     "inputSchema": {
       "properties": {
         "dry_run": {
@@ -293,5 +293,26 @@
       "type": "object"
     },
     "name": "apply_all"
+  },
+  {
+    "description": "Whether a patch may be made by the project's policy (owners.tuml), or whose approval it needs, for which elements and why. Ask before you work long on a change. You cannot approve a change, nor change the policy to avoid an approval: that change needs an approval too.",
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "description": "the .tuml model the patch changes",
+          "type": "string"
+        },
+        "patch": {
+          "description": "the patch text, starting with `Patch for NAME, version N.`",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "patch"
+      ],
+      "type": "object"
+    },
+    "name": "may"
   }
 ]

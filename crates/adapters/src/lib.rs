@@ -186,11 +186,11 @@ impl PatchSource for CommandSource {
             .stderr(Stdio::inherit())
             .spawn()
             .map_err(|e| SourceError(format!("cannot run `{}`: {e}", self.command)))?;
-        child
-            .stdin
-            .take()
-            .expect("stdin is piped")
-            .write_all(input.as_bytes())?;
+        let mut stdin = child.stdin.take().expect("stdin is piped");
+        // Written beside: a command may answer before it has read all, and one
+        // that does not read its input has said all it needs to. If it could
+        // not go on without it, its exit status says so.
+        std::thread::spawn(move || stdin.write_all(input.as_bytes()));
         let output = child.wait_with_output()?;
         if !output.status.success() {
             return Err(SourceError(format!(
@@ -285,5 +285,29 @@ mod tests {
             s.propose(&r).unwrap().unwrap().patch,
             "Patch for M, version 1.\n\nRemove A1.\n"
         );
+    }
+
+    #[test]
+    fn a_command_need_not_read_what_it_is_given() {
+        // More than a pipe holds, both ways.
+        let model = "x".repeat(300_000);
+        let r = Request {
+            round: 1,
+            change: "",
+            model: &model,
+            grammar: "",
+            schema: "",
+            feedback: None,
+        };
+        let patch = "Patch for M, version 1.\n\nRemove A.\n";
+        for command in [
+            // It closes its input at once.
+            "exec <&-; sleep 0.1; printf 'Patch for M, version 1.\\n\\nRemove A.\\n'",
+            // It writes much before it reads.
+            "head -c 300000 /dev/zero | tr '\\0' x; printf '\\nPatch for M, version 1.\\n\\nRemove A.\\n'; cat >/dev/null",
+        ] {
+            let mut s = CommandSource::new(command);
+            assert_eq!(s.propose(&r).unwrap().unwrap().patch, patch, "{command}");
+        }
     }
 }

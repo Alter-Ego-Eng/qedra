@@ -2,6 +2,7 @@
 008abebf2b048224 2e849f0b44fbfae9 docs/guide/language.md
 034bd8c4f5c36d79 018d59f2eab75060 model/fixtures/study/t4-rename.tuml
 08323e0894587a4d 5c3e5d23bf540b71 model/sessions/self-diagnostics-kinds/result.tuml
+0f9d23d7494e5616 bd2f57800fbad100 model/sessions/self-ownership/before.tuml
 1164fc41c61ce731 a24a83c13026897f docs/guide/language.md
 1166d8288f7bc5b2 10f96917bc86fd6c docs/guide/language.md
 119b96c0890e0233 b40bf7d94d1bff7a docs/guide/requirements.md
@@ -14,6 +15,7 @@
 22108607c1fd972e 9a9a52fa7897facb model/sessions/self-diagnostics-creators/result.tuml
 26b584b1289d6cdb dcbce60101db8559 model/sessions/self-document-store/before.tuml
 28b937bae99b43df 1c78e7cfe75835a6 model/sessions/self-diagnostics-rights-wholes/before.tuml
+29c511688955e3b5 53d07bc0f5c174c7 model/sessions/self-process-approval/result.tuml
 2b287242b3d5a658 7320759d983289f5 model/fixtures/gate/list-extremes.tuml
 2d9bfb4cb864fe8e e71357ba9c584e34 model/sessions/self-firestore/before.tuml
 2e5fe0e59bbe7b6c 8068afe42290f2c0 model/fixtures/assembly/broken/sub/catalog.tuml
@@ -26,6 +28,7 @@
 41e1866f224ce899 152989097c3bae1c docs/guide/measures.md
 4346c74f7812390e ad7ce7f4e927521c model/fixtures/study/t6-volume.tuml
 459d3cd019f41c8c 72e0ff4cbfe78584 docs/guide/preferences.md
+4d1f836f712f6a5a 859f88fb57921d60 model/sessions/self-diagnostics-ownership/result.tuml
 4eb60a9c9a131bad 6ee2403c8ecba3c0 model/fixtures/governor.tuml
 55750d3c2d3d2d15 5eec7827d91b1bca model/sessions/self-diagnostics-decimal-ranges/before.tuml
 56976c68b02732a5 ea1168ea12a477af model/sessions/self-diagnostics-sensitivity/result.tuml
@@ -33,7 +36,7 @@
 5c6872b56a4c8b44 0245e3b91d688b0e docs/guide/language.md
 613ace8f8b171d44 c21b03b9b7481209 model/sessions/self-diagnostics-merge-proofs/result.tuml
 65990be178a76a63 479246f904b8ade6 model/sessions/self-commands/before.tuml
-666b4385f5cb6c96 e226ef7bda85a3c3 model/sessions/self-process-refusal/result.tuml
+666b4385f5cb6c96 e226ef7bda85a3c3 model/sessions/self-process-approval/before.tuml
 6e85bef48190e584 03789347e0ee8822 model/sessions/self-interpreters/before.tuml
 6f0d9c2ea05a9605 4e806936cca795ea model/fixtures/assembly/broken/orders.tuml
 7223b5fd953b4a8f fe41b1ffcb576d9e model/fixtures/transform/switch.tuml
@@ -60,7 +63,7 @@ be3e70b9b0ea384b 24bb4a93f3620484 model/fixtures/gate/rivals.tuml
 be431b44747d87a5 70716264881805ec model/domain/sampler.tuml
 beaa63973835066c c9e6819a03000a82 docs/guide/language.md
 bfca3f3ba8973908 5ab4c70972cbb547 model/fixtures/translate/door/expected/door.tuml
-bfea651c4ce68b11 b2aeb93ce89b0444 model/sessions/self-diagnostics-required/result.tuml
+bfea651c4ce68b11 b2aeb93ce89b0444 model/sessions/self-diagnostics-ownership/before.tuml
 c8a0640f01cc5a42 87896bfb6cccb22d model/fixtures/study/t2-rate.tuml
 c909aa6d6e636921 6571ea803da1d2ce model/sessions/self-diagnostics-merge/result.tuml
 cfbb8dc784452e33 a79c9ce68f3c49c0 model/sessions/self-diagnostics-one-sided-ranges/result.tuml

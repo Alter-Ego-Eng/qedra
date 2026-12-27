@@ -24,6 +24,7 @@ pub const DECLARED: &[&str] = &[
     "CodeRule",
     "GrammarRule",
     "MergeRule",
+    "OwnershipRule",
 ];
 
 /// The rules of the model gate (`lean/Qed/Gate.lean`, `qed-check IR.json`):
@@ -1922,6 +1923,120 @@ impl MergeRule {
             }
             Self::MUnrecorded => {
                 "Element: any with parts; a warning.\nProof: not a gate: a check of `qed apply`, in Rust, without a proof.\na patch that replaces an element with parts, and changes several of\nthem, says what it was written against (`Written against:`):\notherwise a change made by someone else since cannot be told from\nthe patch's own, and is lost"
+            }
+        }
+    }
+}
+
+/// What `qed may` finds in a policy of who may change what, and in the
+/// changes it judges (`crates/core/src/owning`, steps 61f and 63d). The
+/// rules on one part of a policy alone are those of
+/// `model/self/ownership.tuml`, which the gate checks (`I.Rule`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum OwnershipRule {
+    /// Element: model.
+    /// Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    /// a policy uses `Ownership` alone, and has exactly one `Policy`
+    WPolicy,
+    /// Element: area.
+    /// Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    /// the model an area names is a model of the project; until it is, the
+    /// area holds the whole project
+    WModel,
+    /// Element: area.
+    /// Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    /// the elements and the requirements an area names are in its model;
+    /// until they are, the area holds the whole model
+    WElement,
+    /// Element: person.
+    /// Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    /// no two people have the same account, whatever its capitals
+    WAccount,
+    /// Element: need, policy.
+    /// Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    /// as many may approve as approvals are asked for: different accounts,
+    /// and people where an agent does not count
+    WApprovers,
+    /// Element: need, policy; a warning.
+    /// Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    /// one more may approve than approvals are asked for: otherwise a
+    /// change that one of them proposes cannot be approved
+    WProposer,
+    /// Element: area; a warning.
+    /// Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    /// some need applies to the area: otherwise anybody changes it alone
+    WNeedless,
+    /// Element: need; a warning.
+    /// Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    /// no other need is about the same matters of the same areas with the
+    /// same approvers: every need that applies holds, so only the one that
+    /// asks for more says anything
+    WRepeated,
+    /// Element: any.
+    /// Proof: not a gate: a check of `qed may`, in Rust, without a proof.
+    /// a change has the approvals that the policy asks for
+    WApproval,
+}
+
+impl OwnershipRule {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 9] = [
+        Self::WPolicy,
+        Self::WModel,
+        Self::WElement,
+        Self::WAccount,
+        Self::WApprovers,
+        Self::WProposer,
+        Self::WNeedless,
+        Self::WRepeated,
+        Self::WApproval,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::WPolicy => "WPolicy",
+            Self::WModel => "WModel",
+            Self::WElement => "WElement",
+            Self::WAccount => "WAccount",
+            Self::WApprovers => "WApprovers",
+            Self::WProposer => "WProposer",
+            Self::WNeedless => "WNeedless",
+            Self::WRepeated => "WRepeated",
+            Self::WApproval => "WApproval",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::WPolicy => {
+                "Element: model.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\na policy uses `Ownership` alone, and has exactly one `Policy`"
+            }
+            Self::WModel => {
+                "Element: area.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nthe model an area names is a model of the project; until it is, the\narea holds the whole project"
+            }
+            Self::WElement => {
+                "Element: area.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nthe elements and the requirements an area names are in its model;\nuntil they are, the area holds the whole model"
+            }
+            Self::WAccount => {
+                "Element: person.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nno two people have the same account, whatever its capitals"
+            }
+            Self::WApprovers => {
+                "Element: need, policy.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nas many may approve as approvals are asked for: different accounts,\nand people where an agent does not count"
+            }
+            Self::WProposer => {
+                "Element: need, policy; a warning.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\none more may approve than approvals are asked for: otherwise a\nchange that one of them proposes cannot be approved"
+            }
+            Self::WNeedless => {
+                "Element: area; a warning.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nsome need applies to the area: otherwise anybody changes it alone"
+            }
+            Self::WRepeated => {
+                "Element: need; a warning.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\nno other need is about the same matters of the same areas with the\nsame approvers: every need that applies holds, so only the one that\nasks for more says anything"
+            }
+            Self::WApproval => {
+                "Element: any.\nProof: not a gate: a check of `qed may`, in Rust, without a proof.\na change has the approvals that the policy asks for"
             }
         }
     }

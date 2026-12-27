@@ -21,6 +21,18 @@ pub fn declared_name(text: &str) -> Option<String> {
     (!name.is_empty()).then_some(name)
 }
 
+/// The models qed brings itself, each with its text: a model may use one
+/// though no file beside it declares it; a file that does is taken instead.
+const SHIPPED: &[(&str, &str)] = &[(
+    "Ownership",
+    include_str!("../../../../model/self/ownership.tuml"),
+)];
+
+/// The text of a model that qed brings itself.
+pub fn shipped(name: &str) -> Option<&'static str> {
+    SHIPPED.iter().find(|(n, _)| *n == name).map(|(_, t)| *t)
+}
+
 /// The models of a directory, or of a set of named texts: each name with the
 /// first file (in sorted order) that declares it, and the names declared by
 /// two files, with the error to give when a model uses one of them.
@@ -137,14 +149,15 @@ pub fn used_models_among(directory: &Directory, text: String) -> Result<Vec<Mode
     while let Some(n) = todo.pop() {
         let uses: Vec<String> = uses_of(&texts[&n])
             .into_iter()
-            .filter(|u| known.contains_key(u) || texts.contains_key(u))
+            .filter(|u| known.contains_key(u) || texts.contains_key(u) || shipped(u).is_some())
             .collect();
         for u in &uses {
             if let Some(why) = directory.ambiguous.get(u) {
                 return Err(why.clone());
             }
             if !texts.contains_key(u) {
-                texts.insert(u.clone(), directory.texts[u].clone());
+                let text = directory.text(u).or_else(|| shipped(u));
+                texts.insert(u.clone(), text.unwrap_or_default().to_string());
                 todo.push(u.clone());
             }
         }

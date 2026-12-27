@@ -31,6 +31,11 @@ pub mod instances;
 #[path = "../../../generated/self/rust/profile.rs"]
 pub mod profile;
 
+/// Who answers for which part of a project's models, what a change needs, and
+/// what was decided, generated from `model/self/ownership.tuml` (step 61f).
+#[path = "../../../generated/self/rust/ownership.rs"]
+pub mod ownership;
+
 /// The commands of `qed` and the tools of its MCP server, generated from
 /// `model/self/commands.tuml` (step 56d); the instances of that model are
 /// read by the harness.
@@ -294,6 +299,7 @@ pub mod lowering;
 pub mod merging;
 pub mod metamodels;
 pub mod naming;
+pub mod objects;
 pub mod owners;
 
 /// The naming conventions written in qed (`model/self/naming.tuml`, step

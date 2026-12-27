@@ -1,0 +1,1 @@
+The core of qed decides who may change what (step 61f).

@@ -106,7 +106,8 @@ fn an_agent_session() {
             "conform",
             "complete",
             "ask",
-            "apply_all"
+            "apply_all",
+            "may"
         ]
     );
 
