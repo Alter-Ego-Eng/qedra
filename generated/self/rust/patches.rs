@@ -15,6 +15,7 @@ pub type Decimal = String;
 pub const DECLARED: &[&str] = &[
     "Patch",
     "Operation",
+    "Refusal",
 ];
 
 /// `Patch for Shop, version 2.`, its description, then its operations, a
@@ -63,4 +64,19 @@ pub enum Operation {
     /// since. Tools write it; `Written against nothing it names.` when
     /// the patch only names what did not exist.
     Original { declarations: Vec<String> },
+}
+
+/// The answer that says no, instead of a patch (step 63b): `This cannot be
+/// done, because:` and the reason. It is an answer, not an error: whoever is
+/// asked for a patch may say that no patch does what is asked. Printed and
+/// read by `model/grammar/refusal.print.ebnf`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Refusal {
+    /// The classes, enumerations, associations and instances of the model it
+    /// is about (`This cannot be done to Pump and Alarm, because:`), if it
+    /// names any.
+    pub elements: Vec<String>,
+    /// Why, for the person who asked: free text, never blank.
+    pub reason: String,
 }

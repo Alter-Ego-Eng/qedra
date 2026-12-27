@@ -1,0 +1,5 @@
+Patch for Architecture, version 1.
+
+Change:
+  The Part Adapters has:
+    - uses: "crates/model"

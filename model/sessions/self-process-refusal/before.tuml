@@ -1,0 +1,51 @@
+Model Process, version 1.
+
+A Change has:
+> One run of the change loop (`qed change`, step 27): a source proposes
+> patches for a requested change, qed checks each against the grammar and
+> the gates, and answers a refused one with every problem, until a patch
+> passes or the rounds run out. The model file is written only once the
+> change is accepted.
+  - round: integer from 0 to 20, initially 0
+    > The rounds proposed so far.
+  - limit: integer from 1 to 20, initially 3
+    > The most rounds the source is given (`--rounds`).
+
+Rule "rounds stay within the limit" for a Change:
+  the round is at most the limit.
+> A source is never asked for more patches than it was given rounds.
+
+State machine Progress for a Change:
+> Where the run of the loop is. A checked patch is accepted exactly when
+> the grammar and the gates report no error.
+  - states: Proposing (initial), Checking, Accepted (final), Abandoned (final)
+  - on propose, Proposing becomes Checking if the round is less than the limit and the round is at most 19, then set the round to the round plus 1
+  - on check with errors (integer from 0 to 10000), Checking becomes Accepted if the errors is equal to 0
+  - on check with errors (integer from 0 to 10000), Checking becomes Proposing if the errors is greater than 0
+  - on exhaust, Proposing becomes Abandoned if the round is equal to the limit
+  - on run out, Proposing becomes Abandoned
+
+Requirement "QED-SYS-1 a change ends".
+> A change requested of qed ends, and changes the model only when it is
+> right: a source is asked for a bounded number of patches, and the model
+> is written only once a patch passes the grammar and the gates (system
+> requirement of qed itself, step 27).
+
+Requirement "QED-SRS-1 rounds within the limit" for a Change, refining "QED-SYS-1 a change ends":
+> A source is asked for one patch per round, and for no more rounds than
+> it was given; when they run out, the change is abandoned.
+  - Rule "rounds stay within the limit"
+  - the round
+  - the limit
+  - on propose, Proposing becomes Checking
+  - on exhaust, Proposing becomes Abandoned
+  - on run out, Proposing becomes Abandoned
+
+Requirement "QED-SRS-2 written only when accepted" for a Change, refining "QED-SYS-1 a change ends":
+> A patch with any error, of the grammar or of a gate, goes back to the
+> source with every problem; only a patch with none ends the change with a
+> new model, and nothing moves after.
+  - on check, Checking becomes Accepted
+  - on check, Checking becomes Proposing
+  - state Accepted
+  - state Abandoned

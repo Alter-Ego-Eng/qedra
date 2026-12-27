@@ -19,6 +19,7 @@ mod patch;
 mod print;
 pub mod printed;
 pub mod question;
+pub mod reply;
 mod resolve;
 pub mod syntax;
 pub mod target;

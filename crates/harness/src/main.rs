@@ -197,6 +197,7 @@ fn command_line() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) if e.is::<Rejected>() => ExitCode::FAILURE,
+        Err(e) if e.is::<Refused>() => ExitCode::from(REFUSED),
         Err(e) => {
             eprintln!("qed: {e}");
             ExitCode::FAILURE
@@ -439,6 +440,22 @@ impl std::fmt::Display for Rejected {
 }
 
 impl std::error::Error for Rejected {}
+
+/// The exit status when the answer to a request is that it cannot be done
+/// (step 63b): neither a success nor a failure of qed or of a patch.
+const REFUSED: u8 = 3;
+
+/// The answer is a refusal; it is already printed.
+#[derive(Debug)]
+struct Refused;
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the answer is that this cannot be done")
+    }
+}
+
+impl std::error::Error for Refused {}
 
 fn load_model(file: &str) -> Result<Model> {
     Ok(Workspace::on_disk().model(file)?)

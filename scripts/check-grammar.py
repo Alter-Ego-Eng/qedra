@@ -77,4 +77,32 @@ expect(shop, "a patch for another version (vocabulary)",
        "Patch for Shop, version 2.\nRemove Customer.\n", False)
 expect(shop, "removing a transition that exists (vocabulary)",
        "Patch for Shop, version 1.\nRemove from state machine Lifecycle for an Order:\n  - on cancel, Placed becomes Cancelled\n", True)
+
+# An answer that says no, and free text before the answer (step 63b).
+remove = "Patch for Shop, version 1.\nRemove Customer.\n"
+no = "This cannot be done to Order and Customer, because:\n> The model says nothing of it.\n"
+for label, parser in [("patch", patch), ("vocabulary", shop)]:
+    expect(parser, f"a refusal ({label})", no, True)
+    expect(parser, f"a refusal without names ({label})", "This cannot be done, because:\n> No.\n", True)
+    expect(parser, f"a refusal without a reason ({label}, invalid)", "This cannot be done, because:\n", False)
+    expect(parser, f"a patch then a refusal ({label}, invalid)", remove + no, False)
+expect(shop, "a refusal about what does not exist (vocabulary)",
+       "This cannot be done to Battery, because:\n> No.\n", False)
+thought = grammar("patch", "--vocabulary", "model/domain/shop.tuml", "--free-text")
+line = "Answer to qed:\n"
+for label, text, ok in [
+    ("the answer alone", line + remove, True),
+    ("free text, then a patch", "The customer goes: it's unused.\n\n" + line + remove, True),
+    ("free text, then a refusal", "Hmm.\n  Answer to qed: \t\n" + no, True),
+    ("the delimiter inside lines of the free text",
+     'I end with "Answer to qed:".\n> Answer to qed:\nAnswer to qed: soon\nAnswer to\n' + line + remove, True),
+    ("a draft in the free text", remove + "No.\n" + line + no, True),
+    ("no delimiter (invalid)", "Here it is.\n" + remove, False),
+    ("the delimiter twice (invalid)", line + "So:\n" + line + remove, False),
+    ("free text after the answer (invalid)", line + remove + "It does what was asked.\n", False),
+    ("two patches (invalid)", line + remove + remove, False),
+    ("a patch and a refusal (invalid)", line + remove + no, False),
+    ("nothing after the delimiter (invalid)", "Hmm.\n" + line, False),
+]:
+    expect(thought, f"free text first: {label}", text, ok)
 sys.exit(status)

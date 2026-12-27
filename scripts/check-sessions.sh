@@ -48,7 +48,10 @@ for s in model/sessions/*/; do
     [ $status = 0 ] || { echo "FAIL $name: expected a passing patch"; cat "$work/log"; fail=1; }
     diff -u "$s/result.tuml" "$work/result.tuml" || { echo "FAIL $name: result differs"; fail=1; }
   else
-    [ $status = 1 ] || { echo "FAIL $name: expected no passing patch (exit 1), got $status"; fail=1; }
+    # An answer that says no has a status of its own (step 63b).
+    expected=1
+    if grep -q '"outcome": "refused"' "$s/transcript.json"; then expected=3; fi
+    [ $status = $expected ] || { echo "FAIL $name: expected no passing patch (exit $expected), got $status"; fail=1; }
   fi
   # The same session through the command source, from an "LLM" that wraps
   # each patch in prose and a Markdown fence: the same transcript.

@@ -869,6 +869,14 @@ pub fn questions(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeEr
     read_into(metamodel, "question.print", text, "questions")
 }
 
+/// Refusals, the answers that say no (step 63b), read as
+/// `model/grammar/refusal.print.ebnf` writes them, into
+/// `model/self/patches.tuml`.
+pub fn refusals(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {
+    let text = include_str!("../../../../model/grammar/refusal.print.ebnf");
+    read_into(metamodel, "refusal.print", text, "patches")
+}
+
 /// Answers read back as `model/grammar/answer.print.ebnf` writes them, into
 /// `model/self/answers.tuml`.
 pub fn answers(metamodel: &qed_model::ir::Model) -> Result<String, CartridgeError> {

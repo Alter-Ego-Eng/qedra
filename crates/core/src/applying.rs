@@ -4,6 +4,7 @@
 use qed_model::ir::Model;
 use qed_model::library::Conflict;
 use qed_model::merging::Takes;
+use qed_model::patches::Refusal;
 use qed_model::tuml::{self, moving, original};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -59,6 +60,8 @@ pub struct Applied {
     pub conflicts: Vec<Conflict>,
     /// The patch with what it was written against, once it reads.
     pub patch: Option<String>,
+    /// The answer that says no, when it is one and not a patch.
+    pub refusal: Option<Refusal>,
 }
 
 impl Applied {
@@ -109,6 +112,9 @@ pub fn apply(
     notes: &mut Notes,
 ) -> Result<Applied> {
     let mut patch_text = patch_text.to_string();
+    if let Some(Ok(refusal)) = tuml::reply::refusal(&patch_text) {
+        return says_no(ws, model_file, (patch_file, patch_text), refusal);
+    }
     let model_text = match ws.text_if_any(model_file)? {
         Some(text) => text,
         None => {
@@ -146,6 +152,7 @@ pub fn apply(
         moved: None,
         conflicts: Vec::new(),
         patch: None,
+        refusal: None,
     };
     if let Ok(Some(mv)) = moving::of_patch(&patch_text) {
         return apply_move(ws, model_file, &model_text, mv, out, tools);
@@ -219,6 +226,38 @@ pub fn apply(
     out.accept(vec![(model_file.to_string(), text)], model)?;
     out.run.set("patch", json!(out.patch));
     Ok(out)
+}
+
+/// What applying an answer that says no gives (step 63b): nothing is
+/// applied, and the one problem says what the text is. The refusal is an
+/// object of the result, so that a program need not read the message.
+fn says_no(
+    ws: &Workspace,
+    model_file: &str,
+    (patch_file, text): (&str, String),
+    refusal: Refusal,
+) -> Result<Applied> {
+    let mut run = Run::new("apply", model_file);
+    run.set("applied", json!(false));
+    run.set("corrections", json!([]));
+    run.set("conflicts", json!([]));
+    run.set("refusal", json!(refusal));
+    let model_text = ws.text_if_any(model_file)?.unwrap_or_default();
+    Ok(Applied {
+        run,
+        found: Found::unread(Unread {
+            problems: tuml::patch_problems(&text),
+            model: (model_file.to_string(), model_text),
+            patch: Some((patch_file.to_string(), text)),
+        }),
+        texts: Vec::new(),
+        model: None,
+        page: None,
+        moved: None,
+        conflicts: Vec::new(),
+        patch: None,
+        refusal: Some(refusal),
+    })
 }
 
 /// A patch whose elements have changed since it was written: what it makes of

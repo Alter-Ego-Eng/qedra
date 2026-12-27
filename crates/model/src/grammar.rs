@@ -21,6 +21,7 @@ pub mod certificates;
 mod closed;
 pub mod compiled;
 mod exports;
+pub mod free_text;
 pub mod lookahead;
 pub mod lr1;
 pub mod mapping;

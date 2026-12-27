@@ -1,0 +1,1 @@
+Offer free text before the constrained patch in the exported grammars, and say what the commands do with an answer that says no (step 63b).

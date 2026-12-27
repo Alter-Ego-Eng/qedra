@@ -113,14 +113,25 @@ pub fn parse(tokens: &[Token]) -> Result<Document, Error> {
 /// Parse a patch with the parser compiled from its printing grammar
 /// (`model/grammar/patch.print.ebnf`, step 56b; [`reading`]).
 pub fn parse_patch(tokens: &[Token]) -> Result<Patch, Error> {
-    reading::parse(tokens)
+    use super::reply;
+    if reply::begins_refusal(tokens) {
+        return Err(reply::not_a_patch(tokens).remove(0));
+    }
+    reading::parse(tokens).map_err(|e| reply::of_the_first(tokens, vec![e]).remove(0))
 }
 
 /// Parse a patch, recovering after an error in an operation: every error, in
 /// order, and the patch of the operations that parse (`None` when the header
 /// itself is wrong).
 pub fn parse_patch_recovering(tokens: &[Token]) -> (Option<Patch>, Vec<Error>) {
-    reading::parse_recovering(tokens)
+    use super::reply;
+    if reply::begins_refusal(tokens) {
+        return (None, reply::not_a_patch(tokens));
+    }
+    match reading::parse_recovering(tokens) {
+        (patch, errors) if errors.is_empty() => (patch, errors),
+        (patch, errors) => (patch, reply::of_the_first(tokens, errors)),
+    }
 }
 
 /// Parse a model, recovering after an error in a declaration: every error,
@@ -135,7 +146,15 @@ pub fn parse_recovering(tokens: &[Token]) -> (Option<Document>, Vec<Error>) {
 /// parser tries them. Empty if the parser stops before the end.
 pub fn expected_at_end(tokens: &[Token], patch: bool) -> Vec<Expected> {
     if patch {
-        return reading::expected_at_end(tokens);
+        // The first word is that of a patch or of a refusal (step 63b).
+        let mut out = match super::reply::begins_refusal(tokens) {
+            true => Vec::new(),
+            false => reading::expected_at_end(tokens),
+        };
+        if tokens.len() == 1 || out.is_empty() {
+            out.extend(reading::refusal_goes_on(tokens));
+        }
+        return out;
     }
     model_reading::expected_at_end(tokens)
 }

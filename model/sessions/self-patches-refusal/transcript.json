@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-patches-refusal/before.tuml",
+  "change": "Let an answer to a request say that the change cannot be done, and why, as a sentence of the patch language (step 63b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Patches, version 1.\n\nAdd:\n  A Refusal has:\n  > The answer that says no, instead of a patch (step 63b): `This cannot be\n  > done, because:` and the reason. It is an answer, not an error: whoever is\n  > asked for a patch may say that no patch does what is asked. Printed and\n  > read by `model/grammar/refusal.print.ebnf`.\n    - elements: list of text\n      > The classes, enumerations, associations and instances of the model it\n      > is about (`This cannot be done to Pump and Alarm, because:`), if it\n      > names any.\n    - reason: text\n      > Why, for the person who asked: free text, never blank.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

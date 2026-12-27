@@ -676,10 +676,11 @@ The Command Change has:
 > grammar and the gate (and with `--profile`, the profile's generators)
 > check it, every problem goes back to the source, up to N rounds (3,
 > at most 20). The model is rewritten only by a patch that passes; exit
-> status 1 if none did
+> status 1 if none did, 3 if the source answers that [it cannot be
+> done](change-loop.md#saying-no), with its reason
   - words: "change"
   - synopsis: "MODEL.tuml (--request TEXT | --request-file FILE) (--patches FILE... | --command CMD | --claude [--llm-model ID] [--effort E]) [--rounds N] [--transcript FILE.json] [--review FILE.md] [--dry-run] [--profile P]..."
-  - summary: "the change loop: a source proposes a patch, the grammar and the Lean gate (and with --profile, the profile's generators) check it, every problem goes back to the source, up to N rounds (default 3); MODEL is rewritten only by a patch that passes. The source: recorded patches, one per round; a command (JSON request on stdin, patch on stdout); or Claude"
+  - summary: "the change loop: a source proposes a patch, the grammar and the Lean gate (and with --profile, the profile's generators) check it, every problem goes back to the source, up to N rounds (default 3); MODEL is rewritten only by a patch that passes; exit 3 if the source answers that it cannot be done. The source: recorded patches, one per round; a command (JSON request on stdin, patch on stdout); or Claude"
   - arguments: ArgModelFile
   - flags: FlagRequest, FlagRequestFile, FlagPatches, FlagCommand, FlagClaude, FlagLlmModel, FlagEffort, FlagRounds, FlagTranscript, FlagReview, FlagDryRun and FlagProfiles
 
@@ -781,7 +782,9 @@ The Command Apply has:
 > changed since](patches.md#what-a-patch-was-written-against) is not
 > lost; `--record` writes into the patch what it was written against.
 > [Several patches](patches.md#several-patches) are merged: those that
-> hold are applied, the others are told, and the exit status is then 1
+> hold are applied, the others are told, and the exit status is then 1.
+> An answer [that says
+> no](patches.md#saying-no) is told as such: exit status 3
   - words: "apply"
   - synopsis: "MODEL.tuml PATCH.tpatch... [--fix] [--dry-run] [--format text|json|markdown] [--json] [--review FILE.md] [--base FILE] [--record]"
   - summary: "apply a patch, run the gate, and rewrite the model only if the gate passes (--dry-run: print the patched model instead of writing it; --fix: correct misspelled names that have one plausible correction first; --review: write the review page of the change; --base: the model the patch was written against, if this one has changed since; --record: write into the patch what it was written against); several patches: apply all that hold together"
@@ -1035,13 +1038,16 @@ The Command Grammar has:
 > grammar) is checked by its LALR(1) automaton instead, which must have
 > no conflict; the others are also rewritten so that one word decides
 > (the same language) and their LALR(1) automaton must have no conflict.
+> `--free-text`, for patches in GBNF and Lark: [free text
+> first](../reference/grammar.md#free-text-first), then the line `Answer to
+> qed:`, then the patch or the refusal, constrained.
 > `--certificates DIR` writes its Englib certificates (`cfg-useful`, and
 > `cfg-ll1` when it is LL(1)) for `englib-check` to prove
   - words: "grammar"
-  - synopsis: "model|patch|target|transformation [--format ebnf|gbnf|lark|bnf] [--vocabulary MODEL.tuml] [--check] [--certificates DIR]"
-  - summary: "print the grammar for constrained decoding; with a vocabulary, patch targets must be the model's names (bnf: plain BNF as JSON, model/self/grammars.tuml); --check: the Lean grammar gate, rules that derive no text, and the choices the next word does not decide (LL(1) conflicts); --certificates: its Englib certificates"
+  - synopsis: "model|patch|target|transformation [--format ebnf|gbnf|lark|bnf] [--vocabulary MODEL.tuml] [--free-text] [--check] [--certificates DIR]"
+  - summary: "print the grammar for constrained decoding; with a vocabulary, patch targets must be the model's names (bnf: plain BNF as JSON, model/self/grammars.tuml); --free-text: free text, then the line \"Answer to qed:\", then the constrained patch (gbnf, lark); --check: the Lean grammar gate, rules that derive no text, and the choices the next word does not decide (LL(1) conflicts); --certificates: its Englib certificates"
   - arguments: ArgStart
-  - flags: FlagFormatGrammar, FlagVocabulary, FlagCheck and FlagCertificates
+  - flags: FlagFormatGrammar, FlagVocabulary, FlagFreeText, FlagCheck and FlagCertificates
 
 The Command GrammarFile has:
 > Read a grammar written in ISO EBNF (a printing grammar, such as a
@@ -1497,3 +1503,6 @@ The Tool ApplyAllTool has:
   - summary: "apply several patches at once; those that do not hold are told and hold up no other"
   - parameters: ApplyAllModel, ApplyAllPatches and ApplyAllDryRun
   - runs: Apply
+
+The Flag FlagFreeText has:
+  - spelling: "--free-text"

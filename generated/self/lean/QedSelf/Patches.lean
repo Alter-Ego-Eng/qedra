@@ -95,4 +95,28 @@ instance : FromJson Patch where
       description := (← j.getWith (Json.toOption fromJson?) "description"),
       operations := (← j.getWith (Json.toArray fromJson?) "operations") }
 
+/-- The answer that says no, instead of a patch (step 63b): `This cannot be
+  done, because:` and the reason. It is an answer, not an error: whoever is
+  asked for a patch may say that no patch does what is asked. Printed and
+  read by `model/grammar/refusal.print.ebnf`. -/
+structure Refusal where
+  /-- The classes, enumerations, associations and instances of the model it
+    is about (`This cannot be done to Pump and Alarm, because:`), if it
+    names any. -/
+  elements : Array String
+  /-- Why, for the person who asked: free text, never blank. -/
+  reason : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Refusal where
+  toJson x := .obj #[
+    ("elements", (Json.ofArray toJson) x.elements),
+    ("reason", toJson x.reason)]
+
+instance : FromJson Refusal where
+  fromJson? j := do
+    return {
+      elements := (← j.getWith (Json.toArray fromJson?) "elements"),
+      reason := (← j.getWith fromJson? "reason") }
+
 end Qed.Patches

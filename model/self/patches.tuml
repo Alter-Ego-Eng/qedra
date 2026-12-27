@@ -69,3 +69,15 @@ An Original is a kind of Operation and has:
 > the patch only names what did not exist.
   - declarations: list of text
     > Each as it was written in the model.
+
+A Refusal has:
+> The answer that says no, instead of a patch (step 63b): `This cannot be
+> done, because:` and the reason. It is an answer, not an error: whoever is
+> asked for a patch may say that no patch does what is asked. Printed and
+> read by `model/grammar/refusal.print.ebnf`.
+  - elements: list of text
+    > The classes, enumerations, associations and instances of the model it
+    > is about (`This cannot be done to Pump and Alarm, because:`), if it
+    > names any.
+  - reason: text
+    > Why, for the person who asked: free text, never blank.
