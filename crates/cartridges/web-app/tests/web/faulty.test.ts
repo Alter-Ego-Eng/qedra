@@ -36,6 +36,8 @@ test("a component that fails is taken away, and the page goes on", async ({
   await expect(page.getByRole("alert")).toContainText(
     "This view stopped working",
   );
-  await expect(page.getByText("Living room").first()).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Rooms" }).getByText("Living room"),
+  ).toBeVisible();
   close();
 });

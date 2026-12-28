@@ -14,9 +14,23 @@ export type { Contract, OutsideComponent } from "./component.ts";
 /** An operation of the service; null: it takes, or answers, nothing. */
 export interface Operation {
   readonly id: string;
+  /** `{name}` in it stands for a value of what it takes, as JSON names it. */
   readonly path: string;
+  /** It only reads: a `GET`. */
+  readonly reading: boolean;
   readonly takes: Schema<unknown> | null;
   readonly gives: Schema<unknown> | null;
+}
+
+/** A way to list elements together, by a value of each. */
+export interface ElementGrouping {
+  readonly id: string;
+  readonly value: string;
+  /** The list of the version that has the groups as objects. */
+  readonly list: string | null;
+  readonly key: string;
+  readonly label: string;
+  readonly shown: string | null;
 }
 
 /** A list of a version whose objects somebody selects. */
@@ -28,8 +42,19 @@ export interface ElementList {
   readonly list: string;
   readonly key: string;
   readonly label: string;
-  readonly group: string | null;
+  readonly groupings: readonly ElementGrouping[];
+  /** Values that tell apart elements with one name. */
+  readonly differences: readonly string[];
   readonly kind: string | null;
+}
+
+/** Something to say of a version while a value of it is one of some. */
+export interface VersionNote {
+  readonly value: string;
+  readonly among: readonly string[];
+  /** The word for it. */
+  readonly says: string;
+  readonly asksAgain: boolean;
 }
 
 export interface VersionedDocument {
@@ -45,12 +70,19 @@ export interface VersionedDocument {
   readonly reason: string;
   readonly called: string | null;
   readonly touched: string | null;
+  readonly numbered: string | null;
+  readonly owner: string | null;
+  readonly locked: string | null;
+  readonly done: string | null;
+  readonly notes: readonly VersionNote[];
   readonly elements: readonly ElementList[];
   readonly outdatedStatus: number;
 }
 
 interface Part {
   readonly id: string;
+  /** Only its title is seen at first. */
+  readonly folded: boolean;
   /** The actors who see it; none: everybody. */
   readonly seenBy: readonly string[];
 }
@@ -79,10 +111,21 @@ export interface ElementTable extends Part {
 export interface OutlineList extends Part {
   readonly is: "OutlineList";
   readonly elements: ElementList;
+  /** The groups, those of each within those of the one before. */
+  readonly groupings: readonly ElementGrouping[];
+  /** Whether the elements are listed too. */
+  readonly naming: boolean;
 }
 
 export interface DetailsView extends Part {
   readonly is: "DetailsView";
+  /** None: all. */
+  readonly values: readonly string[];
+}
+
+export interface VersionView extends Part {
+  readonly is: "VersionView";
+  readonly values: readonly string[];
 }
 
 export interface CommandForm extends Part {
@@ -90,6 +133,9 @@ export interface CommandForm extends Part {
   readonly command: Schema<unknown>;
   readonly about: string | null;
   readonly elements: ElementList | null;
+  /** The value of an element that tells whether the command is for it. */
+  readonly telling: string | null;
+  readonly fits: readonly string[];
 }
 
 export interface WordsForm extends Part {
@@ -107,6 +153,7 @@ export interface HistoryList extends Part {
   readonly of: string;
   readonly columns: readonly string[];
   readonly undo: boolean;
+  readonly more: string | null;
 }
 
 export interface OutsideView extends Part {
@@ -127,6 +174,7 @@ export type ViewComponent =
   | ElementTable
   | OutlineList
   | DetailsView
+  | VersionView
   | CommandForm
   | WordsForm
   | HistoryList
@@ -144,6 +192,8 @@ export interface ViewContainer {
   readonly state: string;
   readonly document: VersionedDocument | null;
   readonly components: readonly ViewComponent[];
+  /** Those that get the room of the window. */
+  readonly middle: readonly string[];
   readonly flows: readonly NavigationFlow[];
 }
 
@@ -153,6 +203,14 @@ export interface Service {
   readonly signedIn: string;
   readonly personName: string;
   readonly roles: string | null;
+  /** The list of the teams somebody has roles in, and what names a team. */
+  readonly rolesInside: string | null;
+  readonly rolesFor: string | null;
+  /** What the service calls the actors, when not as the model does. */
+  readonly actors: readonly {
+    readonly name: string;
+    readonly actor: string;
+  }[];
   readonly token: string | null;
   readonly tokenHeader: string;
   readonly refusal: Schema<unknown>;
@@ -225,14 +283,18 @@ export interface PageWords {
   readonly changedNow: string;
   readonly version: string;
   readonly saved: string;
+  readonly removed: string;
   readonly newer: string;
   readonly showNewer: string;
+  readonly older: string;
+  readonly readOnly: string;
+  readonly fitting: string;
+  readonly ungrouped: string;
   readonly outdated: string;
   readonly selectOne: string;
   readonly selectSome: string;
   readonly about: string;
   readonly reason: string;
-  readonly refused: string;
   readonly wrong: string;
   readonly required: string;
   readonly optional: string;

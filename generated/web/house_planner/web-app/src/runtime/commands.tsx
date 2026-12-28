@@ -10,15 +10,22 @@ import { type ReactNode, useCallback, useState } from "react";
 import type { Data } from "../model/values.ts";
 import type { CommandForm, Operation, WordsForm } from "./declare.ts";
 import { Form, type Refused } from "./form.tsx";
-import { type Sheet, elementsOf, usePage, useSheet } from "./state.ts";
+import { namesOf } from "./names.ts";
+import {
+  type Page,
+  type Sheet,
+  elementsOf,
+  usePage,
+  useSheet,
+} from "./state.ts";
 import {
   dataOf,
+  listOf,
   recordOf,
   shape,
   sizes,
   textOf,
   toData,
-  valueOf,
 } from "./values.ts";
 
 /**
@@ -29,26 +36,35 @@ export function useCommand(): (
   operation: Operation,
   given: Data,
 ) => Promise<Refused> {
-  const { client, speech, happen, announce } = usePage();
-  const { document, id, number, take, overtaken } = useSheet();
+  const page = usePage();
+  const { client, speech, happen, announce } = page;
+  const { document, id, base, saved, overtaken } = useSheet();
   return useCallback(
     async (operation, given) => {
       const outcome = await client.ask(
         operation,
-        { ...given, [document.document]: id, [document.base]: number },
+        { ...given, [document.document]: id, [document.base]: base },
         undefined,
         document.outdatedStatus,
       );
       switch (outcome.is) {
         case "done": {
-          const next = outcome.answer as object;
-          take(next);
-          const names = touchedNames(document, next);
+          const answer = outcome.answer as object;
+          const done =
+            document.done === null || operation.gives !== document.changes.gives
+              ? ""
+              : textOf(answer, document.done);
+          const next = await saved(operation, answer, done);
+          const names = touchedNames(document, answer, next, page);
+          const number = document.numbered ?? document.version;
           announce(
             [
-              speech.say("saved", String(valueOf(next, document.version))),
+              speech.say("saved", textOf(next, number)),
+              done,
               names === "" ? "" : speech.say("touched", names),
-            ].join(" "),
+            ]
+              .filter((one) => one !== "")
+              .join(" "),
           );
           return null;
         }
@@ -66,25 +82,66 @@ export function useCommand(): (
           return speech.say(outcome.why);
       }
     },
-    [client, speech, happen, announce, document, id, number, take, overtaken],
+    [
+      page,
+      client,
+      speech,
+      happen,
+      announce,
+      document,
+      id,
+      base,
+      saved,
+      overtaken,
+    ],
   );
 }
 
-/** The names of the elements the last command touched. */
-export function touchedNames(
+/** How many names are said one by one. */
+const FEW = 5;
+
+/** The names of the elements a command touched, as the version after it has
+ * them; how many are not there any more. */
+function touchedNames(
   document: Sheet["document"],
+  answer: object,
   version: object,
+  page: Page,
 ): string {
+  const { speech } = page;
   if (document.touched === null) return "";
-  const keys = valueOf(version, document.touched);
-  if (!Array.isArray(keys)) return "";
-  return document.elements
-    .flatMap((list) =>
-      elementsOf(list, version)
-        .filter((one) => keys.includes(textOf(one, list.key)))
-        .map((one) => textOf(one, list.label)),
-    )
-    .join(", ");
+  const keys = new Set(listOf(answer, document.touched).map(String));
+  const names: string[] = [];
+  let found = 0;
+  for (const list of document.elements) {
+    const called = namesOf(list, version, document, page);
+    for (const one of elementsOf(list, version)) {
+      if (!keys.has(textOf(one, list.key))) continue;
+      found += 1;
+      const key = textOf(one, list.key);
+      names.push(called.get(key) ?? key);
+    }
+  }
+  const few = names.length > FEW ? [...names.slice(0, FEW), "…"] : names;
+  const gone = keys.size - found;
+  return [...few, ...(gone > 0 ? [speech.say("removed", gone)] : [])].join(
+    ", ",
+  );
+}
+
+/** Whether what is selected is what a command is for. */
+export function fitting(part: CommandForm, sheet: Sheet): boolean {
+  const { telling, fits, elements: list } = part;
+  if (telling === null || list === null) return true;
+  const chosen = new Set(
+    sheet.selection.filter((one) => one.list === list.id).map((one) => one.key),
+  );
+  const all = elementsOf(list, sheet.version).filter((one) =>
+    chosen.has(textOf(one, list.key)),
+  );
+  return (
+    all.length > 0 && all.every((one) => fits.includes(textOf(one, telling)))
+  );
 }
 
 /** The field of the reason of a command, as `changes` takes it. */
@@ -113,6 +170,7 @@ export function CommandFormPart({
 }): ReactNode {
   const { speech } = usePage();
   const { document, selection, version } = useSheet();
+  const page = usePage();
   const send = useCommand();
   const reason = useReason();
   const record = recordOf(part.command);
@@ -132,12 +190,15 @@ export function CommandFormPart({
       : many
         ? speech.say("selectSome", Math.max(1, fewest), most)
         : speech.say("selectOne");
+  const known = list === null ? null : namesOf(list, version, document, page);
+  const called = (one: unknown): string =>
+    list === null ? "" : (known?.get(textOf(one, list.key)) ?? "");
   const names =
     list === null
       ? ""
       : elementsOf(list, version)
           .filter((one) => chosen.some((c) => c.key === textOf(one, list.key)))
-          .map((one) => textOf(one, list.label))
+          .map((one) => called(one))
           .join(", ");
   return (
     <Form
@@ -175,13 +236,13 @@ export function WordsFormPart({
   readonly part: WordsForm;
 }): ReactNode {
   const { client, speech, happen } = usePage();
-  const { document, id, number, selection } = useSheet();
+  const { document, id, base, selection, overtaken } = useSheet();
   const send = useCommand();
   const reason = useReason();
   const [meant, setMeant] = useState<{
     readonly command: unknown;
     readonly meaning: string;
-    readonly number: number;
+    readonly base: unknown;
   } | null>(null);
   const { takes, gives } = part.reads;
   if (takes === null || gives === null) return null;
@@ -192,17 +253,27 @@ export function WordsFormPart({
     .map((field) => ({ field, element: `${record.name}.${field.name}` }));
 
   async function understand(values: Data): Promise<Refused> {
-    const outcome = await client.ask(part.reads, {
+    const given = {
       ...values,
       [document.document]: id,
-      [document.base]: number,
+      [document.base]: base,
       ...(part.selected === null
         ? {}
         : { [part.selected]: selection.map((one) => one.key) }),
-    });
+    };
+    const outcome = await client.ask(
+      part.reads,
+      given,
+      undefined,
+      document.outdatedStatus,
+    );
     if (outcome.is === "refused") return outcome;
     if (outcome.is === "failed") return speech.say(outcome.why);
     if (outcome.is === "signedOut") happen("");
+    if (outcome.is === "outdated") {
+      overtaken();
+      return speech.say("outdated");
+    }
     if (outcome.is !== "done" || gives === null) return null;
     const data = toData(gives, outcome.answer) as Data;
     const key = recordOf(gives)
@@ -211,13 +282,13 @@ export function WordsFormPart({
     setMeant({
       command: key === undefined ? null : data[key],
       meaning: textOf(outcome.answer, part.meaning),
-      number,
+      base,
     });
     return null;
   }
 
   // A command read for another version is read again, not sent.
-  if (meant === null || meant.number !== number) {
+  if (meant === null || meant.base !== base) {
     return (
       <Form
         key="words"

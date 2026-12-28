@@ -24,12 +24,12 @@ cd generated/web/house_planner/web-app && npm ci --ignore-scripts && npm run bui
 | `model/plans.tuml` | the data: what the service takes and answers, the commands | lifted from [OpenAPI](#a-service-described-by-openapi), if the service has it |
 | `model/planner.tuml` | the application: its flow, screens and components | |
 | `web/outside.ts` | the team's view components and other languages; `{ components: {} }` if none | |
-| `profiles/web.toml` | where `outside.ts` is | |
+| `profiles/web.toml` | where `outside.ts` is, and under which path the files are served (`served_at = "/plans/"`; none: beside the page) | |
 | `model/tokens.tuml` | optional: colours, spaces and sizes | lifted from [design tokens](design-tokens.md) |
 
 The example of this page is whole in
-[`model/fixtures/application/`](../../model/fixtures/application/): plans of houses, with a drawing
-in SVG as the component from outside.
+[`model/fixtures/application/`](../../model/fixtures/application/): plans of houses, with two
+components from outside: a drawing in SVG, and the house in three dimensions.
 
 ## The data
 
@@ -116,11 +116,20 @@ The VersionedDocument Plan has:
   - touched: "touched"
   - elements: Rooms
 
+The ElementList Rooms has:
+  - list: "rooms"
+  - label: "name"
+  - groupings: Floors and Uses
+
+The ElementGrouping Floors has:
+  - value: "floor"
+
 The ViewContainer PlanScreen has:
   - state: "Editing"
   - title: "Plan"
   - document: Plan
-  - components: Drawing, Outline, RoomTable, Inspector, Widen, InWords and Versions
+  - components: Outline, Drawing, RoomTable, Inspector, Widen, InWords and Versions
+  - middle: Drawing and RoomTable
   - flows: BackToPlans and LeaveFromPlan
 
 The CommandForm Widen has:
@@ -129,6 +138,9 @@ The CommandForm Widen has:
   - command: "WidenRoom"
   - about: "room"
   - elements: Rooms
+  - telling: "use"
+  - fits: "Living" and "Bedroom"
+  - folded: true
   - button: "Widen"
 ```
 
@@ -140,8 +152,9 @@ The names of the parts are those of OMG's IFML: [what is covered](../reference/i
 | `SignInForm` | asks for an address; the service sends a link |
 | `ResultList` | a table of what an operation answers; choosing a row can `open` a document |
 | `ElementTable` | elements of the document in a table, selected there |
-| `OutlineList` | the elements by group (a floor, a layer), each group shown or hidden |
-| `DetailsView` | every value of what is selected |
+| `OutlineList` | the elements by [group](#groups), and by groups within them; each group shown or hidden |
+| `DetailsView` | the values of what is selected, or those named under `values`; what an element does not have is left out |
+| `VersionView` | values of the version itself: what holds for all of it, what is not in it |
 | `CommandForm` | one command for what is selected, with its reason |
 | `WordsForm` | a command in somebody's own words, which the service turns into a typed one to confirm |
 | `HistoryList` | the versions, by whom and why, and undo |
@@ -151,6 +164,56 @@ The names of the parts are those of OMG's IFML: [what is covered](../reference/i
 somebody else is noticed (`watches`, every 20 seconds and when the window is looked at again), and a command
 made for an old one is refused by the service and never sent again by itself: what was written stays in
 the form.
+
+### One large view, and panels
+
+`middle` names the components that get the room of the window, the first of them the most: a
+drawing, a map, a scene. The components written before them stand at the start as panels, those after them at
+the end, each a title that opens and closes; `folded: true` starts closed. On a narrow window all are
+below the view: what is selected and its commands first, then the lists, closed until somebody opens them. A screen without `middle` has its parts side by side.
+While a document is loading, its places are already there, so nothing moves.
+
+### Groups
+
+An `ElementGrouping` says a way to list elements together, by a value of each. The groups are the
+values there are, or the objects of a `list` of the version, in their order, with a name (`label`) and
+whether each is `shown` at first. An `OutlineList` takes one grouping or several, the second within the
+first: floors, and uses within them. With `naming: false` it has the groups alone, with how many elements
+each has. An element is hidden when one of its groups is, whichever list hid it. What somebody selects in the
+view is opened and brought into sight in the list. A grouping with one group tells nothing: it is passed over,
+and an outline of groups alone is left out where another one begins with the same groups.
+
+A file may give one name to many elements. `differences` lists values that tell them apart: they are added, in
+that order, until the names differ (*Window, 1200 mm*), and where nothing does a number is (*Window (2)*). An element
+has that name in every list, in its details and in the forms.
+
+```text
+The ElementList Rooms has:
+  - list: "rooms"
+  - label: "name"
+  - differences: "width" and "use"
+```
+
+### Commands that fit
+
+With `telling` and `fits`, the form of a command is there only while what is selected is something it
+is for: a window can be widened, a room renamed. Until something fits, the page says so. When nobody can
+change the version, its value under `locked` says why, in the place of the commands; when the person may
+not, the page says that instead.
+
+### What is still being made
+
+Something slow may follow a change: a drawing, a check. A `VersionNote` is a sentence shown as long as a
+value of the version is one of some; with `asks again: true` the page opens the same version again, after
+longer and longer pauses and only while it is looked at, until the value is another:
+
+```text
+The VersionNote BeingDrawn has:
+  - value: "stage"
+  - among: "Drawing"
+  - says: "The picture of this version is still being drawn."
+  - asks again: true
+```
 
 ### What is checked
 
@@ -163,6 +226,7 @@ outcomes, every part has what it needs. `qed gen web` refuses the rest, at the i
 - a command that no form gives, a form for something that is no command, and a form that could not be
   sent because no control writes one of its values;
 - an actor that the model does not have;
+- a value in the path of an operation that is not one of what it takes;
 - an input of a component without a value or with one of another type, an event that nothing
   follows or ignores.
 
@@ -172,17 +236,36 @@ qed: cartridge `web-app`: Widen: it names `room`, which is no value of the comma
 
 ## The service
 
-Each operation is a `POST` of one JSON object to `path` + its own path, on the page's own domain.
+Each operation is asked at `path` + its own path, on the page's own domain. One that only reads
+(`reading: true`) is a `GET`; any other is a `POST` of one JSON object. `{plan}` in a path stands for a
+value of what the operation takes, by its name in JSON: it is sent there, percent-encoded, and nowhere else. The
+other values of a `GET` are in its query; what is absent is left out. A reading takes neither lists nor
+objects.
+
+```text
+The ServiceOperation OpenPlan has:
+  - path: "/plans/{plan}"
+  - reading: true
+  - accepts: "OpenRequest"
+  - answers: "PlanVersion"
+```
 
 - **The session** is a cookie: `HttpOnly`, `Secure`, `SameSite=Lax` or `Strict`. The page cannot read
   it, and never asks. The operation `session` answers who is signed in, what they are (`roles`, the
   actors of the model) and a `token` against forged requests, which the page keeps in memory and sends
-  back in a header (`X-CSRF-Token`). Nothing of a session is in an address or in the browser's storage.
+  back in a header (`X-CSRF-Token`) with everything but readings. Nothing of a session is in an address or in the browser's storage.
+- **Versions** may be numbers or any text: the page compares them for equality, and no more. `numbered`
+  names a value for people, when `version` is not for them.
+- **What a change answers** is the new version, or a class of its own with the `version`, what it
+  `touched` and what was `done` in words: the page then opens the document again.
 - **Answers.** 200 with the class in `answers`; 401: nobody is signed in, and the page goes to the first
-  screen; 409 (or the `outdated status`): the version is not the latest; any other 4xx with the
-  `refusal` class: its reason is shown at the value it names, or on the form. An answer that is not of
+  screen; 409 (or the `outdated status`): the version is not the latest; any other 4xx, and 503,
+  with the `refusal` class: its reason is shown at the value it names, or on the form. An answer that is not of
   its class is never shown.
-- **Rights.** `seen by` hides what somebody may not do. That is a courtesy: the service must refuse it.
+- **Rights.** `roles` lists the actors somebody is; `actors` translates the service's names for them. Where
+  rights are given team by team, `roles inside` names the list of the teams, `roles for` what names a team in it, and
+  `owner` the value of a document that says whose it is: only the roles in that team count on its screen.
+  `seen by` hides what somebody may not do. That is a courtesy: the service must refuse it.
 - **The files.** Serve `dist/` with the headers of `headers.json`: the content security policy of the
   page again, with `frame-ancestors`, which a page cannot say of itself. It allows the page's own files
   and its own service, nothing else: no script inside the page, no other host.
@@ -212,9 +295,10 @@ The OutsideService PlanService has:
   …
 ```
 
-Decimals are then numbers, what is absent is left out, and values the model does not know are passed
-over. Not lifted yet: operations that are not a `POST` or take parameters outside the body, more than one
-file, a choice told apart by another name than `kind`.
+Decimals are then numbers, moments may have an offset (`+02:00`), what is absent is left out, and values the model does not know are passed
+over. Values in the path, in the query and in the body are lifted into one class. Not lifted yet: methods
+other than `GET` and `POST`, headers (`token header` names the one the page sends), more than one file, a
+choice told apart by another name than `kind`.
 
 ## A component from outside
 
@@ -294,11 +378,18 @@ export const outside: Given = { components: { PlanView: planView } };
   and to `addEventListener`.
 - **Large data** does not go through the page: give the component a path as an input, and let it fetch from
   the same service.
-- **Workers** need `- workers: true` on the `OutsideComponent`: the policy forbids them otherwise.
+- **What it waits for.** `host.busy(true)` says that there is nothing to see yet, `host.busy(false)` that there
+  is: meanwhile the page says that it is loading.
+- **Workers** need `- workers: true` on the `OutsideComponent`: the policy forbids them otherwise. Start one
+  with `host.worker(address)`: under trusted types a browser starts a script only by a policy, and the page has
+  one, named in its headers, for files of its own host. The build gives the address of a file:
+  `import address from "./work.js?worker&url"`.
 - **Names are text.** A name comes from somebody's file: `textContent`, never `innerHTML`. The policy
   refuses markup written from a text (trusted types) in the browsers that know it.
 - **Who cannot see it** needs the same elsewhere on the screen, as the outline and the table give it
   here; `instead` says where.
+- **In three dimensions**, [`house-view.ts`](../../model/fixtures/application/web/house-view.ts) of the example
+  is the view of [the scene](scene.md) with a layer of rooms, behind the same contract as the drawing.
 - **A component in a package of its own** cannot be passed directly. The types of each generated
   package are its own (branded, so that a `RoomId` is no other text), so those it was compiled with are
   not the application's, though the data is the same. Such a package exports a function that is
@@ -306,6 +397,20 @@ export const outside: Given = { components: { PlanView: planView } };
   and gives back a component in the application's types.
 
 ## Words and languages
+
+A name of the model becomes words by itself: `floorArea` is *Floor area*. Where that is not good
+enough (*Ifc class*, *Width mm*), a `Wording` says it better, for a value, its help (`Room.width.help`), a value of
+an enumeration or a unit:
+
+```text
+The Wording Wide has:
+  - element: "Room.width"
+  - says: "Width between the walls"
+```
+
+With `shows: "{0} mm"` it says how the value is written too, for a service whose numbers have their unit in
+their name only (`width_mm`). Dates and numbers are written as the reader's browser does, whatever language
+the page is in.
 
 Every text of the page is in two objects: `words` of `src/application.ts`, those of the model, by element,
 and those of the page itself in `src/runtime/words.ts`. Another language is an entry of `languages` in
@@ -344,5 +449,5 @@ except in the model or the runtime. In production the page needs `react` and `re
 
 Planned, in [step 51](../roadmap/51-design-systems-and-interfaces.md): jobs with progress and cancel,
 comments on an element, two versions side by side, screens in screens and dialogs, fields for lists, moments and
-a second element of a command, conditions on data, uploads and downloads, installation as an application.
-Operations are `POST` only, and the element groups are those of one value.
+a second element of a command, fields filled in from what is selected, uploads and downloads, installation as an
+application.

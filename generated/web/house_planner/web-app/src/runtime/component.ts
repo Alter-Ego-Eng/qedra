@@ -19,6 +19,49 @@ export interface Host {
   readonly fail: (cause: unknown) => void;
   /** Aborted when the component is taken away: for what it fetches. */
   readonly signal: AbortSignal;
+  /**
+   * Says that it has nothing to show yet, or that it has now: meanwhile the
+   * screen says that it is loading.
+   */
+  readonly busy: (busy: boolean) => void;
+  /**
+   * Starts a worker from a file beside the page, which the policy of the
+   * page allows to a component whose model says `workers: true`. A script
+   * may be started only by a name the policy has, so ask here.
+   */
+  readonly worker: (address: string | URL) => Worker;
+}
+
+/** What a browser has where a script is no plain text (trusted types). */
+interface Trusting {
+  readonly trustedTypes?: {
+    readonly createPolicy: (
+      name: string,
+      rules: { readonly createScriptURL: (address: string) => string },
+    ) => { readonly createScriptURL: (address: string) => string };
+  };
+}
+
+/** The address of a script of the page's own host, or none. */
+function own(address: string): string {
+  const { origin, href } = new URL(address, document.baseURI);
+  if (origin !== location.origin) throw new TypeError(`not of here: ${href}`);
+  return href;
+}
+
+/** The one policy of the page; its name is in the policy the page is sent
+ * with. Made when the first worker starts. */
+let policy: { readonly createScriptURL: (address: string) => string } | null =
+  null;
+
+function worker(address: string | URL): Worker {
+  policy ??= (globalThis as Trusting).trustedTypes?.createPolicy(
+    "application-worker",
+    { createScriptURL: own },
+  ) ?? { createScriptURL: own };
+  return new Worker(policy.createScriptURL(String(address)), {
+    type: "module",
+  });
 }
 
 /** A component on the page. */
@@ -71,6 +114,7 @@ export interface Listener<Event> {
   readonly event: (event: Event) => void;
   /** An event that is not of the contract: a fault of the component. */
   readonly wrongEvent: (cause: unknown) => void;
+  readonly busy: (busy: boolean) => void;
   readonly failed: (cause: unknown) => void;
 }
 
@@ -126,6 +170,10 @@ export function hold<Inputs, Event, Command>(
     mounted = component(element, inputs, send, {
       fail,
       signal: life.signal,
+      busy: (busy) => {
+        if (!life.signal.aborted) listener.busy(busy);
+      },
+      worker,
     });
   });
   return {

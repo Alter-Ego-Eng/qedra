@@ -257,3 +257,11 @@ jobs with progress, histories with reasons.
   `EXT_structural_metadata`, else from the names of nodes; no decoder in WebAssembly); walking and
   flying through; levels of detail; moving the sides of the box by hand; loading in parts with
   checksums and progress; the frame rate on real graphics cards; the package's final name.
+- 2026-12-28: what a first real application asked for (51a to 51e). Services: operations by `GET`, values in
+  a path and a query, opaque versions, roles team by team, a change answered by a receipt, what is still being made
+  asked for again; `qed lift --openapi` reads parameters and `GET`. Screens: one large view with panels that fold
+  (`middle`), groupings with names and order of their own, commands that fit what is selected, why nobody can change
+  a version, values of the version itself, words for what a name says badly. Components: a worker under trusted types
+  (`host.worker`), `host.busy`, and the view in three dimensions mounted in the example with a contract of its
+  own, tested in a browser. Left besides the list above: fields filled in from the element selected; the size of the
+  side columns; a comparison of a drawing before and after a change.

@@ -29,6 +29,9 @@ cp -r generated/web/house_planner/web-app "$work/generated/web/house_planner"
 cp -r "$team" "$work/model/fixtures/application/"
 # Its files only: what npm put beside them stays there.
 find "$tests" -maxdepth 1 -type f -exec cp {} "$work" \;
+# The view in three dimensions, which the team's files mount.
+components/scene/build.sh
+ln -sfn "$root/components" "$work/components"
 cd "$work"
 app=$work/generated/web/house_planner/web-app
 ln -sfn generated/web/house_planner/web-app app

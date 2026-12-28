@@ -18,7 +18,13 @@ abbrev Decimal := String
 structure ServiceOperation where
   /-- The name of the instance, unless it says another. -/
   id : Option Id
+  /-- After the path of the service. `{name}` stands for a value of what it
+    takes, by its name in JSON, which is then sent there and nowhere else. -/
   path : String
+  /-- Whether it only reads and changes nothing: it is a `GET`, and what it
+    takes that is not in its path is in the query of its address. Any other
+    is a `POST` of one object. -/
+  reading : Bool
   accepts : Option String
   answers : Option String
   deriving Repr, BEq, DecidableEq, Inhabited
@@ -27,6 +33,7 @@ instance : ToJson ServiceOperation where
   toJson x := .obj #[
     ("id", (Json.ofOption toJson) x.id),
     ("path", toJson x.path),
+    ("reading", toJson x.reading),
     ("accepts", (Json.ofOption toJson) x.accepts),
     ("answers", (Json.ofOption toJson) x.answers)]
 
@@ -35,8 +42,27 @@ instance : FromJson ServiceOperation where
     return {
       id := (← j.getWith (Json.toOption fromJson?) "id"),
       path := (← j.getWith fromJson? "path"),
+      reading := (← j.getWith fromJson? "reading"),
       accepts := (← j.getWith (Json.toOption fromJson?) "accepts"),
       answers := (← j.getWith (Json.toOption fromJson?) "answers") }
+
+structure ActorName where
+  actor : String
+  /-- What the service calls it, among the roles of the session: a text, or a
+    value of an enumeration as the model names it. -/
+  name : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ActorName where
+  toJson x := .obj #[
+    ("actor", toJson x.actor),
+    ("name", toJson x.name)]
+
+instance : FromJson ActorName where
+  fromJson? j := do
+    return {
+      actor := (← j.getWith fromJson? "actor"),
+      name := (← j.getWith fromJson? "name") }
 
 /-- What the JSON of a service calls something, when that is not its name in
   snake case. -/
@@ -59,8 +85,8 @@ instance : FromJson WireName where
       name := (← j.getWith fromJson? "name") }
 
 /-- A service that something else implements, behind the page's own domain:
-  each operation is a `POST` of one object that answers one object. Who is
-  signed in is the service's to know, by a cookie that the page cannot read. -/
+  each operation takes one object and answers one object. Who is signed in is
+  the service's to know, by a cookie that the page cannot read. -/
 structure OutsideService where
   /-- What the paths of its operations start with (`/api`). -/
   path : String
@@ -72,10 +98,20 @@ structure OutsideService where
   signedIn : String
   /-- The value of the session that names the person. -/
   personName : String
-  /-- The value of the session that lists the actors the person is. -/
+  /-- The value of the session that lists the actors the person is; with
+    `roles inside`, the value of each object of that list. -/
   roles : Option String
+  /-- The value of the session that lists objects, one for each team, or
+    other place, in which somebody has roles of their own. -/
+  rolesInside : Option String
+  /-- The value of such an object that says which team: on the screen of a
+    document, only the roles for its `owner` count. -/
+  rolesFor : Option String
+  /-- What the service calls the actors, when not as the model does. -/
+  actors : Array ActorName
   /-- The value of the session sent back in a header with each operation,
-    against forged requests. The page keeps it in memory only. -/
+    that is no reading, against forged requests. The page keeps it in memory
+    only. -/
   token : Option String
   tokenHeader : String
   /-- The class of the answer to what the service refuses. -/
@@ -99,6 +135,9 @@ instance : ToJson OutsideService where
     ("signedIn", toJson x.signedIn),
     ("personName", toJson x.personName),
     ("roles", (Json.ofOption toJson) x.roles),
+    ("rolesInside", (Json.ofOption toJson) x.rolesInside),
+    ("rolesFor", (Json.ofOption toJson) x.rolesFor),
+    ("actors", (Json.ofArray toJson) x.actors),
     ("token", (Json.ofOption toJson) x.token),
     ("tokenHeader", toJson x.tokenHeader),
     ("refusal", toJson x.refusal),
@@ -116,6 +155,9 @@ instance : FromJson OutsideService where
       signedIn := (← j.getWith fromJson? "signedIn"),
       personName := (← j.getWith fromJson? "personName"),
       roles := (← j.getWith (Json.toOption fromJson?) "roles"),
+      rolesInside := (← j.getWith (Json.toOption fromJson?) "rolesInside"),
+      rolesFor := (← j.getWith (Json.toOption fromJson?) "rolesFor"),
+      actors := (← j.getWith (Json.toArray fromJson?) "actors"),
       token := (← j.getWith (Json.toOption fromJson?) "token"),
       tokenHeader := (← j.getWith fromJson? "tokenHeader"),
       refusal := (← j.getWith fromJson? "refusal"),
@@ -123,6 +165,42 @@ instance : FromJson OutsideService where
       refusalField := (← j.getWith (Json.toOption fromJson?) "refusalField"),
       foreign := (← j.getWith fromJson? "foreign"),
       names := (← j.getWith (Json.toArray fromJson?) "names") }
+
+/-- A way to list elements together: by floor, by kind, by layer. An element
+  is hidden when one of its groups is. -/
+structure ElementGrouping where
+  id : Option Id
+  /-- The value of an element that says its group. -/
+  value : String
+  /-- The list of the version that has the groups as objects, in their order;
+    none: the groups are the values there are. -/
+  list : Option String
+  /-- The value of such an object that `value` holds. -/
+  key : String
+  /-- The value of such an object that names the group. -/
+  label : String
+  /-- The value of such an object that says whether it is shown at first. -/
+  shown : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ElementGrouping where
+  toJson x := .obj #[
+    ("id", (Json.ofOption toJson) x.id),
+    ("value", toJson x.value),
+    ("list", (Json.ofOption toJson) x.list),
+    ("key", toJson x.key),
+    ("label", toJson x.label),
+    ("shown", (Json.ofOption toJson) x.shown)]
+
+instance : FromJson ElementGrouping where
+  fromJson? j := do
+    return {
+      id := (← j.getWith (Json.toOption fromJson?) "id"),
+      value := (← j.getWith fromJson? "value"),
+      list := (← j.getWith (Json.toOption fromJson?) "list"),
+      key := (← j.getWith fromJson? "key"),
+      label := (← j.getWith fromJson? "label"),
+      shown := (← j.getWith (Json.toOption fromJson?) "shown") }
 
 /-- A list of a version whose objects somebody selects. The selection is one
   for the whole screen, whoever makes it. -/
@@ -135,11 +213,13 @@ structure ElementList where
   key : String
   /-- The value that names it to a person. -/
   label : String
-  /-- The value by which elements are listed together, shown and hidden. -/
-  group : Option String
   /-- What a component calls these elements, when it names an element by its
     kind and its identifier. -/
   kind : Option String
+  groupings : Array ElementGrouping
+  /-- Values that tell apart elements with one name. They are added to it, in
+    this order, until the names differ; where nothing does, a number. -/
+  differences : Array String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ElementList where
@@ -149,8 +229,9 @@ instance : ToJson ElementList where
     ("list", toJson x.list),
     ("key", toJson x.key),
     ("label", toJson x.label),
-    ("group", (Json.ofOption toJson) x.group),
-    ("kind", (Json.ofOption toJson) x.kind)]
+    ("kind", (Json.ofOption toJson) x.kind),
+    ("groupings", (Json.ofArray toJson) x.groupings),
+    ("differences", (Json.ofArray toJson) x.differences)]
 
 instance : FromJson ElementList where
   fromJson? j := do
@@ -160,8 +241,35 @@ instance : FromJson ElementList where
       list := (← j.getWith fromJson? "list"),
       key := (← j.getWith fromJson? "key"),
       label := (← j.getWith fromJson? "label"),
-      group := (← j.getWith (Json.toOption fromJson?) "group"),
-      kind := (← j.getWith (Json.toOption fromJson?) "kind") }
+      kind := (← j.getWith (Json.toOption fromJson?) "kind"),
+      groupings := (← j.getWith (Json.toArray fromJson?) "groupings"),
+      differences := (← j.getWith (Json.toArray fromJson?) "differences") }
+
+/-- Something to say of a version as long as a value of it is one of some:
+  its drawing is still being made, or could not be. -/
+structure VersionNote where
+  value : String
+  among : Array String
+  says : String
+  /-- Whether that will pass by itself: the page then opens the same version
+    again, after longer and longer pauses, while somebody looks at it. -/
+  asksAgain : Bool
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson VersionNote where
+  toJson x := .obj #[
+    ("value", toJson x.value),
+    ("among", (Json.ofArray toJson) x.among),
+    ("says", toJson x.says),
+    ("asksAgain", toJson x.asksAgain)]
+
+instance : FromJson VersionNote where
+  fromJson? j := do
+    return {
+      value := (← j.getWith fromJson? "value"),
+      among := (← j.getWith (Json.toArray fromJson?) "among"),
+      says := (← j.getWith fromJson? "says"),
+      asksAgain := (← j.getWith fromJson? "asksAgain") }
 
 /-- Something kept in versions, changed only by commands: opening it gives its
   latest version, and a command is sent with the version it was made for, so
@@ -197,6 +305,20 @@ structure VersionedDocument where
   elements : Array ElementList
   /-- How the service refuses a command for a version that is not the latest. -/
   outdatedStatus : Int
+  /-- The value that numbers a version for people, where `version` is only
+    to be compared. -/
+  numbered : Option String
+  /-- The value of a version that says whose it is (`roles for`). -/
+  owner : Option String
+  /-- The value of a version that says, in a sentence, why nobody can change
+    it: the page says so where the commands would be. None in it: it can be
+    changed. -/
+  locked : Option String
+  /-- The value of what a change answers that says what was done, in words.
+    When a change answers something else than a version, the page opens the
+    document again. -/
+  done : Option String
+  notes : Array VersionNote
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson VersionedDocument where
@@ -214,7 +336,12 @@ instance : ToJson VersionedDocument where
     ("called", (Json.ofOption toJson) x.called),
     ("touched", (Json.ofOption toJson) x.touched),
     ("elements", (Json.ofArray toJson) x.elements),
-    ("outdatedStatus", toJson x.outdatedStatus)]
+    ("outdatedStatus", toJson x.outdatedStatus),
+    ("numbered", (Json.ofOption toJson) x.numbered),
+    ("owner", (Json.ofOption toJson) x.owner),
+    ("locked", (Json.ofOption toJson) x.locked),
+    ("done", (Json.ofOption toJson) x.done),
+    ("notes", (Json.ofArray toJson) x.notes)]
 
 instance : FromJson VersionedDocument where
   fromJson? j := do
@@ -232,7 +359,12 @@ instance : FromJson VersionedDocument where
       called := (← j.getWith (Json.toOption fromJson?) "called"),
       touched := (← j.getWith (Json.toOption fromJson?) "touched"),
       elements := (← j.getWith (Json.toArray fromJson?) "elements"),
-      outdatedStatus := (← j.getWith fromJson? "outdatedStatus") }
+      outdatedStatus := (← j.getWith fromJson? "outdatedStatus"),
+      numbered := (← j.getWith (Json.toOption fromJson?) "numbered"),
+      owner := (← j.getWith (Json.toOption fromJson?) "owner"),
+      locked := (← j.getWith (Json.toOption fromJson?) "locked"),
+      done := (← j.getWith (Json.toOption fromJson?) "done"),
+      notes := (← j.getWith (Json.toArray fromJson?) "notes") }
 
 /-- Something drawn by code written elsewhere: a plan, a map, a scene. Three
   classes of the model are its contract, and there is nothing of how it
@@ -272,55 +404,60 @@ instance : FromJson OutsideComponent where
   other as they are read: a view component of IFML. -/
 inductive ViewComponent where
   /-- Asks for an address and has the service send a link to it. -/
-  | SignInForm (id : Option Id) (title : String) (seenBy : Array String) (asks : Id) (sent : String)
+  | SignInForm (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (asks : Id) (sent : String)
   /-- A table of what an operation answers. -/
-  | ResultList (id : Option Id) (title : String) (seenBy : Array String) (loads : Id) (list : String) (columns : Array String) (empty : String) (opens : Option String) (key : String)
+  | ResultList (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (loads : Id) (list : String) (columns : Array String) (empty : String) (opens : Option String) (key : String)
   /-- A table of elements of the document, where they are selected. -/
-  | ElementTable (id : Option Id) (title : String) (seenBy : Array String) (elements : Id) (columns : Array String)
+  | ElementTable (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (elements : Id) (columns : Array String)
   /-- The elements by group, each group shown or hidden, each element selected
     by its name. -/
-  | OutlineList (id : Option Id) (title : String) (seenBy : Array String) (elements : Id)
+  | OutlineList (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (elements : Id) (groupings : Array Id) (naming : Bool) (empty : String)
   /-- Every value of what is selected. -/
-  | DetailsView (id : Option Id) (title : String) (seenBy : Array String) (empty : String)
+  | DetailsView (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (empty : String) (values : Array String)
   /-- One command of the closed set, given for what is selected: a control for
     each value, with its range, its length, its choices and its unit. -/
-  | CommandForm (id : Option Id) (title : String) (seenBy : Array String) (command : String) (about : Option String) (elements : Option Id) (button : String)
+  | CommandForm (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (command : String) (about : Option String) (elements : Option Id) (button : String) (telling : Option String) (fits : Array String)
   /-- A command in somebody's own words: the service reads it, and answers a
     command of the closed set, which the person confirms, or refuses it. -/
-  | WordsForm (id : Option Id) (title : String) (seenBy : Array String) (reads : Id) (wording : String) (selected : Option String) (meaning : String) (button : String)
+  | WordsForm (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (reads : Id) (wording : String) (selected : Option String) (meaning : String) (button : String)
   /-- The versions of the document with who made them and why, and undo. -/
-  | HistoryList (id : Option Id) (title : String) (seenBy : Array String) (loads : Id) (list : String) (columns : Array String) (undo : Option String)
+  | HistoryList (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (loads : Id) (list : String) (columns : Array String) (undo : Option String) (more : Option String)
   /-- A view component on a screen: which values are its inputs, and what
     follows each of its events. Every input has a value and every event a
     use, one that is ignored too. -/
-  | OutsideView (id : Option Id) (title : String) (seenBy : Array String) (component : Id) (shows : Array String) (selection : Option String) (hidden : Option String) (selects : Array String) (follows : Array String) (ignores : Array String) (offers : Array String) (instead : String)
+  | OutsideView (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (component : Id) (shows : Array String) (selection : Option String) (hidden : Option String) (selects : Array String) (follows : Array String) (ignores : Array String) (offers : Array String) (instead : String)
+  /-- Values of the version itself: what holds for all of it. It is not there
+    while the version has none of them. -/
+  | VersionView (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (values : Array String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 def ViewComponent.toJsonImpl : ViewComponent → Json
-  | .SignInForm id title seenBy asks sent => .obj #[("SignInForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("asks", toJson asks), ("sent", toJson sent)])]
-  | .ResultList id title seenBy loads list columns empty opens key => .obj #[("ResultList", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("loads", toJson loads), ("list", toJson list), ("columns", (Json.ofArray toJson) columns), ("empty", toJson empty), ("opens", (Json.ofOption toJson) opens), ("key", toJson key)])]
-  | .ElementTable id title seenBy elements columns => .obj #[("ElementTable", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("elements", toJson elements), ("columns", (Json.ofArray toJson) columns)])]
-  | .OutlineList id title seenBy elements => .obj #[("OutlineList", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("elements", toJson elements)])]
-  | .DetailsView id title seenBy empty => .obj #[("DetailsView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("empty", toJson empty)])]
-  | .CommandForm id title seenBy command about elements button => .obj #[("CommandForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("command", toJson command), ("about", (Json.ofOption toJson) about), ("elements", (Json.ofOption toJson) elements), ("button", toJson button)])]
-  | .WordsForm id title seenBy reads wording selected meaning button => .obj #[("WordsForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("reads", toJson reads), ("wording", toJson wording), ("selected", (Json.ofOption toJson) selected), ("meaning", toJson meaning), ("button", toJson button)])]
-  | .HistoryList id title seenBy loads list columns undo => .obj #[("HistoryList", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("loads", toJson loads), ("list", toJson list), ("columns", (Json.ofArray toJson) columns), ("undo", (Json.ofOption toJson) undo)])]
-  | .OutsideView id title seenBy component shows selection hidden selects follows ignores offers instead => .obj #[("OutsideView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("component", toJson component), ("shows", (Json.ofArray toJson) shows), ("selection", (Json.ofOption toJson) selection), ("hidden", (Json.ofOption toJson) hidden), ("selects", (Json.ofArray toJson) selects), ("follows", (Json.ofArray toJson) follows), ("ignores", (Json.ofArray toJson) ignores), ("offers", (Json.ofArray toJson) offers), ("instead", toJson instead)])]
+  | .SignInForm id title seenBy folded asks sent => .obj #[("SignInForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("asks", toJson asks), ("sent", toJson sent)])]
+  | .ResultList id title seenBy folded loads list columns empty opens key => .obj #[("ResultList", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("list", toJson list), ("columns", (Json.ofArray toJson) columns), ("empty", toJson empty), ("opens", (Json.ofOption toJson) opens), ("key", toJson key)])]
+  | .ElementTable id title seenBy folded elements columns => .obj #[("ElementTable", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("elements", toJson elements), ("columns", (Json.ofArray toJson) columns)])]
+  | .OutlineList id title seenBy folded elements groupings naming empty => .obj #[("OutlineList", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("elements", toJson elements), ("groupings", (Json.ofArray toJson) groupings), ("naming", toJson naming), ("empty", toJson empty)])]
+  | .DetailsView id title seenBy folded empty values => .obj #[("DetailsView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("empty", toJson empty), ("values", (Json.ofArray toJson) values)])]
+  | .CommandForm id title seenBy folded command about elements button telling fits => .obj #[("CommandForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("command", toJson command), ("about", (Json.ofOption toJson) about), ("elements", (Json.ofOption toJson) elements), ("button", toJson button), ("telling", (Json.ofOption toJson) telling), ("fits", (Json.ofArray toJson) fits)])]
+  | .WordsForm id title seenBy folded reads wording selected meaning button => .obj #[("WordsForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("reads", toJson reads), ("wording", toJson wording), ("selected", (Json.ofOption toJson) selected), ("meaning", toJson meaning), ("button", toJson button)])]
+  | .HistoryList id title seenBy folded loads list columns undo more => .obj #[("HistoryList", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("list", toJson list), ("columns", (Json.ofArray toJson) columns), ("undo", (Json.ofOption toJson) undo), ("more", (Json.ofOption toJson) more)])]
+  | .OutsideView id title seenBy folded component shows selection hidden selects follows ignores offers instead => .obj #[("OutsideView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("component", toJson component), ("shows", (Json.ofArray toJson) shows), ("selection", (Json.ofOption toJson) selection), ("hidden", (Json.ofOption toJson) hidden), ("selects", (Json.ofArray toJson) selects), ("follows", (Json.ofArray toJson) follows), ("ignores", (Json.ofArray toJson) ignores), ("offers", (Json.ofArray toJson) offers), ("instead", toJson instead)])]
+  | .VersionView id title seenBy folded values => .obj #[("VersionView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("values", (Json.ofArray toJson) values)])]
 
 instance : ToJson ViewComponent := ⟨ViewComponent.toJsonImpl⟩
 
 partial def ViewComponent.fromJsonImpl (j : Json) : Except String ViewComponent := do
   let (tag, body) ← j.variant
   match tag with
-  | "SignInForm" => return .SignInForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "asks") (← body.getWith fromJson? "sent")
-  | "ResultList" => return .ResultList (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "list") (← body.getWith (Json.toArray fromJson?) "columns") (← body.getWith fromJson? "empty") (← body.getWith (Json.toOption fromJson?) "opens") (← body.getWith fromJson? "key")
-  | "ElementTable" => return .ElementTable (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "elements") (← body.getWith (Json.toArray fromJson?) "columns")
-  | "OutlineList" => return .OutlineList (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "elements")
-  | "DetailsView" => return .DetailsView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "empty")
-  | "CommandForm" => return .CommandForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "command") (← body.getWith (Json.toOption fromJson?) "about") (← body.getWith (Json.toOption fromJson?) "elements") (← body.getWith fromJson? "button")
-  | "WordsForm" => return .WordsForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "reads") (← body.getWith fromJson? "wording") (← body.getWith (Json.toOption fromJson?) "selected") (← body.getWith fromJson? "meaning") (← body.getWith fromJson? "button")
-  | "HistoryList" => return .HistoryList (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "list") (← body.getWith (Json.toArray fromJson?) "columns") (← body.getWith (Json.toOption fromJson?) "undo")
-  | "OutsideView" => return .OutsideView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "component") (← body.getWith (Json.toArray fromJson?) "shows") (← body.getWith (Json.toOption fromJson?) "selection") (← body.getWith (Json.toOption fromJson?) "hidden") (← body.getWith (Json.toArray fromJson?) "selects") (← body.getWith (Json.toArray fromJson?) "follows") (← body.getWith (Json.toArray fromJson?) "ignores") (← body.getWith (Json.toArray fromJson?) "offers") (← body.getWith fromJson? "instead")
+  | "SignInForm" => return .SignInForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "asks") (← body.getWith fromJson? "sent")
+  | "ResultList" => return .ResultList (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "list") (← body.getWith (Json.toArray fromJson?) "columns") (← body.getWith fromJson? "empty") (← body.getWith (Json.toOption fromJson?) "opens") (← body.getWith fromJson? "key")
+  | "ElementTable" => return .ElementTable (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "elements") (← body.getWith (Json.toArray fromJson?) "columns")
+  | "OutlineList" => return .OutlineList (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "elements") (← body.getWith (Json.toArray fromJson?) "groupings") (← body.getWith fromJson? "naming") (← body.getWith fromJson? "empty")
+  | "DetailsView" => return .DetailsView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "empty") (← body.getWith (Json.toArray fromJson?) "values")
+  | "CommandForm" => return .CommandForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "command") (← body.getWith (Json.toOption fromJson?) "about") (← body.getWith (Json.toOption fromJson?) "elements") (← body.getWith fromJson? "button") (← body.getWith (Json.toOption fromJson?) "telling") (← body.getWith (Json.toArray fromJson?) "fits")
+  | "WordsForm" => return .WordsForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "reads") (← body.getWith fromJson? "wording") (← body.getWith (Json.toOption fromJson?) "selected") (← body.getWith fromJson? "meaning") (← body.getWith fromJson? "button")
+  | "HistoryList" => return .HistoryList (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "list") (← body.getWith (Json.toArray fromJson?) "columns") (← body.getWith (Json.toOption fromJson?) "undo") (← body.getWith (Json.toOption fromJson?) "more")
+  | "OutsideView" => return .OutsideView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "component") (← body.getWith (Json.toArray fromJson?) "shows") (← body.getWith (Json.toOption fromJson?) "selection") (← body.getWith (Json.toOption fromJson?) "hidden") (← body.getWith (Json.toArray fromJson?) "selects") (← body.getWith (Json.toArray fromJson?) "follows") (← body.getWith (Json.toArray fromJson?) "ignores") (← body.getWith (Json.toArray fromJson?) "offers") (← body.getWith fromJson? "instead")
+  | "VersionView" => return .VersionView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith (Json.toArray fromJson?) "values")
   | t => throw s!"unknown ViewComponent variant {t}"
 
 instance : FromJson ViewComponent := ⟨ViewComponent.fromJsonImpl⟩
@@ -361,6 +498,11 @@ structure ViewContainer where
   document : Option Id
   components : Array ViewComponent
   flows : Array NavigationFlow
+  /-- Those of its components that get the room of the window, the first the
+    most of it, as a drawing does. The components before them stand at the
+    start, as panels, those after them at the end; where the window is
+    narrow, all are below, folded. None: they stand side by side. -/
+  middle : Array Id
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ViewContainer where
@@ -370,7 +512,8 @@ instance : ToJson ViewContainer where
     ("title", toJson x.title),
     ("document", (Json.ofOption toJson) x.document),
     ("components", (Json.ofArray toJson) x.components),
-    ("flows", (Json.ofArray toJson) x.flows)]
+    ("flows", (Json.ofArray toJson) x.flows),
+    ("middle", (Json.ofArray toJson) x.middle)]
 
 instance : FromJson ViewContainer where
   fromJson? j := do
@@ -380,7 +523,33 @@ instance : FromJson ViewContainer where
       title := (← j.getWith fromJson? "title"),
       document := (← j.getWith (Json.toOption fromJson?) "document"),
       components := (← j.getWith (Json.toArray fromJson?) "components"),
-      flows := (← j.getWith (Json.toArray fromJson?) "flows") }
+      flows := (← j.getWith (Json.toArray fromJson?) "flows"),
+      middle := (← j.getWith (Json.toArray fromJson?) "middle") }
+
+/-- What the page says for something of the model, instead of its name:
+  `RPM at most` for `Motor.rpmAtMost`. -/
+structure Wording where
+  /-- A class's value (`Room.width`), the help of one (`Room.width.help`), a
+    value of an enumeration (`Use.Living`) or a unit (`unit.centimetres`). -/
+  element : String
+  says : String
+  /-- How a value of a class is written, with `{0}` for the value: `{0} mm`,
+    for a service whose numbers have their unit in their name only. -/
+  shows : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Wording where
+  toJson x := .obj #[
+    ("element", toJson x.element),
+    ("says", toJson x.says),
+    ("shows", (Json.ofOption toJson) x.shows)]
+
+instance : FromJson Wording where
+  fromJson? j := do
+    return {
+      element := (← j.getWith fromJson? "element"),
+      says := (← j.getWith fromJson? "says"),
+      shows := (← j.getWith (Json.toOption fromJson?) "shows") }
 
 /-- An application in a browser over the operations of a service. There is
   exactly one. It says what each screen shows and does, and for whom, never
@@ -397,6 +566,8 @@ structure WebApplication where
   documents : Array VersionedDocument
   outsideComponents : Array OutsideComponent
   screens : Array ViewContainer
+  /-- Words for what the names of the model do not say well. -/
+  wordings : Array Wording
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson WebApplication where
@@ -407,7 +578,8 @@ instance : ToJson WebApplication where
     ("service", toJson x.service),
     ("documents", (Json.ofArray toJson) x.documents),
     ("outsideComponents", (Json.ofArray toJson) x.outsideComponents),
-    ("screens", (Json.ofArray toJson) x.screens)]
+    ("screens", (Json.ofArray toJson) x.screens),
+    ("wordings", (Json.ofArray toJson) x.wordings)]
 
 instance : FromJson WebApplication where
   fromJson? j := do
@@ -418,7 +590,8 @@ instance : FromJson WebApplication where
       service := (← j.getWith fromJson? "service"),
       documents := (← j.getWith (Json.toArray fromJson?) "documents"),
       outsideComponents := (← j.getWith (Json.toArray fromJson?) "outsideComponents"),
-      screens := (← j.getWith (Json.toArray fromJson?) "screens") }
+      screens := (← j.getWith (Json.toArray fromJson?) "screens"),
+      wordings := (← j.getWith (Json.toArray fromJson?) "wordings") }
 
 /-- The id of every kind. -/
 def ViewComponent.id : ViewComponent → Option Id
@@ -431,6 +604,7 @@ def ViewComponent.id : ViewComponent → Option Id
   | .WordsForm id .. => id
   | .HistoryList id .. => id
   | .OutsideView id .. => id
+  | .VersionView id .. => id
 
 /-- The title of every kind. -/
 def ViewComponent.title : ViewComponent → String
@@ -443,6 +617,7 @@ def ViewComponent.title : ViewComponent → String
   | .WordsForm _ title .. => title
   | .HistoryList _ title .. => title
   | .OutsideView _ title .. => title
+  | .VersionView _ title .. => title
 
 /-- The seen by of every kind. -/
 def ViewComponent.seenBy : ViewComponent → Array String
@@ -455,5 +630,19 @@ def ViewComponent.seenBy : ViewComponent → Array String
   | .WordsForm _ _ seenBy .. => seenBy
   | .HistoryList _ _ seenBy .. => seenBy
   | .OutsideView _ _ seenBy .. => seenBy
+  | .VersionView _ _ seenBy .. => seenBy
+
+/-- The folded of every kind. -/
+def ViewComponent.folded : ViewComponent → Bool
+  | .SignInForm _ _ _ folded .. => folded
+  | .ResultList _ _ _ folded .. => folded
+  | .ElementTable _ _ _ folded .. => folded
+  | .OutlineList _ _ _ folded .. => folded
+  | .DetailsView _ _ _ folded .. => folded
+  | .CommandForm _ _ _ folded .. => folded
+  | .WordsForm _ _ _ folded .. => folded
+  | .HistoryList _ _ _ folded .. => folded
+  | .OutsideView _ _ _ folded .. => folded
+  | .VersionView _ _ _ folded .. => folded
 
 end Qed.Application

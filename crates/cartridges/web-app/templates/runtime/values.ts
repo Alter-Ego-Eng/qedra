@@ -19,7 +19,7 @@ import {
   described,
   lengthOf,
 } from "../model/values.ts";
-import type { Measure } from "./declare.ts";
+import type { ElementList, Measure } from "./declare.ts";
 import type { Speech } from "./words.ts";
 
 /** A type without what is around it. */
@@ -86,6 +86,17 @@ export function valueOf(object: unknown, name: string): unknown {
   return value instanceof Personal ? (value.reveal() as unknown) : value;
 }
 
+/** Whether an object has a value to show. */
+export function has(object: unknown, name: string): boolean {
+  const value = valueOf(object, name);
+  return (
+    value !== null &&
+    value !== undefined &&
+    value !== "" &&
+    !(Array.isArray(value) && value.length === 0)
+  );
+}
+
 /** The objects of a list an object holds. */
 export function listOf(object: unknown, name: string): readonly unknown[] {
   const value = valueOf(object, name);
@@ -96,6 +107,26 @@ export function listOf(object: unknown, name: string): readonly unknown[] {
 export function textOf(object: unknown, name: string): string {
   const value = valueOf(object, name);
   return typeof value === "string" ? value : String(value ?? "");
+}
+
+/** The record of the rows of a list, found through the schema of what holds
+ * it. */
+export function rowRecord(holder: RecordOf, list: string): RecordOf {
+  const field = holder.fields().find((one) => one.name === list);
+  const of = field === undefined ? undefined : shape(field.of).of;
+  if (of?.is === "record") return of;
+  throw new TypeError(`${holder.name}.${list} is no list of objects`);
+}
+
+/** The record of the elements of a list, in what opening a document gives. */
+export function recordIn(gives: unknown, list: ElementList): RecordOf {
+  if (gives === null) throw new TypeError("opening gives nothing");
+  const version = recordOf(gives as Schema<unknown>);
+  if (list.inside === null) return rowRecord(version, list.list);
+  const holder = version.fields().find((one) => one.name === list.inside);
+  const of = holder === undefined ? undefined : shape(holder.of).of;
+  if (of?.is === "record") return rowRecord(of, list.list);
+  throw new TypeError(`${list.id} is inside no object`);
 }
 
 export type Measures = { readonly [value: string]: Measure };
@@ -110,6 +141,21 @@ function inUnit(count: unknown, measure: Measure | undefined): string {
   return `${sign}${all.slice(0, at)}.${all.slice(at)}`;
 }
 
+/** Written as the reader's own language does, whatever the page is in. */
+const reader = (speech: Speech): string =>
+  typeof navigator === "undefined" ? speech.code : navigator.language;
+
+/** A number of the model in the digits and signs of the reader. */
+function digits(text: string, speech: Speech): string {
+  const [, part = ""] = text.split(".");
+  return new Intl.NumberFormat(reader(speech), {
+    // Not grouped: it may be copied into a field.
+    useGrouping: false,
+    minimumFractionDigits: Math.min(part.length, 100),
+    maximumFractionDigits: Math.min(part.length, 100),
+  }).format(text as Intl.StringNumericLiteral);
+}
+
 /** A value as somebody reads it. `element` is its class and name. */
 export function shown(
   value: unknown,
@@ -118,13 +164,27 @@ export function shown(
   measures: Measures,
   speech: Speech,
 ): string {
+  const text = plainly(value, field, element, measures, speech);
+  const form = speech.of(`${element}.shows`);
+  return form === null || value === null || value === undefined
+    ? text
+    : form.replace("{0}", () => text);
+}
+
+function plainly(
+  value: unknown,
+  field: Field,
+  element: string,
+  measures: Measures,
+  speech: Speech,
+): string {
   if (value === null || value === undefined) return speech.say("none");
   if (value instanceof Personal) {
-    return shown(value.reveal(), field, element, measures, speech);
+    return plainly(value.reveal(), field, element, measures, speech);
   }
   if (Array.isArray(value)) {
     const each = value.map((one) =>
-      shown(one, field, element, measures, speech),
+      plainly(one, field, element, measures, speech),
     );
     return each.length > 0 ? each.join(", ") : speech.say("none");
   }
@@ -137,18 +197,20 @@ export function shown(
     case "truth":
       return speech.say(value === true ? "yes" : "no");
     case "moment":
-      return new Intl.DateTimeFormat(speech.code, {
+      return new Intl.DateTimeFormat(reader(speech), {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(new Date(String(value)));
     case "day":
-      return new Intl.DateTimeFormat(speech.code, {
+      return new Intl.DateTimeFormat(reader(speech), {
         dateStyle: "medium",
         timeZone: "UTC",
       }).format(new Date(`${String(value)}T00:00:00Z`));
     case "integer":
     case "bigInteger":
-      return inUnit(value, measure) + unit;
+      return digits(inUnit(value, measure), speech) + unit;
+    case "decimal":
+      return digits(String(value), speech);
     default:
       return String(value);
   }

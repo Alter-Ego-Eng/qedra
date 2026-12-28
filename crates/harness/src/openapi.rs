@@ -271,15 +271,10 @@ impl<'v> Lift<'v> {
                 n => format!("{n} operations are called {wanted}: name one by its `operationId`"),
             });
         };
-        if method != "post" {
+        if method != "post" && method != "get" {
             return Err(format!(
-                "{wanted} is a `{}`: an application asks operations by `POST` only",
+                "{wanted} is a `{}`: an application reads by `GET` and does everything else by `POST`",
                 method.to_uppercase()
-            ));
-        }
-        if o["parameters"].as_array().is_some_and(|p| !p.is_empty()) || path.contains('{') {
-            return Err(format!(
-                "{wanted} takes parameters outside its body, which an application does not send yet"
             ));
         }
         let place = format!(
@@ -287,7 +282,8 @@ impl<'v> Lift<'v> {
             path.replace('~', "~0").replace('/', "~1")
         );
         let id = self.free(&class_name(o["operationId"].as_str().unwrap_or(path)));
-        let accepts = self.body(&place, "requestBody", &format!("{id}Request"), Way::Out)?;
+        let above = format!("#/paths/{}", path.replace('~', "~0").replace('/', "~1"));
+        let accepts = self.taken_by(&[&above, &place], path, &id)?;
         let responses = o["responses"].as_object();
         let good = (responses.into_iter().flatten()).find(|(status, _)| status.starts_with('2'));
         let answers = match good {
@@ -306,12 +302,139 @@ impl<'v> Lift<'v> {
             o["summary"].as_str().or(o["description"].as_str()),
         );
         let _ = writeln!(out, "  - path: {}", quoted(path));
+        if method == "get" {
+            out += "  - reading: true\n";
+        }
         for (name, class) in [("accepts", accepts), ("answers", answers)] {
             if let Some(class) = class {
                 let _ = writeln!(out, "  - {name}: \"{class}\"");
             }
         }
         Ok(out)
+    }
+
+    /// The class of all an operation takes: the values in its path and in its
+    /// query, which are declared for the operation or for all of its path, with
+    /// those of its body.
+    fn taken_by(&mut self, places: &[&str; 2], path: &str, id: &str) -> Said<Option<String>> {
+        let name = format!("{id}Request");
+        // By name, those of the operation instead of those of the path.
+        let mut found: BTreeMap<&'v str, (String, &'v Value)> = BTreeMap::new();
+        for place in places {
+            let list = format!("{place}/parameters");
+            let all = at(self.root, &list).and_then(Value::as_array);
+            for (n, one) in all.into_iter().flatten().enumerate() {
+                let (at, one) = match one["$ref"].as_str() {
+                    Some(to) => (
+                        to.to_string(),
+                        at(self.root, to).ok_or_else(|| format!("{to} is not in the file"))?,
+                    ),
+                    None => (format!("{list}/{n}"), one),
+                };
+                let called = one["name"].as_str().unwrap_or_default();
+                let must = one["required"] == true;
+                match one["in"].as_str() {
+                    Some("path" | "query") => {
+                        found.insert(called, (at, one));
+                    }
+                    // The token against forged requests is one: the page sends
+                    // it to each operation that does not only read.
+                    Some(other) if must => self.note(
+                        &at,
+                        &format!("`{called}` in the {other} is required: `token header` names the only one a page sends"),
+                    ),
+                    _ => self.note(&at, &format!("`{called}` is not said")),
+                }
+            }
+        }
+        let placed = |name: &str| path.contains(&format!("{{{name}}}"));
+        for part in path.split('{').skip(1) {
+            let name = part.split('}').next().unwrap_or_default();
+            if found.get(name).is_none_or(|(_, one)| one["in"] != "path") {
+                return Err(format!(
+                    "{}: `{{{name}}}` is no parameter of its path",
+                    places[1]
+                ));
+            }
+        }
+        if found.is_empty() {
+            return self.body(places[1], "requestBody", &name, Way::Out);
+        }
+        let class = self.free(&name);
+        let mut names: BTreeSet<String> = BTreeSet::new();
+        let mut body = String::new();
+        for (called, (at, one)) in found {
+            let must = placed(called) || one["required"] == true;
+            let schema = &one["schema"];
+            let of = format!("{class}{}", class_name(called));
+            match self.value(&format!("{at}/schema"), schema, &of, Way::Out) {
+                Ok((said, _))
+                    if !said.starts_with("list of") && !schema["properties"].is_object() =>
+                {
+                    let name = attribute(called);
+                    if !names.insert(name.clone()) {
+                        return Err(format!("{at}: two values are called {name}"));
+                    }
+                    self.wire_name(&class, &name, called);
+                    let optional = if must { "" } else { "optional " };
+                    let _ = writeln!(body, "  - {name}: {optional}{said}");
+                    let help = one["description"]
+                        .as_str()
+                        .or(schema["description"].as_str());
+                    describe(&mut body, "    ", help);
+                }
+                Ok(_) if must => {
+                    return Err(format!(
+                        "{at}: a list or an object has no place in an address"
+                    ));
+                }
+                Err(why) if must => return Err(why),
+                Ok(_) => self.note(&at, "a list or an object in an address: left out"),
+                Err(why) => self.note(&why, "left out"),
+            }
+        }
+        let mut place = format!("{}/requestBody", places[1]);
+        if let Some(to) = at(self.root, &place).and_then(|b| b["$ref"].as_str()) {
+            place = to.to_string();
+        }
+        if at(self.root, &place)
+            .is_some_and(|b| b["content"].as_object().is_some_and(|c| !c.is_empty()))
+        {
+            place += "/content/application~1json/schema";
+            let mut schema =
+                at(self.root, &place).ok_or_else(|| format!("{place}: it is no JSON"))?;
+            while let Some(to) = schema["$ref"].as_str() {
+                place = to.to_string();
+                schema = at(self.root, to).ok_or_else(|| format!("{to} is not in the file"))?;
+            }
+            let of_body = schema["properties"].as_object();
+            if of_body.is_none_or(|p| p.is_empty()) || choice(schema).is_some() {
+                return Err(format!("{place}: it is no object with named values"));
+            }
+            if let Some(twice) = of_body
+                .into_iter()
+                .flatten()
+                .map(|(k, _)| attribute(k))
+                .find(|n| names.contains(n))
+            {
+                return Err(format!(
+                    "{place}: `{twice}` is in the address and in the body"
+                ));
+            }
+            body += &self.values(&place, schema, &class, Way::Out, false)?;
+        }
+        self.blocks
+            .push(format!("{} {class} has:\n{body}", article(&class)));
+        Ok(Some(class))
+    }
+
+    /// Keeps what the service calls a value, when the model does not.
+    fn wire_name(&mut self, class: &str, name: &str, key: &str) {
+        let id = class_name(name);
+        let id = format!("{}{}", id[..1].to_ascii_lowercase(), &id[1..]);
+        if qed_model::naming::snake(&id) != *key {
+            self.wire.insert(format!("{class}.{id}"), key.to_string());
+        }
     }
 
     /// The class of the JSON of a body, if it has one.
@@ -472,11 +595,7 @@ impl<'v> Lift<'v> {
                     while !seen.insert(name.clone()) {
                         name += " again";
                     }
-                    let id: String = class_name(&name);
-                    let id = format!("{}{}", id[..1].to_ascii_lowercase(), &id[1..]);
-                    if qed_model::naming::snake(&id) != *key {
-                        self.wire.insert(format!("{class}.{id}"), key.clone());
-                    }
+                    self.wire_name(class, &name, key);
                     let optional = (optional || !must) && !said.starts_with("list of");
                     let many = if optional { "optional " } else { "" };
                     let _ = writeln!(out, "  - {name}: {many}{said}");
@@ -644,6 +763,8 @@ impl<'v> Lift<'v> {
         match schema["format"].as_str() {
             Some("date-time") => return Ok("moment".into()),
             Some("date") => return Ok("date".into()),
+            // A kind of text that qed ships (docs/guide/kinds-of-text.md).
+            Some("email") => return Ok("email address".into()),
             Some(other) => self.note(place, &format!("its format `{other}` is not said")),
             None => {}
         }

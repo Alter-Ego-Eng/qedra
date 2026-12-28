@@ -26,7 +26,7 @@ export interface Asked {
 }
 
 /** The longest text that has one line. */
-const LINE = 120;
+export const LINE = 120;
 
 function Control({
   asked,
@@ -44,6 +44,7 @@ function Control({
   const { field, element } = asked;
   const of = shape(field.of);
   const measure = shown.measures[element];
+  const form = speech.of(`${element}.shows`);
   const help = [speech.of(`${element}.help`), hint(of, measure)]
     .filter((one) => one !== null && one !== "")
     .join(" ");
@@ -96,11 +97,14 @@ function Control({
         </select>
       );
     }
+    const address = of.limits.some(
+      (limit) => limit.is === "written" && limit.name === "EmailAddress",
+    );
     const longest = of.limits.find(
       (limit): limit is Extract<Limit, { readonly count: number }> =>
         limit.is === "longest",
     );
-    if (longest && longest.count > LINE) {
+    if (longest && longest.count > LINE && !address) {
       return (
         <textarea
           {...common}
@@ -113,9 +117,6 @@ function Control({
       );
     }
     const numeric = ["integer", "bigInteger", "decimal"].includes(of.of.is);
-    const address = of.limits.some(
-      (limit) => limit.is === "written" && limit.name === "EmailAddress",
-    );
     return (
       <input
         {...common}
@@ -139,6 +140,7 @@ function Control({
       <span className="control">
         {control()}
         {measure ? <span>{speech.named(measure.unit)}</span> : null}
+        {form === null ? null : <span>{form.replace("{0}", "").trim()}</span>}
       </span>
       {help === "" ? null : (
         <p className="help" id={`${id}-help`}>
@@ -236,9 +238,8 @@ export function Form({
         ({ field }) =>
           field.key === refused.field || field.name === refused.field,
       );
-      const why = speech.say("refused", refused.reason);
-      if (at) tell({ [at.field.name]: refused.reason }, why);
-      else tell({}, why);
+      if (at) tell({ [at.field.name]: refused.reason }, speech.say("wrong"));
+      else tell({}, refused.reason);
     }
   }
 

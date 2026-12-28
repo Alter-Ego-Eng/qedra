@@ -8,13 +8,15 @@
 import {
   type page,
   AddressRequest,
-  PlanRequest,
+  OpenRequest,
   ChangeRequest,
   UndoRequest,
+  PlanRequest,
   WordsRequest,
   Session,
   PlanList,
   PlanVersion,
+  PlanSaved,
   LatestVersion,
   PlanHistory,
   WordsAnswer,
@@ -30,6 +32,7 @@ import {
 export const WhoIsThere: page.Operation = {
   id: "WhoIsThere",
   path: "/session",
+  reading: true,
   takes: null,
   gives: Session,
 };
@@ -37,6 +40,7 @@ export const WhoIsThere: page.Operation = {
 export const SendLink: page.Operation = {
   id: "SendLink",
   path: "/session/link",
+  reading: false,
   takes: AddressRequest,
   gives: null,
 };
@@ -44,48 +48,55 @@ export const SendLink: page.Operation = {
 export const SignOut: page.Operation = {
   id: "SignOut",
   path: "/session/end",
+  reading: false,
   takes: null,
   gives: null,
 };
 
 export const ListPlans: page.Operation = {
   id: "ListPlans",
-  path: "/plans/list",
+  path: "/plans",
+  reading: true,
   takes: null,
   gives: PlanList,
 };
 
 export const OpenPlan: page.Operation = {
   id: "OpenPlan",
-  path: "/plans/open",
-  takes: PlanRequest,
+  path: "/plans/{plan}",
+  reading: true,
+  takes: OpenRequest,
   gives: PlanVersion,
 };
 
 export const ChangePlan: page.Operation = {
   id: "ChangePlan",
-  path: "/plans/change",
+  path: "/plans/{plan}/changes",
+  reading: false,
   takes: ChangeRequest,
-  gives: PlanVersion,
+  gives: PlanSaved,
 };
 
 export const UndoPlan: page.Operation = {
   id: "UndoPlan",
   path: "/plans/undo",
+  reading: false,
   takes: UndoRequest,
   gives: PlanVersion,
 };
 
 export const LatestPlan: page.Operation = {
   id: "LatestPlan",
-  path: "/plans/latest",
+  path: "/plans/{plan}/version",
+  reading: true,
   takes: PlanRequest,
   gives: LatestVersion,
 };
 
 export const ListVersions: page.Operation = {
   id: "ListVersions",
-  path: "/plans/history",
+  path: "/plans/{plan}/history",
+  reading: true,
   takes: PlanRequest,
   gives: PlanHistory,
 };
@@ -93,6 +104,7 @@ export const ListVersions: page.Operation = {
 export const ReadWords: page.Operation = {
   id: "ReadWords",
   path: "/plans/words",
+  reading: false,
   takes: WordsRequest,
   gives: WordsAnswer,
 };
@@ -104,6 +116,31 @@ export const PlanView: page.Contract<unknown, unknown, unknown> = {
   commands: PlanViewCommand,
 };
 
+export const HouseView: page.Contract<unknown, unknown, unknown> = {
+  id: "HouseView",
+  inputs: PlanViewInputs,
+  events: PlanViewEvent,
+  commands: PlanViewCommand,
+};
+
+export const Floors: page.ElementGrouping = {
+  id: "Floors",
+  value: "floor",
+  list: "floors",
+  key: "id",
+  label: "name",
+  shown: "shown",
+};
+
+export const Uses: page.ElementGrouping = {
+  id: "Uses",
+  value: "use",
+  list: null,
+  key: "",
+  label: "",
+  shown: null,
+};
+
 export const Rooms: page.ElementList = {
   id: "Rooms",
   of: "Room",
@@ -111,7 +148,8 @@ export const Rooms: page.ElementList = {
   list: "rooms",
   key: "id",
   label: "name",
-  group: "floor",
+  differences: ["width", "use"],
+  groupings: [Floors, Uses],
   kind: null,
 };
 
@@ -128,6 +166,24 @@ export const Plan: page.VersionedDocument = {
   reason: "reason",
   called: "name",
   touched: "touched",
+  numbered: null,
+  owner: "team",
+  locked: "locked",
+  done: "done",
+  notes: [
+    {
+      value: "stage",
+      among: ["Drawing"],
+      says: "Plan.stage.Drawing",
+      asksAgain: true,
+    },
+    {
+      value: "stage",
+      among: ["NotDrawn"],
+      says: "Plan.stage.NotDrawn",
+      asksAgain: false,
+    },
+  ],
   elements: [Rooms],
   outdatedStatus: 409,
 };
@@ -135,6 +191,7 @@ export const Plan: page.VersionedDocument = {
 export const AddressForm: page.SignInForm = {
   id: "AddressForm",
   is: "SignInForm",
+  folded: false,
   seenBy: [],
   asks: SendLink,
 };
@@ -144,17 +201,19 @@ export const SignInScreen: page.ViewContainer = {
   state: "SigningIn",
   document: null,
   components: [AddressForm],
+  middle: [],
   flows: [],
 };
 
 export const PlanTable: page.ResultList = {
   id: "PlanTable",
   is: "ResultList",
+  folded: false,
   seenBy: [],
   loads: ListPlans,
   list: "plans",
   of: "PlanEntry",
-  columns: ["name", "version", "changed", "by"],
+  columns: ["name", "team", "version", "changed", "by"],
   opens: "open plan",
   key: "id",
 };
@@ -170,12 +229,48 @@ export const PlansScreen: page.ViewContainer = {
   state: "Choosing",
   document: null,
   components: [PlanTable],
+  middle: [],
   flows: [LeaveFromPlans],
+};
+
+export const Outline: page.OutlineList = {
+  id: "Outline",
+  is: "OutlineList",
+  folded: false,
+  seenBy: [],
+  elements: Rooms,
+  groupings: [Floors, Uses],
+  naming: true,
+};
+
+export const ByUse: page.OutlineList = {
+  id: "ByUse",
+  is: "OutlineList",
+  folded: false,
+  seenBy: [],
+  elements: Rooms,
+  groupings: [Uses],
+  naming: false,
+};
+
+export const HouseModel: page.OutsideView = {
+  id: "HouseModel",
+  is: "OutsideView",
+  folded: false,
+  seenBy: [],
+  component: HouseView,
+  shows: ["rooms"],
+  selection: "selected",
+  hidden: "hidden",
+  selects: ["RoomsPicked"],
+  follows: [],
+  offers: ["ShowEverything"],
 };
 
 export const Drawing: page.OutsideView = {
   id: "Drawing",
   is: "OutsideView",
+  folded: false,
   seenBy: [],
   component: PlanView,
   shows: ["rooms"],
@@ -186,57 +281,71 @@ export const Drawing: page.OutsideView = {
   offers: ["ShowEverything"],
 };
 
-export const Outline: page.OutlineList = {
-  id: "Outline",
-  is: "OutlineList",
-  seenBy: [],
-  elements: Rooms,
-};
-
 export const RoomTable: page.ElementTable = {
   id: "RoomTable",
   is: "ElementTable",
+  folded: false,
   seenBy: [],
   elements: Rooms,
   columns: ["name", "use", "floor", "width", "depth"],
 };
 
+export const About: page.VersionView = {
+  id: "About",
+  is: "VersionView",
+  folded: false,
+  seenBy: [],
+  values: ["leftOut", "terms"],
+};
+
 export const Inspector: page.DetailsView = {
   id: "Inspector",
   is: "DetailsView",
+  folded: false,
   seenBy: [],
+  values: ["use", "floor", "width", "depth"],
 };
 
 export const Rename: page.CommandForm = {
   id: "Rename",
   is: "CommandForm",
+  folded: false,
   seenBy: ["Drafter"],
   command: RenameRoom,
   about: "room",
   elements: Rooms,
+  telling: null,
+  fits: [],
 };
 
 export const Widen: page.CommandForm = {
   id: "Widen",
   is: "CommandForm",
+  folded: false,
   seenBy: ["Drafter"],
   command: WidenRoom,
   about: "room",
   elements: Rooms,
+  telling: "use",
+  fits: ["Living", "Kitchen", "Bedroom", "Bath", "Hall"],
 };
 
 export const ChangeUse: page.CommandForm = {
   id: "ChangeUse",
   is: "CommandForm",
+  folded: false,
   seenBy: ["Drafter"],
   command: UseRooms,
   about: "rooms",
   elements: Rooms,
+  telling: null,
+  fits: [],
 };
 
 export const InWords: page.WordsForm = {
   id: "InWords",
   is: "WordsForm",
+  folded: false,
   seenBy: ["Drafter"],
   reads: ReadWords,
   words: "words",
@@ -247,12 +356,14 @@ export const InWords: page.WordsForm = {
 export const Versions: page.HistoryList = {
   id: "Versions",
   is: "HistoryList",
+  folded: false,
   seenBy: [],
   loads: ListVersions,
   list: "versions",
   of: "VersionEntry",
   columns: ["version", "at", "by", "what", "reason"],
   undo: true,
+  more: "more",
 };
 
 export const BackToPlans: page.NavigationFlow = {
@@ -272,9 +383,12 @@ export const PlanScreen: page.ViewContainer = {
   state: "Editing",
   document: Plan,
   components: [
-    Drawing,
     Outline,
+    ByUse,
+    HouseModel,
+    Drawing,
     RoomTable,
+    About,
     Inspector,
     Rename,
     Widen,
@@ -282,6 +396,7 @@ export const PlanScreen: page.ViewContainer = {
     InWords,
     Versions,
   ],
+  middle: ["HouseModel", "Drawing", "RoomTable", "About"],
   flows: [BackToPlans, LeaveFromPlan],
 };
 
@@ -324,7 +439,19 @@ export const application: page.WebApplication = {
     session: WhoIsThere,
     signedIn: "signed in",
     personName: "person",
-    roles: "roles",
+    roles: "may",
+    rolesInside: "teams",
+    rolesFor: "team",
+    actors: [
+      {
+        name: "read",
+        actor: "Viewer",
+      },
+      {
+        name: "change",
+        actor: "Drafter",
+      },
+    ],
     token: "token",
     tokenHeader: "X-CSRF-Token",
     refusal: Refusal,
@@ -374,12 +501,18 @@ export const words = {
   PlanScreen: "Plan",
   BackToPlans: "All plans",
   LeaveFromPlan: "Sign out",
+  Outline: "Floors",
+  "Outline.empty": "There is nothing here yet.",
+  ByUse: "Uses",
+  "ByUse.empty": "There is nothing here yet.",
+  HouseModel: "House",
+  "HouseModel.instead":
+    "The outline and the table list the same rooms, and select them too.",
   Drawing: "Drawing",
   "Drawing.instead":
     "The outline and the table list the same rooms, and select them too.",
-  ShowEverything: "Show everything",
-  Outline: "Floors",
   RoomTable: "Rooms",
+  About: "About this plan",
   Inspector: "Selected",
   "Inspector.empty": "Nothing is selected.",
   Rename: "Rename the room",
@@ -392,6 +525,10 @@ export const words = {
   "InWords.button": "Read",
   Versions: "History",
   "Versions.undo": "Undo the last change",
+  ShowEverything: "Show everything",
+  "PlanEntry.version.shows": "no. {0}",
+  "Plan.stage.Drawing": "The picture of this version is still being drawn.",
+  "Plan.stage.NotDrawn": "The picture of this version could not be drawn.",
   "Room.id": "Id",
   "Room.name": "Name",
   "Room.name.help": "What the plan calls it.",
@@ -412,6 +549,7 @@ export const words = {
   "UseRooms.rooms": "Rooms",
   "UseRooms.use": "Use",
   "PlanEntry.id": "Id",
+  "PlanEntry.team": "Team",
   "PlanEntry.name": "Name",
   "PlanEntry.version": "Version",
   "PlanEntry.changed": "Changed",
@@ -420,12 +558,35 @@ export const words = {
   "PlanEntry.by.help": "Who did.",
   "PlanList.plans": "Plans",
   "PlanRequest.plan": "Plan",
+  "OpenRequest.plan": "Plan",
+  "OpenRequest.version": "Version",
+  "OpenRequest.version.help": "None: the latest.",
   "PlanVersion.plan": "Plan",
   "PlanVersion.name": "Name",
   "PlanVersion.version": "Version",
+  "PlanVersion.team": "Team",
+  "PlanVersion.team.help":
+    "Whose it is: what somebody may do is theirs in this team.",
+  "PlanVersion.locked": "Locked",
+  "PlanVersion.locked.help": "Why nobody can change it.",
+  "PlanVersion.stage": "Stage",
+  "PlanVersion.floors": "Floors",
   "PlanVersion.rooms": "Rooms",
+  "PlanVersion.leftOut": "Left out",
+  "PlanVersion.leftOut.help": "What the sketch had and the plan does not.",
+  "PlanVersion.terms": "Terms",
+  "PlanVersion.terms.help": "What the plan is good for.",
   "PlanVersion.touched": "Touched",
   "PlanVersion.touched.help": "The rooms the last change touched.",
+  "FloorEntry.id": "Id",
+  "FloorEntry.name": "Name",
+  "FloorEntry.shown": "Shown",
+  "FloorEntry.shown.help": "Whether it is shown at first.",
+  "LeftOut.what": "What",
+  "LeftOut.count": "Count",
+  "PlanSaved.version": "Version",
+  "PlanSaved.done": "Done",
+  "PlanSaved.touched": "Touched",
   "ChangeRequest.plan": "Plan",
   "ChangeRequest.base": "Base",
   "ChangeRequest.change": "Change",
@@ -442,6 +603,8 @@ export const words = {
   "VersionEntry.what.help": "What changed, in words.",
   "VersionEntry.reason": "Reason",
   "PlanHistory.versions": "Versions",
+  "PlanHistory.more": "More",
+  "PlanHistory.more.help": "Whether there are older ones.",
   "WordsRequest.plan": "Plan",
   "WordsRequest.base": "Base",
   "WordsRequest.words": "Words",
@@ -455,10 +618,12 @@ export const words = {
   "AddressRequest.address": "Address",
   "AddressRequest.address.help": "Where the link to sign in is sent.",
   "Session.person": "Person",
-  "Session.roles": "Roles",
+  "Session.teams": "Teams",
   "Session.token": "Token",
   "Session.token.help":
     "Sent back with each operation, against forged requests.",
+  "TeamRoles.team": "Team",
+  "TeamRoles.may": "May",
   "PlanViewInputs.rooms": "Rooms",
   "PlanViewInputs.selected": "Selected",
   "PlanViewInputs.hidden": "Hidden",
@@ -467,17 +632,25 @@ export const words = {
   "Use.Living": "Living",
   "Use.Kitchen": "Kitchen",
   "Use.Bedroom": "Bedroom",
-  "Use.Bath": "Bath",
+  "Use.Bath": "WC",
   "Use.Hall": "Hall",
   "Use.Court": "Court",
   "Floor.Ground": "Ground",
   "Floor.First": "First",
-  "unit.centimetres": "centimetres",
+  "Stage.Drawn": "Drawn",
+  "Stage.Drawing": "Drawing",
+  "Stage.NotDrawn": "Not drawn",
+  "unit.centimetres": "cm",
 };
 
 /** The components from outside, each with the types of its contract. */
 export interface Components {
   readonly PlanView: page.OutsideComponent<
+    PlanViewInputs,
+    PlanViewEvent,
+    PlanViewCommand
+  >;
+  readonly HouseView: page.OutsideComponent<
     PlanViewInputs,
     PlanViewEvent,
     PlanViewCommand

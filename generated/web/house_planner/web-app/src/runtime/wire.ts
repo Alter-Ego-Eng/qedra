@@ -39,6 +39,23 @@ export function parsed(text: string): unknown {
   return JSON.parse(text, kept) as unknown;
 }
 
+/**
+ * A moment as the model writes it, in UTC, from one with the offset of any
+ * place (RFC 3339), to the microsecond; anything else stays,
+ * for the model to refuse.
+ */
+function moment(text: string): string {
+  const found =
+    /^(\d{4}-\d\d-\d\d)[Tt ](\d\d:\d\d:\d\d)(\.\d+)?([+-]\d\d:\d\d|[Zz])$/.exec(
+      text,
+    );
+  if (!found) return text;
+  const [, day = "", time = "", part = "", offset = ""] = found;
+  const at = new Date(`${day}T${time}${offset.toUpperCase()}`);
+  if (Number.isNaN(at.getTime())) return text;
+  return `${at.toISOString().slice(0, 19)}${part.slice(0, 7)}Z`;
+}
+
 /** What the service sent, as the model writes it. */
 export function received(
   type: Schema<unknown>,
@@ -63,6 +80,8 @@ export function received(
     switch (of.is) {
       case "decimal":
         return typeof value === "number" ? String(value) : value;
+      case "moment":
+        return typeof value === "string" ? moment(value) : value;
       case "choice":
         return (
           of.values.find(

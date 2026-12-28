@@ -9,11 +9,15 @@ import { fromData, toData } from "./app/src/model/codec.ts";
 import { Change, WidenRoom } from "./app/src/model/model.ts";
 import {
   Decimal,
+  type Moment,
   atLeast,
   decimal,
+  integer,
   limited,
+  moment,
   optional,
   record,
+  text,
 } from "./app/src/model/values.ts";
 import type { Operation, Service } from "./app/src/runtime/declare.ts";
 import { client } from "./app/src/runtime/service.ts";
@@ -85,14 +89,38 @@ const load = fromData(Load, received(Load, parsed('{"most": 0.1}'), {}));
 assert.equal(load.most.toString(), "0.1");
 assert.deepEqual(sent(Load, toData(Load, load), {}), { most: 0.1 });
 
+// Its moments may have the offset of any place.
+const At = record<{ readonly at: Moment }, never>("At", () => ({
+  at: moment,
+}));
+const moments = (text: string): unknown =>
+  (received(At, { at: text }, {}) as { at: unknown }).at;
+assert.equal(moments("2026-12-28T00:52:43+00:00"), "2026-12-28T00:52:43Z");
+assert.equal(
+  moments("2026-12-28T00:52:43.125+05:30"),
+  "2026-12-27T19:22:43.125Z",
+);
+assert.equal(moments("2026-12-28T00:52:43Z"), "2026-12-28T00:52:43Z");
+assert.equal(moments("yesterday"), "yesterday");
+assert.equal(moments("2026-13-28T00:52:43+00:00"), "2026-13-28T00:52:43+00:00");
+
 // Asking such a service: its answers are checked, whatever it sends.
-const asks: Operation = { id: "Load", path: "/load", takes: Load, gives: Load };
+const asks: Operation = {
+  id: "Load",
+  path: "/load",
+  reading: false,
+  takes: Load,
+  gives: Load,
+};
 const service: Service = {
   path: "/api",
   session: asks,
   signedIn: "",
   personName: "",
   roles: null,
+  rolesInside: null,
+  rolesFor: null,
+  actors: [],
   token: null,
   tokenHeader: "X",
   refusal: Load,
@@ -123,5 +151,48 @@ assert.equal(await answer(200, "<html>"), "unexpected");
 assert.equal(await answer(401, ""), "signedOut");
 assert.equal(await answer(409, ""), "outdated");
 assert.equal(await answer(422, '{"MOST": 1}'), "refused");
-assert.equal(await answer(503, "{}"), "failed");
+assert.equal(await answer(500, "{}"), "failed");
+assert.equal(await answer(503, '{"MOST": 1}'), "refused");
+assert.equal(await answer(503, "<html>"), "unexpected");
+
+// Values in a path and in a query: percent-encoded, never a step in a path;
+// what only reads has no body and no token.
+const Find = record<
+  {
+    readonly houseId: string;
+    readonly page: number | null;
+    readonly by: string | null;
+  },
+  "page" | "by"
+>("Find", () => ({
+  houseId: text,
+  page: optional(integer),
+  by: optional(text),
+}));
+const asked: [string, RequestInit | undefined][] = [];
+globalThis.fetch = (address, init) => {
+  asked.push([address as string, init]);
+  return Promise.resolve(new Response("{}", { status: 200 }));
+};
+const found = client({ ...service, names: { "Find.houseId": "ID" } });
+const find = (reading: boolean, given: { [name: string]: unknown }) =>
+  found.ask(
+    { id: "Find", path: "/a/{ID}/b", reading, takes: Find, gives: null },
+    given,
+  );
+await find(true, { houseId: "a/../b ?#é", by: "x&page=9" });
+assert.equal(
+  asked.at(-1)?.[0],
+  "/api/a/a%2F..%2Fb%20%3F%23%C3%A9/b?by=x%26page%3D9",
+);
+assert.equal(asked.at(-1)?.[1]?.method, "GET");
+assert.equal(asked.at(-1)?.[1]?.body, undefined);
+await find(false, { houseId: "h1", page: 2 });
+assert.equal(asked.at(-1)?.[0], "/api/a/h1/b");
+assert.equal(asked.at(-1)?.[1]?.body, '{"page":2}');
+const before = asked.length;
+for (const step of [".", "..", ""]) {
+  await assert.rejects(find(true, { houseId: step }), /no ID for its path/);
+}
+assert.equal(asked.length, before);
 console.log("units: reading, languages, another service's JSON, answers");

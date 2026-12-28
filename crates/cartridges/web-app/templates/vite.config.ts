@@ -7,7 +7,7 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  base: "./",
+  base: "@BASE@",
   build: {
     target: "es2023",
     // Nothing of the page is written inside its HTML or its styles, which the

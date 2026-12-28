@@ -46,6 +46,12 @@ export interface Client {
   ) => Promise<Outcome>;
 }
 
+/** A value of an address as text. */
+const plain = (value: unknown): string =>
+  ["string", "number", "boolean", "bigint"].includes(typeof value)
+    ? String(value)
+    : "";
+
 const failed = (why: Failure): Outcome => ({ is: "failed", why });
 
 export function client(service: Service): Client {
@@ -69,6 +75,40 @@ export function client(service: Service): Client {
       ? JSON.stringify(sent(type, toData(type, value), names))
       : encode(type, value);
 
+  /** What a request carries: its address, and what is left for its body. */
+  const request = (
+    operation: Operation,
+    given: Data,
+  ): { readonly address: string; readonly body: string } => {
+    const { takes, path, reading } = operation;
+    if (takes === null) return { address: service.path + path, body: "{}" };
+    const value = fromData(takes, dataOf(takes, given));
+    const whole = writes(takes, value);
+    if (!reading && !path.includes("{")) {
+      return { address: service.path + path, body: whole };
+    }
+    const left = new Map(Object.entries(parsed(whole) as Data));
+    const placed = path.replace(/\{([^{}]*)\}/g, (_, name: string) => {
+      const text = plain(left.get(name));
+      left.delete(name);
+      // A browser reads these as steps in a path, even percent-encoded.
+      if (["", ".", ".."].includes(text)) {
+        throw new TypeError(`${operation.id}: no ${name} for its path`);
+      }
+      return encodeURIComponent(text);
+    });
+    if (!reading) {
+      const body = JSON.stringify(Object.fromEntries(left));
+      return { address: service.path + placed, body };
+    }
+    const query = new URLSearchParams();
+    for (const [name, one] of left) {
+      if (one !== null && one !== undefined) query.set(name, plain(one));
+    }
+    const asked = query.size === 0 ? "" : `?${query.toString()}`;
+    return { address: service.path + placed + asked, body: "" };
+  };
+
   const answered = async (
     operation: Operation,
     response: Response,
@@ -85,7 +125,11 @@ export function client(service: Service): Client {
       }
       return { is: "done", answer };
     }
-    if (response.status < 400 || response.status > 499) return failed("failed");
+    // Not now (503) is said in words too; other faults are not of a contract.
+    const { status } = response;
+    if (status !== 503 && (status < 400 || status > 499)) {
+      return failed("failed");
+    }
     const refusal = reads(service.refusal, text);
     const field =
       service.refusalField === null
@@ -99,23 +143,20 @@ export function client(service: Service): Client {
   };
 
   const ask: Client["ask"] = async (operation, given, signal, outdated) => {
-    const body =
-      operation.takes === null
-        ? "{}"
-        : writes(
-            operation.takes,
-            fromData(operation.takes, dataOf(operation.takes, given)),
-          );
+    const { address, body } = request(operation, given);
+    const { reading } = operation;
     const patience = AbortSignal.timeout(PATIENCE);
     let response: Response;
     try {
-      response = await fetch(service.path + operation.path, {
-        method: "POST",
-        body,
+      response = await fetch(address, {
+        method: reading ? "GET" : "POST",
+        ...(reading ? {} : { body }),
         headers: {
-          "Content-Type": "application/json",
           Accept: "application/json",
-          ...(token === null ? {} : { [service.tokenHeader]: token }),
+          ...(reading ? {} : { "Content-Type": "application/json" }),
+          ...(reading || token === null
+            ? {}
+            : { [service.tokenHeader]: token }),
         },
         credentials: "same-origin",
         redirect: "error",

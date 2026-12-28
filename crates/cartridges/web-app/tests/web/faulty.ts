@@ -28,5 +28,10 @@ export const outside: Given = {
         },
       };
     },
+    HouseView: () => ({
+      update: () => undefined,
+      command: () => undefined,
+      dispose: () => undefined,
+    }),
   },
 };

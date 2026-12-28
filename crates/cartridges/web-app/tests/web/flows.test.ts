@@ -114,12 +114,28 @@ async function open(
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "House by the lake",
   );
+  await unfoldAll(page);
 }
 
 const part = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true }).first();
+/** Opens a panel that is folded to its title. */
+async function unfold(page: Page, name: string): Promise<void> {
+  const turn = part(page, name).getByRole("button", { name, exact: true });
+  const open = await turn.first().getAttribute("aria-expanded");
+  if (open === "false") await turn.first().click();
+}
+/** Everything a test needs is open, on a narrow window too. */
+async function unfoldAll(page: Page): Promise<void> {
+  const folded = page.locator('.panel > h2 > [aria-expanded="false"]');
+  while ((await folded.count()) > 0) await folded.first().click();
+}
+/** Selects one more. */
+const MORE = { modifiers: ["Shift" as const] };
 const outline = (page: Page, name: string) =>
-  part(page, "Floors").getByRole("button", { name, exact: true });
+  part(page, "Floors")
+    .locator(".pick")
+    .and(page.getByText(name, { exact: true }));
 
 test("somebody signs in with a link, and out", async ({ page, house, url }) => {
   await page.goto(url);
@@ -154,19 +170,24 @@ test("one selection, whoever makes it", async ({ page, house, url }) => {
     "aria-pressed",
     "true",
   );
-  await expect(details).toContainText("400 centimetres");
+  await expect(details).toContainText("400 cm");
+  await expect(details).toContainText("Ground floor");
   // In the table and the outline.
   await part(page, "Rooms").getByLabel("Select Living room").check();
-  await outline(page, "Kitchen").click();
+  await outline(page, "Kitchen").click(MORE);
   await expect(kitchen).not.toBeChecked();
   const accent = 'rect[fill="var(--color-accent)"]';
   await expect(page.locator(accent)).toHaveAttribute("data-room", "r2");
   await fine(page, "plan-selected");
   // A group hidden is hidden in all three.
-  await part(page, "Floors").getByLabel("Show First").uncheck();
+  await part(page, "Floors").getByLabel("Show First floor").uncheck();
   await expect(page.locator('[data-room="r3"]')).toHaveCount(0);
   await expect(part(page, "Rooms").getByLabel("Select Bedroom")).toHaveCount(0);
-  await page.getByRole("button", { name: "Show everything" }).click();
+  for (const all of await page
+    .getByRole("button", { name: "Show everything" })
+    .all()) {
+    await all.click();
+  }
 });
 
 test("a command, its reason, what it touched and the history", async ({
@@ -176,39 +197,49 @@ test("a command, its reason, what it touched and the history", async ({
 }) => {
   await open(page, house, url);
   const form = part(page, "Widen the room");
-  await form.getByRole("button", { name: "Widen" }).click();
-  await expect(form.locator(".whole")).toHaveText("Select one element first.");
+  await expect(form).toHaveCount(0);
+  const rename = part(page, "Rename the room");
+  await rename.getByLabel("Name", { exact: true }).fill("Den");
+  await rename.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(rename.locator(".whole")).toHaveText(
+    "Select one element first.",
+  );
   await outline(page, "Bedroom").click();
+  await unfold(page, "Widen the room");
   await form.getByLabel("By", { exact: true }).fill("400");
-  await form.getByRole("button", { name: "Widen" }).click();
-  await expect(form.getByText("At most 300 centimetres.")).toBeVisible();
+  await form.getByRole("button", { name: "Widen", exact: true }).click();
+  await expect(form.getByText("At most 300 cm.")).toBeVisible();
   await expect(form.getByLabel("By", { exact: true })).toBeFocused();
   await expect(form.getByText("This is needed.")).toBeVisible();
   await fine(page, "command-wrong");
-  expect(house.asked.filter((r) => r.path === "/plans/change")).toHaveLength(0);
+  expect(house.asked.filter((r) => r.path.endsWith("/changes"))).toHaveLength(
+    0,
+  );
   // The service refuses, at the value it names.
   await form.getByLabel("By", { exact: true }).fill("30");
   await form.getByLabel("Reason").fill("A larger bed");
-  await form.getByRole("button", { name: "Widen" }).click();
+  await form.getByRole("button", { name: "Widen", exact: true }).click();
   await expect(
     form.locator(".field", { hasText: "By" }).locator(".wrong"),
   ).toHaveText(`${HOSTILE} is in the way.`);
   await fine(page, "command-refused");
-  await part(page, "Floors").getByRole("button", { name: "Bedroom" }).click();
   await outline(page, "Living room").click();
-  await form.getByRole("button", { name: "Widen" }).click();
-  await expect(page.getByText("Version 2 ·")).toBeVisible();
+  await form.getByRole("button", { name: "Widen", exact: true }).click();
+  await expect(page.locator(".bar").getByText("Version 2 ·")).toBeVisible();
   await expect(page.locator(".heard")).toHaveText(
-    "Version 2 is saved. Changed: Living room",
+    "Version 2 is saved. Widened Living room by 30 cm Changed: Living room",
   );
   await expect(part(page, "Floors")).toContainText("just changed");
   const history = part(page, "History");
-  await expect(history.getByRole("row").nth(1)).toContainText("A larger bed");
+  await expect(page.locator(".did")).toHaveText("Widened Living room by 30 cm");
+  await expect(history.getByRole("listitem").first()).toContainText(
+    "A larger bed",
+  );
   await fine(page, "command-done");
   await history.getByLabel("Reason").fill("Too large after all");
   await history.getByRole("button", { name: "Undo the last change" }).click();
-  await expect(page.getByText("Version 3 ·")).toBeVisible();
-  await expect(history.getByRole("row").nth(1)).toContainText(
+  await expect(page.locator(".bar").getByText("Version 3 ·")).toBeVisible();
+  await expect(history.getByRole("listitem").first()).toContainText(
     "Undid version 2",
   );
 });
@@ -220,17 +251,17 @@ test("a command for several, and another for a name", async ({
 }) => {
   await open(page, house, url);
   await outline(page, "Kitchen").click();
-  await outline(page, "Living room").click();
+  await outline(page, "Living room").click(MORE);
   const use = part(page, "Change what rooms are for");
   await use.getByLabel("Use").selectOption({ label: "Hall" });
   await use.getByLabel("Reason").fill("One open space");
-  await use.getByRole("button", { name: "Change" }).click();
-  await expect(page.getByText("Version 2 ·")).toBeVisible();
+  await use.getByRole("button", { name: "Change", exact: true }).click();
+  await expect(page.locator(".bar").getByText("Version 2 ·")).toBeVisible();
   await outline(page, "Living room").click();
   const rename = part(page, "Rename the room");
   await rename.getByLabel("Name").fill("Bedroom");
   await rename.getByLabel("Reason").fill("It is the same");
-  await rename.getByRole("button", { name: "Rename" }).click();
+  await rename.getByRole("button", { name: "Rename", exact: true }).click();
   await expect(rename.locator(".field .wrong")).toHaveText(
     "Another room is called Bedroom.",
   );
@@ -246,18 +277,18 @@ test("a command in words is confirmed before it is done", async ({
   await outline(page, "Living room").click();
   const words = part(page, "Say it in words");
   await words.getByLabel("Words").fill("paint it red");
-  await words.getByRole("button", { name: "Read" }).click();
+  await words.getByRole("button", { name: "Read", exact: true }).click();
   await expect(words.locator(".field .wrong")).toHaveText(
     "I know only: widen it by … cm.",
   );
   await words.getByLabel("Words").fill("widen it by 30 cm");
-  await words.getByRole("button", { name: "Read" }).click();
+  await words.getByRole("button", { name: "Read", exact: true }).click();
   await expect(words.getByText("Widen the room by 30 cm")).toBeVisible();
   expect(house.plan("p1").versions).toHaveLength(1);
   await fine(page, "words-confirm");
   await words.getByLabel("Reason").fill("Room for a sofa");
   await words.getByRole("button", { name: "Do it" }).click();
-  await expect(page.getByText("Version 2 ·")).toBeVisible();
+  await expect(page.locator(".bar").getByText("Version 2 ·")).toBeVisible();
 });
 
 test("somebody else's version is noticed and never overwritten", async ({
@@ -277,21 +308,21 @@ test("somebody else's version is noticed and never overwritten", async ({
     what: "Looked again",
     reason: "By somebody else",
   });
-  await rename.getByRole("button", { name: "Rename" }).click();
+  await rename.getByRole("button", { name: "Rename", exact: true }).click();
   await expect(rename.locator(".whole")).toContainText("nothing was changed");
   await expect(rename.getByLabel("Name")).toHaveValue("Pantry");
   await fine(page, "outdated");
   expect(house.plan("p1").versions).toHaveLength(2);
   await page.getByRole("button", { name: "Show the latest version" }).click();
-  await expect(page.getByText("Version 2 ·")).toBeVisible();
+  await expect(page.locator(".bar").getByText("Version 2 ·")).toBeVisible();
   await expect(rename.getByLabel("Name")).toHaveValue("Pantry");
-  await rename.getByRole("button", { name: "Rename" }).click();
-  await expect(page.getByText("Version 3 ·")).toBeVisible();
+  await rename.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(page.locator(".bar").getByText("Version 3 ·")).toBeVisible();
   // Noticed without sending anything, when the window is looked at again.
   house.plan("p1").versions.push(house.plan("p1").versions[2]!);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.locator(".notice")).toContainText(
-    "Somebody saved version 4; you are looking at version 3.",
+    "Somebody saved a later version; you are looking at version 3.",
   );
   await fine(page, "newer");
 });
@@ -300,9 +331,158 @@ test("who may only read sees no command", async ({ page, house, url }) => {
   await open(page, house, url, "vera");
   await expect(part(page, "Rooms")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Widen the room" }),
+    page.getByRole("heading", { name: "Rename the room" }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Undo the last change" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("You may look at this, but not change it."),
+  ).toBeVisible();
   await fine(page, "plan-viewer");
+  // Of another team, where the same person draws.
+  await page.getByRole("button", { name: "All plans" }).click();
+  await page.getByRole("button", { name: "Cabin" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cabin");
+  await expect(part(page, "Rename the room")).toBeVisible();
+  // Rooms with one name are told apart by what differs, wherever named.
+  await unfoldAll(page);
+  for (const name of ["Bunk, 200 cm (1)", "Bunk, 200 cm (2)", "Bunk, 260 cm"]) {
+    await expect(outline(page, name)).toBeVisible();
+    await expect(part(page, "Rooms").getByLabel(`Select ${name}`)).toHaveCount(
+      1,
+    );
+  }
+  // On one floor, floors group nothing: the uses are the groups, listed once.
+  await expect(part(page, "Floors").getByLabel("Show Bedroom")).toBeChecked();
+  await expect(part(page, "Uses")).toHaveCount(0);
+  expect(house.asked.at(-1)?.url).toContain("/plans/p%2F2%20%3F%26%23");
+});
+
+test("a view that needs a worker starts it by the policy of the page", async ({
+  page,
+  house,
+  url,
+}) => {
+  house.tower();
+  const workers: string[] = [];
+  page.on("worker", (one) => workers.push(new URL(one.url()).pathname));
+  await signIn(page, house, url);
+  await page.getByRole("button", { name: "Tower" }).click();
+  const view = part(page, "House").locator(".outside");
+  await expect(view).toHaveAttribute("aria-busy", "false");
+  // The browser may tell of it a moment later.
+  await expect
+    .poll(() => workers)
+    .toEqual([expect.stringMatching(/^\/assets\/tree-worker-[\w-]+\.js$/)]);
+  const canvas = view.locator("canvas");
+  const box = (await canvas.boundingBox())!;
+  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect(part(page, "Selected").getByRole("heading")).toContainText([
+    "Selected",
+    /^Room \d+$/,
+  ]);
+});
+
+test.describe("a reader of another language", () => {
+  test.use({ locale: "it-IT" });
+  test("has dates as theirs, on a page in English", async ({
+    page,
+    house,
+    url,
+  }) => {
+    await signIn(page, house, url);
+    await expect(
+      part(page, "Plans")
+        .getByText(/5 gen 2026/)
+        .first(),
+    ).toBeVisible();
+  });
+});
+
+test("why nobody can change it stands where the commands would", async ({
+  page,
+  house,
+  url,
+}) => {
+  house.locked = "This plan is with the builder.";
+  await open(page, house, url);
+  await expect(page.locator(".why-not")).toHaveText(house.locked);
+  await expect(part(page, "Rename the room")).toHaveCount(0);
+  await expect(part(page, "Say it in words")).toHaveCount(0);
+  await fine(page, "locked");
+});
+
+test("a picture that is still being made is asked for again", async ({
+  page,
+  house,
+  url,
+}) => {
+  house.stage = "Drawing";
+  await open(page, house, url);
+  const note = page.getByText("is still being drawn");
+  await expect(note).toBeVisible();
+  await outline(page, "Kitchen").click();
+  await fine(page, "being-drawn");
+  const asked = (): number =>
+    house.asked.filter((r) => r.url.includes("version=1")).length;
+  await expect.poll(asked).toBeGreaterThan(0);
+  house.stage = "Drawn";
+  await expect(note).toHaveCount(0);
+  const before = asked();
+  await expect(outline(page, "Kitchen")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.waitForTimeout(4000);
+  expect(asked()).toBe(before);
+  house.stage = "NotDrawn";
+  await page.reload();
+  await expect(page.getByText("could not be drawn")).toBeVisible();
+});
+
+test("the house in three dimensions shares the selection", async ({
+  page,
+  house,
+  url,
+}) => {
+  const workers: string[] = [];
+  page.on("worker", (one) => workers.push(one.url()));
+  await open(page, house, url);
+  const view = part(page, "House");
+  const canvas = view.locator("canvas");
+  const chosen = page.locator('.pick[aria-pressed="true"]');
+  await expect(view.locator("[aria-busy=false]")).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect(chosen).toHaveCount(1);
+  const picture = async (): Promise<string> =>
+    (await canvas.screenshot()).toString("base64");
+  const one = await chosen.textContent();
+  const before = await picture();
+  // Selected in the outline, it is another picture; hidden, another again.
+  await outline(page, one === "Kitchen" ? "Living room" : "Kitchen").click();
+  await expect.poll(picture).not.toBe(before);
+  const selected = await picture();
+  await part(page, "Floors").getByLabel("Show First floor").uncheck();
+  await expect.poll(picture).not.toBe(selected);
+  // On a narrow window what is selected comes right below the view.
+  if (test.info().project.name === "narrow") {
+    const [above, details, list] = await Promise.all(
+      [canvas, part(page, "Selected"), part(page, "Floors")].map((one) =>
+        one.boundingBox(),
+      ),
+    );
+    expect(details!.y).toBeGreaterThan(above!.y);
+    expect(list!.y).toBeGreaterThan(details!.y);
+  }
+  // By keyboard too.
+  await canvas.focus();
+  await page.keyboard.press("Escape");
+  await expect(chosen).toHaveCount(0);
+  await fine(page, "house");
+  // A house so small is prepared without a worker.
+  expect(workers).toEqual([]);
 });
 
 test("the address keeps the place, and nothing of the session", async ({
@@ -347,7 +527,7 @@ test("a session that ends leads to the sign-in", async ({
   const rename = part(page, "Rename the room");
   await rename.getByLabel("Name").fill("Pantry");
   await rename.getByLabel("Reason").fill("Smaller now");
-  await rename.getByRole("button", { name: "Rename" }).click();
+  await rename.getByRole("button", { name: "Rename", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
 });
 
@@ -356,14 +536,14 @@ test(
   { tag: "@complains" },
   async ({ page, house, url, complaints }) => {
     await signIn(page, house, url);
-    house.instead.set("/plans/open", {
+    house.instead.set("/plans/p1", {
       status: 200,
       body: '{"plan":"p1","evil":1}',
     });
     await page.getByRole("button", { name: "House by the lake" }).click();
     await expect(page.getByRole("alert")).toContainText("not in its contract");
     await fine(page, "unexpected");
-    house.instead.set("/plans/open", { status: 500, body: "<b>stack</b>" });
+    house.instead.set("/plans/p1", { status: 500, body: "<b>stack</b>" });
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("alert")).toContainText(
       "did not answer as it should",
@@ -396,15 +576,24 @@ test("everything is done with the keyboard", async ({ page, house, url }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "House by the lake",
   );
+  const narrow = test.info().project.name === "narrow";
+  if (narrow) {
+    await to("Floors");
+    await page.keyboard.press("Enter");
+  }
   await to("Living room");
   await page.keyboard.press("Space");
+  if (narrow) {
+    await to("Widen the room");
+    await page.keyboard.press("Enter");
+  }
   await to("By");
   await page.keyboard.type("20");
   await page.keyboard.press("Tab");
   await page.keyboard.type("A wider sofa");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Version 2 ·")).toBeVisible();
+  await expect(page.locator(".bar").getByText("Version 2 ·")).toBeVisible();
 });
 
 test("the skip link leads to the content", async ({ page, house, url }) => {

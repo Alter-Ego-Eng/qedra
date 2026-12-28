@@ -4,6 +4,9 @@
  */
 
 import type { Given } from "../../../../generated/web/house_planner/web-app/src/application.ts";
+import { houseView } from "./house-view.ts";
 import { planView } from "./plan-view.ts";
 
-export const outside: Given = { components: { PlanView: planView } };
+export const outside: Given = {
+  components: { PlanView: planView, HouseView: houseView },
+};

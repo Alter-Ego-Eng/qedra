@@ -24,6 +24,7 @@ import {
   atMost,
   choice,
   integer,
+  keyed,
   limited,
   list,
   longest,
@@ -34,6 +35,7 @@ import {
   record,
   shortest,
   text,
+  truth,
   union,
   variant,
 } from "./values.ts";
@@ -103,6 +105,15 @@ export type Floor = OneOf<typeof Floor>;
 export const Floor = choice("Floor", {
   Ground: "Ground",
   First: "First",
+});
+
+/** How far the picture of a version is. */
+export type Stage = OneOf<typeof Stage>;
+
+export const Stage = choice("Stage", {
+  Drawn: "Drawn",
+  Drawing: "Drawing",
+  NotDrawn: "NotDrawn",
 });
 
 /** A room, a rectangle on its floor. */
@@ -175,6 +186,7 @@ export const UseRooms: Maker<UseRooms, "kind"> = variant("UseRooms", () => ({
 /** A plan as the list of plans shows it. */
 export interface PlanEntry extends CheckedObject<"PlanEntry"> {
   readonly id: PlanEntryId;
+  readonly team: string;
   readonly name: string;
   readonly version: number;
   /** When somebody last changed it. */
@@ -185,6 +197,7 @@ export interface PlanEntry extends CheckedObject<"PlanEntry"> {
 
 export const PlanEntry: Maker<PlanEntry> = record("PlanEntry", () => ({
   id: PlanEntryId,
+  team: limited(text, longest(40)),
   name: limited(text, longest(80)),
   version: limited(integer, atLeast(1), atMost(100000)),
   changed: moment,
@@ -209,23 +222,95 @@ export const PlanRequest: Maker<PlanRequest> = record("PlanRequest", () => ({
   plan: Identifier,
 }));
 
+/** An OpenRequest. */
+export interface OpenRequest extends CheckedObject<"OpenRequest"> {
+  readonly plan: Identifier;
+  /** None: the latest. */
+  readonly version: number | null;
+}
+
+export const OpenRequest: Maker<OpenRequest, "version"> = record(
+  "OpenRequest",
+  () => ({
+    plan: Identifier,
+    version: optional(limited(integer, atLeast(1), atMost(100000))),
+  }),
+);
+
 /** One version of a plan, whole. */
 export interface PlanVersion extends CheckedObject<"PlanVersion"> {
   readonly plan: Identifier;
   readonly name: string;
   readonly version: number;
+  /** Whose it is: what somebody may do is theirs in this team. */
+  readonly team: string;
+  /** Why nobody can change it. */
+  readonly locked: string | null;
+  readonly stage: Stage;
+  readonly floors: readonly FloorEntry[];
   readonly rooms: readonly Room[];
+  /** What the sketch had and the plan does not. */
+  readonly leftOut: readonly LeftOut[];
+  /** What the plan is good for. */
+  readonly terms: string;
   /** The rooms the last change touched. */
   readonly touched: readonly RoomId[];
 }
 
-export const PlanVersion: Maker<PlanVersion, "rooms" | "touched"> = record(
-  "PlanVersion",
+export const PlanVersion: Maker<
+  PlanVersion,
+  "locked" | "floors" | "rooms" | "leftOut" | "touched"
+> = record("PlanVersion", () => ({
+  plan: Identifier,
+  name: limited(text, longest(80)),
+  version: limited(integer, atLeast(1), atMost(100000)),
+  team: limited(text, longest(40)),
+  locked: optional(limited(text, longest(200))),
+  stage: Stage,
+  floors: list(FloorEntry),
+  rooms: list(Room),
+  leftOut: keyed("left_out", list(LeftOut)),
+  terms: limited(text, longest(300)),
+  touched: list(RoomId),
+}));
+
+/** A floor, from the lowest. */
+export interface FloorEntry extends CheckedObject<"FloorEntry"> {
+  readonly id: Floor;
+  readonly name: string;
+  /** Whether it is shown at first. */
+  readonly shown: boolean;
+}
+
+export const FloorEntry: Maker<FloorEntry> = record("FloorEntry", () => ({
+  id: Floor,
+  name: limited(text, longest(40)),
+  shown: truth,
+}));
+
+/** A LeftOut. */
+export interface LeftOut extends CheckedObject<"LeftOut"> {
+  readonly what: string;
+  readonly count: number;
+}
+
+export const LeftOut: Maker<LeftOut> = record("LeftOut", () => ({
+  what: limited(text, longest(80)),
+  count: limited(integer, atLeast(1), atMost(1000)),
+}));
+
+/** What a change did; the plan is then opened again. */
+export interface PlanSaved extends CheckedObject<"PlanSaved"> {
+  readonly version: number;
+  readonly done: string;
+  readonly touched: readonly RoomId[];
+}
+
+export const PlanSaved: Maker<PlanSaved, "touched"> = record(
+  "PlanSaved",
   () => ({
-    plan: Identifier,
-    name: limited(text, longest(80)),
     version: limited(integer, atLeast(1), atMost(100000)),
-    rooms: list(Room),
+    done: limited(text, longest(200)),
     touched: list(RoomId),
   }),
 );
@@ -295,12 +380,15 @@ export const VersionEntry: Maker<VersionEntry> = record("VersionEntry", () => ({
 /** A PlanHistory. */
 export interface PlanHistory extends CheckedObject<"PlanHistory"> {
   readonly versions: readonly VersionEntry[];
+  /** Whether there are older ones. */
+  readonly more: boolean;
 }
 
 export const PlanHistory: Maker<PlanHistory, "versions"> = record(
   "PlanHistory",
   () => ({
     versions: list(VersionEntry),
+    more: truth,
   }),
 );
 
@@ -362,18 +450,29 @@ export const AddressRequest: Maker<AddressRequest> = record(
 /** Who is signed in, and what they are. */
 export interface Session extends CheckedObject<"Session"> {
   readonly person: Personal<PersonName>;
-  readonly roles: readonly string[];
+  readonly teams: readonly TeamRoles[];
   /** Sent back with each operation, against forged requests. */
   readonly token: string;
 }
 
-export const Session: Maker<Session, "roles"> = record("Session", () => ({
+export const Session: Maker<Session, "teams"> = record("Session", () => ({
   person: personal(limited(PersonName, longest(200))),
-  roles: list(limited(text, longest(40))),
+  teams: list(TeamRoles),
   token: limited(text, longest(200)),
 }));
 
-/** What the drawing of a plan is given. */
+/** What somebody is in a team. */
+export interface TeamRoles extends CheckedObject<"TeamRoles"> {
+  readonly team: string;
+  readonly may: readonly string[];
+}
+
+export const TeamRoles: Maker<TeamRoles, "may"> = record("TeamRoles", () => ({
+  team: limited(text, longest(40)),
+  may: list(limited(text, longest(40))),
+}));
+
+/** What a view of a plan is given: the drawing, and the model of the house. */
 export interface PlanViewInputs extends CheckedObject<"PlanViewInputs"> {
   readonly rooms: readonly Room[];
   readonly selected: readonly RoomId[];
@@ -434,7 +533,7 @@ export const Change: Schema<Change> = union("Change", () => [
   UseRooms,
 ]);
 
-/** What happens on the drawing. */
+/** What happens on a view of a plan. */
 export type PlanViewEvent = RoomsPicked | RoomPointed;
 
 export const PlanViewEvent: Schema<PlanViewEvent> = union(
@@ -442,7 +541,7 @@ export const PlanViewEvent: Schema<PlanViewEvent> = union(
   () => [RoomsPicked, RoomPointed],
 );
 
-/** What the drawing can be asked to do. */
+/** What a view of a plan can be asked to do. */
 export type PlanViewCommand = ShowEverything;
 
 export const PlanViewCommand: Schema<PlanViewCommand> = union(
