@@ -221,7 +221,10 @@ class Judge:
             new = problems(f, self.rules) - self.before
             if kind == "SplitWall":
                 # A new wall has the faults that the wall it was cut from has: no new kind of fault.
-                new = collections.Counter({m: c for m, c in new.items() if m not in self.before})
+                # (its identity is another: a message names the wall by it)
+                bare = lambda m: re.sub(r"'[0-3][\w$]{21}'", "'G'", m)
+                known = {bare(m) for m in self.before}
+                new = collections.Counter({m: c for m, c in new.items() if bare(m) not in known})
             check(not new, f"the validator finds more: {list(new)[:3]}")
             self.counts["validated"] += 1
         ids = [x.GlobalId for x in f.by_type("IfcRoot")]
