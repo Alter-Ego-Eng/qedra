@@ -451,6 +451,16 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   `wasm-component` asks of the core: its types and its refusals, until its own
   wrapper is a transformation. Next: `rust-axum`, with what step 54d (6)
   lists.
+  **`rust-axum`, sized on 2026-12-28:** the generator is 4,051 lines of Rust (`domain` 979, `query` 970, `api` 652, `lib` 465,
+  `store` 354, `secrets` 232, `nested` 186, `layout` 112, `formats` 101) that write the service by `format!` of
+  strings, plus 14 hand-written templates; 9 files of every service come from it. It is not one feature but a sequence, each
+  step to leave every committed output (`generated/local`, `generated/cloud`, the 377 files of slice 4) byte for byte as it is: (1) the
+  Rust metamodel and its grammar grow as 54d (6) lists (chains of one operator as a list, `if … else` and `match` as
+  expressions, blocks, `.await`, macros, texts, `use` lists, modules, private items, attributes with values), each
+  checked on the `no_std` crates before `rust-axum` uses it; (2) what the engine does that the transformation language
+  cannot (the regular expression of a format, `rust::string`, widths) is made a term or an operation of the language;
+  (3) then the files from the smallest, `error.rs` and `secret.rs`, to `model.rs`, `store.rs` and `api.rs`. `formats.rs` looks
+  the smallest and is not: it builds regular expressions with `cartridge-api/src/pattern.rs`, which comes after (2).
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and
