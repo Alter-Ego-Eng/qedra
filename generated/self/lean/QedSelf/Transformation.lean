@@ -67,7 +67,9 @@ def Relation.description : Relation → _root_.String
   `itemCount` in snake case is `item_count`, in kebab case `item-count`;
   the plural of `order_line` is `order_lines`; `Progress` in camel case is
   `progress`, as attributes are named; `itemCount` in constant case is
-  `ITEM_COUNT`, as C names the values of its enumerations; the words of
+  `ITEM_COUNT`, as C names the values of its enumerations; `EUR` in
+  pascal case is `Eur` and `itemCount` `ItemCount`, as Rust names types
+  and variants; the words of
   `startInfusion` are `start infusion`, as models write it. The article
   of `Order` is `an` and of `User` `a`, as qed's language writes them
   (step 56a); the capital article is `An` and `A`. The first line of a
@@ -90,6 +92,7 @@ inductive Naming where
   | SingleLine
   | SentenceCase
   | Phrase
+  | PascalCase
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Naming where
@@ -106,6 +109,7 @@ instance : ToJson Naming where
     | .SingleLine => .str "SingleLine"
     | .SentenceCase => .str "SentenceCase"
     | .Phrase => .str "Phrase"
+    | .PascalCase => .str "PascalCase"
 
 instance : FromJson Naming where
   fromJson?
@@ -121,11 +125,12 @@ instance : FromJson Naming where
     | .str "SingleLine" => .ok .SingleLine
     | .str "SentenceCase" => .ok .SentenceCase
     | .str "Phrase" => .ok .Phrase
+    | .str "PascalCase" => .ok .PascalCase
     | _ => .error "expected a Naming"
 
 /-- Every value, in the order of the model. -/
 def Naming.all : _root_.List Naming :=
-  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase, .Words, .Article, .CapitalArticle, .FirstLine, .SingleLine, .SentenceCase, .Phrase]
+  [.SnakeCase, .KebabCase, .Plural, .CamelCase, .ConstantCase, .Words, .Article, .CapitalArticle, .FirstLine, .SingleLine, .SentenceCase, .Phrase, .PascalCase]
 
 /-- The value's name in the model. -/
 def Naming.name : Naming → _root_.String
@@ -141,6 +146,7 @@ def Naming.name : Naming → _root_.String
   | .SingleLine => "SingleLine"
   | .SentenceCase => "SentenceCase"
   | .Phrase => "Phrase"
+  | .PascalCase => "PascalCase"
 
 /-- The value's description in the model (empty if it has none). -/
 def Naming.description : Naming → _root_.String
@@ -156,6 +162,7 @@ def Naming.description : Naming → _root_.String
   | .SingleLine => ""
   | .SentenceCase => ""
   | .Phrase => ""
+  | .PascalCase => ""
 
 /-- A value: an object, a list, a number, a text or a truth value. Conditions
   are terms whose value is a truth value (`whether ...` writes one where a
@@ -172,8 +179,11 @@ inductive Term where
     the value; `each Transition identified by ...` for a list of ids. -/
   | Lookup («class» : String) (ids : Term) (each : Bool)
   /-- `each move of the moves of the event such that ...`, in the order of
-    the list or `sorted by` a value of each element. -/
-  | Each («variable» : String) (list : Term) (condition : Option Term) (key : Option Term)
+    the list or `sorted by` a value of each element; with a class, `each
+    Call within the rule such that ...`: every object of that class
+    contained, at any depth, in the value, itself included, in the order it
+    is written. -/
+  | Each («variable» : String) («class» : Option String) (list : Term) (condition : Option Term) (key : Option Term)
   /-- `a Branch from ...`: the mapping that makes that class from those
     sources; over a list as first source, one object per element. -/
   | Make (made : String) (label : Option String) (sources : Array Term)
@@ -254,7 +264,7 @@ partial def Term.toJsonImpl : Term → Json
   | .Nav name object distinct => .obj #[("Nav", .obj #[("name", toJson name), ("object", Term.toJsonImpl object), ("distinct", toJson distinct)])]
   | .First list => .obj #[("First", .obj #[("list", Term.toJsonImpl list)])]
   | .Lookup «class» ids each => .obj #[("Lookup", .obj #[("class", toJson «class»), ("ids", Term.toJsonImpl ids), ("each", toJson each)])]
-  | .Each «variable» list condition key => .obj #[("Each", .obj #[("variable", toJson «variable»), ("list", Term.toJsonImpl list), ("condition", (Json.ofOption Term.toJsonImpl) condition), ("key", (Json.ofOption Term.toJsonImpl) key)])]
+  | .Each «variable» «class» list condition key => .obj #[("Each", .obj #[("variable", toJson «variable»), ("class", (Json.ofOption toJson) «class»), ("list", Term.toJsonImpl list), ("condition", (Json.ofOption Term.toJsonImpl) condition), ("key", (Json.ofOption Term.toJsonImpl) key)])]
   | .Make made label sources => .obj #[("Make", .obj #[("made", toJson made), ("label", (Json.ofOption toJson) label), ("sources", (Json.ofArray Term.toJsonImpl) sources)])]
   | .IntTerm value => .obj #[("IntTerm", .obj #[("value", toJson value)])]
   | .TextTerm value => .obj #[("TextTerm", .obj #[("value", toJson value)])]
@@ -292,7 +302,7 @@ partial def Term.fromJsonImpl (j : Json) : Except String Term := do
   | "Nav" => return .Nav (← body.getWith fromJson? "name") (← body.getWith Term.fromJsonImpl "object") (← body.getWith fromJson? "distinct")
   | "First" => return .First (← body.getWith Term.fromJsonImpl "list")
   | "Lookup" => return .Lookup (← body.getWith fromJson? "class") (← body.getWith Term.fromJsonImpl "ids") (← body.getWith fromJson? "each")
-  | "Each" => return .Each (← body.getWith fromJson? "variable") (← body.getWith Term.fromJsonImpl "list") (← body.getWith (Json.toOption Term.fromJsonImpl) "condition") (← body.getWith (Json.toOption Term.fromJsonImpl) "key")
+  | "Each" => return .Each (← body.getWith fromJson? "variable") (← body.getWith (Json.toOption fromJson?) "class") (← body.getWith Term.fromJsonImpl "list") (← body.getWith (Json.toOption Term.fromJsonImpl) "condition") (← body.getWith (Json.toOption Term.fromJsonImpl) "key")
   | "Make" => return .Make (← body.getWith fromJson? "made") (← body.getWith (Json.toOption fromJson?) "label") (← body.getWith (Json.toArray Term.fromJsonImpl) "sources")
   | "IntTerm" => return .IntTerm (← body.getWith fromJson? "value")
   | "TextTerm" => return .TextTerm (← body.getWith fromJson? "value")
@@ -480,8 +490,14 @@ structure Transformation where
   /-- The source metamodels, by model name, in order: a class name is looked
     up in the first that defines it. -/
   sources : Array String
-  /-- The target metamodel, by model name. -/
-  target : String
+  /-- The target metamodel, by model name; none for one that only adds
+    attributes to the source classes, for others to use. -/
+  target : Option String
+  /-- The transformations it uses, by name (`using BoundedReading`), which
+    read the same source metamodels: their derived attributes, mappings
+    and refusals come after its own, as if written in it. Its own
+    definition of an attribute of a class stands instead of theirs. -/
+  uses : Array String
   description : Option String
   derived : Array Derived
   /-- The first is the entry: it makes the output from the first input,
@@ -498,7 +514,8 @@ instance : ToJson Transformation where
     ("name", toJson x.name),
     ("version", toJson x.version),
     ("sources", (Json.ofArray toJson) x.sources),
-    ("target", toJson x.target),
+    ("target", (Json.ofOption toJson) x.target),
+    ("uses", (Json.ofArray toJson) x.uses),
     ("description", (Json.ofOption toJson) x.description),
     ("derived", (Json.ofArray toJson) x.derived),
     ("mappings", (Json.ofArray toJson) x.mappings),
@@ -510,7 +527,8 @@ instance : FromJson Transformation where
       name := (← j.getWith fromJson? "name"),
       version := (← j.getWith fromJson? "version"),
       sources := (← j.getWith (Json.toArray fromJson?) "sources"),
-      target := (← j.getWith fromJson? "target"),
+      target := (← j.getWith (Json.toOption fromJson?) "target"),
+      uses := (← j.getWith (Json.toArray fromJson?) "uses"),
       description := (← j.getWith (Json.toOption fromJson?) "description"),
       derived := (← j.getWith (Json.toArray fromJson?) "derived"),
       mappings := (← j.getWith (Json.toArray fromJson?) "mappings"),

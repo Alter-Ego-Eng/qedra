@@ -224,8 +224,8 @@ The Part NoStdCartridge has:
 > no_std Rust.
   - path: "crates/cartridges/rust-no-std"
   - making: Handwritten
-  - models: "model/grammar/rust.print.ebnf"
-  - uses: "crates/cartridge-api" and "crates/model"
+  - models: "model/transformations/rust-no-std.tuml" and "model/grammar/rust.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/model" and "crates/transform"
   - next: "56c"
 
 The Part WasmCartridge has:

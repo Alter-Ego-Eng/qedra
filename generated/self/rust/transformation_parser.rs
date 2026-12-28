@@ -25,6 +25,7 @@ pub(crate) struct TransformationParts {
     pub(crate) version: Option<i64>,
     pub(crate) sources: Vec<String>,
     pub(crate) target: Option<String>,
+    pub(crate) uses: Vec<String>,
     pub(crate) description: Option<String>,
     pub(crate) derived: Vec<Derived>,
     pub(crate) mappings: Vec<Mapping>,
@@ -37,7 +38,8 @@ impl TransformationParts {
             name: self.name.unwrap_or_default(),
             version: self.version.unwrap_or_default(),
             sources: self.sources,
-            target: self.target.unwrap_or_default(),
+            target: self.target,
+            uses: self.uses,
             description: self.description,
             derived: self.derived,
             mappings: self.mappings,
@@ -167,8 +169,18 @@ fn r_transformation(r: &mut Reader, p: &mut TransformationParts) -> Result<(), E
         r.keyword("and")?;
         r.word(class::WORD, &mut p.sources)?;
     }
-    r.keyword("to")?;
-    r.word(class::WORD, &mut p.target)?;
+    if r.is("to") {
+        r.keyword("to")?;
+        r.word(class::WORD, &mut p.target)?;
+    }
+    if r.is("using") {
+        r.keyword("using")?;
+        r.word(class::WORD, &mut p.uses)?;
+        while r.is("and") {
+            r.keyword("and")?;
+            r.word(class::WORD, &mut p.uses)?;
+        }
+    }
     r.symbol(Tok::Period)?;
     if r.starts(class::TUML_DESCRIPTION) {
         r.word(class::TUML_DESCRIPTION, &mut p.description)?;

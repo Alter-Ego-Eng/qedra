@@ -188,4 +188,4 @@ pub fn run_or_refuse(
 }
 
 /// The stack of a transformation's thread.
-const STACK: usize = 64 << 20;
+const STACK: usize = 256 << 20;

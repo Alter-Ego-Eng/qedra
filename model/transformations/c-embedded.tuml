@@ -1,4 +1,4 @@
-Transformation CEmbedded, version 1, from Bounded and Procedure and Qed and Target to C.
+Transformation CEmbedded, version 1, from Bounded and Procedure and Qed and Target to C using BoundedReading.
 > The header and the source of the embedded C of a model (step 54d, slice
 > 5), made for the `c-embedded` cartridge and printed by the printing
 > grammar `model/grammar/c.print.ebnf`. The header: the comment that says
@@ -28,15 +28,6 @@ The state code of a Target is the code of the first of (each status of the statu
 
 The refusal code of a Target is the code of the first of (each status of the statuses of the target such that the meaning of the status is equal to "Refused").
 
-The machine procedures of a BoundedClass are for each machine of the machines of the procedures such that the class of the machine is equal to the class of the bounded class, the procedures of the machine.
-> What each event of the class does.
-
-The moves of an Event are each Transition identified by the transitions of the event.
-> The transitions on the event, in the order of the state machine.
-
-The parameters of an Event are the params of the event of the first of the moves of the event.
-> The transitions on one event share its parameters.
-
 The c name of a Parameter is (the escape prefix of the target followed by the snake case of the name of the parameter followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the parameter, otherwise the snake case of the name of the parameter).
 
 The identifier of a Parameter is (the c name of the parameter followed by "_arg" if there is a word of the texts "self", "next", "status", "position", "found", "every", "sum", "result" and "gives" such that the word is equal to the c name of the parameter, otherwise the c name of the parameter).
@@ -46,10 +37,6 @@ The type name of a Parameter is (the snake case of the name of the Enum identifi
 > Parameters arrive as 32-bit integers and are checked against their
 > ranges.
 
-The low of a Parameter is ("negative " followed by negative the min of the range of the parameter if the min of the range of the parameter is less than 0, otherwise the min of the range of the parameter).
-
-The high of a Parameter is ("negative " followed by negative the max of the range of the parameter if the max of the range of the parameter is less than 0, otherwise the max of the range of the parameter).
-
 The literal low of a Parameter is ("(-2147483647 - 1)" if the min of the range of the parameter is equal to negative 2147483648, "-" followed by negative the min of the range of the parameter if the min of the range of the parameter is less than 0, otherwise the min of the range of the parameter).
 > A bound as C writes it: the smallest 32-bit integer as an expression,
 > its literal being out of range for `int`.
@@ -57,8 +44,6 @@ The literal low of a Parameter is ("(-2147483647 - 1)" if the min of the range o
 The literal high of a Parameter is ("(-2147483647 - 1)" if the max of the range of the parameter is equal to negative 2147483648, "-" followed by negative the max of the range of the parameter if the max of the range of the parameter is less than 0, otherwise the max of the range of the parameter).
 
 The bounds of a Parameter is (" from " followed by the low of the parameter followed by " to " followed by the high of the parameter if the parameter has a range, otherwise "").
-
-The model class of a BoundedClass is the Class identified by the class of the bounded class.
 
 The external of a BoundedClass is (whether there is an Invocation within the machine procedures of the bounded class such that the number of the cases of the Operation identified by the operation of the invocation is equal to 0 if the bounded class has a machine, otherwise false).
 > Whether an event of the class calls a function of the integrator.
@@ -71,8 +56,6 @@ The stated of a BoundedClass is whether not (there is a rule of the class rules 
 > list calls a function, which ACSL cannot) and no event calls a function
 > of the integrator, whose result is checked at run time: then `init` and
 > the events can be proved never to fail their check.
-
-The model attribute of a Value is the Attribute identified by the attribute of the value.
 
 The unsigned of a Value is whether the value has a storage and the min of the storage of the value is at least 0.
 
@@ -98,17 +81,6 @@ The wide of a Value is whether the value has a storage and the min of the storag
 > kept. Cast to `int32_t`, a damaged value of 2147483648 or more would be
 > negative, and pass for one below the highest.
 
-The above of a Value is whether the kind of the value is an IntKind and the min of the range of the kind of the value is greater than the min of the storage of the value.
-> Whether the range of an integer starts above the lowest value its type
-> holds: then it is checked.
-
-The below of a Value is whether the kind of the value is an IntKind and the max of the range of the kind of the value is less than the max of the storage of the value.
-
-The checked of a Value is whether the above of the value is equal to true or the below of the value is equal to true.
-
-The storage of a Value is (the first of (each storage type of the types of the target such that the min of the storage type is at most the min of the range of the kind of the value and the max of the storage type is at least the max of the range of the kind of the value) if the kind of the value is an IntKind, otherwise nothing).
-> The first type of the target that holds the value's range.
-
 The count storage of a Value is (the first of (each storage type of the types of the target such that the min of the storage type is at most 0 and the max of the storage type is at least the capacity of the value) if the value has a capacity, otherwise nothing).
 > The type of the count of a list: the first that holds its capacity.
 
@@ -127,20 +99,8 @@ The name of a Value is the snake case of the name of the Attribute identified by
 The identifier of a Value is (the escape prefix of the target followed by the name of the value followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the name of the value, otherwise the name of the value).
 > A reserved word of C is escaped (`default_`).
 
-The low of a Range is ("negative " followed by negative the min of the range if the min of the range is less than 0, otherwise the min of the range).
-> A bound as the documentation writes it: `negative 40`.
-
-The high of a Range is ("negative " followed by negative the max of the range if the max of the range is less than 0, otherwise the max of the range).
-
 The bounds of a Value is ("From " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value followed by "." if the kind of the value is an IntKind and the value has no capacity, "At most " followed by the capacity of the value followed by " values, each from " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value followed by ": the first `" followed by the identifier of the value followed by "_count` elements." if the kind of the value is an IntKind, "At most " followed by the capacity of the value followed by " values: the first `" followed by the identifier of the value followed by "_count` elements." if the value has a capacity, otherwise nothing).
 > What the documentation of a member says of its range and capacity.
-
-The stored of a Field is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the field).
-> The stored value a rule reads.
-
-The stored of a Count is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the count).
-
-The stored of an Item is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the item).
 
 The c text of a Constant is ("(-2147483647 - 1)" if the value of the constant is equal to negative 2147483648, "-" followed by negative the value of the constant if the value of the constant is less than 0, otherwise "" followed by the value of the constant).
 > An integer as C writes it: the smallest 32-bit integer as an expression,
@@ -182,10 +142,6 @@ The c of a Unary is a Unary with operator (("Not" if the operator of the unary i
 
 The c operand of a Unary is a Paren with inner the c of the unary.
 
-The simple of a Binary is whether ((the operator of the binary is equal to "Add" or the operator of the binary is equal to "Sub") and the right of the binary is a Constant and the value of the right of the binary is equal to 0) or (the operator of the binary is equal to "Mul" and the right of the binary is a Constant and the value of the right of the binary is equal to 1).
-> `x + 0`, `x - 0`, `x * 1`: left by expanding a call with such an
-> argument, and written as `x` (MISRA C:2012 rule 2.2, no dead code).
-
 The c operator of a Binary is ("Equal" if the operator of the binary is equal to "Eq", "NotEqual" if the operator of the binary is equal to "Ne", "Less" if the operator of the binary is equal to "Lt", "LessOrEqual" if the operator of the binary is equal to "Le", "Greater" if the operator of the binary is equal to "Gt", "GreaterOrEqual" if the operator of the binary is equal to "Ge", otherwise the operator of the binary).
 
 The c of a Binary is (the c of the left of the binary if the simple of the binary is equal to true, otherwise a Binary with operator the c operator of the binary, left the c operand of the left of the binary and right the c operand of the right of the binary).
@@ -206,16 +162,11 @@ The conjuncts of a Value are (the count bound of the value followed by nothing i
 The valid of a BoundedClass are (for each value of the values of the bounded class, the conjuncts of the value) followed by (for each rule of the class rules of the bounded class such that the calls of the rule is equal to false, a Paren with inner the c of the value of the rule).
 > The conjuncts of the predicate of a class: its values, then its rules.
 
-The owner of a Value is the first of (each bounded class of the classes of the view such that there is an other of the values of the bounded class such that the other is equal to the value).
-> The class a stored value belongs to.
-
 The checks of a Value are ((a CommentStatement with text (the attribute of the value followed by ": at most " followed by the capacity of the value followed by " values")) followed by an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right (a Paren with inner (a Binary with operator "LessOrEqual", left (an Atom with text ("self->" followed by the identifier of the value followed by "_count")) and right (an Atom with text (the capacity of the value followed by "U"))))) if the value has a capacity, otherwise nothing) followed by ((a CommentStatement with text (the attribute of the value followed by ": each from " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value)) followed by a ForStatement, the checked, from the value, and the owner of the value if the value has a capacity and the checked of the value is equal to true, (a CommentStatement with text (the attribute of the value followed by ": from " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value)) followed by (for each term of (the terms of a Conjunction, the scalar, from the value), an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right the term)) if the checked of the value is equal to true, otherwise nothing).
 > What `rules_hold` checks of a value, each check after a comment that
 > says it: a list's count, then the range of each element or of the value.
 
 The checks of a Rule are (a CommentStatement with text (the rule of the rule followed by ": rule \"" followed by the words of the name of the rule followed by "\"")) followed by an Assignment with target "holds", operator "Set" and value (a Binary with operator "And", left (an Atom with text "holds") and right (a Paren with inner the c of the value of the rule)).
-
-The class rules of a BoundedClass are each rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class.
 
 The calls of a Rule is whether there is a Loop within the value of the rule or there is an Accumulate within the value of the rule or there is a Repeat within the value of the rule.
 > Whether a rule reads a list in a loop: it then calls a function, which
@@ -379,17 +330,12 @@ The inner loops of an Accumulate are the loops of the value of the accumulate.
 
 The element type of an Accumulate is "int32_t".
 
-The bound name of an Accumulate is the variable of the accumulate.
-> The name a loop, sum or rounds gives its element inside it.
-
 The loops of a Repeat are the loops of the start of the repeat followed by the loops of the step of the repeat followed by the loops of the stop of the repeat followed by the repeat.
 
 The inner loops of a Repeat are the loops of the step of the repeat followed by the loops of the stop of the repeat.
 > The start is read before the rounds, outside them.
 
 The element type of a Repeat is "int32_t".
-
-The bound name of a Repeat is the var of the repeat.
 
 The loops of an Earlier are nothing.
 
@@ -467,8 +413,6 @@ The element of a Repeat is (the rule of the rule of the repeat if the in rule of
 The home of a Repeat is (the owner of the rule of the repeat if the in rule of the repeat is equal to true, the owner of the stored list of the selection of the repeat if the in selection of the repeat is equal to true, otherwise the owner of the branch of the repeat).
 
 The parameters of a Repeat are (the params of the model query of the selection of the repeat if the in selection of the repeat is equal to true, otherwise the params of the event of the Transition identified by the transition of the branch of the repeat).
-
-The stored of an Accumulate is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the accumulate).
 
 The prefix of an Accumulate is the snake case of the name of the model class of the home of the accumulate.
 
@@ -556,15 +500,9 @@ The state prefix of a BoundedClass is the constant case of the name of the model
 
 The listed of a BoundedClass is whether there is a value of the values of the bounded class such that the value has a capacity.
 
-The procedure of a Branch is the first of (for each machine of the machines of the procedures, each procedure of the procedures of the machine such that there is an other of the branches of the procedure such that the other is equal to the branch).
-
 The machine of a Branch is the first of (each machine of the machines of the procedures such that there is an other of the procedures of the machine such that the other is equal to the procedure of the branch).
 
 The owner of a Branch is the first of (each bounded class of the classes of the view such that the class of the bounded class is equal to the class of the machine of the branch).
-
-The earlier of a Branch are each other of the part of the branches of the procedure of the branch before the branch such that the source of the other is equal to the source of the branch.
-> The branches tried before this one in its source state: their
-> conditions did not hold when it is taken.
 
 The reads list of a Value of Procedure is whether there is a Count within the value or there is a Total within the value or there is an Exists within the value or there is a ForAll within the value or there is an Element within the value or there is a Loop within the value.
 
@@ -579,39 +517,13 @@ The hidden of a Branch is whether (the branch has a condition and the unstated o
 The untested of a Branch is whether the branch has an afterwards and (the hidden of the branch is equal to true or the unstated of the afterwards of the branch is equal to true).
 > Whether the postcondition is left to the derived tests.
 
-The names of a Name are the name.
-> The names a value reads outside the loops within it.
-
-The names of a Unary are the names of the operand of the unary.
-
-The names of a Binary are the names of the left of the binary followed by the names of the right of the binary.
-
-The names of a Choice are the names of the condition of the choice followed by the names of the chosen of the choice followed by the names of the other of the choice.
-
 The names of a Loop are (for each other of the names of the condition of the loop such that not (the name of the other is equal to the bound name of the loop), the other if the loop has a condition, otherwise nothing).
-
-The names of an Accumulate are for each other of the names of the value of the accumulate such that not (the name of the other is equal to the variable of the accumulate), the other.
-> The names a sum reads besides its element.
-
-The names of a Repeat are for each other of (the names of the start of the repeat followed by the names of the step of the repeat followed by the names of the stop of the repeat) such that not (the name of the other is equal to the var of the repeat), the other.
-
-The names of a Value of Procedure are nothing.
-
-The bound name of a Value of Procedure is "".
-> After the definitions for a Loop, an Accumulate and a Repeat: the first
-> definition that applies is taken.
 
 The inner loops of a Value of Procedure are nothing.
 
 The inner of a Name is whether (there is a Loop within the procedures such that (the loop has a condition and the variable of the loop is equal to the name of the name and there is an other of the names of the condition of the loop such that the other is equal to the name)) or (there is an Accumulate within the procedures such that (the variable of the accumulate is equal to the name of the name and there is an other of the names of the value of the accumulate such that the other is equal to the name)) or (there is a Repeat within the procedures such that (the var of the repeat is equal to the name of the name and there is an other of the names of the step of the repeat followed by the names of the stop of the repeat such that the other is equal to the name)) or (there is a Selection within the procedures such that (the selection has a condition and the element of the selection is equal to the name of the name and there is an other of the names of the condition of the selection such that the other is equal to the name)).
 > Whether a name is the element of a loop around it; otherwise it is an
 > argument of the event.
-
-The stored of a Write is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the write).
-
-The stored of an Update is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the update).
-
-The stored of an Earlier is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the earlier).
 
 The c of an Earlier is an Old with inner ((a Cast with type name "int32_t" and operand (an Atom with text ("self->" followed by the identifier of the stored of the earlier)) if the kind of the stored of the earlier is an IntKind, otherwise an Atom with text ("self->" followed by the identifier of the stored of the earlier))).
 > In a postcondition, the value before the event: `\old(self->rate)`.
@@ -739,12 +651,7 @@ The clauses of a Procedure are (a Clause, the misuse, from the procedure followe
 The notes of a Branch are ((the transition of the branch followed by ": when it is taken is computed in rounds: the derived tests check it.") followed by nothing if the hidden of the branch is equal to true, otherwise nothing) followed by (for each write of the kept writes of the branch such that the hidden of the branch is equal to false and the unstated of the value of the write is equal to true, (the transition of the branch followed by ": " followed by the attribute of the write followed by " is computed in rounds: the contract gives only its range, the derived tests check it.")) followed by (for each invocation of the calls of the branch such that the known of the invocation is equal to false, (the transition of the branch followed by ": " followed by the attribute of the invocation followed by (" is what " followed by the words of the name of the called of the invocation followed by " gives, which the integrator provides: the contract gives only its range." if the number of the cases of the called of the invocation is equal to 0, otherwise " is what " followed by the words of the name of the called of the invocation followed by " gives, which no contract states: the derived tests check it."))) followed by (for each update of the updates of the branch such that the plain of the update is equal to false or (the update has a value and the unstated of the value of the update is equal to true), (the transition of the branch followed by ": what is added to " followed by the list of the update followed by " is not stated: the derived tests check it.")) followed by ((the transition of the branch followed by ": its postcondition is computed in rounds; the derived tests check it.") followed by nothing if the untested of the branch is equal to true, otherwise nothing).
 > What the contract of the event does not say, in comments before it.
 
-The called of an Invocation is the Operation identified by the operation of the invocation.
-> The operation an invocation calls.
-
 The c name of an Operation is (the escape prefix of the target followed by the snake case of the name of the operation followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the operation, otherwise the snake case of the name of the operation).
-
-The stored of an Invocation is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the invocation).
 
 The copies of an Invocation are for each parameter of the params of the called of the invocation and each argument of the arguments of the invocation such that the parameter has a capacity, ((a Declaration with constant false, type name the type name of the parameter, name (the c name of the called of the invocation followed by "_" followed by the identifier of the parameter followed by "[" followed by the capacity of the parameter followed by "]") and initial nothing) followed by a ForStatement with annotation (an Annotation with clauses ((a Clause with kind "LoopInvariant" and terms (a Binary with operator "LessOrEqual", left (a Binary with operator "LessOrEqual", left (an Atom with text "0") and right (an Atom with text "position")) and right (an Atom with text ("" followed by the capacity of the parameter)))) followed by (a Clause with kind "LoopAssigns" and terms ((an Atom with text "position") followed by an Index with array (an Atom with text (the c name of the called of the invocation followed by "_" followed by the identifier of the parameter)) and position (a Range with low (an Atom with text "0") and high (a Binary with operator "Sub", left (an Atom with text ("" followed by the capacity of the parameter)) and right (an Atom with text "1"))))) followed by a Clause with kind "LoopVariant" and terms (a Binary with operator "Sub", left (an Atom with text ("" followed by the capacity of the parameter)) and right (an Atom with text "position")))), counter type "uint32_t", counter "position", start (an Atom with text "0U"), condition (a Binary with operator "Less", left (an Atom with text "position") and right (an Atom with text ("" followed by the capacity of the parameter followed by "U"))), step (an Increment with operand (an Atom with text "position")) and body (an Assignment with target (the c name of the called of the invocation followed by "_" followed by the identifier of the parameter followed by "[position]"), operator "Set" and value (a Conditional with condition (a Paren with inner ((a Binary with operator "And", left (a Paren with inner (a Binary with operator "Less", left (an Atom with text "position") and right (a Cast with type name "uint32_t" and operand (an Atom with text ("self->" followed by the identifier of the stored of the argument followed by "_count"))))) and right (a Paren with inner (a Binary with operator "Less", left (an Atom with text "position") and right (an Atom with text ("" followed by the capacity of the stored of the argument followed by "U")))) if the capacity of the stored of the argument is less than the capacity of the parameter, otherwise a Binary with operator "Less", left (an Atom with text "position") and right (a Cast with type name "uint32_t" and operand (an Atom with text ("self->" followed by the identifier of the stored of the argument followed by "_count")))))), chosen ((a Cast with type name the type name of the parameter and operand (an Index with array (an Atom with text ("self->" followed by the identifier of the stored of the argument)) and position (an Atom with text "position")) if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", otherwise an Index with array (an Atom with text ("self->" followed by the identifier of the stored of the argument)) and position (an Atom with text "position"))) and other (an Atom with text (("0" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", otherwise "false")))))).
 > A list passed to an operation: copied to an array of the parameter's
@@ -778,15 +685,6 @@ The selection of a Loop is the first of (each selection of the selections of the
 The element type of a Selection is ("int32_t" if the kind of the stored list of the selection is an IntKind, otherwise the type name of the stored list of the selection).
 > The C type of the list's element in a calculation.
 
-The class selections of a BoundedClass are each selection of the selections of the procedures such that the class of the selection is equal to the class of the bounded class.
-> The queries on the lists of a class.
-
-The model query of a Selection is the Query identified by the query of the selection.
-> The query of the model a selection is made from.
-
-The stored list of a Selection is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the selection).
-> The list a query reads, as the class stores it.
-
 The range checks of a Selection are for each parameter of the params of the model query of the selection such that the parameter has a range, (((a Paren with inner (a Binary with operator "Less", left (an Atom with text the identifier of the parameter) and right (an Atom with text (("(-2147483647 - 1)" if the min of the range of the parameter is equal to negative 2147483648, "-" followed by negative the min of the range of the parameter if the min of the range of the parameter is less than 0, otherwise "" followed by the min of the range of the parameter))))) followed by nothing if the min of the range of the parameter is greater than negative 2147483648, otherwise nothing) followed by ((a Paren with inner (a Binary with operator "Greater", left (an Atom with text the identifier of the parameter) and right (an Atom with text (("(-2147483647 - 1)" if the max of the range of the parameter is equal to negative 2147483648, "-" followed by negative the max of the range of the parameter if the max of the range of the parameter is less than 0, otherwise "" followed by the max of the range of the parameter))))) followed by nothing if the max of the range of the parameter is less than 2147483647, otherwise nothing)).
 > A parameter outside its range: each bound that its type does not
 > already keep.
@@ -799,9 +697,6 @@ The contract clauses of an Operation are (for each parameter of the params of th
 > What the function of an operation may assume and must do, as the
 > integrator's and the library's functions declare it.
 
-The model operation of a Computation is the Operation identified by the operation of the computation.
-> The operation of the model a computation is the body of.
-
 The called of a Computation is whether there is an Invocation within the procedures such that the operation of the invocation is equal to the operation of the computation.
 > Whether a transition calls the operation: only then is its function
 > written.
@@ -812,8 +707,6 @@ The plain of a Computation is whether not ((there is a parameter of the params o
 > loops or calls of other operations.
 
 The logic type of an Operation is ("integer" if the type of the result of the operation is a PrimTypeRef, otherwise the type name of the result of the operation).
-
-The home of an Alternative is the first of (each computation of the computations of the procedures such that there is an other of the cases of the computation such that the other is equal to the alternative).
 
 The later of an Alternative are each other of the cases of the home of the alternative such that not (there is a third of the part of the cases of the home of the alternative before the alternative followed by the alternative such that the third is equal to the other).
 

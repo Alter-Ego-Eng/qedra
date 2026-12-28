@@ -37,6 +37,24 @@ pub fn constant(name: &str) -> String {
     snake(name).to_ascii_uppercase()
 }
 
+/// `EUR` to `Eur`, `place` to `Place`, `itemCount` to `ItemCount`: a type
+/// or a variant as Rust names it, the first letter capital and a name all
+/// in capitals written as a word.
+pub fn pascal(name: &str) -> String {
+    let shouted = !name.contains(|c: char| c.is_ascii_lowercase());
+    let mut out = String::new();
+    for (i, c) in name.chars().enumerate() {
+        out.push(if i == 0 {
+            c.to_ascii_uppercase()
+        } else if shouted {
+            c.to_ascii_lowercase()
+        } else {
+            c
+        });
+    }
+    out
+}
+
 /// `startInfusion` to `start infusion`: a name as models write it, each
 /// capital letter a new word in lowercase.
 pub fn words(name: &str) -> String {

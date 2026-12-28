@@ -205,7 +205,9 @@ line (two leave an empty one), `? indent ?` and `? dedent ?` move the
 lines after by two spaces, `? glue ?` writes the words on either side
 with no space between them, and `? flush ?` starts the next line at the
 left margin whatever its indentation (SystemVerilog's `` `ifdef FORMAL ``
-inside an indented block). A grammar with any mark is laid out by its
+inside an indented block). `? align ?` starts what follows it at one
+column in lines that follow one another: the notes after the fields of a
+structure, as rustfmt writes them. A grammar with any mark is laid out by its
 marks alone: one space between two words of a line unless they are
 glued, never a space at the end of a line; a word of several lines writes
 each line after the first at the margin, an empty line without one. The step of an indentation is
@@ -250,7 +252,8 @@ text written `*\/`), `C_COMMENT` the same with `/*`, `SQL_NAME` and
 `SQL_STRING` as SQL's delimited identifiers and string literals (a quote
 inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` and `RUST_COMMENT` as
 `//` before each line (alone on an empty line), `RUST_DOC` as `///` and
-`RUST_INNER_DOC` as `//!` the same way, `PYTHON_STRING` as a Python literal,
+`RUST_INNER_DOC` as `//!` the same way, `RUST_INT` as an integer whose digits
+are grouped by three from six on (`240_000`), `PYTHON_STRING` as a Python literal,
 `PYTHON_PATTERN` as a raw one when the text has no quote (a regular expression),
 `PYTHON_DOC` as a docstring, `PYTHON_MODULE_DOC` as a module's, and `PYTHON_PARTS` as a long text in several
 literals, one a line, both broken by the layout where their lines are full

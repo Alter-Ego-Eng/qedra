@@ -102,6 +102,7 @@ impl Compiler<'_, '_> {
             }
             Term::Each {
                 variable,
+                class: _,
                 list,
                 condition,
                 key,

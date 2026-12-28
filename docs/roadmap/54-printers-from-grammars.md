@@ -457,6 +457,16 @@ it turns a property qed hopes for into one it can check:
          the other two stay in the port, tested against rustfmt by
          `crates/cartridge-api/tests/rust_layout.rs`, until a model
          reaches them.
+         *4c'', for `no_std` Rust, done on 2026-12-27* (session
+         `self-rust-expressions`): expressions are nodes of
+         `rust.tuml` (names, integers grouped by three, operators,
+         intervals, calls, methods, closures, chains, structures), and
+         no text is laid out outside the grammar. A `let` or an
+         assignment is on one line when it fits, a chain longer than 60
+         is broken in its place, another value goes to the next line. A
+         new mark, `? align ?` (session `self-grammars-align`), lines up
+         the notes of a structure's fields. The rest of rustfmt's
+         rules wait for `rust-axum` (below).
     5. *From `procedure.tuml` by transformations.* Once each language
        prints from its metamodel, the Rust that builds each instance
        becomes a transformation from the procedure model, one per
@@ -679,6 +689,71 @@ it turns a property qed hopes for into one it can check:
          and back: the C of `pump` 355M (796M that morning), `hardware`
          257M on `pump` (233M) and 544M on `sampler` (392M): the price of
          a transformation over unrolled lists, a fraction of a second.
+       - ~~*`no_std` Rust*~~, the same path (2026-12-27):
+         `model/transformations/rust-no-std.tuml` makes the whole source of
+         the crate, from the bounded view, the procedures, the model and the
+         Rust target. Unlike C's, the decisions the Rust printer took on its
+         own texts became questions about values: which names a function may
+         not hide, whether it reads the object (then `this`, not `self`,
+         names it in the function and in the functions it calls), which two
+         values share a function, how functions are numbered (by a shape
+         without the names of the functions inside). One decision is of
+         width and stays: a choice whose call would pass 60 characters is a
+         function of its own, so the transformation measures the text it
+         would have (`the length of`). Back to back with the printer on
+         the 122 models of the repository and the documentation it accepts, a
+         model of edge cases, and the 5,080 crates the workspace's tests
+         generate (581 distinct): the same bytes. Then the printer went for
+         a record (`tests/back_to_back.txt`). What the comparison did not
+         show, compiling the edge cases did: three kinds of model whose crate
+         had never compiled, and three lints of clippy (changelog).
+         A table of 25 cases found the engine's bound: 64 attributes within
+         one another, which C had passed too, at 40; it is 256 now.
+         Cost, in instructions of a whole `qed gen` (callgrind, release):
+         `embedded` 323M to 376M on `pump` and 270M to 322M on `sampler`;
+         `wasm`, which generates no C, 86M to 160M and 73M to 142M. Of the
+         74M more, half is reading the transformation at each start, a
+         third running it, the rest printing. It was 416M and 176M before the
+         engine kept the names it writes (a reserved word is asked of every
+         name, 50 times) and the lexer allocated a word once; C and
+         SystemVerilog gained too.
+       - *What the transformations share* (2026-12-27, session
+         `self-transformation-using`). Before, 41 definitions were written in two
+         files or three, 13 of them by C and SystemVerilog, and `no_std` Rust
+         reads 43 that C has. `using BoundedReading` in the first sentence of
+         a transformation now reads another's definitions as its own: 48
+         definitions, 126 lines. The 13 copies went from SystemVerilog's, and
+         Rust's, which would have had its own of some 40, has none. It took 77 lines of Rust and a
+         phrase of the grammar, and the next fixed-size target starts with
+         them. It is a use, not an inheritance: the two read the same
+         metamodels in the same order, one's own definition stands instead,
+         and nothing is overridden from below. Left: 19 definitions
+         shared by the Python and the TypeScript types, whose
+         transformations read different metamodels (TypeScript the
+         profile too), so a use must first allow a subset of them, once it
+         can show that no class name changes its meaning.
+         `each Call within the rule` came with it: every object of a
+         class inside a value. C lists the loops and the fields of a value
+         with a definition for each kind (28 definitions); Rust asks.
+    6. *What `rust-axum` needs* (looked at on 2026-12-27, from
+       `rust_layout.rs`, its 377 files counted in slice 4, and what the edge
+       cases of `no_std` Rust show: four lines rustfmt would lay out
+       otherwise, as the printer before did). In the metamodel: chains of one operator as a
+       list of operands, since rustfmt puts each on its own line, those of `&&`
+       inside `||` one step further in (nested pairs, as now, cannot say
+       which break together); `if … else` and `match` as expressions, blocks,
+       `.await`, macros, texts, `use` lists, modules, private items,
+       attributes on fields and variants with values. In the grammar: call
+       arguments one per line beyond 60 columns, the last one, a closure or
+       a structure, opened on the call's line (`? fits ?` alternatives in
+       this order), `if … else` on one line within 50. In the marks: the
+       two rules that read what is already written, the one-line pairs
+       after a wide prefix (`? within N ?`, a test of the column) and the
+       short root of a chain that takes its first link. Then the
+       expressions of a service as a transformation from the
+       procedures, as here: its values are decimals, texts and optional ones too
+       (`cartridge-api/src/rust.rs`, some 950 lines), and its library of loops is
+       iterators, not functions.
 - **54f. Grammar checks in qed's own checks.** Every grammar qed owns (the
   model and patch grammars that `qed grammar` exports, and each printing
   grammar of 54a) is checked on every change:

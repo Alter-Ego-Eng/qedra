@@ -9,7 +9,8 @@ use crate::grammars::LayoutKind;
 /// the line (two make an empty one); `? indent ?` and `? dedent ?` move the
 /// indentation of the lines after by `step` spaces (the grammar's
 /// `? indentation N ?`, two by default); `? flush ?` starts the next line
-/// at the left margin. A group (`? group N ?` … `? end ?`) is written on
+/// at the left margin; what follows `? align ?` starts at one column in
+/// lines that follow one another. A group (`? group N ?` … `? end ?`) is written on
 /// one line when it fits its width `N` and what follows it on its line
 /// fits `max` (`? width N ?`, 100 by default), else broken at its
 /// `? line ?` marks; of the layouts of an alternative that must fit
@@ -26,7 +27,37 @@ pub fn marked(tokens: &[Token], step: usize, max: usize) -> String {
         past: false,
     };
     st.render(tokens, false, step, max, 0);
-    st.out
+    if st.out.contains(ALIGN) {
+        aligned(&st.out)
+    } else {
+        st.out
+    }
+}
+
+/// Where a line is to be aligned (`? align ?`), until every line is
+/// written: no text of a model holds this character.
+const ALIGN: char = '\u{1}';
+
+/// The text with spaces for each [`ALIGN`], so that what follows it starts
+/// at one column in lines that follow one another (the notes of a
+/// structure's fields, as rustfmt and gofmt write them).
+fn aligned(text: &str) -> String {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let before = |l: &str| l.split_once(ALIGN).map(|(a, _)| a.chars().count());
+    let mut out: Vec<String> = Vec::with_capacity(lines.len());
+    let mut at = 0;
+    while at < lines.len() {
+        let run = lines[at..].iter().take_while(|l| l.contains(ALIGN)).count();
+        let widest = lines[at..at + run].iter().filter_map(|l| before(l)).max();
+        for l in &lines[at..at + run] {
+            let (a, b) = l.split_once(ALIGN).expect("counted above");
+            let pad = widest.unwrap_or(0) - a.chars().count();
+            out.push(format!("{a}{}{}", " ".repeat(pad), b.replace(ALIGN, "")));
+        }
+        out.extend(lines.get(at + run).map(|l| (*l).to_string()));
+        at += run + 1;
+    }
+    out.join("\n")
 }
 
 /// The state of [`marked`] as it writes.
@@ -139,6 +170,7 @@ impl Layout {
                 Some(LayoutKind::Dedent) => self.indent = self.indent.saturating_sub(1),
                 Some(LayoutKind::Glue) => self.glue = true,
                 Some(LayoutKind::Flush) => self.flush = true,
+                Some(LayoutKind::Align) => self.out.push(ALIGN),
                 Some(LayoutKind::Line) => {
                     if !flat {
                         self.newline();

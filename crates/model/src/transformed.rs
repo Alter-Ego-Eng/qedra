@@ -278,6 +278,7 @@ pub fn named<'a, O, M>(convention: &Naming, value: Val<'a, O, M>) -> Out<'a, O, 
             Naming::SingleLine => naming::single_line(&t),
             Naming::SentenceCase => naming::sentence_case(&t),
             Naming::Phrase => naming::phrase(&t),
+            Naming::PascalCase => naming::pascal(&t),
         })),
         Val::Null => Val::Null,
         other => {

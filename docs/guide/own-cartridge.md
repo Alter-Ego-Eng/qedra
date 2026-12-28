@@ -58,7 +58,7 @@ qed check models/market.tuml --profile-file exchange.toml
 
 | Setting | Says |
 | --- | --- |
-| `metamodels` | the models of what the steps read and make, and the packages they use, all of them. qed's own are found by name: `Qed` (the model), `Bounded`, `Procedure`, `Profile`, `Target`, and those of the languages it writes: `C`, `Python`, `TypeScript`, `SystemVerilog`, `Sql` |
+| `metamodels` | the models of what the steps read and make, and the packages they use, all of them. qed's own are found by name: `Qed` (the model), `Bounded`, `Procedure`, `Profile`, `Target`, and those of the languages it writes: `C`, `Rust`, `Python`, `TypeScript`, `SystemVerilog`, `Sql` |
 | `target` | a [target model](targets.md): one of qed's (`"c"`), or your own (`"targets/plc.tuml"`) |
 | `settings` | your own, an instance of the metamodel the transformation names for them; `tray_width` is the attribute `tray width` |
 | `protects` | `["personal", "secret"]`: the marks of values whose promises your files keep. A model with another mark is refused, as by any cartridge |

@@ -42,6 +42,9 @@ A LayoutKind is one of:
     > At the start of an alternative: the alternative is taken only
     > when its layout fits the grammar's longest line, else the next
     > one that can print the value (the first layout that fits).
+  - Align
+    > What follows starts at one column in lines that follow one another,
+    > each with this mark: notes after the fields of a structure.
 
 A BnfGrammar has:
 > A context-free grammar: its start rule, its terminals and its

@@ -123,6 +123,15 @@ pub fn c() -> &'static Model {
     &C
 }
 
+static RUST: LazyLock<Model> =
+    LazyLock::new(|| parse("rust", include_str!("../../../model/self/rust.tuml"), &[]));
+
+/// The part of Rust qed writes for `no_std` targets (`rust.tuml`, steps 54d
+/// and 56c).
+pub fn rust() -> &'static Model {
+    &RUST
+}
+
 static SYSTEM_VERILOG: LazyLock<Model> = LazyLock::new(|| {
     parse(
         "system-verilog",
@@ -367,6 +376,7 @@ const NAMED: &[(&str, Metamodel)] = &[
     ("DocumentStore", document_store),
     ("Interface", interface),
     ("C", c),
+    ("Rust", rust),
     ("SystemVerilog", system_verilog),
     ("Python", python),
     ("TypeScript", typescript),

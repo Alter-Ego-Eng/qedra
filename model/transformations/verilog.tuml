@@ -1,4 +1,4 @@
-Transformation Verilog, version 1, from Bounded and Procedure and Qed and Target to SystemVerilog.
+Transformation Verilog, version 1, from Bounded and Procedure and Qed and Target to SystemVerilog using BoundedReading.
 > The SystemVerilog of a model (step 54d, slice 5 for SystemVerilog), made
 > for the `verilog` cartridge and printed by the printing grammar
 > `model/grammar/system-verilog.print.ebnf`. First the package: the
@@ -58,8 +58,6 @@ The ok of a Target is the package of the model followed by the constant case of 
 
 The span of a Range is "from " followed by ("negative " followed by negative the min of the range if the min of the range is less than 0, otherwise the min of the range) followed by " to " followed by ("negative " followed by negative the max of the range if the max of the range is less than 0, otherwise the max of the range).
 
-The model attribute of a Value is the Attribute identified by the attribute of the value.
-
 The register of a Value is (the snake case of the name of the model attribute of the value followed by the escape suffix of the target if there is a word of the kept words of the target such that the word is equal to the snake case of the name of the model attribute of the value, otherwise the snake case of the name of the model attribute of the value).
 > The output port holding an attribute; its next value is `<register>_d`.
 
@@ -98,18 +96,8 @@ The initial text of a Value is ("-" followed by the bits of the range of the kin
 The resets of a Value are ((an Assignment with target (the register of the value followed by "_count"), kind "NonBlocking" and value (an Atom with text (the count bits of the value followed by "'d0"))) followed by (for each position of the numbers from 0 to (the capacity of the value minus 1), an Assignment with target (the register of the value followed by "_" followed by the position), kind "NonBlocking" and value (an Atom with text the zero of the value)) if the value has a capacity, otherwise an Assignment with target the register of the value, kind "NonBlocking" and value (an Atom with text the initial text of the value)).
 > Every register to its initial value; a list is empty.
 
-The moves of an Event are each Transition identified by the transitions of the event.
-> The transitions on the event, in the order of the state machine.
-
-The parameters of an Event are the params of the event of the first of the moves of the event.
-> The transitions on one event share its parameters.
-
 The declared of a Parameter is (the package of the model followed by the snake case of the name of the Enum identified by the target of the type of the parameter followed by "_t" if the type of the parameter is an EnumTypeRef, "logic" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Bool", otherwise "logic signed [31:0]").
 > Integers arrive in 32 bits and are checked against their ranges.
-
-The low of a Parameter is ("negative " followed by negative the min of the range of the parameter if the min of the range of the parameter is less than 0, otherwise the min of the range of the parameter).
-
-The high of a Parameter is ("negative " followed by negative the max of the range of the parameter if the max of the range of the parameter is less than 0, otherwise the max of the range of the parameter).
 
 The bounds of a Parameter is (", from " followed by the low of the parameter followed by " to " followed by the high of the parameter if the parameter has a range, otherwise "").
 
@@ -119,8 +107,6 @@ The selected of a Query is the first of (for each bounded class of the classes o
 > The list the query reads.
 
 The model queries of a BoundedClass are each query of the queries of the model such that the context of the query is equal to the class of the bounded class.
-
-The model class of a BoundedClass is the Class identified by the class of the bounded class.
 
 The prefix of a BoundedClass is the constant case of the name of the model class of the bounded class.
 > `PUMP`: the start of the names of a class's states and events.
@@ -169,13 +155,7 @@ The count full of a Value is whether there is a power of the powers of the targe
 The check names of a Value are (("" followed by the register of the value followed by "_count" if the count full of the value is equal to false, otherwise nothing) followed by (for each position of the numbers from 0 to (the capacity of the value minus 1), (the register of the value followed by "_" followed by the position) if the checked of the value is equal to true, otherwise nothing) if the value has a capacity, the register of the value if the checked of the value is equal to true, otherwise nothing).
 > The register of each check, in the same order.
 
-The stored of a Field is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the field).
-
-The stored of an Earlier is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the earlier).
-
 The stored of an Element is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the element).
-
-The stored of a Count is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the count).
 
 The now of a Constant is an Atom with text (("(-32'sd2147483647 - 32'sd1)" if the value of the constant is equal to negative 2147483648, "-32'sd" followed by negative the value of the constant if the value of the constant is less than 0, otherwise "32'sd" followed by the value of the constant)).
 > A value as a SystemVerilog expression on the registers, every parenthesis
@@ -235,8 +215,6 @@ The later of a Value of Procedure is the now of the value.
 The now operand of a Value of Procedure is the now of the value.
 
 The later operand of a Value of Procedure is the later of the value.
-
-The class rules of a BoundedClass are each rule of the rules of the procedures such that the class of the rule is equal to the class of the bounded class.
 
 The note of a Rule is the rule of the rule followed by ": rule \"" followed by the words of the name of the rule followed by "\"".
 
@@ -302,8 +280,6 @@ The port of a Parameter is (the snake case of the name of the query of the param
 
 The misuse of a Parameter is (a Binary with operator "Or", left the misuse of the last of the part of the narrow params of the query of the parameter before the parameter and right ((a Binary with operator "Or", left (a Paren with inner (a Binary with operator "Less", left (an Atom with text the port of the parameter) and right (an Atom with text the low numeral of the range of the parameter))) and right (a Paren with inner (a Binary with operator "Greater", left (an Atom with text the port of the parameter) and right (an Atom with text the high numeral of the range of the parameter))) if the min of the range of the parameter is greater than negative 2147483648 and the max of the range of the parameter is less than 2147483647, a Paren with inner (a Binary with operator "Greater", left (an Atom with text the port of the parameter) and right (an Atom with text the high numeral of the range of the parameter)) if the max of the range of the parameter is less than 2147483647, otherwise a Paren with inner (a Binary with operator "Less", left (an Atom with text the port of the parameter) and right (an Atom with text the low numeral of the range of the parameter)))) if the number of the part of the narrow params of the query of the parameter before the parameter is greater than 0, otherwise (a Binary with operator "Or", left (a Paren with inner (a Binary with operator "Less", left (an Atom with text the port of the parameter) and right (an Atom with text the low numeral of the range of the parameter))) and right (a Paren with inner (a Binary with operator "Greater", left (an Atom with text the port of the parameter) and right (an Atom with text the high numeral of the range of the parameter))) if the min of the range of the parameter is greater than negative 2147483648 and the max of the range of the parameter is less than 2147483647, a Paren with inner (a Binary with operator "Greater", left (an Atom with text the port of the parameter) and right (an Atom with text the high numeral of the range of the parameter)) if the max of the range of the parameter is less than 2147483647, otherwise a Paren with inner (a Binary with operator "Less", left (an Atom with text the port of the parameter) and right (an Atom with text the low numeral of the range of the parameter)))).
 
-The stored of a Write is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the attribute of the write).
-
 The stored of a Store is the first of (for each bounded class of the classes of the view, each value of the values of the bounded class such that the attribute of the value is equal to the list of the store).
 
 The register of a Write is the register of the stored of the write.
@@ -346,12 +322,6 @@ The answer of a Procedure is (an IfStatement with condition the misuse of the la
 The class procedures of a BoundedClass are for each machine of the machines of the procedures such that the class of the machine is equal to the class of the bounded class, the procedures of the machine.
 
 The selection of a Query is the first of (each selection of the selections of the procedures such that the query of the selection is equal to the id of the query).
-
-The earlier of a Branch are each other of the part of the branches of the procedure of the branch before the branch such that the source of the other is equal to the source of the branch.
-> The branches tried before this one in its source state: their
-> conditions did not hold when it is taken.
-
-The procedure of a Branch is the first of (for each machine of the machines of the procedures, each procedure of the procedures of the machine such that there is an other of the branches of the procedure such that the other is equal to the branch).
 
 The inputs of a Procedure are ((a Unary with operator "Not" and operand (a Paren with inner the misuse of the last of the narrow arguments of the procedure)) followed by nothing if the number of the narrow arguments of the procedure is greater than 0, otherwise nothing).
 > Every argument within its range.

@@ -165,6 +165,27 @@ fn data_value(
 
 type Read<'a> = dyn Fn(&str) -> Result<(String, String)> + 'a;
 
+/// The transformation of that name that a step's uses (`Reading` in
+/// `reading.tuml`): beside it, then among qed's own.
+fn used(
+    step: &Step,
+    read: &Read<'_>,
+    name: &str,
+) -> Option<std::result::Result<Transformation, String>> {
+    let file = format!("{}.tuml", qed_model::naming::kebab(name));
+    let path = match step.transformation.rsplit_once('/') {
+        Some((dir, _)) => format!("{dir}/{file}"),
+        None => file,
+    };
+    let Ok((path, text)) = read(&path) else {
+        return qed_transform::built_in(name);
+    };
+    Some(match limits::nesting(&path, &text, false, NESTING) {
+        Err(e) => Err(format!("{path}: {e}")),
+        Ok(()) => tuml::transformation::parse(&text).map_err(|e| format!("{path}: {e}")),
+    })
+}
+
 /// The metamodels of the cartridge, each with those it uses, passed by the
 /// gate as any model.
 fn own_metamodels(
@@ -318,6 +339,22 @@ impl Loaded {
                 return Ok(());
             }
         };
+        // Those it uses: beside it, then among qed's own.
+        let t = match qed_transform::using(t, &|name| used(step, read, name)) {
+            Ok(t) => t,
+            Err(e) => {
+                problems.at(&file, 1, 1, "Read", e);
+                return Ok(());
+            }
+        };
+        let Some(makes) = &t.target else {
+            let why = format!(
+                "{} names no target metamodel (`from … to …`): a step makes an instance of one",
+                t.name
+            );
+            problems.at(&file, 1, 1, "Read", why);
+            return Ok(());
+        };
         let mut missing = false;
         let mut find = |name: &String| {
             let found = self.metamodel(name).cloned();
@@ -334,7 +371,7 @@ impl Loaded {
             found
         };
         let sources: Vec<Model> = t.sources.iter().filter_map(&mut find).collect();
-        let target = find(&t.target);
+        let target = find(makes);
         let (Some(target), false) = (target, missing) else {
             return Ok(());
         };

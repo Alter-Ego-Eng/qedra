@@ -213,10 +213,10 @@ pub mod wit;
 #[path = "../../../generated/self/rust/c.rs"]
 pub mod c;
 
-/// The part of Rust qed writes for `no_std` targets (a source file and its
-/// items so far), generated from `model/self/rust.tuml`: what the
-/// `rust-no-std` cartridge prints with `model/grammar/rust.print.ebnf`
-/// (54d).
+/// The part of Rust qed writes for `no_std` targets (a source file, its items,
+/// statements and expressions), generated from `model/self/rust.tuml`: what
+/// `rust-no-std.tuml` makes and `model/grammar/rust.print.ebnf` prints (steps
+/// 54d and 56c).
 #[path = "../../../generated/self/rust/rust.rs"]
 pub mod rust;
 /// The part of SystemVerilog qed writes for hardware targets (packages and

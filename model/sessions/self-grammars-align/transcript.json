@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-grammars-align/before.tuml",
+  "change": "A layout mark for notes that line up: what follows `? align ?` starts at\none column in lines that follow one another, as rustfmt writes the notes\nof a structure's fields (step 54d, the `rust-no-std` cartridge).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Grammars, version 1.\n\nAdd:\n  A LayoutKind is one of:\n    - Align\n      > What follows starts at one column in lines that follow one another,\n      > each with this mark: notes after the fields of a structure.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

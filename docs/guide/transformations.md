@@ -29,8 +29,9 @@ functions with the helper functions their loops call, the events with the
 operations they call, the queries on lists, and the functions of the
 library operations
 ([`c-embedded.tuml`](../../model/transformations/c-embedded.tuml), the
-`c-embedded` cartridge's only way to write C); the SystemVerilog
-package of the statuses, enumerations, states and events
+`c-embedded` cartridge's only way to write C); the `no_std` Rust crate
+([`rust-no-std.tuml`](../../model/transformations/rust-no-std.tuml)); the
+SystemVerilog package and modules
 ([`verilog.tuml`](../../model/transformations/verilog.tuml)); and the
 [types of a model's data](types.md), in two steps: what they are
 ([`data-types.tuml`](../../model/transformations/data-types.tuml)), then
@@ -106,6 +107,8 @@ Make a Branch from a Transition:
 | `each move of the moves of the event such that ...` | the elements of a list that meet a condition |
 | `the numbers from 0 to (the capacity of the list minus 1)` | the whole numbers from one to another, both included, as a list; none when the last is smaller, and at most 65,536. A loop over them makes something for each position (a register of a circuit) |
 | `for each parameter of the params of the operation and each argument of the arguments of the call, ...` | two lists walked side by side: the elements at the same position, both named, as far as the shorter list goes |
+| `each Call within the rule such that ...` | every object of a class inside a value, at any depth, the value itself included, in the order they are written: the condition names each by its class (`the call`), and `for each fold of (each Accumulate within the procedures), ...` gives it another name |
+| `the length of the name of the class` | how many characters a text has. Of an object, its attribute `length`, as for `first` and `last` |
 | `the capacity of the value minus 1` | an integer less another, read from the left |
 | `the Transition identified by ...`, `each Transition identified by ...` | the objects of that class with these ids, from any input |
 | `a Branch from each move of ..., and the event` | the mapping that makes a `Branch` from these sources, once per element of the first; nothing gives nothing |
@@ -119,7 +122,7 @@ Make a Branch from a Transition:
 | `"/api/" followed by the plural of the table` | texts joined into one text (a number among texts is written in digits); otherwise a list of the parts, where a list adds its elements, nothing adds none, and adjacent texts among lists are one element, a join in parentheses too (`the name of the class followed by "_t *self" followed by (for each parameter of ..., ...)`) |
 | `the concatenation of (for each move of the moves of the event, ...)` | the texts of a list joined into one text, in order |
 | `the description of the move indented by 2` | each line of a text after so many spaces, its trailing spaces removed: a description under a bullet |
-| `the snake case of ...`, `the kebab case of ...`, `the plural of ...`, `the camel case of ...`, `the constant case of ...`, `the words of ...` | the naming conventions of the platform: `itemCount` is `item_count`, `item-count`; the plural of `order_line` is `order_lines`; `Progress` in camel case is `progress`; `itemCount` in constant case is `ITEM_COUNT`, as C names enumeration values; the words of `startInfusion` are `start infusion`, as models write it ([lowering](lowering.md)) |
+| `the snake case of ...`, `the kebab case of ...`, `the plural of ...`, `the camel case of ...`, `the constant case of ...`, `the pascal case of ...`, `the words of ...` | the naming conventions of the platform: `itemCount` is `item_count`, `item-count`; the plural of `order_line` is `order_lines`; `Progress` in camel case is `progress`; `itemCount` in constant case is `ITEM_COUNT`, as C names enumeration values; `EUR` in pascal case is `Eur` and `itemCount` `ItemCount`, as Rust names types and variants; the words of `startInfusion` are `start infusion`, as models write it ([lowering](lowering.md)) |
 | `the article of the name of the class`, `the capital article of ...` | `a` or `an` before a name, as qed's language writes it: `an` before `Order`, `a` before `User`, `Euro` or `One`; from the first letter, past any symbol before it. The capital article is `A` or `An` |
 | `the first line of the description of the value` | a text up to its first line break, without the spaces at its end, for a note that has one line. An attribute a transformation adds cannot be named like this or another phrase read before `of` (`words`, `plural`, `number`, ...): it could never be read, and is refused |
 | `the single line of the description of the class`, `the sentence case of ...`, `the phrase of ...` | the prose of a description inside another text: the whole of it on one line; with its first letter capital, as a title (`start infusion` is `Start infusion`); as a part of another sentence, its first letter in lowercase and without its last period (`How a label rounds.` is `how a label rounds`) |
@@ -176,7 +179,7 @@ The names of a Value of Procedure are nothing.
 for the kinds without names of their own, written after them (the first
 attribute whose class the object is of is taken).
 
-A cycle (a kind that is its own ancestor) stops with an error after 64
+A cycle (a kind that is its own ancestor) stops with an error after 256
 derived attributes computed within one another, rather than running
 forever.
 
@@ -189,6 +192,45 @@ package they share: qed's sentences use the IR's Expressions, so
 printing grammar to write (step 56a). A reference
 holds an id, so a text fits it (`- target: the name of the state machine`
 for a `reference to Enum`).
+
+## Using another transformation
+
+The transformations of several targets read a model alike: the class an
+event belongs to, the type an integer is stored in, the names a value
+reads. What they share is written once, in a transformation that others
+use, as models use models:
+
+```tuml
+Transformation Reading, version 1, from Bounded and Procedure and Qed and Target.
+> What fixed-size targets read of a model alike.
+
+The model class of a BoundedClass is the Class identified by the class of the bounded class.
+```
+
+```tuml
+Transformation Prefixes, version 1, from Bounded and Procedure and Qed and Target to C using Reading.
+
+The prefix of a BoundedClass is the snake case of the name of the model class of the bounded class.
+```
+
+- `using` comes last in the first sentence and names one transformation or
+  several (`using Reading and Naming`), found by their names: `Reading` is
+  `reading.tuml`, next to the one that uses it, then in
+  `model/transformations/`, then among those built into qed.
+- The derived attributes, mappings and refusals of the one used are read as
+  if written after its own. Its own definition of an attribute of a class
+  stands instead of theirs, and the first mapping, the entry, is always its
+  own.
+- Both read the same source metamodels in the same order, so that a class
+  name means the same in each, and make the same target; the one used may
+  name no target (no `to`), and then only defines attributes.
+
+`qed check` reads a transformation with those it uses. qed's own shared
+one is
+[`bounded-reading.tuml`](../../model/transformations/bounded-reading.tuml),
+used by the C, the `no_std` Rust and the SystemVerilog transformations. Code
+that runs a transformation reads it with `qed_transform::shipped`, or with
+`qed_transform::using` and a way to find the others.
 
 ## Kinds
 
@@ -412,7 +454,7 @@ Five checks keep the procedure transformation honest:
   [targets](targets.md)) need positions and arithmetic, so they are written
   in Rust (`qed_cartridge_api::rewrite`) and checked back to back by
   `qed-sim`.
-- Recursion is bounded by depth (64), not proved to terminate: step 35b
+- Recursion is bounded by depth (256), not proved to terminate: step 35b
   plans structural recursion checked by the gate.
 - Printers are Rust: they translate procedures, values included, to C,
   Rust and SystemVerilog (steps 21b and 21c), and decide nothing about what

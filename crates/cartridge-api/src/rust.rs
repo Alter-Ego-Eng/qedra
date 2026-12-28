@@ -38,20 +38,7 @@ pub fn optional(held: &str) -> String {
 
 /// A type or variant name in UpperCamelCase: `EUR` becomes `Eur`, `place`
 /// becomes `Place`, `itemCount` becomes `ItemCount`.
-pub fn pascal(name: &str) -> String {
-    let all_upper = name.chars().all(|c| !c.is_ascii_lowercase());
-    let mut out = String::new();
-    for (i, c) in name.chars().enumerate() {
-        if i == 0 {
-            out.push(c.to_ascii_uppercase());
-        } else if all_upper {
-            out.push(c.to_ascii_lowercase());
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
+pub use qed_model::naming::pascal;
 
 /// A Rust string literal.
 pub fn string(text: &str) -> String {

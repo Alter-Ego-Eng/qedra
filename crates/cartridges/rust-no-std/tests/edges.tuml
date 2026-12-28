@@ -1,0 +1,83 @@
+Model Crates, version 1.
+> What the crate of a model has to name, order and lay out with care.
+
+A Next is one of: EUR, USD, InTransit.
+
+Operation blend with values (list of at most 6 integer from 0 to 250000) and self (integer from 0 to 9) and colour (Next) gives integer from 0 to 250000 or refuses.
+> An operation of the integrator's.
+
+Operation type gives boolean.
+
+Operation pick with colours (list of at most 3 Next) gives Next or refuses.
+
+Operation settle with first amount (integer from 0 to 2000000) and unread (boolean) gives integer from 0 to 2000000 or refuses:
+  - refuses if not (the first amount is less than 500 or the first amount is greater than 240000)
+  - the first amount otherwise
+
+Operation widen with amount (integer from 0 to 2000000) and flag (boolean) gives integer from 0 to 3000000:
+  - 5 if the flag is not equal to true
+  - the amount plus (1 if the flag is equal to true and the amount is greater than 123456, otherwise 1000000) otherwise
+
+Operation shade with colour (Next) gives Next:
+  - EUR if the colour is not equal to USD
+  - InTransit otherwise
+
+Operation plain with amount (integer from 0 to 9) gives integer from 0 to 9:
+  - the amount otherwise
+
+A Match has:
+  - worth: integer from 0 to 3000000, initially 0
+  - total: integer from negative 5 to 3000000, initially 0
+  - that: integer from 0 to 255, initially 0
+  - type: boolean, initially false
+  - currency: Next, initially EUR
+  - amounts: list of at most 300 integer from 0 to 5
+  - levels: list of at most 6 integer from 0 to 200000
+  - flags: list of at most 3 boolean
+  - colours: list of at most 3 Next
+  - following: integer from 0 to 9, initially 3
+
+Rule "nested sums" for a Match:
+  (the sum, for each value of the levels, of (the value plus (the sum, for each other of the amounts, of (the other plus the value)))) is at most 900000000.
+
+Rule "a choice in a loop" for a Match:
+  for each level of the levels, (the level plus 1 if the level is greater than the total and the that is at most 200, otherwise the level minus the number of the amounts) is at least 0.
+
+Rule "every kind of reading" for a Match:
+  (there is a flag of the flags such that the flag is equal to false) or (for each colour of the colours, the colour is not equal to USD) or (the sum of the amounts is at least 4 and the largest of the levels is less than 100000 and the smallest of the amounts is at least 0) or (there is an amount of the amounts such that the type is equal to true).
+
+Rule "a sum of nothing it reads" for a Match:
+  (the sum, for each level of the levels, of 2) is at most 12.
+
+Rule "outside" for a Match:
+  not (the worth is greater than 5 and the worth is less than 200) and not (the total is less than negative 2 or 2999999 is less than the total) and the number of the amounts minus the following is at most 300.
+
+State machine Loop for a Match:
+> Its states.
+  - states: Ready (initial), In, Done (final)
+  - on move with library (integer from 0 to 100000) and next (integer from 0 to 5) and unused (boolean) and gone (Next), Ready becomes In if (the library is less than 5 or the next is greater than 3) and the type is equal to true and (the currency is equal to EUR or the currency is equal to USD) and the number of the levels is less than 5, then set the worth to the library plus 0 and set the total to (the library minus the next if the library is greater than the next, the next if the number of the amounts is equal to 0, otherwise 0) and add the library to the levels and add the library plus 1 to the levels
+    > Several lines.
+    >
+    > And an empty one.
+  - on move with library (integer from 0 to 100000) and next (integer from 0 to 5) and unused (boolean) and gone (Next), In becomes In if the library is equal to 7 and the number of the levels is at least 1 and the number of the amounts is at least 1, then set the total to (1 if the last of the levels is greater than 3 and the first of the amounts is less than 4 and (the number of the levels is at least 1 and the number of the amounts is at least 1), otherwise (2 if the next is equal to 3, otherwise 3)) and clear the flags
+  - on impl, In becomes Done, then set the currency to the result of pick with (the colours) or refuse and set the type to the result of type and set the worth to the result of blend with (the levels, the following, the currency) or refuse and set the total to the result of settle with (the following, the type) or refuse
+  - on use, Ready becomes Ready, then set the worth to the result of widen with (the following, the type) and set the currency to the result of shade with (the currency) and set the following to the result of plain with (the following)
+  - on round with start (integer from 0 to 9), Ready becomes Ready, then set the total to (starting at the start, the this becomes (the this plus the number of the amounts) until the this is greater than the worth or (the this is equal to 3 and there is a level of the levels such that the level is equal to the this) or the this is equal to 9, at most 12 times) and set the worth to (the sum, for each level of the levels, of (starting at the level, the x becomes the x plus 1 until the x is greater than the start, at most 9 times))
+
+Query become for a Match with least (integer from negative 5 to 5) and unused (boolean):
+  each level of the levels such that the level is greater than the least and the level is less than the worth and there is an amount of the amounts such that the amount is equal to the least.
+
+Query priv for a Match with colour (Next):
+  each self of the colours such that the self is equal to the colour.
+> Colours.
+
+Query all flags for a Match:
+  each flag of the flags.
+
+An Other has:
+> The same sum as another class, one function for both.
+  - levels: list of at most 6 integer from 0 to 200000
+  - personal note: integer from 0 to 3, initially 0, personal data
+
+Rule "a sum of nothing it reads" for an Other:
+  (the sum, for each level of the levels, of 2) is at most 12 and the personal note is at least 0.

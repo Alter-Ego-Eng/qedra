@@ -842,6 +842,9 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
             .join("\n"),
         // Python's words (step 60g): a string literal; a docstring and a
         // long text are fitted to their lines by the layout ([`Fitted`]).
+        // An integer as clippy (pedantic) asks: from six digits on, its
+        // digits grouped by three (`240_000`), as rustfmt leaves them.
+        "RUST_INT" => grouped(&text),
         "PYTHON_STRING" => crate::grammar::python::literal(&text),
         "PYTHON_PATTERN" => crate::grammar::python::pattern(&text),
         // TypeScript's words (step 60g): a name of several words, given in
@@ -891,6 +894,22 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
             .join("::"),
         _ => text,
     })
+}
+
+/// An integer from six digits on with its digits grouped by three.
+fn grouped(number: &str) -> String {
+    let (sign, digits) = match number.strip_prefix('-') {
+        Some(digits) => ("-", digits),
+        None => ("", number),
+    };
+    let mut out = sign.to_string();
+    for (i, c) in digits.chars().enumerate() {
+        if digits.len() > 5 && i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push('_');
+        }
+        out.push(c);
+    }
+    out
 }
 
 fn is_identifier(s: &str) -> bool {
