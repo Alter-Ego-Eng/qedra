@@ -202,7 +202,7 @@ one of them, in its name or in the values the list says are `searched`; capitals
 apart. A value that is a group is looked for by the name of the group, one of a choice by the words the page
 has for it. What is left out is left out everywhere: in the tables, in the outlines, and in a drawing that takes
 the elements hidden (`hidden` of an outside view), so what somebody sees in one is what they see in the others. The
-box says how many are shown, or that none has the words; nothing selected is unselected by it.
+box says how many match, or that none has the words; nothing selected is unselected by it.
 
 ```text
 The ElementList Rooms has:

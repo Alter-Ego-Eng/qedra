@@ -25,7 +25,7 @@ const ENGLISH: PageWords = {
   show: "Show {0}",
   touched: "Changed: {0}",
   changedNow: "just changed",
-  found: "{0} of {1} shown",
+  found: "{0} of {1} found",
   version: "Version {0}",
   saved: "Version {0} is saved.",
   removed: "{0} removed",

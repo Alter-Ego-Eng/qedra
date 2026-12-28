@@ -12,7 +12,7 @@ import type { ElementGrouping, ElementList, OutlineList } from "./declare.ts";
 import { Touched, useElementRecord, usePick } from "./lists.tsx";
 import { useNames } from "./names.ts";
 import { elementsOf, groupOf, placeOf, usePage, useSheet } from "./state.ts";
-import { useLeftOut } from "./search.tsx";
+import { useSearchedOut } from "./search.tsx";
 import { listOf, shape, textOf } from "./values.ts";
 import type { Speech } from "./words.ts";
 
@@ -222,7 +222,7 @@ export function OutlineListPart({
   const list = part.elements;
   const record = useElementRecord(list);
   const everything = elementsOf(list, version);
-  const out = useLeftOut(list);
+  const out = useSearchedOut(list);
   const elements = everything.filter((one) => !out(one));
   const levels = levelsOf(part, version);
   const place = useRef<HTMLDivElement>(null);

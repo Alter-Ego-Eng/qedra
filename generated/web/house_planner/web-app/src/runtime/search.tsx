@@ -84,6 +84,21 @@ function haystack(
   return text;
 }
 
+/** Whether an element lacks a word of the search of its list. */
+export function searchedOut(
+  sheet: Sheet,
+  page: Page,
+  list: ElementList,
+  element: unknown,
+): boolean {
+  const words = wordsOf(sheet.looked.get(list.id) ?? "");
+  if (words.length === 0 || typeof element !== "object" || element === null) {
+    return false;
+  }
+  const text = haystack(list, element, sheet, page);
+  return !words.every((word) => text.includes(word));
+}
+
 /** Whether an element is left out: its group is hidden, or it lacks a word. */
 export function leftOut(
   sheet: Sheet,
@@ -91,13 +106,19 @@ export function leftOut(
   list: ElementList,
   element: unknown,
 ): boolean {
-  if (isHidden(list, element, sheet.hidden)) return true;
-  const words = wordsOf(sheet.looked.get(list.id) ?? "");
-  if (words.length === 0 || typeof element !== "object" || element === null) {
-    return false;
-  }
-  const text = haystack(list, element, sheet, page);
-  return !words.every((word) => text.includes(word));
+  return (
+    isHidden(list, element, sheet.hidden) ||
+    searchedOut(sheet, page, list, element)
+  );
+}
+
+/** Only the search: an outline keeps the groups that are hidden, to show them. */
+export function useSearchedOut(
+  list: ElementList,
+): (element: unknown) => boolean {
+  const sheet = useSheet();
+  const page = usePage();
+  return (element) => searchedOut(sheet, page, list, element);
 }
 
 /** The same, for a part that draws elements. */
@@ -115,7 +136,7 @@ export function ElementSearchPart({
   const { speech } = usePage();
   const { version, looked, look } = useSheet();
   const list = part.elements;
-  const out = useLeftOut(list);
+  const out = useSearchedOut(list);
   const all = elementsOf(list, version);
   const typed = looked.get(list.id) ?? "";
   const count = all.filter((one) => !out(one)).length;

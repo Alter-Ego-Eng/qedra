@@ -204,7 +204,7 @@ test("a search leaves out what lacks a word, wherever it is shown", async ({
   await find.fill("KITCHÉN");
   await expect(table.getByLabel(/^Select /)).toHaveCount(1);
   await expect(table.getByLabel("Select Kitchen")).toBeVisible();
-  await expect(status).toHaveText("1 of 4 shown");
+  await expect(status).toHaveText("1 of 4 found");
   // The outline leaves out what the table does.
   await expect(outline(page, "Kitchen")).toBeVisible();
   await expect(outline(page, "Bedroom")).toHaveCount(0);
@@ -212,7 +212,7 @@ test("a search leaves out what lacks a word, wherever it is shown", async ({
   // and the floor, by the name of the group.
   await find.fill("wc first");
   await expect(table.getByLabel(/^Select /)).toHaveCount(1);
-  await expect(status).toHaveText("1 of 4 shown");
+  await expect(status).toHaveText("1 of 4 found");
   await find.fill("first");
   await expect(table.getByLabel(/^Select /)).toHaveCount(2);
   // Nobody has them all.
