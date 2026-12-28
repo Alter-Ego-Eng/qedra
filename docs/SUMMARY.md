@@ -102,6 +102,7 @@
   - [Step 62, proofs that say enough](roadmap/62-proofs-that-say-enough.md)
   - [Step 63, models written by LLMs](roadmap/63-models-written-by-llms.md)
   - [Step 64, what a change will do](roadmap/64-plan.md)
+  - [Step 65, tests from requirements](roadmap/65-tests-from-requirements.md)
 - [Testing](testing.md)
 - [Packaging and releases](packaging.md)
 - [Benchmarks at a glance](benchmarks/summary.md)

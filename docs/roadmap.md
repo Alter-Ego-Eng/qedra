@@ -11,11 +11,13 @@ State on 2026-12-28, after 0.3.0. No task has been started; the maintainer choos
    first, then comments, versions compared, and long calculations followed as they run.
 2. **The web service generator as a transformation** ([step 54](roadmap/54-printers-from-grammars.md),
    [step 56](roadmap/56-self-hosting.md)): `rust-axum`, the largest generator still written in Rust by hand.
-3. **More walls moved in IFC files** ([step 50](roadmap/50-open-customisation.md)): a wall that runs past several rooms split
-   where they end, then walls that end in a step or an L.
+3. **More walls moved in IFC files** ([step 50](roadmap/50-open-customisation.md)): splitting a wall is done; next the
+   stretch between two rooms moved by itself (one cut at a T junction, then two cuts), and walls that end in a step or an L.
+4. **Tests generated from requirements and specifications** ([step 65](roadmap/65-tests-from-requirements.md)).
 
-Smaller, open: the table of [what qed covers of IFML](reference/ifml.md) compared with the specification; the GitHub recipes
-for owners and for plans run once on GitHub; the first release published by trusted publishing alone.
+Smaller, open: the first release published by trusted publishing alone (0.3.1 is the first). Done on 2026-12-28: the table of
+[what qed covers of IFML](reference/ifml.md) compared with the metamodel of the specification, and the GitHub recipes for
+owners and for plans run once on GitHub.
 
 ## Steps
 
@@ -92,6 +94,7 @@ for owners and for plans run once on GitHub; the first release published by trus
 | 62 | Proofs that say enough: contracts of the generated C and hardware that state what each event does and what it leaves alone, deliberate faults of every kind to measure what a proof finds, the targets proved to agree with each other, proofs for the `no_std` Rust, a second checker for the gate's proofs; see [Proofs that say enough](roadmap/62-proofs-that-say-enough.md) | 62a done (2026-12-26): the contracts and the assertions say what each event does; 62b done: the proofs find 96% of the deliberate faults in the C and all in the hardware, the tests the rest |
 | 63 | Models written by LLMs under a grammar: the exported grammars tested in the engines that use them, room to reason and to refuse before the patch, what a constraint costs in quality, a grammar is not a permission; see [Models written by LLMs](roadmap/63-models-written-by-llms.md) | in progress: 63a (the exported grammars checked in llama.cpp, llguidance and XGrammar; the JSON-Schema form) and 63b done on 2026-12-27, 63d with 61f; 63c needs a budget |
 | 64 | What a change will do, before it is made: `qed plan` puts the gate, the changes and their hazards, the generated files, the approvals and what must be verified again into one plan, with a summary in sentences written by qed itself; a kept plan is applied exactly or refused; then the effects on stored data and callers, migrations, and what is really deployed; see [What a change will do](roadmap/64-plan.md) | started |
+| 65 | Tests generated from requirements and specifications: a test names the requirement it answers for, with its expected result computed from the model; use cases and sentences of the specification become tests; a coverage report says for each requirement its tests, its proofs or nothing; rendered for each target; see [Tests from requirements](roadmap/65-tests-from-requirements.md) | planned |
 | 17 | Review user study: does the review page, and its hazards, help developers and domain experts find what a change does that was not asked? Within subjects, text diff vs review page vs review page with hazards, six tasks that all pass the gate, with an anchoring and a false-alarm check | protocol and materials ready (`docs/study/protocol.md`, `scripts/study-materials.sh`); pilot not run |
 
 ## The model is the whole context
