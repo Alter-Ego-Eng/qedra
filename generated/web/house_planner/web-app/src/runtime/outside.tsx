@@ -87,7 +87,7 @@ export function OutsideViewPart({
   const contract = part.component;
   const component = shown.outside.components[contract.id];
 
-  const { version, selection, hidden, document } = sheet;
+  const { version, selection, document } = sheet;
   const inputs = useMemo(() => {
     const record = recordOf(contract.inputs);
     let given: Data = {};
@@ -107,7 +107,7 @@ export function OutsideViewPart({
     }
     return record.make(given, "name");
     // `sheet` changes with what is read of it here.
-  }, [contract, part, version, selection, hidden, document, sheet, page]);
+  }, [contract, part, version, selection, document, sheet, page]);
 
   function follow(event: unknown): void {
     if (typeof event !== "object" || event === null) return;
