@@ -1,1 +1,0 @@
-- A model with a requirement that names an attribute, for a class that is a kind of a class of another model, is printed again: `qed diff`, `qed review`, `qed context` and `qed fmt --canonical` ended with "no Class has the id".

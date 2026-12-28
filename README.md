@@ -7,8 +7,8 @@ development framework. A system is described by a
 model written in plain sentences that have exactly one meaning each. A
 gate written and proved in Lean 4 checks every change to the model.
 Deterministic Rust generators then produce the code: services, database
-schemas, deployments, embedded C, `no_std` Rust, SystemVerilog and
-WebAssembly components. People and LLM agents change the model, never the
+schemas, deployments, embedded C, `no_std` Rust, SystemVerilog,
+WebAssembly components and web applications. People and LLM agents change the model, never the
 generated code, and no change is accepted until the gate says **qed**.
 
 Documentation: <https://alter-ego-eng.github.io/qedra/>. Slides for a

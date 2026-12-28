@@ -1,6 +1,6 @@
 {
   "name": "qedra",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "qed as a library: read, check, change and generate from models",
   "license": "Apache-2.0",
   "homepage": "https://alter-ego-eng.github.io/qedra/guide/library.html",

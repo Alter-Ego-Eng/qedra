@@ -1,1 +1,0 @@
-- `qed change --command`: a command that answers without reading the whole request no longer ends the run now and then with a broken pipe, and one that writes a long answer before it reads no longer hangs.

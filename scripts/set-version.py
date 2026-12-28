@@ -22,13 +22,20 @@ PLACES = [
     ("Cargo.toml", rf'(path = "crates/[^"]+", version = ")({NUMBER})(")'),
     ("bindings/python/Cargo.toml", rf'(?m)(^version = ")({NUMBER})(")'),
     ("bindings/node/native/Cargo.toml", rf'(?m)(^version = ")({NUMBER})(")'),
+    ("components/ifc/python/Cargo.toml", rf'(?m)(^version = ")({NUMBER})(")'),
+    ("docs/install.md", rf"(qedra-)({NUMBER})(-x86_64)"),
     ("bindings/node/package.json", rf'(?m)(^  "version": ")({NUMBER})(")'),
     ("bindings/node/package-lock.json", rf'(\A\{{\n  "name": "[^"]+",\n  "version": ")({NUMBER})(")'),
     ("bindings/node/package-lock.json", rf'(\n    "": \{{\n      "name": "[^"]+",\n      "version": ")({NUMBER})(")'),
     ("lean/Main.lean", rf'(def version : String := ")({NUMBER})(")'),
 ]
 # The packages of the repository in a lock file: those with no source.
-LOCKS = ["Cargo.lock", "bindings/python/Cargo.lock", "bindings/node/native/Cargo.lock"]
+LOCKS = [
+    "Cargo.lock",
+    "bindings/python/Cargo.lock",
+    "bindings/node/native/Cargo.lock",
+    "components/ifc/python/Cargo.lock",
+]
 LOCKED = rf'(\[\[package\]\]\nname = "(?:qedra|tuml)[^"]*"\nversion = ")({NUMBER})("\n(?!source))'
 
 

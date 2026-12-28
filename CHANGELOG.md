@@ -9,6 +9,140 @@ New entries are fragments, one file each in `changes/unreleased/<section>/`
 (`scripts/changelog.py --print` shows this section with them; they are
 joined here at release).
 
+## [0.3.0] - 2026-12-28
+
+### Added
+- **The C and the circuit do the same, proved** (step 62c): `qed agree DIR... --model MODEL` proves
+  that the generated C (read by CBMC) and the generated SystemVerilog (read by Yosys) do what the
+  model says, from any object it allows and any arguments, and so the same as each other after
+  any number of events; a difference is shown as a case. The meaning of an event is written as SMT-LIB
+  straight from the procedures, and is run back to back with the interpreter. It reads no contract, so it
+  finds mistakes of a printer that the proof of one target alone accepts
+  ([guide](docs/guide/agreement.md), [results](docs/benchmarks/proofs.md)). `scripts/check-agreement.sh` in
+  CI, `qed-bench agreement`, `scripts/install-cbmc.sh`.
+- Cartridges written in qed and kept outside it ([guide](docs/guide/own-cartridge.md), roadmap step 50): a
+  profile names metamodels, transformations, printing grammars, a target model and texts to copy
+  (`[outside.NAME]`), and `qed gen`, `qed check --profile-file` and the library run them like a built-in
+  cartridge, with nothing compiled. Every part is checked first, and a problem is told at its line in the
+  project's own file. `qed cartridge-test` runs one twice and names the parts nothing uses.
+  `qed read` reads a data file by the grammar that prints it into instances of its metamodel, and
+  `qed edit` changes, copies, adds and removes records with every other byte left as it is, records of
+  types nobody described included; it refuses to remove one still referred to, and lists the records a
+  change may have made wrong. The library has them as `read_data`, `read_records` and `edit_data`.
+  Example: `examples/exchange`, run in CI by `scripts/check-exchange.sh`.
+- **States inside other states, and entry and exit actions** (roadmap step 42a, first part,
+  [guide](docs/guide/language.md#states-inside-other-states),
+  [exact meaning](docs/reference/state-machines.md)): `inside Running: Priming (initial), Delivering`,
+  `entering Running, set …`, `leaving Running, set …`; transitions that do not leave their source
+  (`Running stays`, `Running stays and moves to Priming`) and that follow when it is finished (`when
+  finished, Running becomes Idle`). The meaning is OMG's (PSSM): the innermost transition first, states
+  left from the inside out and entered from the outside in. Every target gets it, as one flat machine
+  made before the gate; the gate judges both machines (five new rules, `SM.Nested` to `SM.Entered`) and
+  proves that they do the same. 14 of the 15 cases of OMG's test suite that qed can write run as
+  published, of 104 ([score](docs/benchmarks/results/pssm.md)).
+- `qed plan MODEL PATCH…` says what a change will do before it is made ([guide](docs/guide/plan.md),
+  roadmap step 64a): a summary in a few sentences that qed writes itself, the most serious first, then
+  the changes and their hazards, every generated file that differs, the approvals that are missing, the
+  requirements, tests and proofs to verify again, and what qed does not know. As text, Markdown or JSON, of
+  patches or of a new state of the model. A plan kept with `--out` is applied by `qed apply PLAN`, models and
+  generated files, exactly as it was read, or refused with what has changed since. Agents have the tool
+  `plan`, and a recipe puts the plan on a pull request without running anything of it. The hazards of
+  `qed diff` for programs say what may come of them by a word (`consequence`, with `property`, `old` and
+  `new`).
+- **A view in three dimensions for web pages** (step 51e): `components/scene`, a package of its own
+  (working name `qedra-scene`, not published) that needs three.js and nothing of qed. It draws layers of
+  meshes, segments, points and labels with the elements they belong to, and offers picking, groups shown,
+  hidden and faded, sections with filled cuts, scales of colours, measures, pins, viewpoints and
+  pictures, by mouse, fingers and keys. Its inputs, events and commands are a model with generated types, and
+  it mounts behind the boundary of a generated application ([guide](docs/guide/scene.md)).
+  `scripts/check-scene.sh` tests it in Node.js and in a browser, in CI.
+- A transformation can use another ([guide](docs/guide/transformations.md#using-another-transformation)):
+  `Transformation CEmbedded, version 1, from … to C using BoundedReading.` reads the other's derived
+  attributes and mappings as its own, and one without a target only defines attributes. What the C, the
+  `no_std` Rust and the SystemVerilog of a model read alike is written once, in
+  `model/transformations/bounded-reading.tuml`. New in transformations too: `each Call within the rule`
+  (every object of a class inside a value), `the length of` a text, `the pascal case of` a name; and in
+  printing grammars `? align ?`, which lines up what follows it.
+- `qed gen web` writes an interactive [web application](docs/guide/web-applications.md) (roadmap step 51): screens
+  over a versioned document that people change by a closed set of typed commands. The application is a
+  model of instances of `Application`, which qed brings, with [IFML's names](docs/reference/ifml.md); the flow between
+  its screens is a state machine the gate checks. Tables, outlines, details, a form for each command with
+  its ranges and units, commands in words, history and undo share one selection; a newer version of
+  somebody else is noticed and never overwritten; refusals are shown at their field. A view component of the
+  team's own (a plan, a map, a scene) is declared by three classes and checked while it runs. Static files in strict
+  TypeScript with React, a strict content security policy, light and dark, usable with the keyboard.
+  - `qed lift --openapi FILE --operations NAME...` lifts named operations of a service described by OpenAPI
+  3.1, and types of a JSON Schema, into a model that such an application uses; what a model cannot say is refused or
+  listed with its place.
+- Who may change what ([guide](docs/guide/ownership.md), roadmap steps 61f and 63d): a project says in a
+  model, `owners.tuml`, who answers for which part of its models and what a change needs: one
+  approval, two, or a person's, by kind of change. `qed may` says whether a change is accepted, or
+  whose approval it lacks and why; `qed propose` and `qed approve` keep who and why beside it, for
+  exactly that change. `qed apply` warns or refuses, `qed change` ends with a patch that waits (exit
+  status 4), agents have the tool `may`, and a recipe for GitHub reads its reviews. Without a policy
+  nothing changes.
+- **Web applications** ask services as services are: operations that only read (`reading: true`, a `GET`), values
+  in a path and in a query, versions compared and not counted, roles team by team, a change answered by a receipt, and
+  what is still being made asked for again; `qed lift --openapi` lifts such operations. A screen can be one large view
+  with panels that fold (`middle`), elements are listed by one or more groupings, only the commands that fit what is
+  selected are shown, elements with one name are told apart by their `differences`, and a `Wording` replaces what a name
+  says badly and says how a value is written; dates and numbers follow the reader's browser. The view in three dimensions is mounted in the
+  example, with its worker started under trusted types (`host.worker`) and layers that follow the inputs
+  (`sceneComponent`); what it fits is now in the middle of the view. In a model written before: `group: "floor"` of an `ElementList` is now an `ElementGrouping`
+  under `groupings`, which an `OutlineList` names too.
+- **Edits of a building in its own IFC file** (step 50): `components/ifc`, a package beside qed
+  (working name `qedra-ifc`, not published) for Python and the command line, on IFC2X3, IFC4 and IFC4X3. It
+  renames a space or says its use, makes a window or a door wider, higher or lower with
+  its hole, changes a door's swing, and moves a wall between two rooms, with the floors and ceilings that end at it; every byte it does not name
+  stays, what depends on the change or touches the place that changed and could not follow is listed, and what cannot be made exactly
+  is refused in words ([guide](docs/guide/ifc.md)). The format is a metamodel and grammars
+  read by `qedra-records`; the edits are judged by IfcOpenShell on made and on published files
+  ([results](docs/benchmarks/ifc.md)).
+
+### Changed
+- The `rust-no-std` cartridge is a transformation and a printing grammar (steps 54d and 56c):
+  `model/transformations/rust-no-std.tuml` makes the crate's source, with Rust's expressions,
+  statements and items as a metamodel, and `model/grammar/rust.print.ebnf` lays it out as rustfmt
+  does. The output is the same, byte for byte, on every model of the repository, of the documentation and of the
+  tests; the Rust that wrote it (2,958 lines, now 265) is retired for a record of what it wrote.
+- `qed read`, `qed edit`, `read_data` and `edit_data` take files that nobody checked: a record that does not fit
+  the rule of its kind is kept as it is written, told as a warning and never edited, where the
+  grammar has an alternative that keeps records so; two records with one number are told, and neither is
+  chosen. Both made the whole file unread before. New class of words `STEP_STRING`, for the texts of
+  STEP files with their escapes ([guide](docs/guide/own-cartridge.md#files-of-others)).
+- The sentences of changes and hazards, in `qed diff`, the review pages and the library, are written by a printing
+  grammar from facts (`model/self/telling.tuml`, `model/grammar/telling.print.ebnf`, roadmap step 64e), word for
+  word as before. States inside others are read as they are: renaming or removing a state that holds others is no hazard to stored
+  objects, an event that a state around takes over is not told as lost, and requirements are concerned by what a
+  state does on entering and leaving.
+- **Breaking, when you upgrade from 0.2:** the canonical IR (JSON) has new fields in state machines (`parent`, `innerInitial`,
+  `entry`, `exit`, `stays`, `completion`), so IR files written by an older qed no longer read: write them again from the
+  models. Models and patches read as before. Generate embedded C again if an attribute's range goes past 65535 or a timed
+  transition waits more than 32 seconds (see Fixed). Clones that ran `qed setup git` should run it once more.
+
+### Fixed
+- `qed change --command`: a command that answers without reading the whole request no longer ends the run now and then with a broken pipe, and one that writes a long answer before it reads no longer hangs.
+- `qed conform` on C whose model uses a word of C as a name (an attribute `register`, a list
+  `signed`): its driver now uses the generated member's name, `register_`; it did not compile.
+- `qed setup git` where `qed` is not on `PATH`: Git took the driver it could not run for a conflict and left our version in the file without a mark, so what the other side had written could be lost unseen. Git is now told where qed is, and merges by lines, with its marks, if it is not found. Run `qed setup git` again in clones that have it.
+- A rule or an attribute without an initial value, added with its class, no longer warns that stored objects
+  may break it or need a value: there are none yet.
+- A table written as a choice of 40 cases, or a sum of 40 values, was refused by the embedded C and the hardware
+  as "a cycle": a transformation stopped at 64 attributes computed within one another. It stops at 256.
+- `no_std` Rust: a sum over a list of 32-bit integers no longer converts each to `i32`, two negations
+  are written as none, and of two cases that begin with a negated interval or truth the other comes
+  first: clippy's pedantic lints, which the crate promises to pass, refused them. A choice inside a
+  longer one, and a sum inside a sum that needs the object, are given the function's own arguments
+  instead of `self`, which did not compile; so are the methods a list needs when only a query's
+  condition has a quantifier.
+- `qed apply` of a patch that uses one more model, and removes the declarations that this one has already, is
+  applied: it was refused with "is already declared by", though `qed change` took it.
+- `qed fmt`, and everything that prints a model, no longer loses values of an instance's list when
+  the last one is equal to an earlier one: `- events: "start", "proceed" and "proceed"` was printed
+  as `"start" and "proceed"`.
+- A model with a requirement that names an attribute, for a class that is a kind of a class of another model, is printed again: `qed diff`, `qed review`, `qed context` and `qed fmt --canonical` ended with "no Class has the id".
+- **Embedded C, safety:** `rules_hold` did not see some damaged values. An attribute kept in `uint32_t` (a range from 0 up that ends above 65535, and the time in state of a timed transition above 32 seconds) was cast to `int32_t` before it was compared, so 2147483648 or more was negative and passed for a value below the highest. Such bounds are now compared without a sign. Values up to 16 bits, and the generated Rust and SystemVerilog, never had this. Generate the C again if a model has such attributes; `qed agree` finds it, and proves models with timed transitions now.
+
 ## [0.2.1] - 2026-12-27
 
 ### Added
