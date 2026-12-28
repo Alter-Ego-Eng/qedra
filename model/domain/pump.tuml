@@ -1,5 +1,5 @@
 Model Pump, version 1.
-> An infusion pump controller: it delivers a programmed volume of medication
+> An infusion pump controller (trial of the recipes): it delivers a programmed volume of medication
 > at a programmed rate, and stops on an occlusion alarm. Rates are in tenths
 > of a millilitre per hour, volumes in tenths of a millilitre.
 >
