@@ -79,23 +79,19 @@ pub fn in_list(content: &str, old: &str, new: &str) -> Option<String> {
         parts.push(&rest[..size]);
         rest = &rest[size..];
     }
-    fn solid<'a>(at: Option<&&'a str>) -> Option<&'a str> {
-        at.map(|p| p.trim()).filter(|p| !p.is_empty())
-    }
-    let (mut out, mut found) = (String::new(), false);
-    for (i, part) in parts.iter().enumerate() {
+    let (mut out, mut found, mut depth) = (String::new(), false, 0usize);
+    for part in &parts {
         out.push_str(part);
-        if *part != old {
-            continue;
-        }
-        let before = parts[..i].iter().rev().find(|p| !p.trim().is_empty());
-        let after = parts[i + 1..].iter().find(|p| !p.trim().is_empty());
-        let inside =
-            matches!(solid(before), Some("(" | ",")) && matches!(solid(after), Some(")" | ","));
-        if inside {
-            found = true;
-            out.push(',');
-            out.push_str(new);
+        match *part {
+            "(" => depth += 1,
+            ")" => depth = depth.saturating_sub(1),
+            // Only inside a list: an attribute of its own is no list.
+            p if p == old && depth > 0 => {
+                found = true;
+                out.push(',');
+                out.push_str(new);
+            }
+            _ => {}
         }
     }
     found.then_some(out)
@@ -361,5 +357,6 @@ mod in_list_tests {
             Some("'a#59',#5,'x',$,(#1, #59,#9 ,#2),#59")
         );
         assert_eq!(in_list("#5,$,#59", "#59", "#9"), None);
+        assert_eq!(in_list("#5,#59,#7,(),()", "#59", "#9"), None);
     }
 }
