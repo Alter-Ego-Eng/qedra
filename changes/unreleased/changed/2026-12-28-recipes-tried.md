@@ -1,0 +1,1 @@
+- Docs: the GitHub recipes (`qed-plan`, `qed-may`) were run once on GitHub; they need the repository's Actions policy to allow `pull_request_target` and run only from the default branch.

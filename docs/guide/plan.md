@@ -222,6 +222,7 @@ shown without mark-up, links or mentions.
 On a public repository GitHub refuses `pull_request_target` unless the repository's Actions policy allows it
 (Settings, Actions, General); without it the run ends at once as a *startup failure*, with that said in its
 annotation. The workflow must also be on the default branch: one on another branch is not run.
+Tried once on GitHub with such a policy (event restriction active, `pull_request_target` allowed): both recipes ran on a pull request, `qed plan` kept its one comment and `qed may` reported its status.
 
 ## Compared with Terraform
 
