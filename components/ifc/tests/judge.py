@@ -434,6 +434,43 @@ class Judge:
             self.uncertain[f"MoveWall: {u['type']}"] += 1
         return True
 
+    def split(self, w, length):
+        """A wall cut in two: the volumes add up, and every hole is in one of the parts."""
+        mine = self.file.by_guid(w)
+        a = measured(self.file, [mine]).get(w)
+        if not a:
+            return False
+        out, report = self.edit(self.path, {"SplitWall": {"wall": w, "atMm": int(length / 2)}})
+        if out is None:
+            why = re.sub(r"'.*?'|#\d+|\d+(?= mm)", "…", report.split(": ", 2)[-1])
+            self.refusals[f"SplitWall: {why[:150]}"] += 1
+            return False
+        self.text_is_kept(out.read_bytes(), report)
+        new = self.file_is_sound(out, report, "SplitWall")
+        parts = [f["value"] for f in report["newFacts"] if f["name"] == "second part"]
+        check(len(parts) == 1, "the second part is not named")
+        first, second = new.by_guid(w), new.by_guid(parts[0])
+        volume = lambda t: measured(new, [t]).get(t.GlobalId, (0,))[0]
+        check(abs(volume(first) + volume(second) - a[0]) <= 1e-6 * max(1.0, a[0]), "the parts are not the wall")
+        holes = lambda t: len(t.HasOpenings)
+        check(holes(first) + holes(second) == len(mine.HasOpenings), "a hole is lost")
+        self.counts["SplitWall made and sound"] += 1
+        for u in report["uncertain"]:
+            self.uncertain[f"SplitWall: {u['type']}"] += 1
+        return True
+
+    def splits(self):
+        walls = [w for w in self.seen["walls"] if w["length"] and w["globalId"]]
+        made = 0
+        for w in walls[: 4 * self.most]:
+            if made == self.most:
+                return
+            try:
+                made += self.split(w["globalId"], w["length"])
+            except Wrong as e:
+                self.wrong.append(f"SplitWall {w['globalId']}: {e}")
+                made += 1
+
     def walls(self):
         walls = [w["globalId"] for w in self.seen["walls"] if w["length"] and w["globalId"]]
         spaces = [s["globalId"] for s in self.seen["spaces"] if s["area"] and s["globalId"]]
@@ -473,6 +510,7 @@ class Judge:
             self.one({"RenameSpace": {"space": s["globalId"], "longName": "Küche «2», l'altra"}})
             self.one({"UseSpace": {"space": s["globalId"], "use": "Study"}})
         self.walls()
+        self.splits()
         fills = [s for s in self.seen["fills"] if s["globalId"]]
         for class_ in ("Window", "Door"):
             for s in self.some([s for s in fills if s["kind"] == class_]):

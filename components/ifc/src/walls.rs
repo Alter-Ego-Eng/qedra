@@ -881,7 +881,7 @@ impl Moving {
     }
 }
 
-fn units_touch(units: &Units) -> f64 {
+pub fn units_touch(units: &Units) -> f64 {
     2.0 * TOUCH * 0.001 / units.metres
 }
 

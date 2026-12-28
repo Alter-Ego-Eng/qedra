@@ -1,0 +1,1 @@
+- IFC: `SplitWall` cuts a wall in two across its length: the part at the start keeps the wall's identity, the rest is a new wall of the same type, material, properties and place, and each window and door goes with its hole to the part it stands in; refused where a hole is cut or a part would be shorter than 100 mm (`components/ifc`).

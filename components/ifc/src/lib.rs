@@ -33,6 +33,7 @@ mod openings;
 mod plates;
 mod reach;
 mod spaces;
+mod split;
 mod touching;
 mod units;
 mod walls;
@@ -173,6 +174,7 @@ fn step(b: &Building, edit: &Value) -> Done<Step> {
         .unwrap_or_default();
     let mut draft = Draft::new(b, &edit.to_string());
     let mut wall = None;
+    let mut cutting = None;
     let (thing, said, resized) = match kind.as_str() {
         "RenameSpace" => {
             let s = b.named(text("space").unwrap_or_default(), &["Space"])?;
@@ -262,6 +264,19 @@ fn step(b: &Building, edit: &Value) -> Done<Step> {
             );
             (w, said, None)
         }
+        "SplitWall" => {
+            let w = b.named(text("wall").unwrap_or_default(), &["Wall"])?;
+            let at = fields
+                .get("atMm")
+                .and_then(Value::as_i64)
+                .unwrap_or_default();
+            let units = b.units()?;
+            let cut = b.splitting(&w, at, &units)?;
+            let new = draft.split_wall(&cut, &units)?;
+            let said = format!("the {} cut in two, {at} mm from its start", w.called());
+            cutting = Some((cut, new, units));
+            (w, said, None)
+        }
         other => return refuse(format!("{other} is no edit that is known here")),
     };
     let edits = draft.edits();
@@ -280,8 +295,20 @@ fn step(b: &Building, edit: &Value) -> Done<Step> {
             thing.called()
         ));
     }
+    if let Some((cut, new, units)) = &cutting
+        && !cut.came_out(&after, new, units)?
+    {
+        return refuse(format!(
+            "the {} would not come out as asked: nothing was changed. This is a fault of {NAME}",
+            thing.called()
+        ));
+    }
     let before = facts(b, &thing.number, resized.as_ref().map(|r| &r.2));
-    let later = facts(&after, &thing.number, resized.as_ref().map(|r| &r.2));
+    let mut later = facts(&after, &thing.number, resized.as_ref().map(|r| &r.2));
+    if let Some((_, new, _)) = &cutting {
+        let id = after.find(new).map(|r| r.said("globalId").to_string());
+        later.push(json!({"name": "second part", "value": id.unwrap_or_default()}));
+    }
     Ok(Step {
         done: json!({
             "said": said,

@@ -68,6 +68,7 @@ A thing is named by its GlobalId, or by its number in the file (`#148`).
 | `UseSpace` | the space's `ObjectType`; its property `OccupancyType`, if it has one, and the one you name | other properties that still say the old use, or may, each with [how to name it](#the-use-of-a-space); its classification |
 | `Widen`, `RaiseSill`, `RaiseHead` | the body of the opening; `OverallWidth` or `OverallHeight`; the body of the window or door; the quantities named Width, Height, Area, Perimeter and Volume; the wall's NetSideArea and NetVolume | the type, whose name often says a size; properties equal to the old size; space boundaries; drawings in plan; quantities that were not what the old size gives; [what stands at the part of the hole](#what-is-beside-under-and-on-it) that is new or closed now |
 | `SwingDoor` | `OperationType`, where the file says it: of the door's type (`IfcDoorStyle` in IFC2X3), else of the door | drawings that show the leaf |
+| `SplitWall` | the wall, shortened to its part at the start; a new wall, the rest, of the same type, with the same material, properties and place in the building; the holes (and the windows and doors in them) of the part they are in; what says the wall is in the storey, has a type, properties or a material | the quantities of the wall (they are those of the whole); the name, tag and properties of the new wall, which are those of the whole; space boundaries, connections to other walls and parts of the wall (`IfcRelAggregates`) that stay with the first part |
 | `MoveWall` | the wall's placement, and through it its openings, windows and doors; the length of the walls that end at it; the outlines of the spaces beside it; [the floors, ceilings and roof plates that end at it](#floors-ceilings-and-roof-plates); the areas, perimeters and volumes of these and of the spaces | [everything else that touches the place](#what-is-beside-under-and-on-it) where the wall was, is or passed: beams, columns, stairs, furniture, slabs that did not follow, walls that ended level with it; space boundaries; the quantities and axes of the walls made longer or shorter; properties equal to an old length, area or volume; for an outer wall, the quantities of the storey and the building |
 
 **What others share is copied first.** Programs write a number once and use it for many things: one
@@ -93,7 +94,20 @@ that changes nothing that was not asked for:
   too: that is the outside, or a room nobody described. `"outerWall": true` says that the
   outline of the building is to change.
 
-A part of a wall is never moved.
+A part of a wall is moved only after the wall is cut there: [`SplitWall`](#cutting-a-wall) makes the part a wall of its own.
+
+### Cutting a wall
+
+`SplitWall` takes `wall` and `atMm`, the distance from the start of the wall to the cut: the end met
+first along the x axis of its placement (along its y axis for a wall that runs across it). The part at
+the start keeps the identity of the wall. The rest is a new wall made from it, with an identity of its own
+(made from the file and the edit, so the same edit gives the same file), the same type, material,
+properties and place in the building. Each window and door goes with its hole to the part it stands in.
+
+It is refused where a part would be less than 100 mm long, where a hole is cut by the cut, and where the
+wall is not one plain box (as for `MoveWall`). Nothing moves: a wall that runs past two rooms is cut where
+the rooms end, and then a part can be moved with `MoveWall`. What the wall's drawing shares with others
+is copied first.
 
 ### Floors, ceilings and roof plates
 

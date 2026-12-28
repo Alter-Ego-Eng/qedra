@@ -88,6 +88,17 @@ A MoveWall is a kind of Edit and has:
     > Whether the outline of the building is to change. Refused without it, where the wall has no
     > space on its other side.
 
+A SplitWall is a kind of Edit and has:
+> Cuts a wall in two across its length, where two rooms end: the part at its start is
+> the wall as before, with its identity; the rest is a new wall of the same type, with the
+> same material, properties and place in the building, and an identity of its own. Its
+> windows and doors go to the part they are in. Refused where one is cut by the cut. Nothing
+> moves: it is what a part of a wall needs to be moved by itself.
+  - wall: text
+  - at mm: integer from 1 to 1000000
+    > Where, in millimetres from the start of the wall: the end met first along the x axis of
+    > its placement, or along its y axis for a wall that runs across it. Each part is at least 100 mm long.
+
 A Report has:
 > What the edits did.
   - format: text

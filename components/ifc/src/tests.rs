@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::building::Record;
+
 use super::*;
 
 const FLAT_4: &[u8] = include_bytes!("../tests/files/flat-4.ifc");
@@ -812,6 +814,80 @@ fn a_wall_that_borders_more_than_two_rooms_moves_only_when_that_is_meant() {
         of("North", json!({"awayFrom": bed, "wholeWall": true})),
     );
     assert!(why.contains("is not between"), "{why}");
+}
+
+/// The walls of a file with this name, by number.
+fn called(b: &Building, name: &str) -> Vec<Record> {
+    b.of_class("Wall")
+        .map(|r| b.at(r))
+        .filter(|r| r.said("name") == name)
+        .collect()
+}
+
+/// The wall a window is in, by its hole.
+fn wall_of(b: &Building, window: &str) -> String {
+    let w = b.get(window).unwrap();
+    let fills = b.relations(&w.number, "Fills", "element");
+    let opening = fills[0].said("opening").to_string();
+    let voids = b.relations(&opening, "Voids", "opening");
+    voids[0].said("element").to_string()
+}
+
+#[test]
+fn a_wall_is_cut_in_two_where_no_hole_is_and_its_holes_go_with_their_part() {
+    for data in ALL {
+        let wall = id(data, "Wall", "South");
+        let cut = |at: i64| json!({"SplitWall": {"wall": wall, "atMm": at}});
+        let e = made(data, &[cut(4350)]);
+        let (before, after) = (Building::read(data).unwrap(), &e.building);
+        assert_eq!(called(&before, "South").len(), 1);
+        let mut parts = called(after, "South");
+        assert_eq!(parts.len(), 2);
+        parts.sort_by_key(|r| r.said("globalId") != wall);
+        let (first, second) = (&parts[0], &parts[1]);
+        // The first part is the wall, the second a new one with an identity of its own.
+        assert_eq!(first.said("globalId"), wall);
+        assert!(crate::identity::is_global_id(second.said("globalId")));
+        assert_ne!(first.said("globalId"), second.said("globalId"));
+        let units = after.units().unwrap();
+        let length = |r: &Record| units.mm(after.straight(r).unwrap().size().0);
+        assert!((length(first) - 4350.0).abs() < 1e-3, "{}", length(first));
+        assert!((length(second) - 4350.0).abs() < 1e-3, "{}", length(second));
+        // Each window is in the part it stands in.
+        let (one, two) = (
+            id(data, "Window", "Window 1"),
+            id(data, "Window", "Window 2"),
+        );
+        let number = |g: &str| after.named(g, &["Window"]).unwrap().number;
+        assert_eq!(wall_of(after, &number(&one)), first.number);
+        assert_eq!(wall_of(after, &number(&two)), second.number);
+        let holes = |b: &Building, n: &str| b.relations(n, "Voids", "element").len();
+        assert_eq!(
+            holes(after, &first.number) + holes(after, &second.number),
+            holes(&before, &first.number),
+            "no hole is lost"
+        );
+        for part in &parts {
+            // Both are in the storey, of the same type and with the same properties.
+            let inside = |n: &str| after.relations(n, "Contained", "objects").len();
+            assert_eq!(inside(&part.number), inside(&first.number));
+            assert!(inside(&part.number) >= 1);
+        }
+        let told = whys(&e);
+        assert!(
+            told.iter().any(|w| w.contains("made from the wall")),
+            "{told:?}"
+        );
+        // The two parts are what the wall was: the rooms are the same.
+        assert_eq!(areas(&e.building.bytes()), areas(data));
+        // A cut in a hole, and a part too short, are refused.
+        let why = refused(data, cut(2000));
+        assert!(why.contains("is cut by the cut"), "{why}");
+        let why = refused(data, cut(50));
+        assert!(why.contains("less than 100 mm"), "{why}");
+        let why = refused(data, cut(8680));
+        assert!(why.contains("less than 100 mm"), "{why}");
+    }
 }
 
 #[test]

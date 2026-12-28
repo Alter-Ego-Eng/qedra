@@ -40,6 +40,9 @@ pub struct Draft<'b> {
     numbers: Greatest,
     /// What `own` gave for a record and one it refers to.
     owned: BTreeMap<(String, String), String>,
+    /// Whether a record is copied before it is changed, though nothing else of the file uses it:
+    /// a new record may use it now.
+    pub apart: bool,
     pub uncertain: Vec<Uncertain>,
 }
 
@@ -62,6 +65,42 @@ fn instead(content: &str, old: &str, new: &str) -> Option<String> {
     found.then_some(out)
 }
 
+/// The attributes of a record as they are written, with `new` after `old` where `old` stands in a
+/// list; none where it does not (alone, as an attribute of its own). Texts and comments stay.
+pub fn in_list(content: &str, old: &str, new: &str) -> Option<String> {
+    let (mut parts, mut rest) = (Vec::new(), content);
+    while let Some(c) = rest.chars().next() {
+        let size = match c {
+            '\'' => step_text::length(rest).unwrap_or(rest.len()),
+            '/' if rest.starts_with("/*") => rest.find("*/").map_or(rest.len(), |n| n + 2),
+            '#' => 1 + rest[1..].bytes().take_while(u8::is_ascii_digit).count(),
+            _ => c.len_utf8(),
+        };
+        parts.push(&rest[..size]);
+        rest = &rest[size..];
+    }
+    fn solid<'a>(at: Option<&&'a str>) -> Option<&'a str> {
+        at.map(|p| p.trim()).filter(|p| !p.is_empty())
+    }
+    let (mut out, mut found) = (String::new(), false);
+    for (i, part) in parts.iter().enumerate() {
+        out.push_str(part);
+        if *part != old {
+            continue;
+        }
+        let before = parts[..i].iter().rev().find(|p| !p.trim().is_empty());
+        let after = parts[i + 1..].iter().find(|p| !p.trim().is_empty());
+        let inside =
+            matches!(solid(before), Some("(" | ",")) && matches!(solid(after), Some(")" | ","));
+        if inside {
+            found = true;
+            out.push(',');
+            out.push_str(new);
+        }
+    }
+    found.then_some(out)
+}
+
 impl<'b> Draft<'b> {
     pub fn new(building: &'b Building, edit: &str) -> Draft<'b> {
         Draft {
@@ -74,6 +113,7 @@ impl<'b> Draft<'b> {
             made: Vec::new(),
             numbers: building.document.greatest(),
             owned: BTreeMap::new(),
+            apart: false,
             uncertain: Vec::new(),
         }
     }
@@ -195,7 +235,7 @@ impl<'b> Draft<'b> {
             .cloned()
             .collect();
         let others = (users.iter()).any(|n| n != parent && !looks.contains(n));
-        if !others && !self.order.iter().any(|n| n == parent) {
+        if !others && !self.apart && !self.order.iter().any(|n| n == parent) {
             return Ok(child.to_string());
         }
         let new = self.copy(child)?;

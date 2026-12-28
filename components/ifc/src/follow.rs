@@ -155,8 +155,23 @@ impl Draft<'_> {
         Ok(())
     }
 
-    /// The quantities of a wall made longer or shorter, and its properties.
+    /// The quantities of a wall made longer or shorter across itself, and its properties.
     pub fn made_before(&mut self, wall: &Record, s: &Straight, units: &Units) -> Done<()> {
+        self.made_other(wall, s, units, false)
+    }
+
+    /// The same, for a wall cut across its length: what it was is told of the first part.
+    pub fn made_cut(&mut self, wall: &Record, s: &Straight, units: &Units) -> Done<()> {
+        self.made_other(wall, s, units, true)
+    }
+
+    fn made_other(
+        &mut self,
+        wall: &Record,
+        s: &Straight,
+        units: &Units,
+        lengthwise: bool,
+    ) -> Done<()> {
         let b = self.building;
         for d in b.relations(&wall.number, "Defines", "objects") {
             let set = b.get(d.said("definition"))?;
@@ -172,7 +187,8 @@ impl Draft<'_> {
             }
         }
         if let [prism] = b.prisms(wall)?.as_slice() {
-            let long = s.plan(open(&prism.corners)).across;
+            let plan = s.plan(open(&prism.corners));
+            let long = if lengthwise { plan.along } else { plan.across };
             let (long, high, flat) = (
                 long.1 - long.0,
                 prism.to - prism.from,

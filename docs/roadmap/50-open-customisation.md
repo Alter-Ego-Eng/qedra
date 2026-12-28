@@ -274,6 +274,6 @@ cartridges: lines written, mistakes caught, time to the first file.
 
 
   *What refusals to lift first* (the first user's judgement, 2026-12-28, not a count on real files): (1) a wall that runs
-  past the two rooms, usual in the files of architects: split the element where the rooms end, the new part with
+  past the two rooms (done: `SplitWall` cuts a wall in two; moving a part and closing the step it leaves is not), usual in the files of architects: split the element where the rooms end, the new part with
   an identifier made as those of copies are, its openings following their side, then move the part, with a
   jog; (2) walls that end in a step or an L where they meet others. Files written by a program that can write them again need neither.
