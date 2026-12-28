@@ -1,0 +1,128 @@
+Model Edits, version 1.
+> What can be asked of a building in an IFC file, and what is told of it once done.
+> Things are named by their GlobalId, or by their number in the file (`#12`).
+
+A Fixed is one of:
+  - Middle
+  - Start
+    > The end first met along the x axis of the wall's placement.
+  - End
+
+A Drawing is one of:
+> What to do with a window or a door drawn in a way no number of which is
+> its size: a shape shared by its type, made of many parts.
+  - Refuse
+    > Refuse the edit. So it is when nothing is said.
+  - Stretch
+    > Stretch the drawing in one direction, its frame with it.
+  - Leave
+    > Leave the drawing at its old size, and say so.
+
+A Swing is one of: SingleLeft, SingleRight, Double, SlidingLeft, SlidingRight, DoubleSliding.
+> As seen from the side the door's y axis comes from.
+
+A Change has:
+> Edits made one after the other; all of them, or none.
+  - edits: list of Edit
+
+An Edit is abstract.
+
+A RenameSpace is a kind of Edit and has:
+  - space: text
+  - name: optional text
+    > The short name, often a number: IFC's Name.
+  - long name: optional text
+    > The name people say: IFC's LongName.
+
+A UseSpace is a kind of Edit and has:
+> Says what a space is used as: its object type, the property OccupancyType where the
+> space has one, and the property named here.
+  - space: text
+  - use: text
+  - property: optional text
+    > A property of the space that says its use too: `Set.Property`.
+
+A Widen is a kind of Edit and has:
+> Makes a window or a door wider, with the hole it is in.
+  - element: text
+  - by mm: integer
+    > In millimetres, whatever the unit of the file; below zero, narrower.
+  - about: optional Fixed
+    > What stays where it is; the middle when nothing is said.
+  - drawing: optional Drawing
+
+A RaiseSill is a kind of Edit and has:
+> Moves the lower edge of a window up; its upper edge stays.
+  - window: text
+  - by mm: integer
+  - drawing: optional Drawing
+
+A RaiseHead is a kind of Edit and has:
+> Moves the upper edge of a window or a door up; its lower edge stays.
+  - element: text
+  - by mm: integer
+  - drawing: optional Drawing
+
+A SwingDoor is a kind of Edit and has:
+> Says how a door opens. Which side it opens to is where its placement's y
+> axis points, and stays.
+  - door: text
+  - swing: Swing
+
+A MoveWall is a kind of Edit and has:
+> Moves a wall sideways, with its windows and doors: the room it goes towards
+> becomes smaller, the one behind it larger, and the walls that end at it follow.
+  - wall: text
+  - toward: text
+    > The space it goes towards, one the wall is beside.
+  - by mm: integer from 1 to 100000
+
+A Report has:
+> What the edits did.
+  - format: text
+  - version: text
+    > The version of IFC the file says it is written in.
+  - done: list of Done
+  - changed: list of ChangedRecord
+  - added: list of AddedRecord
+  - uncertain: list of Uncertain
+  - kept: list of Kept
+
+A Done has:
+> One edit.
+  - said: text
+  - number: text
+  - global id: text
+  - old facts: list of Fact
+  - new facts: list of Fact
+
+A Fact has:
+  - name: text
+  - value: text
+
+A ChangedRecord has:
+  - number: text
+  - old text: text
+    > As it was written, byte for byte: putting it back undoes the change.
+  - new text: text
+
+An AddedRecord has:
+  - number: text
+  - text: text
+  - copy of: optional text
+    > The record it was made from: one that others use too stays as it is.
+
+An Uncertain has:
+> Something that depends on what was changed, and was not changed with it because
+> what it should be is not known.
+  - number: text
+  - type: text
+    > As the file writes it.
+  - global id: optional text
+  - why: text
+
+A Kept has:
+> A record that is not as its kind is written: kept, and not looked into.
+  - number: optional text
+  - line: integer
+  - why: text

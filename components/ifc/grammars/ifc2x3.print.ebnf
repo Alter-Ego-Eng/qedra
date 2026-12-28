@@ -1,0 +1,44 @@
+(* What IFC2X3 writes in its own way: the kinds that have a rule, and those
+   whose attributes differ between the versions. *)
+record returns Record =
+    #Project project | #Storey storey | #Space space | #Wall wall | #Opening opening | #Door door
+    | #Window window | #DoorStyle door_style | #Voids voids | #Fills fills | #Defines defines
+    | #Typed typed | #Contained contained | #Aggregates aggregates | #Boundary boundary
+    | #PropertySet property_set | #Property property | #QuantitySet quantity_set | #Quantity quantity
+    | #Units units | #SiUnit si_unit | #ConvertedUnit converted_unit | #Measure measure
+    | #Placement placement | #Axes axes | #FlatAxes flat_axes | #Point point | #Direction direction
+    | #Shape shape | #Representation representation | #Extrusion extrusion | #Rectangle rectangle
+    | #Outline outline | #Polyline polyline | #Clipped clipped | #Mapped mapped | #Map map
+    | #Transform transform | #Other other ;
+
+wall returns Wall =
+    number=TAG is ( keyword="IFCWALL" | keyword="IFCWALLSTANDARDCASE" ) open product
+    next ( tag=STEP_STRING | tag=ABSENT "$" ) close ;
+
+opening returns Opening =
+    number=TAG is ( keyword="IFCOPENINGELEMENT" | keyword="IFCOPENINGSTANDARDCASE" ) open product
+    next ( tag=STEP_STRING | tag=ABSENT "$" ) close ;
+
+door returns Door =
+    number=TAG is ( keyword="IFCDOOR" | keyword="IFCDOORSTANDARDCASE" ) open product
+    next ( tag=STEP_STRING | tag=ABSENT "$" )
+    next ( overallHeight=NUMBER | overallHeight=ABSENT "$" )
+    next ( overallWidth=NUMBER | overallWidth=ABSENT "$" ) close ;
+
+window returns Window =
+    number=TAG is ( keyword="IFCWINDOW" | keyword="IFCWINDOWSTANDARDCASE" ) open product
+    next ( tag=STEP_STRING | tag=ABSENT "$" )
+    next ( overallHeight=NUMBER | overallHeight=ABSENT "$" )
+    next ( overallWidth=NUMBER | overallWidth=ABSENT "$" ) close ;
+
+door_style returns DoorStyle =
+    number=TAG is "IFCDOORSTYLE" open rooted next ( occurrence=STEP_STRING | occurrence=ABSENT "$" )
+    next ( noPropertySets?="$" | "(" ? glue ? [ propertySets+=TAG { next propertySets+=TAG } ] ? glue ? ")" )
+    next ( noMaps?="$" | "(" ? glue ? [ maps+=TAG { next maps+=TAG } ] ? glue ? ")" )
+    next ( tag=STEP_STRING | tag=ABSENT "$" ) next operation=CHOICE next construction=CHOICE
+    next parametersDecide=CHOICE next sizeable=CHOICE close ;
+
+quantity returns Quantity =
+    number=TAG is ( keyword="IFCQUANTITYLENGTH" | keyword="IFCQUANTITYAREA" | keyword="IFCQUANTITYVOLUME" ) open name=STEP_STRING
+    next ( description=STEP_STRING | description=ABSENT "$" ) next ( unit=TAG | unit=ABSENT "$" )
+    next amount=NUMBER close ;

@@ -1,0 +1,26 @@
+# The Python package. A workspace of its own: PyO3 needs a Python to build with, which
+# the checks of the other crates do not.
+[workspace]
+
+[package]
+name = "qedra-ifc-python"
+description = "Edits of a building in its own IFC file, for Python"
+version = "0.2.1"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.88"
+publish = false
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+serde_json = "1"
+qed-ifc = { package = "qedra-ifc", path = ".." }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true

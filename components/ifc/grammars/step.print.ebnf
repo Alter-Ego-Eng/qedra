@@ -1,0 +1,36 @@
+(* A STEP file in clear text (ISO 10303-21): nothing here is IFC's own but the
+   marks below that name kinds of `metamodels/building.tuml`. The records of a
+   kind that has a rule are read by it; every other, complex ones included,
+   and one whose attributes are not what its rule expects, by `other`. *)
+? width 200 ?
+? comment from "/*" to "*/" ?
+? class TAG written as "#" then one or more digits ?
+? class TYPE written as an optional "!" then a letter then any number of letters or digits or characters of "_" ?
+? class CHOICE written as "." then one or more uppercase letters or digits or characters of "_" then "." ?
+? class NUMBER written as an optional ("+" or "-") then one or more digits then an optional ("." then any number of digits) then an optional (("E" or "e") then an optional ("+" or "-") then one or more digits) ?
+? identifiers TAG ?
+
+file returns File =
+    "ISO-10303-21" ? glue ? ";" ? newline ?
+    "HEADER" ? glue ? ";" ? newline ?
+    head=head
+    "ENDSEC" ? glue ? ";" ? newline ?
+    "DATA" ? glue ? ";" ? newline ?
+    { records+=record ? newline ? }
+    "ENDSEC" ? glue ? ";" ? newline ?
+    "END-ISO-10303-21" ? glue ? ";" ? newline ? ;
+
+head returns Head =
+    "FILE_DESCRIPTION" ? glue ? description=ENCLOSED ? glue ? ";" ? newline ?
+    "FILE_NAME" ? glue ? origin=ENCLOSED ? glue ? ";" ? newline ?
+    "FILE_SCHEMA" ? glue ? "(" ? glue ? "(" ? glue ? schemas+=STEP_STRING
+    { ? glue ? "," schemas+=STEP_STRING } ? glue ? ")" ? glue ? ")" ? glue ? ";" ? newline ?
+    { further+=header ? newline ? } ;
+
+header returns Header = type=TYPE ? glue ? content=ENCLOSED ? glue ? ";" ;
+
+other returns Other =
+    number=TAG ? glue ? "=" ? glue ? ( type=TYPE ? glue ? content=ENCLOSED | type=ABSENT content=ENCLOSED ) ? glue ? ";" ;
+
+value returns Value =
+    type=TYPE ? glue ? "(" ? glue ? ( text=STEP_STRING | number=NUMBER | choice=CHOICE ) ? glue ? ")" ;

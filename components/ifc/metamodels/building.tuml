@@ -1,0 +1,321 @@
+Model Building, version 1.
+> What an edit of a building model needs of an IFC file, in our own words:
+> some forty kinds of records, with their attributes in the order the files
+> write them. Every other kind is kept as it is written. The names of IFC's
+> own entities are in the grammar beside each rule; what they mean is said by
+> their specification, https://technical.buildingsmart.org.
+
+A File has:
+> An exchange file in clear text (STEP, ISO 10303-21).
+  - head: Head
+  - records: list of Record
+
+A Head has:
+  - description: text
+    > The arguments of FILE_DESCRIPTION, as written.
+  - origin: text
+    > The arguments of FILE_NAME: who wrote the file, when, with what.
+  - schemas: list of text
+    > The version its records are written in: `IFC4`.
+  - further: list of Header
+
+A Header has:
+> A further part of the file's head.
+  - type: text
+  - content: text
+
+A Record is abstract and has:
+  - number: identifier
+    > `#12`: what the other records of this file call it. It may change
+    > from one file to the next.
+
+A Rooted is an abstract kind of Record and has:
+> A thing with an identity of its own.
+  - global id: text
+    > 22 characters that name it in every file and program.
+  - owner: optional reference to Record
+    > Who made it and changed it.
+  - name: optional text
+  - description: optional text
+
+A Product is an abstract kind of Rooted and has:
+> A thing with a place and a shape.
+  - object type: optional text
+    > What kind it is, in the words of who made the file.
+  - placement: optional reference to Record
+  - shape: optional reference to Record
+
+A Project is a kind of Rooted and has:
+  - object type: optional text
+  - long name: optional text
+  - phase: optional text
+  - contexts: list of references to Record
+  - units: optional reference to Record
+
+A Storey is a kind of Product and has:
+  - long name: optional text
+  - composition: optional text
+  - elevation: optional text
+
+A Space is a kind of Product and has:
+> A room, or another space with a use.
+  - long name: optional text
+  - composition: optional text
+  - predefined type: optional text
+    > In the older version, whether it is inside or outside.
+  - floor height: optional text
+
+A Wall is a kind of Product and has:
+  - keyword: text
+  - tag: optional text
+  - predefined type: optional text
+
+An Opening is a kind of Product and has:
+> A hole, cut out of the wall it is in.
+  - keyword: text
+  - tag: optional text
+  - predefined type: optional text
+
+A Door is a kind of Product and has:
+  - keyword: text
+  - tag: optional text
+  - overall height: optional text
+  - overall width: optional text
+  - predefined type: optional text
+  - operation: optional text
+    > How it opens, seen along the y axis of its placement.
+  - own operation: optional text
+    > The same in words, when no operation of the standard fits.
+
+A Window is a kind of Product and has:
+  - keyword: text
+  - tag: optional text
+  - overall height: optional text
+  - overall width: optional text
+  - predefined type: optional text
+  - partitioning: optional text
+  - own partitioning: optional text
+
+A DoorType is a kind of Rooted and has:
+> What doors of one type share, how they open included.
+  - occurrence: optional text
+  - property sets: list of references to Record
+  - no property sets: boolean
+    > Whether the list is absent, rather than empty.
+  - maps: list of references to Record
+  - no maps: boolean
+  - tag: optional text
+  - element type: optional text
+  - predefined type: optional text
+  - operation: text
+  - parameters decide: optional text
+    > Whether the shape follows from the parameters.
+  - own operation: optional text
+
+A DoorStyle is a kind of Rooted and has:
+> The same in the older version of the format.
+  - occurrence: optional text
+  - property sets: list of references to Record
+  - no property sets: boolean
+  - maps: list of references to Record
+  - no maps: boolean
+  - tag: optional text
+  - operation: text
+  - construction: text
+  - parameters decide: text
+  - sizeable: text
+
+A Voids is a kind of Rooted and has:
+> A hole and what it is cut out of.
+  - element: reference to Record
+  - opening: reference to Record
+
+A Fills is a kind of Rooted and has:
+> A hole and the door or window in it.
+  - opening: reference to Record
+  - element: reference to Record
+
+A Defines is a kind of Rooted and has:
+> Things, and a set of properties or quantities they all have.
+  - objects: list of references to Record
+  - definition: reference to Record
+
+A Typed is a kind of Rooted and has:
+> Things, and the type they all are of.
+  - objects: list of references to Record
+  - type: reference to Record
+
+A Contained is a kind of Rooted and has:
+> Things, and the storey or other part of the building they are in.
+  - objects: list of references to Record
+  - structure: reference to Record
+
+An Aggregates is a kind of Rooted and has:
+> A whole and its parts.
+  - whole: reference to Record
+  - parts: list of references to Record
+
+A Boundary is a kind of Rooted and has:
+> Where a space meets a thing around it.
+  - space: reference to Record
+  - element: optional reference to Record
+  - geometry: optional reference to Record
+  - physical: text
+  - internal: text
+
+A PropertySet is a kind of Rooted and has:
+  - properties: list of references to Record
+
+A Property is a kind of Record and has:
+> A name and one value.
+  - name: text
+  - description: optional text
+  - value: optional Value
+  - unit: optional reference to Record
+
+A Value has:
+  - type: text
+    > What it measures: `IFCLABEL`, `IFCLENGTHMEASURE`.
+  - text: optional text
+  - number: optional text
+  - choice: optional text
+
+A QuantitySet is a kind of Rooted and has:
+  - method: optional text
+  - quantities: list of references to Record
+
+A Quantity is a kind of Record and has:
+> A length, an area or a volume, measured on the thing.
+  - keyword: text
+  - name: text
+  - description: optional text
+  - unit: optional reference to Record
+  - amount: text
+  - formula: optional text
+
+A Units is a kind of Record and has:
+  - units: list of references to Record
+
+A SiUnit is a kind of Record and has:
+  - quantity: text
+  - prefix: optional text
+  - name: text
+
+A ConvertedUnit is a kind of Record and has:
+> A unit given by its size in another, such as the foot.
+  - dimensions: reference to Record
+  - quantity: text
+  - name: text
+  - factor: reference to Record
+
+A Measure is a kind of Record and has:
+  - value: Value
+  - unit: reference to Record
+
+A Placement is a kind of Record and has:
+> Where a thing stands: axes, within those of another placement.
+  - parent: optional reference to Record
+  - axes: reference to Record
+
+An Axes is a kind of Record and has:
+> An origin with the directions of z and x.
+  - location: reference to Record
+  - axis: optional reference to Record
+  - direction: optional reference to Record
+
+A FlatAxes is a kind of Record and has:
+> An origin with the direction of x, in a plane.
+  - location: reference to Record
+  - direction: optional reference to Record
+
+A Point is a kind of Record and has:
+  - coordinates: list of text
+
+A Direction is a kind of Record and has:
+  - ratios: list of text
+
+A Shape is a kind of Record and has:
+> All the ways one thing is drawn.
+  - name: optional text
+  - description: optional text
+  - representations: list of references to Record
+
+A Representation is a kind of Record and has:
+> One way a thing is drawn: its body, its outline in plan, its box.
+  - context: reference to Record
+  - identifier: optional text
+  - type: optional text
+  - items: list of references to Record
+
+An Extrusion is a kind of Record and has:
+> A profile moved along a direction.
+  - profile: reference to Record
+  - axes: optional reference to Record
+  - direction: reference to Record
+  - depth: text
+
+A Rectangle is a kind of Record and has:
+> A profile, about its own origin.
+  - profile type: text
+  - name: optional text
+  - axes: optional reference to Record
+  - x size: text
+  - y size: text
+
+An Outline is a kind of Record and has:
+> A profile inside a closed curve.
+  - profile type: text
+  - name: optional text
+  - curve: reference to Record
+
+A Polyline is a kind of Record and has:
+  - points: list of references to Record
+
+An IndexedCurve is a kind of Record and has:
+> A curve through points of a list.
+  - points: reference to Record
+  - segments: optional text
+    > As written; none: a line from each point to the next.
+  - self intersects: optional text
+
+A PointList is a kind of Record and has:
+  - points: list of Pair
+  - tags: optional text
+
+A Pair has:
+  - coordinates: list of text
+
+A Clipped is a kind of Record and has:
+> A body and what is taken from it.
+  - keyword: text
+  - operator: text
+  - first: reference to Record
+  - second: reference to Record
+
+A Mapped is a kind of Record and has:
+> A drawing shared by several things, put in its place.
+  - map: reference to Record
+  - target: reference to Record
+
+A Map is a kind of Record and has:
+> A drawing to be shared.
+  - axes: reference to Record
+  - representation: reference to Record
+
+A Transform is a kind of Record and has:
+> Where a shared drawing goes, and how large.
+  - keyword: text
+  - x axis: optional reference to Record
+  - y axis: optional reference to Record
+  - origin: reference to Record
+  - scale: optional text
+  - z axis: optional reference to Record
+  - y scale: optional text
+  - z scale: optional text
+
+An Other is a kind of Record and has:
+> A record of a kind this model does not describe, or of one it does whose
+> attributes are not those expected: kept as it is written.
+  - type: optional text
+    > None for one of several types at once.
+  - content: text

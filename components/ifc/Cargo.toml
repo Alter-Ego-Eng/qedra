@@ -1,0 +1,25 @@
+[package]
+# Working name, given here, in python/pyproject.toml and as `NAME` in src/lib.rs.
+name = "qedra-ifc"
+description = "Edits of a building in its own IFC file, every other byte left as it was"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+
+[lib]
+name = "qed_ifc"
+
+[[bin]]
+name = "qedra-ifc"
+path = "src/main.rs"
+
+[dependencies]
+qed-model.workspace = true
+qed-records.workspace = true
+serde.workspace = true
+serde_json.workspace = true

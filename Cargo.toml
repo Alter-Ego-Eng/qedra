@@ -33,6 +33,7 @@ members = [
     "crates/transform",
     "crates/ocl",
     "crates/translate",
+    "components/ifc",
 ]
 
 [workspace.package]

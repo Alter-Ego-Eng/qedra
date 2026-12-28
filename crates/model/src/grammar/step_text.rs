@@ -47,21 +47,11 @@ pub fn length(text: &str) -> Option<usize> {
             b'\'' if bytes.get(i + 1) == Some(&b'\'') => i += 2,
             b'\'' => return Some(i + 1),
             b'\\' if bytes[i..].starts_with(b"\\\\") => i += 2,
-            b'\\' if bytes[i..].starts_with(b"\\S\\") && closes_later(&bytes[i + 3..]) => i += 4,
+            b'\\' if bytes[i..].starts_with(b"\\S\\") => i += 4,
             _ => i += 1,
         }
     }
     None
-}
-
-/// Whether what follows `\S\` may be its character: a quote is one unless it ends
-/// the text (a path such as `'C:\S\'`, which programs write all the same).
-fn closes_later(rest: &[u8]) -> bool {
-    match rest.first() {
-        Some(b'\'') => !matches!(rest.get(1), None | Some(b',' | b')' | b'\r' | b'\n')),
-        Some(b) => b.is_ascii(),
-        None => false,
-    }
 }
 
 /// What the text within the quotes says.
@@ -168,7 +158,8 @@ mod tests {
             assert_eq!(said(inner), text, "{inner}");
         }
         assert_eq!(length("'\\S\\' 5'"), Some(8));
-        assert_eq!(length("'C:\\S\\',$"), Some(7));
+        // As the standard has it, though it was meant as a path.
+        assert_eq!(length("'C:\\S\\',$"), None);
         assert_eq!(length("'a''"), None);
         assert_eq!(length("'\\"), None);
     }

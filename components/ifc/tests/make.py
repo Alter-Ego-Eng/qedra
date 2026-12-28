@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""Write the test files of this folder: one small flat, invented here, in the
+ways that programs write such things.
+
+    python3 make.py [--check]
+
+Two rooms side by side, 4 x 3 m each, 2.7 m high; walls 300 mm outside and 100 mm
+between; a door between the rooms, a window in each of the south wall's halves.
+The three files differ in version, unit, and in how shapes are written:
+
+- flat-4.ifc: IFC4 in millimetres. Holes are rectangles moved through the wall; the
+  windows are boxes, one of them sharing its numbers with the other; the door is
+  drawn by its type. Quantities, properties and boundaries.
+- flat-2x3.ifc: IFC2X3 in metres, everything drawn in plan and moved up, points
+  shared by all who can, a door style with parameters, two doors of one style.
+- flat-4x3.ifc: IFC4X3 in feet, turned by 30 degrees, outlines by lists of points;
+  with comments, odd lines, a text in Latin 1, a record of the wrong form and
+  two records with one number.
+"""
+
+import hashlib
+import math
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$"
+
+
+def guid(text):
+    n = int.from_bytes(hashlib.sha256(text.encode()).digest()[:16], "big")
+    out = ""
+    for _ in range(22):
+        out = DIGITS[n % 64] + out
+        n //= 64
+    return out
+
+
+def real(x):
+    text = repr(round(float(x), 12) + 0.0).upper()
+    if "E" in text and "." not in text:
+        text = text.replace("E", ".E")
+    return text[:-1] if text.endswith(".0") else text
+
+
+class Ref(str):
+    pass
+
+
+class File:
+    """Records, each written once when `share` is on."""
+
+    def __init__(self, schema, scale, share):
+        self.schema, self.scale, self.share = schema, scale, share
+        self.lines, self.known = [], {}
+
+    def value(self, v):
+        if v is None:
+            return "$"
+        if isinstance(v, Ref):
+            return str(v)
+        if isinstance(v, bool):
+            return ".T." if v else ".F."
+        if isinstance(v, int):
+            return str(v)
+        if isinstance(v, float):
+            return real(v)
+        if isinstance(v, (list, tuple)):
+            return "(" + ",".join(map(self.value, v)) + ")"
+        return v
+
+    def add(self, kind, *args, once=False):
+        body = f"{kind}({','.join(map(self.value, args))})"
+        # A thing has a shape and a placement of its own, whatever else is shared.
+        own = ("IFCPRODUCTDEFINITIONSHAPE", "IFCLOCALPLACEMENT")
+        shared = once or (self.share and kind not in own)
+        if shared and body in self.known:
+            return self.known[body]
+        ref = Ref(f"#{len(self.lines) + 1}")
+        self.lines.append(f"{ref}={body};")
+        self.known[body] = ref
+        return ref
+
+    def size(self, mm):
+        return float(mm) * self.scale
+
+    # --- shapes ---------------------------------------------------------------
+
+    def point(self, *xyz):
+        return self.add("IFCCARTESIANPOINT", [self.size(c) for c in xyz])
+
+    def direction(self, *xyz):
+        return self.add("IFCDIRECTION", [float(c) for c in xyz], once=True)
+
+    def axes(self, at=(0, 0, 0), z=None, x=None):
+        return self.add(
+            "IFCAXIS2PLACEMENT3D",
+            self.point(*at),
+            self.direction(*z) if z else None,
+            self.direction(*x) if x else None,
+        )
+
+    def placement(self, parent, at=(0, 0, 0), z=None, x=None):
+        return self.add("IFCLOCALPLACEMENT", parent, self.axes(at, z, x))
+
+    def rectangle(self, x, y, middle=(0, 0)):
+        where = self.add("IFCAXIS2PLACEMENT2D", self.point(*middle), self.direction(1, 0))
+        return self.add("IFCRECTANGLEPROFILEDEF", ".AREA.", None, where, self.size(x), self.size(y))
+
+    def outline(self, corners):
+        points = [self.point(*c) for c in corners]
+        curve = self.add("IFCPOLYLINE", [*points, points[0]])
+        return self.add("IFCARBITRARYCLOSEDPROFILEDEF", ".AREA.", None, curve)
+
+    def listed(self, corners):
+        pairs = [[self.size(c) for c in p] for p in corners]
+        args = [pairs, None] if self.schema.startswith("IFC4X3") else [pairs]
+        points = self.add("IFCCARTESIANPOINTLIST2D", *args)
+        steps = [f"IFCLINEINDEX(({i},{i % len(corners) + 1}))" for i in range(1, len(corners) + 1)]
+        curve = self.add("IFCINDEXEDPOLYCURVE", points, "(" + ",".join(steps) + ")", ".F.")
+        return self.add("IFCARBITRARYCLOSEDPROFILEDEF", ".AREA.", None, curve)
+
+    def extrusion(self, profile, axes, depth, way=(0, 0, 1)):
+        return self.add("IFCEXTRUDEDAREASOLID", profile, axes, self.direction(*way), self.size(depth))
+
+    def shape(self, *items, kind="SweptSolid", more=()):
+        body = self.add("IFCSHAPEREPRESENTATION", self.context, "'Body'", f"'{kind}'", list(items))
+        return self.add("IFCPRODUCTDEFINITIONSHAPE", None, None, [body, *more])
+
+    # --- things ---------------------------------------------------------------
+
+    def rooted(self, kind, name, *args, key=None):
+        said = f"'{name}'" if name is not None else None
+        return self.add(kind, f"'{guid(f'{self.schema} {key or name}')}'", self.owner, said, None, *args)
+
+    def units(self):
+        si = lambda quantity, prefix, name: self.add("IFCSIUNIT", "*", quantity, prefix, name)
+        if self.scale == 1:
+            length = si(".LENGTHUNIT.", ".MILLI.", ".METRE.")
+        else:
+            length = si(".LENGTHUNIT.", None, ".METRE.")
+        if self.scale not in (1, 0.001):
+            one = self.add("IFCMEASUREWITHUNIT", "IFCLENGTHMEASURE(0.3048)", length)
+            exponents = self.add("IFCDIMENSIONALEXPONENTS", 1, 0, 0, 0, 0, 0, 0)
+            length = self.add("IFCCONVERSIONBASEDUNIT", exponents, ".LENGTHUNIT.", "'FOOT'", one)
+        return self.add(
+            "IFCUNITASSIGNMENT",
+            [
+                length,
+                si(".AREAUNIT.", None, ".SQUARE_METRE."),
+                si(".VOLUMEUNIT.", None, ".CUBIC_METRE."),
+                si(".PLANEANGLEUNIT.", None, ".RADIAN."),
+            ],
+        )
+
+    def start(self, turn=0):
+        person = self.add("IFCPERSON", None, "'Example'", None, None, None, None, None, None)
+        who = self.add("IFCORGANIZATION", None, "'Example'", None, None, None)
+        both = self.add("IFCPERSONANDORGANIZATION", person, who, None)
+        app = self.add("IFCAPPLICATION", who, "'1'", "'make.py'", "'make'")
+        self.owner = self.add("IFCOWNERHISTORY", both, app, None, ".ADDED.", None, None, None, 0)
+        self.context = self.add(
+            "IFCGEOMETRICREPRESENTATIONCONTEXT", None, "'Model'", 3, 0.00001, self.axes(), None
+        )
+        project = self.rooted("IFCPROJECT", "Example", None, None, None, [self.context], self.units())
+        x = (math.cos(math.radians(turn)), math.sin(math.radians(turn)), 0)
+        ground = self.placement(None, (1000, 2000, 0) if turn else (0, 0, 0), (0, 0, 1) if turn else None, x if turn else None)
+        site = self.rooted("IFCSITE", "Site", None, ground, None, None, ".ELEMENT.", None, None, None, None, None)
+        house = self.rooted("IFCBUILDING", "House", None, self.placement(ground), None, None, ".ELEMENT.", None, None, None)
+        self.level = self.placement(ground, (0, 0, 100))
+        self.storey = self.rooted("IFCBUILDINGSTOREY", "Ground floor", None, self.level, None, None, ".ELEMENT.", self.size(100))
+        for whole, part in ((project, site), (site, house), (house, self.storey)):
+            self.rooted("IFCRELAGGREGATES", None, whole, [part], key=f"{whole}{part}")
+        self.things, self.spaces = [], []
+
+    def space(self, name, long_name, profile, axes, height=2700):
+        inside = ".INTERNAL." if self.schema != "IFC2X3" else ".INTERNAL."
+        s = self.rooted("IFCSPACE", name, None, self.placement(self.level), self.shape(self.extrusion(profile, axes, height)), f"'{long_name}'", ".ELEMENT.", inside, None, key=f"space {name}")
+        self.spaces.append(s)
+        return s
+
+    def newer(self, *args):
+        """What later versions write after the attributes of the first."""
+        return [] if self.schema == "IFC2X3" else list(args)
+
+    def wall(self, name, place, solid, kind="IFCWALL"):
+        w = self.rooted(kind, name, None, place, self.shape(solid), f"'{name}'", *self.newer(None))
+        self.things.append(w)
+        return w
+
+    def hole(self, wall, name, place, solid):
+        o = self.rooted("IFCOPENINGELEMENT", f"Hole of {name}", None, place, self.shape(solid), None, *self.newer(".OPENING."))
+        self.rooted("IFCRELVOIDSELEMENT", None, wall, o, key=f"voids {name}")
+        return o
+
+    def filled(self, kind, name, hole, place, shape, width, height, *more):
+        e = self.rooted(kind, name, None, place, shape, f"'{name}'", self.size(height), self.size(width), *more)
+        self.rooted("IFCRELFILLSELEMENT", None, hole, e, key=f"fills {name}")
+        self.things.append(e)
+        return e
+
+    def finish(self):
+        self.rooted("IFCRELCONTAINEDINSPATIALSTRUCTURE", None, self.things, self.storey, key="in")
+        self.rooted("IFCRELAGGREGATES", None, self.storey, self.spaces, key="spaces")
+
+    def quantities(self, thing, name, amounts):
+        """Lengths in the file's unit, areas and volumes in metres."""
+        kinds = {1: "IFCQUANTITYLENGTH", 2: "IFCQUANTITYAREA", 3: "IFCQUANTITYVOLUME"}
+        all = [
+            self.add(kinds[d], f"'{n}'", None, None, self.size(x) if d == 1 else float(x), *self.newer(None))
+            for n, d, x in amounts
+        ]
+        q = self.rooted("IFCELEMENTQUANTITY", name, None, all, key=f"{name} {thing}")
+        self.rooted("IFCRELDEFINESBYPROPERTIES", None, [thing], q, key=f"has {name} {thing}")
+
+    def properties(self, things, name, values):
+        all = [self.add("IFCPROPERTYSINGLEVALUE", f"'{n}'", None, v, None) for n, v in values]
+        p = self.rooted("IFCPROPERTYSET", name, all, key=f"{name} {things}")
+        self.rooted("IFCRELDEFINESBYPROPERTIES", None, things, p, key=f"has {name} {things}")
+
+    def text(self, lines=None):
+        head = [
+            "ISO-10303-21;",
+            "HEADER;",
+            "FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');",
+            "FILE_NAME('flat.ifc','2000-01-01T00:00:00',(''),(''),'make.py','make.py','');",
+            f"FILE_SCHEMA(('{self.schema}'));",
+            "ENDSEC;",
+            "",
+            "DATA;",
+        ]
+        return "\n".join([*head, *(lines or self.lines), "ENDSEC;", "", "END-ISO-10303-21;", ""])
+
+
+def flat_4():
+    f = File("IFC4", 1, share=False)
+    f.start()
+    living = f.space("1", "Living room", f.rectangle(4000, 3000), f.axes((2000, 1500, 0)))
+    bed = f.space("2", "Bedroom", f.rectangle(4000, 3000), f.axes((6100, 1500, 0)))
+    # Each wall in its own placement, along x from its start.
+    def wall(name, at, x, length, thick):
+        place = f.placement(f.level, (*at, 0), (0, 0, 1), x)
+        solid = f.extrusion(f.rectangle(length, thick, (length / 2, 0)), f.axes(), 2700)
+        return place, f.wall(name, place, solid, "IFCWALLSTANDARDCASE")
+    south_at, south = wall("South", (-300, -150), (1, 0, 0), 8700, 300)
+    wall("North", (-300, 3150), (1, 0, 0), 8700, 300)
+    wall("West", (-150, 0), (0, 1, 0), 3000, 300)
+    wall("East", (8250, 0), (0, 1, 0), 3000, 300)
+    middle_at, middle = wall("Middle", (4050, 0), (0, 1, 0), 3000, 100)
+
+    def hole(wall, place, name, at, sill, w, h, thick):
+        """A rectangle, its x upwards, moved through the wall."""
+        own = f.placement(place, (at, -thick / 2, sill))
+        solid = f.extrusion(f.rectangle(h, w, (h / 2, w / 2)), f.axes(z=(0, 1, 0), x=(0, 0, 1)), thick)
+        return own, f.hole(wall, name, own, solid)
+
+    window_type = f.rooted("IFCWINDOWTYPE", "1200 x 1400", None, None, None, None, None, ".WINDOW.", ".SINGLE_PANEL.", None, None)
+    # Both windows are drawn from the same numbers.
+    pane = f.rectangle(1200, 60, (600, 150))
+    windows = []
+    for name, at in (("Window 1", 1700), ("Window 2", 5800)):
+        place, h = hole(south, south_at, name, at, 900, 1200, 1400, 300)
+        shape = f.shape(f.extrusion(pane, f.axes(), 1400))
+        windows.append(f.filled("IFCWINDOW", name, h, f.placement(place), shape, 1200, 1400, ".WINDOW.", ".SINGLE_PANEL.", None))
+        f.quantities(windows[-1], "Qto_WindowBaseQuantities", [("Width", 1, 1200), ("Height", 1, 1400), ("Perimeter", 1, 5200), ("Area", 2, 1.68)])
+        f.quantities(h, "Qto_OpeningElementBaseQuantities", [("Width", 1, 1200), ("Height", 1, 1400), ("Depth", 1, 300), ("Area", 2, 1.68), ("Volume", 3, 0.504)])
+    f.rooted("IFCRELDEFINESBYTYPE", None, windows, window_type, key="typed windows")
+    # The door is drawn by its type, leaf and frame.
+    parts = [f.extrusion(f.rectangle(800, 40, (400, 20)), f.axes(), 2100), f.extrusion(f.rectangle(50, 100, (25, 50)), f.axes(), 2100)]
+    drawn = f.add("IFCSHAPEREPRESENTATION", f.context, "'Body'", "'SweptSolid'", parts)
+    shared = f.add("IFCREPRESENTATIONMAP", f.axes(), drawn)
+    door_type = f.rooted("IFCDOORTYPE", "800 x 2100", None, None, [shared], None, None, ".DOOR.", ".SINGLE_SWING_LEFT.", None, None)
+    place, h = hole(middle, middle_at, "Door", 1100, 0, 800, 2100, 100)
+    put = f.add("IFCCARTESIANTRANSFORMATIONOPERATOR3D", None, None, f.point(0, 0, 0), 1.0, None)
+    door = f.filled("IFCDOOR", "Door", h, f.placement(place), f.shape(f.add("IFCMAPPEDITEM", shared, put), kind="MappedRepresentation"), 800, 2100, ".DOOR.", None, None)
+    f.rooted("IFCRELDEFINESBYTYPE", None, [door], door_type, key="typed door")
+    f.quantities(south, "Qto_WallBaseQuantities", [("Length", 1, 8700), ("GrossSideArea", 2, 23.49), ("NetSideArea", 2, 20.13), ("GrossVolume", 3, 7.047), ("NetVolume", 3, 6.039)])
+    f.properties([living, bed], "Pset_SpaceOccupancyRequirements", [("OccupancyType", "IFCLABEL('Dwelling')"), ("OccupancyNumber", "IFCCOUNTMEASURE(2)")])
+    f.properties([bed], "Rooms", [("Room", "IFCLABEL('Bedroom')")])
+    f.properties([windows[0]], "Sizes", [("Ordered width", "IFCLENGTHMEASURE(1200.)")])
+    plane = f.add("IFCPLANE", f.axes((0, 0, 0), (0, 1, 0), (1, 0, 0)))
+    edge = f.add("IFCPOLYLINE", [f.add("IFCCARTESIANPOINT", [f.size(a), f.size(b)]) for a, b in ((1400, 900), (2600, 900), (2600, 2300), (1400, 2300), (1400, 900))])
+    where = f.add("IFCCONNECTIONSURFACEGEOMETRY", f.add("IFCCURVEBOUNDEDPLANE", plane, edge, []), None)
+    f.rooted("IFCRELSPACEBOUNDARY", "1stLevel", living, windows[0], where, ".PHYSICAL.", ".EXTERNAL.", key="bound")
+    f.finish()
+    return f.text()
+
+
+def flat_2x3():
+    f = File("IFC2X3", 0.001, share=True)
+    f.start()
+    box = lambda x0, y0, x1, y1: f.outline([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    f.space("1", "Soggiorno", box(0, 0, 4000, 3000), f.axes())
+    f.space("2", "Camera", box(4100, 0, 8100, 3000), f.axes())
+    at = lambda: f.placement(f.level)
+    wall = lambda name, *corners: f.wall(name, at(), f.extrusion(box(*corners), f.axes(), 2700))
+    south = wall("South", -300, -300, 8400, 0)
+    wall("North", -300, 3000, 8400, 3300)
+    wall("West", -300, 0, 0, 3000)
+    wall("East", 8100, 0, 8400, 3000)
+    middle = wall("Middle", 4000, 0, 4100, 3000)
+    style = f.rooted("IFCWINDOWSTYLE", "1200 x 1400", None, None, None, None, ".NOTDEFINED.", ".SINGLE_PANEL.", False, False)
+    windows = []
+    for name, x in (("Window 1", 1400), ("Window 2", 5500)):
+        hole = f.hole(south, name, at(), f.extrusion(box(x, -300, x + 1200, 0), f.axes((0, 0, 900)), 1400))
+        windows.append(f.filled("IFCWINDOW", name, hole, at(), f.shape(f.extrusion(box(x, -200, x + 1200, -100), f.axes((0, 0, 900)), 1400)), 1200, 1400))
+    f.rooted("IFCRELDEFINESBYTYPE", None, windows, style, key="typed windows")
+    lining = f.rooted("IFCDOORLININGPROPERTIES", "Lining", 0.05, 0.03, None, None, None, None, None, None, None, None, None)
+    panel = f.rooted("IFCDOORPANELPROPERTIES", "Panel", 0.04, ".SWINGING.", None, ".MIDDLE.", None)
+    leaf = f.add("IFCSHAPEREPRESENTATION", f.context, "'Body'", "'SweptSolid'", [f.extrusion(f.outline([(0, 0), (800, 0), (800, 40), (0, 40)]), f.axes(), 2100)])
+    shared = f.add("IFCREPRESENTATIONMAP", f.axes(), leaf)
+    style = f.rooted("IFCDOORSTYLE", "800 x 2100", None, [lining, panel], [shared], None, ".SINGLE_SWING_LEFT.", ".WOOD.", True, False)
+    put = f.add("IFCCARTESIANTRANSFORMATIONOPERATOR3D", None, None, f.point(0, 0, 0), 1.0, None)
+    doors = []
+    # In the middle wall, and from the living room to the outside.
+    for name, w, corners, stands in (
+        ("Door", middle, (4000, 1100, 4100, 1900), ((4050, 1900, 0), (0, 0, 1), (0, -1, 0))),
+        ("House door", south, (200, -300, 1000, 0), ((200, -150, 0), (0, 0, 1), (1, 0, 0))),
+    ):
+        hole = f.hole(w, name, at(), f.extrusion(box(*corners), f.axes(), 2100))
+        place = f.placement(f.level, *stands)
+        doors.append(f.filled("IFCDOOR", name, hole, place, f.shape(f.add("IFCMAPPEDITEM", shared, put), kind="MappedRepresentation"), 800, 2100))
+    f.rooted("IFCRELDEFINESBYTYPE", None, doors, style, key="typed doors")
+    f.finish()
+    return f.text()
+
+
+def flat_4x3():
+    f = File("IFC4X3_ADD2", 1 / 304.8, share=False)
+    f.start(turn=30)
+    box = lambda x0, y0, x1, y1: f.listed([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    f.space("1", "K\\X2\\00FC\\X0\\che", box(0, 0, 4000, 3000), f.axes())
+    f.space("2", "Schlafzimmer", box(4100, 0, 8100, 3000), f.axes())
+    at = f.placement(f.level)
+    walls = {}
+    for name, *corners in (("South", -300, -300, 8400, 0), ("North", -300, 3000, 8400, 3300), ("Middle", 4000, 0, 4100, 3000)):
+        walls[name] = f.wall(name, at, f.extrusion(box(*corners), None, 2700))
+    for name, x in (("Window 1", 1400), ("Window 2", 5500)):
+        hole = f.hole(walls["South"], name, at, f.extrusion(box(x, -300, x + 1200, 0), f.axes((0, 0, 900)), 1400))
+        # Its body a box moved down from its head.
+        solid = f.extrusion(box(x, -200, x + 1200, -100), f.axes((0, 0, 2300)), 1400, (0, 0, -1))
+        f.filled("IFCWINDOW", name, hole, at, f.shape(solid), 1200, 1400, ".WINDOW.", ".SINGLE_PANEL.", None)
+    hole = f.hole(walls["Middle"], "Door", at, f.extrusion(box(4000, 1100, 4100, 1900), None, 2100))
+    f.filled("IFCDOOR", "Door", hole, at, f.shape(f.extrusion(box(4030, 1100, 4070, 1900), None, 2100)), 800, 2100, ".DOOR.", ".SINGLE_SWING_LEFT.", None)
+    f.finish()
+    lines = []
+    for i, line in enumerate(f.lines):
+        # Lines as people and programs leave them.
+        if i % 17 == 3:
+            line = line.replace("=", " = ", 1).replace("(", " (\n\t", 1)
+        if i % 23 == 5:
+            line += "  /* checked; #1 = nothing('*/"
+        lines.append(line)
+    n = len(lines)
+    lines += [
+        "",
+        "/* A thing its version does not write so, and one number twice. */",
+        f"#{n + 1}=IFCWALL('{guid('odd wall')}',$,'Odd',$,$,$,$,$);",
+        f"#{n + 2}=IFCPROPERTYSINGLEVALUE('a',$,IFCLABEL('caff\u00e8'),$);",
+        f"#{n + 2}=IFCPROPERTYSINGLEVALUE('b',$,IFCLABEL('x'),$);",
+    ]
+    return f.text(lines)
+
+
+FILES = {
+    "flat-4.ifc": lambda: flat_4().encode("ascii"),
+    "flat-2x3.ifc": lambda: flat_2x3().encode("ascii"),
+    "flat-4x3.ifc": lambda: flat_4x3().encode("latin-1").replace(b"\n", b"\r\n"),
+}
+
+
+def main():
+    wrong = []
+    for name, make in FILES.items():
+        path = HERE / "files" / name
+        data = make()
+        if "--check" in sys.argv:
+            if not path.exists() or path.read_bytes() != data:
+                wrong.append(name)
+        else:
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(data)
+    if wrong:
+        sys.exit(f"not what make.py writes: {', '.join(wrong)}")
+
+
+if __name__ == "__main__":
+    main()

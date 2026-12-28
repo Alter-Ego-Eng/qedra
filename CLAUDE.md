@@ -70,6 +70,7 @@ Heavy runs go to GitHub Actions (`.github/workflows/ci.yml`) or `aec`; run local
 - **qed as a library for Node.js:** `bindings/node/build.sh`; `scripts/check-node-binding.sh` (heavy: CI or `aec`).
 - **Types in TypeScript:** the same command; `scripts/check-typescript-types.sh` (tsc strict on every model, wrong uses, prettier, JSON shared with Python, `generated/self/typescript`); needs node (`scripts/fetch-node.sh DIR` where there is none).
 - **The C and the hardware agree:** `target/debug/qed agree DIR... --model MODEL`; `scripts/check-agreement.sh [--all]` (CBMC, Yosys, z3; heavy: CI or `aec`).
+- **IFC** (`components/ifc`, edits of a building in its own file, a package beside qed): `scripts/check-ifc.sh [python] [outside]` (heavy: CI or `aec`; `outside` judges the edits with IfcOpenShell). Nothing of the IFC schema or its documentation is copied into the repository.
 - **The view in 3D** (`components/scene`, a package of its own, on three.js, that qed never depends on): `scripts/check-scene.sh` (heavy: CI or `aec`).
 - **Web applications:** `target/debug/qed gen web`; `scripts/check-web-app.sh` (a real browser; heavy: CI or `aec`).
 - **Cartridges kept outside qed, and files read and edited without loss** (`crates/records`, a package of its own; the example is `examples/exchange`): `scripts/check-exchange.sh`.

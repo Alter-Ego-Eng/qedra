@@ -1,0 +1,154 @@
+(* The kinds of records written alike in IFC2X3, IFC4 and IFC4X3, read after
+   `step.print.ebnf` and with the file of the version. Each kind's name in the files stands in
+   its rule. *)
+? changes follow Placement.parent, Placement.axes, Axes.location, Axes.axis, Axes.direction, FlatAxes.location, FlatAxes.direction, Extrusion.profile, Extrusion.axes, Extrusion.direction, Rectangle.axes, Outline.curve, Polyline.points, Clipped.first, Clipped.second, Mapped.map, Mapped.target, Map.axes, Map.representation, Transform.origin, Representation.items, Shape.representations, Product.placement, Product.shape, Units.units, PropertySet.properties, QuantitySet.quantities ?
+
+rooted returns Rooted =
+    globalId=STEP_STRING next ( owner=TAG | owner=ABSENT "$" )
+    next ( name=STEP_STRING | name=ABSENT "$" )
+    next ( description=STEP_STRING | description=ABSENT "$" ) ;
+
+product returns Product =
+    rooted next ( objectType=STEP_STRING | objectType=ABSENT "$" )
+    next ( placement=TAG | placement=ABSENT "$" ) next ( shape=TAG | shape=ABSENT "$" ) ;
+
+project returns Project =
+    number=TAG is "IFCPROJECT" open rooted next ( objectType=STEP_STRING | objectType=ABSENT "$" )
+    next ( longName=STEP_STRING | longName=ABSENT "$" )
+    next ( phase=STEP_STRING | phase=ABSENT "$" )
+    next "(" ? glue ? [ contexts+=TAG { next contexts+=TAG } ] ? glue ? ")"
+    next ( units=TAG | units=ABSENT "$" ) close ;
+
+storey returns Storey =
+    number=TAG is "IFCBUILDINGSTOREY" open product
+    next ( longName=STEP_STRING | longName=ABSENT "$" )
+    next ( composition=CHOICE | composition=ABSENT "$" )
+    next ( elevation=NUMBER | elevation=ABSENT "$" ) close ;
+
+space returns Space =
+    number=TAG is "IFCSPACE" open product next ( longName=STEP_STRING | longName=ABSENT "$" )
+    next ( composition=CHOICE | composition=ABSENT "$" )
+    next ( predefinedType=CHOICE | predefinedType=ABSENT "$" )
+    next ( floorHeight=NUMBER | floorHeight=ABSENT "$" ) close ;
+
+voids returns Voids =
+    number=TAG is "IFCRELVOIDSELEMENT" open rooted next element=TAG next opening=TAG close ;
+
+fills returns Fills =
+    number=TAG is "IFCRELFILLSELEMENT" open rooted next opening=TAG next element=TAG close ;
+
+defines returns Defines =
+    number=TAG is "IFCRELDEFINESBYPROPERTIES" open rooted
+    next "(" ? glue ? [ objects+=TAG { next objects+=TAG } ] ? glue ? ")" next definition=TAG close ;
+
+typed returns Typed =
+    number=TAG is "IFCRELDEFINESBYTYPE" open rooted
+    next "(" ? glue ? [ objects+=TAG { next objects+=TAG } ] ? glue ? ")" next type=TAG close ;
+
+contained returns Contained =
+    number=TAG is "IFCRELCONTAINEDINSPATIALSTRUCTURE" open rooted
+    next "(" ? glue ? [ objects+=TAG { next objects+=TAG } ] ? glue ? ")" next structure=TAG close ;
+
+aggregates returns Aggregates =
+    number=TAG is "IFCRELAGGREGATES" open rooted next whole=TAG
+    next "(" ? glue ? [ parts+=TAG { next parts+=TAG } ] ? glue ? ")" close ;
+
+boundary returns Boundary =
+    number=TAG is "IFCRELSPACEBOUNDARY" open rooted next space=TAG
+    next ( element=TAG | element=ABSENT "$" ) next ( geometry=TAG | geometry=ABSENT "$" )
+    next physical=CHOICE next internal=CHOICE close ;
+
+property_set returns PropertySet =
+    number=TAG is "IFCPROPERTYSET" open rooted
+    next "(" ? glue ? [ properties+=TAG { next properties+=TAG } ] ? glue ? ")" close ;
+
+property returns Property =
+    number=TAG is "IFCPROPERTYSINGLEVALUE" open name=STEP_STRING
+    next ( description=STEP_STRING | description=ABSENT "$" )
+    next ( value=value | value=ABSENT "$" ) next ( unit=TAG | unit=ABSENT "$" ) close ;
+
+quantity_set returns QuantitySet =
+    number=TAG is "IFCELEMENTQUANTITY" open rooted next ( method=STEP_STRING | method=ABSENT "$" )
+    next "(" ? glue ? [ quantities+=TAG { next quantities+=TAG } ] ? glue ? ")" close ;
+
+units returns Units =
+    number=TAG is "IFCUNITASSIGNMENT" open "(" ? glue ? [ units+=TAG { next units+=TAG } ] ? glue ? ")" close ;
+
+si_unit returns SiUnit =
+    number=TAG is "IFCSIUNIT" open "*" next quantity=CHOICE
+    next ( prefix=CHOICE | prefix=ABSENT "$" ) next name=CHOICE close ;
+
+converted_unit returns ConvertedUnit =
+    number=TAG is "IFCCONVERSIONBASEDUNIT" open dimensions=TAG next quantity=CHOICE
+    next name=STEP_STRING next factor=TAG close ;
+
+measure returns Measure =
+    number=TAG is "IFCMEASUREWITHUNIT" open value=value next unit=TAG close ;
+
+placement returns Placement =
+    number=TAG is "IFCLOCALPLACEMENT" open ( parent=TAG | parent=ABSENT "$" ) next axes=TAG close ;
+
+axes returns Axes =
+    number=TAG is "IFCAXIS2PLACEMENT3D" open location=TAG next ( axis=TAG | axis=ABSENT "$" )
+    next ( direction=TAG | direction=ABSENT "$" ) close ;
+
+flat_axes returns FlatAxes =
+    number=TAG is "IFCAXIS2PLACEMENT2D" open location=TAG
+    next ( direction=TAG | direction=ABSENT "$" ) close ;
+
+point returns Point =
+    number=TAG is "IFCCARTESIANPOINT" open "(" ? glue ? [ coordinates+=NUMBER { next coordinates+=NUMBER } ] ? glue ? ")" close ;
+
+direction returns Direction =
+    number=TAG is "IFCDIRECTION" open "(" ? glue ? [ ratios+=NUMBER { next ratios+=NUMBER } ] ? glue ? ")" close ;
+
+shape returns Shape =
+    number=TAG is "IFCPRODUCTDEFINITIONSHAPE" open ( name=STEP_STRING | name=ABSENT "$" )
+    next ( description=STEP_STRING | description=ABSENT "$" )
+    next "(" ? glue ? [ representations+=TAG { next representations+=TAG } ] ? glue ? ")" close ;
+
+representation returns Representation =
+    number=TAG is "IFCSHAPEREPRESENTATION" open context=TAG
+    next ( identifier=STEP_STRING | identifier=ABSENT "$" )
+    next ( type=STEP_STRING | type=ABSENT "$" )
+    next "(" ? glue ? [ items+=TAG { next items+=TAG } ] ? glue ? ")" close ;
+
+extrusion returns Extrusion =
+    number=TAG is "IFCEXTRUDEDAREASOLID" open profile=TAG next ( axes=TAG | axes=ABSENT "$" )
+    next direction=TAG next depth=NUMBER close ;
+
+rectangle returns Rectangle =
+    number=TAG is "IFCRECTANGLEPROFILEDEF" open profileType=CHOICE
+    next ( name=STEP_STRING | name=ABSENT "$" ) next ( axes=TAG | axes=ABSENT "$" )
+    next xSize=NUMBER next ySize=NUMBER close ;
+
+outline returns Outline =
+    number=TAG is "IFCARBITRARYCLOSEDPROFILEDEF" open profileType=CHOICE
+    next ( name=STEP_STRING | name=ABSENT "$" ) next curve=TAG close ;
+
+polyline returns Polyline =
+    number=TAG is "IFCPOLYLINE" open "(" ? glue ? [ points+=TAG { next points+=TAG } ] ? glue ? ")" close ;
+
+clipped returns Clipped =
+    number=TAG is ( keyword="IFCBOOLEANCLIPPINGRESULT" | keyword="IFCBOOLEANRESULT" ) open operator=CHOICE
+    next first=TAG next second=TAG close ;
+
+mapped returns Mapped =
+    number=TAG is "IFCMAPPEDITEM" open map=TAG next target=TAG close ;
+
+map returns Map =
+    number=TAG is "IFCREPRESENTATIONMAP" open axes=TAG next representation=TAG close ;
+
+transform returns Transform =
+    number=TAG is ( keyword="IFCCARTESIANTRANSFORMATIONOPERATOR3D" | keyword="IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM" ) open ( xAxis=TAG | xAxis=ABSENT "$" )
+    next ( yAxis=TAG | yAxis=ABSENT "$" ) next origin=TAG next ( scale=NUMBER | scale=ABSENT "$" )
+    next ( zAxis=TAG | zAxis=ABSENT "$" ) [ next ( yScale=NUMBER | yScale=ABSENT "$" ) next ( zScale=NUMBER | zScale=ABSENT "$" ) ] close ;
+
+(* What stands between the attributes, the same in every record. *)
+is returns Record = ? glue ? "=" ? glue ? ;
+
+open returns Record = ? glue ? "(" ? glue ? ;
+
+next returns Record = ? glue ? "," ? glue ? ;
+
+close returns Record = ? glue ? ")" ? glue ? ";" ;

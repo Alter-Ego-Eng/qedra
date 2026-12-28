@@ -674,6 +674,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "qedra-ifc"
+version = "0.2.1"
+dependencies = [
+ "qedra-records",
+ "serde",
+ "serde_json",
+ "tuml",
+]
+
+[[package]]
 name = "qedra-lift"
 version = "0.2.1"
 dependencies = [

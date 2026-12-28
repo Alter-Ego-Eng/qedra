@@ -222,3 +222,30 @@ cartridges: lines written, mistakes caught, time to the first file.
   class of words with escapes of its own; files in another encoding than UTF-8; a
   format whose line ends matter; views and starter kits (items 3 and 4) for
   this kind; refusals inside the outside parts shown in the editor.
+- 2026-12-28: IFC, the first package of item 7 ([guide](../guide/ifc.md), [results](../benchmarks/ifc.md)):
+  `components/ifc`, working name `qedra-ifc`, a crate with a command and a package for Python, for
+  IFC2X3, IFC4 and IFC4X3. Seven edits: rename a space, say its use, widen a window or a door, raise a
+  window's sill or a head, change a door's swing, move a wall between rooms. Decisions:
+  - **What is data and what is code.** The format is data (a metamodel of forty kinds of records, a
+    grammar of STEP, one of what the versions share, one for each version), and so is the shape of edits and
+    report. The edits are Rust: they need products and square roots, and to walk from
+    a window to its hole, its wall and that wall's other holes. The geometry is the package's own, some 700 lines: only shapes whose
+    size is a number of the file are changed, for which a general library would be the larger risk.
+  - **Files of others** in `qedra-records`, for every format: a record that does not fit its rule is kept as it is
+    written, told, and not edited; numbers used twice are told, and none is chosen. The
+    grammar needs no new mark: its last alternative that keeps a record as it is serves.
+  - **What others share is copied before it is changed**, record by record, down the path from the thing
+    to the number: a rule that needs to know nothing of the kinds on the path.
+  - **Refuse, or say so.** What depends on a change is changed when it follows from it (a quantity, if the
+    old one was right), else listed. A drawing with no number for its size asks for a decision
+    (`Stretch`, `Leave`) instead of taking one.
+  - **Judged by a program that shares no code** (IfcOpenShell), and each edit measured again by the package itself in the
+    new file before it is given back.
+  - **A binding of its own** for Python rather than operations of qed's library: qed's core must not
+    depend on it, and who edits buildings needs no models, no gate and no generators.
+  - Nothing of the schema is copied (it is CC BY-ND 4.0): the attributes and their order are those
+    the files show, in our own words.
+
+  Open: solids drawn by faces, voids in profiles and arcs, walls of several layers with bodies of their own;
+  taking an edit out again when others came after it (the report undoes the last); walls that meet a widened
+  window from inside; several data sections and signatures of STEP; a name, and a release.

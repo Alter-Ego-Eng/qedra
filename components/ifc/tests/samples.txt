@@ -1,0 +1,21 @@
+# Published files the edits are judged on: fetched by commit and checked by
+# digest (scripts/check-ifc.sh), never committed. Their licences were read on 2026-12-28.
+#
+# From https://github.com/buildingSMART/Sample-Test-Files, (C) buildingSMART
+# International Ltd., CC BY 4.0 (its LICENSE file):
+# arch-*, land-4x3, wall-ref.
+# From https://github.com/buildingsmart-community/Community-Sample-Test-Files, contributed under
+# CC BY 4.0 (its README): wall-iso; and BSI (2020) "Duplex Apartment Test Files" and
+# "Medical-Dental Test Files", buildingSMART International, CC BY 4.0 (the README of each folder):
+# duplex, duplex-rooms, clinic.
+#
+# name sha256 url
+arch-2x3.ifc c4db65ba847f6b369a95d6c54fa11f4750cbe6d59f021934e8923d8d578e5885 https://raw.githubusercontent.com/buildingSMART/Sample-Test-Files/5030f652e85d3e679b392fcb38bfa3328d6d9f79/IFC%202.3.0.1%20(IFC%202x3%20TC1)/Simple-Scene/Building-Architecture.ifc
+arch-4.ifc 8790a1e193e82b8e7e7f337ec2633cd40f2120590317a1443503a25b079e2e80 https://raw.githubusercontent.com/buildingSMART/Sample-Test-Files/5030f652e85d3e679b392fcb38bfa3328d6d9f79/IFC%204.0.2.1%20(IFC%204%20ADD2%20TC1)/Simple-Scene/Building-Architecture.ifc
+arch-4x3.ifc 96e7103812b15b65eb1fd7802d36b9962833485dce5ead4f440bbf529530881d https://raw.githubusercontent.com/buildingSMART/Sample-Test-Files/5030f652e85d3e679b392fcb38bfa3328d6d9f79/IFC%204.3.2.0%20(IFC%204.3%20ADD2)/Simple-Scene/Building-Architecture.ifc
+land-4x3.ifc 378f25564c4fc969225370e322e8ec0d16ce52239e68dd5572e4681879e33fca https://raw.githubusercontent.com/buildingSMART/Sample-Test-Files/5030f652e85d3e679b392fcb38bfa3328d6d9f79/IFC%204.3.2.0%20(IFC%204.3%20ADD2)/Simple-Scene/Infra-Landscaping.ifc
+wall-ref.ifc 73b0e45d931d5dc13bfee5fdc7bd80f796526445458b2de74c4168d209097832 https://raw.githubusercontent.com/buildingSMART/Sample-Test-Files/5030f652e85d3e679b392fcb38bfa3328d6d9f79/IFC%204.0.2.1%20(IFC%204%20ADD2%20TC1)/ISO%20Spec%20-%20ReferenceView_V1.2/wall-with-opening-and-window.ifc
+wall-iso.ifc f1cfe45b18968f2edb925549219f3d62331246c84c48770b20cfd0ce66307351 https://media.githubusercontent.com/media/buildingsmart-community/Community-Sample-Test-Files/9246c02f479e39f928ce11545f89c9b53023a932/IFC%204.0.2.1%20(IFC%204)/ISO%20Spec%20archive/wall-with-opening-and-window.ifc
+duplex.ifc b347a2c8aa8fff6db896a4417a9c50c22ac0ccd7c5cfc22b99b8d29336c606ed https://media.githubusercontent.com/media/buildingsmart-community/Community-Sample-Test-Files/9246c02f479e39f928ce11545f89c9b53023a932/IFC%202.3.0.1%20(IFC%202x3)/Duplex%20Apartment/Duplex_A_20110907.ifc
+duplex-rooms.ifc 3cd577ecff9daf91632789a408070251a431b198de7be47f64e01c7fda1be92b https://media.githubusercontent.com/media/buildingsmart-community/Community-Sample-Test-Files/9246c02f479e39f928ce11545f89c9b53023a932/IFC%202.3.0.1%20(IFC%202x3)/Duplex%20Apartment/Duplex_M_20111024_ROOMS_AND_SPACES.ifc
+clinic.ifc 2ac970ce065ecac4e0c9e5f453a257169e90d0067f419b7e33533a64ef837880 https://media.githubusercontent.com/media/buildingsmart-community/Community-Sample-Test-Files/9246c02f479e39f928ce11545f89c9b53023a932/IFC%202.3.0.1%20(IFC%202x3)/Medical-Dental%20Clinic/Clinic_Architectural.ifc

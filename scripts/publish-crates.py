@@ -103,7 +103,8 @@ def metadata():
 def order(packages):
     """The packages to publish, each after the workspace packages it needs
     (dev-dependencies excluded: cargo leaves them out of the package)."""
-    mine = {p["name"]: p for p in packages if p["name"] not in SKIP}
+    # `publish = false` in a manifest is an empty list of registries here.
+    mine = {p["name"]: p for p in packages if p["name"] not in SKIP and p["publish"] != []}
     done, out = set(), []
 
     def visit(name, path=()):
