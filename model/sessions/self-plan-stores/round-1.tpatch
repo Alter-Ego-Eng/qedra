@@ -1,0 +1,8 @@
+Patch for Plan, version 1.
+
+Add:
+  A Plan has:
+    - stores: boolean
+      > Whether objects may be stored: not when all that is generated is of a
+      > profile that generates from its own models, as qed's own types are.
+      > Hazards to stored data are then counted in the summary, not told.

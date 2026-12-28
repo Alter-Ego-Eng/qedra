@@ -32,6 +32,7 @@ pub mod merging;
 mod nested;
 pub mod outside;
 pub mod owning;
+pub mod planning;
 pub mod preferences;
 pub mod reading;
 pub mod report;

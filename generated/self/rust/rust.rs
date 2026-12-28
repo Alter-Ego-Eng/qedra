@@ -13,12 +13,118 @@ pub type Decimal = String;
 /// The enumerations and classes this package declares, in the order of the model.
 #[rustfmt::skip]
 pub const DECLARED: &[&str] = &[
+    "UnaryOperator",
+    "BinaryOperator",
     "SourceFile",
     "Item",
     "Variant",
     "Field",
     "Statement",
+    "Expression",
 ];
+
+/// `!`, `-` and `&`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum UnaryOperator {
+    Not,
+    Negate,
+    Borrow,
+}
+
+impl UnaryOperator {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 3] = [
+        Self::Not,
+        Self::Negate,
+        Self::Borrow,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Not => "Not",
+            Self::Negate => "Negate",
+            Self::Borrow => "Borrow",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Not => "",
+            Self::Negate => "",
+            Self::Borrow => "",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum BinaryOperator {
+    Add,
+    Sub,
+    Mul,
+    Equal,
+    NotEqual,
+    Less,
+    LessOrEqual,
+    Greater,
+    GreaterOrEqual,
+    And,
+    Or,
+}
+
+impl BinaryOperator {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 11] = [
+        Self::Add,
+        Self::Sub,
+        Self::Mul,
+        Self::Equal,
+        Self::NotEqual,
+        Self::Less,
+        Self::LessOrEqual,
+        Self::Greater,
+        Self::GreaterOrEqual,
+        Self::And,
+        Self::Or,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Add => "Add",
+            Self::Sub => "Sub",
+            Self::Mul => "Mul",
+            Self::Equal => "Equal",
+            Self::NotEqual => "NotEqual",
+            Self::Less => "Less",
+            Self::LessOrEqual => "LessOrEqual",
+            Self::Greater => "Greater",
+            Self::GreaterOrEqual => "GreaterOrEqual",
+            Self::And => "And",
+            Self::Or => "Or",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Add => "",
+            Self::Sub => "",
+            Self::Mul => "",
+            Self::Equal => "",
+            Self::NotEqual => "",
+            Self::Less => "",
+            Self::LessOrEqual => "",
+            Self::Greater => "",
+            Self::GreaterOrEqual => "",
+            Self::And => "",
+            Self::Or => "",
+        }
+    }
+}
 
 /// A source file: the comment that says it was generated, its inner
 /// documentation and attributes, then its items.
@@ -35,8 +141,6 @@ pub struct SourceFile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
 pub enum Item {
-    /// An empty line between two items.
-    Blank,
     /// `pub enum Alarm { … }`, after its documentation and attributes.
     EnumItem {
         documentation: Option<String>,
@@ -73,9 +177,6 @@ pub enum Item {
         result: Option<String>,
         body: Vec<Statement>,
     },
-    /// Items already laid out as text, relative to the indentation of their
-    /// place (the parts of slice 4 still to come).
-    Verbatim { text: String },
     /// `pub trait Library { … }`, after its documentation.
     Trait {
         documentation: Option<String>,
@@ -100,12 +201,13 @@ pub struct Variant {
     pub name: String,
 }
 
-/// A field as declared (`rate: u16,`), padded so that the notes of a
-/// structure line up, then its note.
+/// A field of a structure (`rate: u16,`), then its note; the notes of a
+/// structure line up.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Field {
-    pub declaration: String,
+    pub name: String,
+    pub type_name: String,
     pub note: Option<String>,
 }
 
@@ -119,46 +221,108 @@ pub enum Statement {
     /// `// …` on a line of its own.
     Comment { text: String },
     /// `next.rate = fit(rate)?;` or `holds &= …;`: on one line when it fits,
-    /// else the value on the next line, indented.
+    /// a chain broken in its place, else the value on the next line, indented.
     Assignment {
         target: String,
         operator: String,
-        value: String,
-    },
-    /// `next.readings.push(value)?;`: a value between an opening and a
-    /// closing, on one line when it fits, else on the next line, indented.
-    Wrapped {
-        opening: String,
-        value: String,
-        closing: String,
+        value: Expression,
     },
     /// `if a && b { … }`, then its alternatives in order: its conditions on
     /// one line when they fit, else one `&&` operand per line and the brace
     /// on its own.
     IfStatement {
-        conditions: Vec<String>,
+        conditions: Vec<Expression>,
         body: Vec<Statement>,
         alternatives: Vec<Statement>,
     },
     /// `else if a { … }`, an alternative of an `if`.
     ElseIf {
-        conditions: Vec<String>,
+        conditions: Vec<Expression>,
         body: Vec<Statement>,
     },
     /// `else { … }`, the last alternative of an `if`.
     Else { body: Vec<Statement> },
-    /// `self.readings.ints().filter(…)`, the value a function ends with,
-    /// possibly between an opening and a closing (`Ok(` and `)`): on one line
-    /// when it fits rustfmt's chain width (60), else one link per line.
-    Chain {
-        opening: Option<String>,
-        root: String,
-        links: Vec<String>,
-        closing: Option<String>,
-    },
     /// `for _ in 0..8 { … }`: a loop over a bounded range or a list, its
     /// head as written after `for`, then its body.
     Loop { head: String, body: Vec<Statement> },
+    /// `let mut next = *self;`: on one line when it fits, a chain broken in its
+    /// place, else the value on the next line, indented.
+    Let { name: String, value: Expression },
+    /// `next.readings.push(fit(value)?)?;`.
+    ExpressionStatement { expression: Expression },
+    /// `return Err(Refusal::Refused);`.
+    Return { value: Expression },
+    /// The value a block ends with, without `;`.
+    Tail { value: Expression },
+}
+
+/// An expression. Parentheses are nodes (Paren): the transformation
+/// writes those Rust's precedence needs, and no other.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum Expression {
+    /// `self.readings.ints().filter(…)`: calls that follow one another, on one
+    /// line when they fit rustfmt's chain width (60), else one per line.
+    Chain {
+        root: Box<Expression>,
+        links: Vec<Expression>,
+    },
+    /// A name, a path or a literal that is not a number: `rate`,
+    /// `self.alarm`, `Alarm::None`, `true`.
+    Atom {
+        text: String,
+    },
+    /// `5`, `-40`, `240_000`: from six digits on, grouped by three.
+    Integer {
+        value: i64,
+    },
+    Paren {
+        inner: Box<Expression>,
+    },
+    Unary {
+        operator: UnaryOperator,
+        operand: Box<Expression>,
+    },
+    Binary {
+        left: Box<Expression>,
+        operator: BinaryOperator,
+        right: Box<Expression>,
+    },
+    /// `1..=5000`: from a low bound to a high one, both included.
+    Interval {
+        low: Box<Expression>,
+        high: Box<Expression>,
+    },
+    /// `fit(x)`, `i32::from(self.rate)`, `Some(x)`.
+    Call {
+        function: String,
+        arguments: Vec<Expression>,
+    },
+    /// `self.readings.any_int(|x| x > 5)`.
+    MethodCall {
+        receiver: Box<Expression>,
+        name: String,
+        arguments: Vec<Expression>,
+    },
+    /// `fit(x)?`.
+    Try {
+        operand: Box<Expression>,
+    },
+    /// `|x| x > 5`, `move |&x| x > least`.
+    Closure {
+        parameter: String,
+        body: Box<Expression>,
+    },
+    /// `Pump { … }`, one field per line.
+    StructLiteral {
+        name: String,
+        fields: Vec<Expression>,
+    },
+    /// `rate: 0,`, only in a structure's literal.
+    FieldValue {
+        name: String,
+        value: Box<Expression>,
+    },
 }
 
 impl Item {
@@ -204,6 +368,46 @@ impl Statement {
             Statement::ElseIf { body, .. } => body.iter_mut().collect(),
             Statement::Else { body, .. } => body.iter_mut().collect(),
             Statement::Loop { body, .. } => body.iter_mut().collect(),
+            _ => Vec::new(),
+        }
+    }
+}
+
+impl Expression {
+    /// The direct parts of this value that are an Expression too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children(&self) -> Vec<&Expression> {
+        match self {
+            Expression::Chain { root, links, .. } => std::iter::once(&**root).chain(links.iter()).collect(),
+            Expression::Paren { inner, .. } => vec![&**inner],
+            Expression::Unary { operand, .. } => vec![&**operand],
+            Expression::Binary { left, right, .. } => vec![&**left, &**right],
+            Expression::Interval { low, high, .. } => vec![&**low, &**high],
+            Expression::Call { arguments, .. } => arguments.iter().collect(),
+            Expression::MethodCall { receiver, arguments, .. } => std::iter::once(&**receiver).chain(arguments.iter()).collect(),
+            Expression::Try { operand, .. } => vec![&**operand],
+            Expression::Closure { body, .. } => vec![&**body],
+            Expression::StructLiteral { fields, .. } => fields.iter().collect(),
+            Expression::FieldValue { value, .. } => vec![&**value],
+            _ => Vec::new(),
+        }
+    }
+
+    /// The direct parts of this value that are an Expression too, in the order of the model.
+    #[rustfmt::skip]
+    pub fn children_mut(&mut self) -> Vec<&mut Expression> {
+        match self {
+            Expression::Chain { root, links, .. } => std::iter::once(&mut **root).chain(links.iter_mut()).collect(),
+            Expression::Paren { inner, .. } => vec![&mut **inner],
+            Expression::Unary { operand, .. } => vec![&mut **operand],
+            Expression::Binary { left, right, .. } => vec![&mut **left, &mut **right],
+            Expression::Interval { low, high, .. } => vec![&mut **low, &mut **high],
+            Expression::Call { arguments, .. } => arguments.iter_mut().collect(),
+            Expression::MethodCall { receiver, arguments, .. } => std::iter::once(&mut **receiver).chain(arguments.iter_mut()).collect(),
+            Expression::Try { operand, .. } => vec![&mut **operand],
+            Expression::Closure { body, .. } => vec![&mut **body],
+            Expression::StructLiteral { fields, .. } => fields.iter_mut().collect(),
+            Expression::FieldValue { value, .. } => vec![&mut **value],
             _ => Vec::new(),
         }
     }

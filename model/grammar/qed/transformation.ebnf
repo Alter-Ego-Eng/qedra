@@ -1,7 +1,7 @@
 (* Module `transformation` of qed's languages (step 56). Model
    transformations (`tuml::transformation`): a grammar of its own. *)
 
-transformation = "Transformation" UPPER "," "version" NUMBER "," "from" UPPER { "and" UPPER } "to" UPPER "." [ description ] { derived | refusal | mapping } ;
+transformation = "Transformation" UPPER "," "version" NUMBER "," "from" UPPER { "and" UPPER } [ "to" UPPER ] [ "using" UPPER { "and" UPPER } ] "." [ description ] { derived | refusal | mapping } ;
 
 refusal = "Refuse" article UPPER [ "of" UPPER ] [ "at" primary ] "if" tcondition ":" term "." [ description ] ;
 
@@ -49,8 +49,8 @@ primary =
   | article UPPER [ label ] "from" primary { "," "and" primary }
   | article UPPER "with" name primary { "," name primary } [ "and" name primary ]
   | "for" "each" name "of" primary [ "and" "each" name "of" primary ] [ "such" "that" tcondition ] "," primary
-  | "each" ( UPPER "identified" "by" primary | name "of" primary [ "such" "that" tcondition ] [ "sorted" "by" primary ] )
-  | "the" ( ( "first" | "last" | "number" | "concatenation" ) "of" primary | ( "snake" "case" | "kebab" "case" | "camel" "case" | "constant" "case" | "words" | "plural" | "article" | "capital" "article" | "first" "line" | "single" "line" | "sentence" "case" | "phrase" ) "of" primary | "decimal" "of" primary "with" "decimals" primary | "numbers" "from" primary "to" primary | UPPER "identified" "by" primary | "distinct" ( name "of" | "of" ) primary | name "of" primary [ "before" primary ] | name )
+  | "each" ( UPPER ( "identified" "by" primary | "within" primary [ "such" "that" tcondition ] [ "sorted" "by" primary ] ) | name "of" primary [ "such" "that" tcondition ] [ "sorted" "by" primary ] )
+  | "the" ( ( "first" | "last" | "number" | "concatenation" ) "of" primary | ( "snake" "case" | "kebab" "case" | "camel" "case" | "constant" "case" | "pascal" "case" | "words" | "plural" | "article" | "capital" "article" | "first" "line" | "single" "line" | "sentence" "case" | "phrase" ) "of" primary | "decimal" "of" primary "with" "decimals" primary | "numbers" "from" primary "to" primary | UPPER "identified" "by" primary | "distinct" ( name "of" | "of" ) primary | name "of" primary [ "before" primary ] | name )
   ;
 
 tcondition = tclause ( { "and" tclause } | "or" tclause { "or" tclause } ) ;

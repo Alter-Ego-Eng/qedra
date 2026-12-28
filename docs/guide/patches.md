@@ -143,6 +143,12 @@ several of its parts, or drops one, qed cannot tell what its author meant from w
 someone else has changed since: it says what the patch does, with the warning
 `M.Unrecorded`.
 
+## What it will do
+
+[`qed plan MODEL PATCH`](plan.md) says it before anything is written: what is at stake, the generated
+files that differ, whose approval is missing, what must be verified again. A plan can be kept, and
+applied later exactly as it was read.
+
 ## Who may apply it
 
 In a project with a policy of [who may change what](ownership.md), `qed apply` says after the

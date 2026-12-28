@@ -200,6 +200,8 @@ class ElementKind(str, enum.Enum):
     """A state machine."""
     State = "State"
     """A state."""
+    StateAction = "StateAction"
+    """What a state does when it is entered or left."""
     Transition = "Transition"
     """What an event does in a state."""
     Association = "Association"
@@ -253,6 +255,65 @@ class Stake(str, enum.Enum):
     Behaviour = "Behaviour"
     """What happens on an event changes."""
     Resources = "Resources"
+    """Targets of fixed size need more memory."""
+
+    __str__ = str.__str__
+
+
+class Consequence(str, enum.Enum):
+    """What may come of a change, so that hazards alike can be told together. It says
+    no more than the sentence of the hazard does.
+    """
+
+    RuleGone = "RuleGone"
+    """What a rule guaranteed is no longer checked."""
+    ConditionGone = "ConditionGone"
+    """What a condition held back now always happens."""
+    ConditionReversed = "ConditionReversed"
+    """A condition lets through what it stopped, and stops what it let through."""
+    ConditionWeaker = "ConditionWeaker"
+    """A condition lets more through."""
+    ConditionChanged = "ConditionChanged"
+    """A condition is another one, perhaps weaker."""
+    RuleChanged = "RuleChanged"
+    """A rule is another one, perhaps weaker."""
+    Unbounded = "Unbounded"
+    """Nothing bounds a value any more."""
+    Exposed = "Exposed"
+    """A value is less protected: no longer a secret, or personal data."""
+    MayDoMore = "MayDoMore"
+    """Somebody may be able to do more than before."""
+    ConditionStricter = "ConditionStricter"
+    """A condition lets less through."""
+    Lost = "Lost"
+    """What is stored is lost."""
+    Converted = "Converted"
+    """What is stored must be converted."""
+    HoldsOthers = "HoldsOthers"
+    """A state now holds others, and what is stored in it must be in one of them."""
+    Missing = "Missing"
+    """What is stored has no value where one is needed now."""
+    MayNotFit = "MayNotFit"
+    """What is stored may no longer be allowed."""
+    Withdrawn = "Withdrawn"
+    """Whoever calls the system can no longer use something."""
+    Renamed = "Renamed"
+    """Whoever calls the system, or reads its data, must use another name."""
+    CallsOtherwise = "CallsOtherwise"
+    """Whoever calls or implements it must follow a change."""
+    NoLongerHappens = "NoLongerHappens"
+    """An event no longer does what it did in a state."""
+    FollowsOthers = "FollowsOthers"
+    """A state is inside another one than before, and follows the transitions of the
+    states around it.
+    """
+    BehavesOtherwise = "BehavesOtherwise"
+    """What happens, or what is answered, is different."""
+    StartsOtherwise = "StartsOtherwise"
+    """New objects start with another value."""
+    AcceptsMore = "AcceptsMore"
+    """Values never seen before are accepted."""
+    NeedsMemory = "NeedsMemory"
     """Targets of fixed size need more memory."""
 
     __str__ = str.__str__
@@ -773,6 +834,14 @@ class Hazard:
     __pydantic_config__ = CONFIG
 
     stake: Stake
+    consequence: Consequence
+    property: str | None = None
+    """What of the element it is about, by its name in the metamodel, as a difference
+    says it (`range`, `guard`); none: the element as a whole.
+    """
+    old: str | None = None
+    """What that was, when it can be said in a few words (`0 to 1200`)."""
+    new: str | None = None
     sentence: str
 
 

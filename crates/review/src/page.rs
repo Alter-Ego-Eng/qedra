@@ -10,6 +10,7 @@ use qed_model::tuml::{self, Element, ElementKind, PrintError, names::words};
 use crate::changes::{self, Comparison, Kind, badge, compare};
 use crate::diff::{Change, ChangeKind, diff};
 use crate::mermaid::{self, Mark, Marks};
+use crate::nesting;
 use crate::risk::Hazard;
 
 /// A description as Markdown blocks: headings shifted down by `shift` levels
@@ -392,6 +393,12 @@ fn touches(traced: &str, changed: &str, owner: &str) -> bool {
         || changed.starts_with(&format!("{traced}["))
 }
 
+/// The requirements a change from one model to another concerns, each with what
+/// changes and meets it.
+pub fn concerned(old: &Model, new: &Model) -> Result<Vec<(String, Vec<String>)>, PrintError> {
+    Ok(affected(old, new, &diff(old, new)?))
+}
+
 /// The requirements a change affects, each with the changed elements that
 /// meet it: requirements met by a changed element, and changed requirements.
 fn affected(old: &Model, new: &Model, changes: &[Change]) -> Vec<(String, Vec<String>)> {
@@ -415,7 +422,10 @@ fn affected(old: &Model, new: &Model, changes: &[Change]) -> Vec<(String, Vec<St
             let mut whole: Vec<&String> = r
                 .satisfied_by
                 .iter()
-                .filter(|t| touches(t, &e.id, &e.owner))
+                .filter(|t| {
+                    touches(t, &e.id, &e.owner)
+                        || [old, new].iter().any(|m| nesting::reaches(m, &e.id, t))
+                })
                 .collect();
             whole.sort_by_key(|t| std::cmp::Reverse(t.len()));
             if let Some(t) = direct.or(whole.first().copied()) {

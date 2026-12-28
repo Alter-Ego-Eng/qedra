@@ -18,31 +18,30 @@
 //!   (`R.ListFull`).
 //!
 //! The output is rustfmt- and clippy-clean.
+//!
+//! `src/lib.rs` is made by the transformation
+//! `model/transformations/rust-no-std.tuml`, from the bounded view, the
+//! procedures, the model and the Rust target (`model/targets/rust.tuml`),
+//! and printed by the printing grammar `model/grammar/rust.print.ebnf`
+//! (steps 54d and 56c). This crate checks what the transformation takes for
+//! granted (the model's names give distinct Rust names), runs it, and writes
+//! `Cargo.toml`.
 
-use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 
-use qed_cartridge_api::bounded::Range;
-use qed_cartridge_api::bounded::{self, BoundedClass, Event, Kind, unsupported, words, words_num};
-use qed_cartridge_api::procedure::{
-    self, Branch, Invocation, Machine, Operator, Procedure, Value, lower,
-};
-use qed_cartridge_api::rust::{ident, idiom, int, pascal, snake};
+use qed_cartridge_api::bounded::{self, BoundedClass, Kind, Range, unsupported};
+use qed_cartridge_api::procedure;
+use qed_cartridge_api::rust::{ident, pascal, snake};
 use qed_cartridge_api::targets::{self, Outcome, Status, StorageType};
-use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, doc};
-use qed_model::ir::{Expr, Model, Parameter, Sensitivity};
-use qed_model::target::{Idiom, ValueKind};
-
-mod events;
-mod expressions;
-mod items;
-mod queries;
-mod syntax;
-
-use syntax::{
-    DERIVE, DERIVE_QUIET, Item, Statement, assign, chain, comment, enumeration, function, line,
-    lines, method_chain, quiet_debug, wrapped,
-};
+use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
+use qed_model::grammar::printing::parse_ebnf;
+use qed_model::grammars::PrintingGrammar;
+use qed_model::ir::{Model, Sensitivity};
+use qed_model::metamodels;
+use qed_model::target::ValueKind;
+use qed_model::transformation::Transformation;
+use serde_json::Value;
 
 pub struct RustNoStd;
 
@@ -63,15 +62,13 @@ impl Cartridge for RustNoStd {
     }
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         let core = Core::new(input.model)?;
+        let procedures = procedure::procedures(input.model, targets::rust())?;
         out.emit("Cargo.toml", core.cargo_toml())?;
         out.emit(".gitignore", "/target\n/Cargo.lock\n")?;
-        out.emit("src/lib.rs", core.lib_rs()?)?;
+        out.emit("src/lib.rs", print(&file(input.model, &procedures)?)?)?;
         Ok(())
     }
 }
-
-/// Names the generated code declares itself.
-const LOCALS: &[&str] = &["next", "self"];
 
 /// The crate name of a model's core: `pump-model` (`pump_model` in code).
 pub fn crate_name(model: &Model) -> String {
@@ -90,16 +87,6 @@ pub fn int_type(r: &Range) -> &'static str {
     &storage(r).name
 }
 
-/// A local name that does not hide the generated code's own names.
-fn local(name: &str) -> String {
-    let n = ident(&snake(name));
-    if LOCALS.contains(&n.as_str()) {
-        format!("{n}_value")
-    } else {
-        n
-    }
-}
-
 /// The Rust type of a kind.
 pub fn rust_type(model: &Model, k: &Kind) -> String {
     match k {
@@ -115,80 +102,77 @@ pub fn rust_type(model: &Model, k: &Kind) -> String {
     }
 }
 
-/// The type of a stored value: `List<T, N>` for a list.
-pub fn value_type(model: &Model, v: &bounded::Value<'_>) -> String {
-    match v.capacity {
-        Some(n) => format!("List<{}, {n}>", rust_type(model, &v.kind)),
-        None => rust_type(model, &v.kind),
-    }
-}
-
-/// Type names in the crate: the class, its state enumeration, the model's
-/// enumerations and `Refusal`.
+/// The name of the enumeration of a class's states, if it has a state
+/// machine.
 pub fn state_type(c: &BoundedClass<'_>) -> Option<String> {
     c.machine
         .map(|m| format!("{}{}", pascal(&c.class.name), pascal(&m.name)))
 }
 
-/// Expression precedence, as Rust parses it.
-const OR: u8 = 1;
-const AND: u8 = 2;
-const CMP: u8 = 3;
-const ADD: u8 = 4;
-const MUL: u8 = 5;
-const UNARY: u8 = 6;
-const ATOM: u8 = 7;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Ty {
-    Int,
-    Bool,
-    Enum(String),
+fn fail(e: impl std::fmt::Display) -> CartridgeError {
+    CartridgeError::Transformation(format!("rust-no-std: {e}"))
 }
 
-fn ty(k: &Kind) -> Ty {
-    match k {
-        Kind::IntKind { .. } => Ty::Int,
-        Kind::BoolKind => Ty::Bool,
-        Kind::EnumKind { enumeration: e } => Ty::Enum(e.clone()),
-    }
+/// The crate's source, as an instance of the metamodel of Rust, from
+/// procedures already rewritten for the Rust target.
+pub fn file(model: &Model, procedures: &procedure::Procedures) -> Result<Value, CartridgeError> {
+    static TRANSFORMATION: LazyLock<Transformation> = LazyLock::new(|| {
+        qed_transform::shipped(include_str!(
+            "../../../../model/transformations/rust-no-std.tuml"
+        ))
+        .unwrap_or_else(|e| panic!("model/transformations/rust-no-std.tuml: {e}"))
+    });
+    let target = targets::rust();
+    qed_transform::run(
+        &TRANSFORMATION,
+        &[
+            metamodels::bounded(),
+            metamodels::procedure(),
+            metamodels::qed(),
+            metamodels::target(),
+        ],
+        metamodels::rust(),
+        &[
+            serde_json::to_value(bounded::view(model, target)?).map_err(fail)?,
+            serde_json::to_value(procedures).map_err(fail)?,
+            serde_json::to_value(model).map_err(fail)?,
+            serde_json::to_value(target).map_err(fail)?,
+        ],
+    )
+    // A refusal says its element first, one a line.
+    .map_err(CartridgeError::Transformation)
 }
 
+/// A source file as text, by the printing grammar.
+pub fn print(file: &Value) -> Result<String, CartridgeError> {
+    static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
+        parse_ebnf(
+            "rust.print",
+            include_str!("../../../../model/grammar/rust.print.ebnf"),
+        )
+        .unwrap_or_else(|e| panic!("model/grammar/rust.print.ebnf: {e}"))
+    });
+    qed_model::grammar::unparse::print(&GRAMMAR, "source_file", file).map_err(fail)
+}
+
+/// The core crate of a model: its classes as Rust stores them, and the
+/// names it gives them.
 pub struct Core<'a> {
     model: &'a Model,
     classes: Vec<BoundedClass<'a>>,
     /// The operations the model calls: the methods of `Library`.
     bridges: Vec<bounded::Bridge<'a>>,
-    /// The elements of the quantifiers being written, innermost last.
-    scope: RefCell<Vec<(String, Ty)>>,
-    /// Functions of values computed in rounds, by name, in order.
-    helpers: RefCell<Vec<(String, Item)>>,
-    /// What each event does (`model/transformations/procedures.tuml`).
-    machines: Vec<Machine>,
-    /// The classes' rules as values.
-    rules: Vec<procedure::Rule>,
-    /// The queries of the model (step 24): methods giving iterators.
-    queries: Vec<bounded::BoundedQuery<'a>>,
 }
 
 impl<'a> Core<'a> {
     pub fn new(model: &'a Model) -> Result<Core<'a>, CartridgeError> {
-        let classes = bounded::classes(model, targets::rust())?;
-        let bridges = bounded::bridges(model, targets::rust())?;
-        let procedure::Procedures {
-            machines, rules, ..
-        } = procedure::procedures(model, targets::rust())?;
-        let queries = bounded::queries(model, targets::rust())?;
+        let target = targets::rust();
         let core = Core {
             model,
-            classes,
-            bridges,
-            scope: RefCell::new(Vec::new()),
-            helpers: RefCell::new(Vec::new()),
-            machines,
-            rules,
-            queries,
+            classes: bounded::classes(model, target)?,
+            bridges: bounded::bridges(model, target)?,
         };
+        bounded::queries(model, target)?;
         core.check_unique()?;
         Ok(core)
     }
@@ -197,19 +181,8 @@ impl<'a> Core<'a> {
         &self.classes
     }
 
-    /// The rules of a class, as values.
-    fn rules(&self, c: &BoundedClass<'_>) -> impl Iterator<Item = &procedure::Rule> {
-        self.rules.iter().filter(move |r| r.class == c.class.id)
-    }
-
-    /// Every branch of the procedures of a class's events.
-    fn branches(&self, c: &BoundedClass<'_>) -> impl Iterator<Item = &Branch> {
-        self.machines
-            .iter()
-            .filter(move |m| m.class == c.class.id)
-            .flat_map(|m| m.procedures.iter().flat_map(|p| p.branches.iter()))
-    }
-
+    /// Every type and every method is generated once: the transformation
+    /// names them from the model without checking.
     fn check_unique(&self) -> Result<(), CartridgeError> {
         let mut types = BTreeSet::from(["Refusal".to_string()]);
         let mut add = |name: String, element: &str| {
@@ -280,398 +253,6 @@ impl<'a> Core<'a> {
             self.model.version
         )
     }
-
-    fn enum_literal(&self, id: &str) -> Option<String> {
-        let e = self
-            .model
-            .enums
-            .iter()
-            .find(|e| e.literals.iter().any(|l| l.id == id))?;
-        let l = e.literals.iter().find(|l| l.id == id)?;
-        Some(format!("{}::{}", pascal(&e.name), pascal(&l.name)))
-    }
-
-    fn state_literal(&self, c: &BoundedClass<'_>, id: &str) -> String {
-        format!("{}::{}", state_type(c).unwrap(), pascal(c.state_name(id)))
-    }
-
-    /// The items of a class: its states, its structure and its `impl`.
-    fn class(&self, c: &BoundedClass<'_>) -> Result<Vec<Item>, CartridgeError> {
-        let name = pascal(&c.class.name);
-        let mut items = vec![Item::Blank];
-        if let Some(m) = c.machine {
-            items.push(enumeration(
-                format!(
-                    "{}\n\nModel element `{}`.",
-                    m.description
-                        .clone()
-                        .unwrap_or_else(|| format!("The states of {} {}.", m.name, c.class.name)),
-                    m.id
-                ),
-                state_type(c).unwrap(),
-                m.states
-                    .iter()
-                    .map(|st| (st.description.clone(), pascal(&st.name)))
-                    .collect(),
-            ));
-            items.push(Item::Blank);
-        }
-        // Each field with its model element, for `qed trace`; the
-        // comments aligned, as rustfmt does.
-        let mut fields: Vec<(String, &str)> = c
-            .values
-            .iter()
-            .map(|v| {
-                (
-                    format!(
-                        "{}: {},",
-                        ident(&snake(&v.attr.name)),
-                        value_type(self.model, v)
-                    ),
-                    v.attr.id.as_str(),
-                )
-            })
-            .collect();
-        if let Some(m) = c.machine {
-            fields.push((
-                format!("{}: {},", ident(&snake(&m.name)), state_type(c).unwrap()),
-                m.id.as_str(),
-            ));
-        }
-        let width = fields.iter().map(|(f, _)| f.len()).max().unwrap_or(0);
-        let marked = c.values.iter().any(|v| v.attr.sensitivity.is_some());
-        items.push(Item::StructItem {
-            documentation: Some(format!(
-                "{}\n\nModel element `{}`. Its values change only through its events.",
-                c.class
-                    .description
-                    .clone()
-                    .unwrap_or_else(|| format!("A {}.", c.class.name)),
-                c.class.id
-            )),
-            attributes: vec![if marked { DERIVE_QUIET } else { DERIVE }.into()],
-            name: name.clone(),
-            fields: fields
-                .into_iter()
-                .map(|(f, id)| syntax::Field {
-                    declaration: format!("{f:width$}"),
-                    note: Some(id.to_string()),
-                })
-                .collect(),
-        });
-        items.push(Item::Blank);
-        if marked {
-            items.push(quiet_debug(&name));
-            items.push(Item::Blank);
-        }
-
-        let mut members = Vec::new();
-        // new
-        let var = local(&c.class.name);
-        let mut body = format!("let {var} = {name} {{\n");
-        for v in &c.values {
-            body.push_str(&format!(
-                "    {}: {},\n",
-                ident(&snake(&v.attr.name)),
-                self.initial(v)?
-            ));
-        }
-        if let Some(m) = c.machine {
-            body.push_str(&format!(
-                "    {}: {},\n",
-                ident(&snake(&m.name)),
-                self.state_literal(c, &m.initial)
-            ));
-        }
-        body.push_str("};");
-        let mut body = vec![line(body)];
-        body.extend(chain(
-            vec![(
-                vec![format!("{var}.rules_hold()")],
-                vec![line(format!("Ok({var})"))],
-            )],
-            Some(vec![line(format!(
-                "Err(Refusal::{})",
-                refusal_name(Outcome::RuleBroken)
-            ))]),
-        ));
-        members.push(function(
-            Some(format!(
-                "A new {} with its initial values{}.\n\n# Errors\n\n`Refusal::{}` if the initial values break a rule.",
-                c.class.name,
-                if c.machine.is_some() {
-                    ", in its initial state"
-                } else {
-                    ""
-                },
-                refusal_name(Outcome::RuleBroken)
-            )),
-            &[],
-            "pub fn new",
-            Vec::new(),
-            Some("Result<Self, Refusal>".into()),
-            body,
-        ));
-
-        // getters
-        for v in &c.values {
-            let mut text =
-                v.attr.description.clone().unwrap_or_else(|| {
-                    format!("The {} of the {}.", words(&v.attr.name), c.class.name)
-                });
-            match (&v.kind, v.capacity) {
-                (Kind::IntKind { range: r }, None) => text.push_str(&format!(
-                    "\n\nFrom {} to {}.",
-                    words_num(r.min),
-                    words_num(r.max)
-                )),
-                (Kind::IntKind { range: r }, Some(n)) => text.push_str(&format!(
-                    "\n\nAt most {n} values, each from {} to {}.",
-                    words_num(r.min),
-                    words_num(r.max)
-                )),
-                (_, Some(n)) => text.push_str(&format!("\n\nAt most {n} values.")),
-                _ => {}
-            }
-            text.push_str(&format!("\n\nModel element `{}`.", v.attr.id));
-            let f = ident(&snake(&v.attr.name));
-            members.push(Item::Blank);
-            members.push(if v.capacity.is_some() {
-                function(
-                    Some(text),
-                    &["#[must_use]"],
-                    format!("pub fn {f}"),
-                    vec!["&self".into()],
-                    Some(format!("&[{}]", rust_type(self.model, &v.kind))),
-                    vec![line(format!("self.{f}.as_slice()"))],
-                )
-            } else {
-                function(
-                    Some(text),
-                    &["#[must_use]"],
-                    format!("pub fn {f}"),
-                    vec!["&self".into()],
-                    Some(rust_type(self.model, &v.kind)),
-                    vec![line(format!("self.{f}"))],
-                )
-            });
-        }
-        if let Some(m) = c.machine {
-            let f = ident(&snake(&m.name));
-            members.push(Item::Blank);
-            members.push(function(
-                Some(format!(
-                    "The current state of `{}`.\n\nModel element `{}`.",
-                    m.name, m.id
-                )),
-                &["#[must_use]"],
-                format!("pub fn {f}"),
-                vec!["&self".into()],
-                Some(state_type(c).unwrap()),
-                vec![line(format!("self.{f}"))],
-            ));
-        }
-
-        members.extend(self.rules_hold(c)?);
-        let procedures = self
-            .machines
-            .iter()
-            .find(|m| m.class == c.class.id)
-            .map_or(&[][..], |m| &m.procedures[..]);
-        for (e, p) in c.events.iter().zip(procedures) {
-            members.extend(self.event(c, e, p)?);
-        }
-        for q in self.queries.iter().filter(|q| q.class == c.class.id) {
-            members.extend(self.query(c, q)?);
-        }
-        if !c.events.is_empty() {
-            members.push(Item::Blank);
-            members.push(function(
-                Some(
-                    "Keep the result of an event if the ranges and rules hold on it.\nBy reference whatever the state's size: a state with lists is too\nlarge to copy, one of a few bytes would be passed by value."
-                        .into(),
-                ),
-                &["#[allow(clippy::trivially_copy_pass_by_ref)]"],
-                "fn commit",
-                vec!["&mut self".into(), "next: &Self".into()],
-                Some("Result<(), Refusal>".into()),
-                chain(
-                    vec![(
-                        vec!["next.rules_hold()".into()],
-                        vec![line("*self = *next;"), line("Ok(())")],
-                    )],
-                    Some(vec![line(format!(
-                        "Err(Refusal::{})",
-                        refusal_name(Outcome::RuleBroken)
-                    ))]),
-                ),
-            ));
-        }
-        items.push(Item::ImplBlock {
-            generics: None,
-            trait_name: None,
-            target: name,
-            bounds: Vec::new(),
-            items: members,
-        });
-        Ok(items)
-    }
-
-    fn initial(&self, v: &bounded::Value<'_>) -> Result<String, CartridgeError> {
-        if v.capacity.is_some() {
-            // A list starts empty; the unused elements hold a value of the type.
-            let fill = match &v.kind {
-                Kind::IntKind { .. } => "0".to_string(),
-                Kind::BoolKind => "false".to_string(),
-                Kind::EnumKind { enumeration } => self
-                    .model
-                    .enums
-                    .iter()
-                    .find(|e| e.id == *enumeration)
-                    .and_then(|e| e.literals.first())
-                    .and_then(|l| self.enum_literal(&l.id))
-                    .ok_or_else(|| unsupported(&v.attr.id, "an enumeration without values"))?,
-            };
-            return Ok(format!("List::new({fill})"));
-        }
-        let Some(initial) = v.initial else {
-            return Err(unsupported(&v.attr.id, "a value without an initial value"));
-        };
-        Ok(match (initial, &v.kind) {
-            (Expr::IntLit { value }, Kind::IntKind { .. }) => int(*value),
-            (Expr::BoolLit { value }, Kind::BoolKind) => value.to_string(),
-            (Expr::EnumLit { literal }, Kind::EnumKind { .. }) => self
-                .enum_literal(literal)
-                .ok_or_else(|| unsupported(&v.attr.id, "unknown initial value"))?,
-            _ => {
-                return Err(unsupported(
-                    &v.attr.id,
-                    "the initial value does not match the type",
-                ));
-            }
-        })
-    }
-
-    /// `let rate = i32::from(self.rate);` for each integer attribute read.
-    fn bindings(&self, c: &BoundedClass<'_>, exprs: &[&Value], obj: &str) -> String {
-        let mut s = String::new();
-        for v in &c.values {
-            let Kind::IntKind { range: r } = &v.kind else {
-                continue;
-            };
-            if v.capacity.is_some() || !exprs.iter().any(|e| reads(e, &v.attr.id)) {
-                continue;
-            }
-            let field = format!("{obj}.{}", ident(&snake(&v.attr.name)));
-            let read = if int_type(r) == "i32" {
-                field
-            } else {
-                format!("i32::from({field})")
-            };
-            s.push_str(&format!("        let {} = {read};\n", local(&v.attr.name)));
-        }
-        s
-    }
-}
-
-/// Whether an expression reads an attribute.
-fn reads(e: &Value, attr: &str) -> bool {
-    procedure::any(e, &|x| match x {
-        Value::Field { attribute: a }
-        | Value::Count { list: a }
-        | Value::Total { list: a }
-        | Value::Pick { list: a, .. } => a == attr,
-        Value::Exists { list, .. } | Value::ForAll { list, .. } => list == attr,
-        _ => false,
-    })
-}
-
-/// Top-level `&&`-separated parts of a condition (outside parentheses).
-fn and_parts(cond: &str) -> Vec<&str> {
-    let mut parts = Vec::new();
-    let (mut depth, mut start) = (0i32, 0);
-    for (i, ch) in cond.char_indices() {
-        match ch {
-            '(' => depth += 1,
-            ')' => depth -= 1,
-            ' ' if depth == 0 && cond[i..].starts_with(" && ") => {
-                parts.push(&cond[start..i]);
-                start = i + 4;
-            }
-            _ => {}
-        }
-    }
-    parts.push(&cond[start..]);
-    parts
-}
-
-/// `prefix value suffix` at `indent`, breaking after `=` as rustfmt does
-/// when the line is too long.
-/// A comparison of a value with a number, as an inclusive bound: `(true,
-/// k)` for a lower bound (`x >= k`), `(false, k)` for an upper one.
-fn bound_of(e: &Value) -> Option<(&Value, bool, i64)> {
-    let Value::Binary {
-        operator: op,
-        left: lhs,
-        right: rhs,
-    } = e
-    else {
-        return None;
-    };
-    let (x, op, k) = match (lhs.as_ref(), rhs.as_ref()) {
-        (x, Value::Constant { value }) if !matches!(x, Value::Constant { .. }) => {
-            (x, op.clone(), *value)
-        }
-        (Value::Constant { value }, x) => {
-            let flipped = match op {
-                Operator::Lt => Operator::Gt,
-                Operator::Le => Operator::Ge,
-                Operator::Gt => Operator::Lt,
-                Operator::Ge => Operator::Le,
-                other => other.clone(),
-            };
-            (x, flipped, *value)
-        }
-        _ => return None,
-    };
-    match op {
-        Operator::Ge => Some((x, true, k)),
-        Operator::Gt => Some((x, true, k.checked_add(1)?)),
-        Operator::Le => Some((x, false, k)),
-        Operator::Lt => Some((x, false, k.checked_sub(1)?)),
-        _ => None,
-    }
-}
-
-/// `x >= a && x <= b` (inside) or `x < a || x > b` (outside), in any order:
-/// the value and the inclusive range, which clippy asks to write with
-/// `contains`.
-fn range_test<'e>(
-    op: &Operator,
-    l: &'e Value,
-    r: &'e Value,
-) -> Option<(bool, &'e Value, i64, i64)> {
-    let (x, xl, a) = bound_of(l)?;
-    let (y, yl, b) = bound_of(r)?;
-    if x != y || xl == yl {
-        return None;
-    }
-    let (lo, hi) = if xl { (a, b) } else { (b, a) };
-    match op {
-        // Both bounds hold.
-        Operator::And => Some((true, x, lo, hi)),
-        // Below one bound or above the other: outside `lo + 1 ..= hi - 1`
-        // read from the negated bounds.
-        Operator::Or => {
-            // `x < a || x > b`: `x <= a - 1` is an upper bound `a - 1`, so
-            // the excluded range is `a ..= b`.
-            let (below, above) = if xl { (b, a) } else { (a, b) };
-            // `below` is the upper bound of the low side, `above` the lower
-            // bound of the high side.
-            Some((false, x, below.checked_add(1)?, above.checked_sub(1)?))
-        }
-        _ => None,
-    }
 }
 
 /// The outcomes an event can be refused with, in the order of the target.
@@ -681,28 +262,4 @@ pub fn refusals() -> Vec<&'static Status> {
         .iter()
         .filter(|s| !matches!(s.meaning, Outcome::Ok | Outcome::InvalidArgument))
         .collect()
-}
-
-/// `enum Refusal`, from the statuses of `model/targets/rust.tuml`.
-fn refusal() -> Item {
-    enumeration(
-        "Why an event did not happen. The object is then unchanged.".into(),
-        "Refusal",
-        refusals()
-            .into_iter()
-            .map(|st| (Some(st.description.clone()), st.name.clone()))
-            .collect(),
-    )
-}
-
-/// The name of a refusal (`OutOfRange`).
-pub fn refusal_name(outcome: Outcome) -> &'static str {
-    &targets::status(targets::rust(), outcome).name
-}
-
-pub use bounded::words as model_words;
-
-/// The parameters of an event, for other cartridges (the component wrapper).
-pub fn param_local(p: &Parameter) -> String {
-    local(&p.name)
 }

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-library-consequences/before.tuml",
+  "change": "Each hazard of a change says what may come of it by a word of a list, so that hazards alike can be told together (step 64a).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Library, version 1.\n\nReplace:\n  A Hazard has:\n  > What someone who reads a change must check.\n    - stake: Stake\n    - consequence: Consequence\n    - property: optional text\n      > What of the element it is about, by its name in the metamodel, as a\n      > difference says it (`range`, `guard`); none: the element as a whole.\n    - old: optional text\n      > What that was, when it can be said in a few words (`0 to 1200`).\n    - new: optional text\n    - sentence: text\n\nAdd:\n  A Consequence is one of:\n  > What may come of a change, so that hazards alike can be told together. It\n  > says no more than the sentence of the hazard does.\n    - RuleGone\n      > What a rule guaranteed is no longer checked.\n    - ConditionGone\n      > What a condition held back now always happens.\n    - ConditionReversed\n      > A condition lets through what it stopped, and stops what it let through.\n    - ConditionWeaker\n      > A condition lets more through.\n    - ConditionChanged\n      > A condition is another one, perhaps weaker.\n    - RuleChanged\n      > A rule is another one, perhaps weaker.\n    - Unbounded\n      > Nothing bounds a value any more.\n    - Exposed\n      > A value is less protected: no longer a secret, or personal data.\n    - MayDoMore\n      > Somebody may be able to do more than before.\n    - ConditionStricter\n      > A condition lets less through.\n    - Lost\n      > What is stored is lost.\n    - Converted\n      > What is stored must be converted.\n    - Missing\n      > What is stored has no value where one is needed now.\n    - MayNotFit\n      > What is stored may no longer be allowed.\n    - Withdrawn\n      > Whoever calls the system can no longer use something.\n    - Renamed\n      > Whoever calls the system, or reads its data, must use another name.\n    - CallsOtherwise\n      > Whoever calls or implements it must follow a change.\n    - NoLongerHappens\n      > An event no longer does what it did in a state.\n    - BehavesOtherwise\n      > What happens, or what is answered, is different.\n    - StartsOtherwise\n      > New objects start with another value.\n    - AcceptsMore\n      > Values never seen before are accepted.\n    - NeedsMemory\n      > Targets of fixed size need more memory.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

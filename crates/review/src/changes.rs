@@ -17,11 +17,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use qed_model::ir::Model;
 use qed_model::merging;
+use qed_model::telling::ChangeTold;
 use qed_model::tuml::names::{self, replace_word};
 use qed_model::tuml::{self, Element, ElementKind, PrintError};
 use serde_json::{Value, json};
 
 use crate::diff::{ChangeKind, between};
+use crate::{data, telling};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
@@ -139,16 +141,10 @@ pub fn name(e: &Element) -> String {
         }
         ElementKind::Transition => e.text.trim_end_matches(':').to_string(),
         ElementKind::Right => format!("\"{}\"", e.text.trim_end_matches('.')),
+        // `entering Running`: what it does is in the diff.
+        ElementKind::Action => e.text.split(", ").next().unwrap_or(&e.text).to_string(),
         ElementKind::Model => e.text.clone(),
         _ => names::last_segment(&e.id).to_string(),
-    }
-}
-
-fn where_(owner: &str) -> String {
-    if owner.is_empty() {
-        "the model".into()
-    } else {
-        owner.to_string()
     }
 }
 
@@ -175,9 +171,15 @@ pub(crate) fn differing(a: &str, b: &str) -> (String, String) {
     }
 }
 
-fn sentence(kind: Kind, before: Option<&Element>, after: Option<&Element>) -> String {
+/// What a sentence says of a change, in facts; `followers` change only
+/// because they mention the element.
+fn told(
+    kind: Kind,
+    before: Option<&Element>,
+    after: Option<&Element>,
+    followers: usize,
+) -> ChangeTold {
     let e = after.or(before).expect("an element");
-    let what = e.kind.words();
     let label = |e: &Element| match e.kind {
         // A transition by its event and states; its guard and effects are
         // in the diff.
@@ -187,73 +189,58 @@ fn sentence(kind: Kind, before: Option<&Element>, after: Option<&Element>) -> St
             let short = short.split(", then ").next().unwrap_or(short);
             format!("\"{short}\"")
         }
-        // `entering Running`: what it does is in the diff.
-        ElementKind::Action => {
-            let n = name(e);
-            format!("\"{}\"", n.split(", ").next().unwrap_or(&n))
-        }
+        ElementKind::Action => format!("\"{}\"", name(e)),
         _ => name(e),
     };
+    let some = |s: &str| (!s.is_empty()).then(|| s.to_string());
+    // A declaration is told by itself.
+    let itself = |e: &Element| e.owner == names::last_segment(&e.id);
+    let first = before.unwrap_or(e);
+    let mut out = ChangeTold {
+        alteration: data::alteration(kind),
+        what: e.kind.words().to_string(),
+        label: label(first),
+        renamed: None,
+        whole: itself(e),
+        place: some(&e.owner),
+        target: None,
+        reworded: false,
+        old: None,
+        new: None,
+        followers: (followers > 0).then(|| i64::try_from(followers).unwrap_or(i64::MAX)),
+        one_follower: followers == 1,
+    };
     match (kind, before, after) {
-        (Kind::Added, _, Some(a))
-            if a.owner.is_empty() || a.owner == names::last_segment(&a.id) =>
-        {
-            format!("add the {what} {}", label(a))
-        }
-        (Kind::Added, _, Some(a)) => format!("add the {what} {} to {}", label(a), a.owner),
-        (Kind::Removed, Some(b), _)
-            if b.owner.is_empty() || b.owner == names::last_segment(&b.id) =>
-        {
-            format!("remove the {what} {}", label(b))
-        }
-        (Kind::Removed, Some(b), _) => format!("remove the {what} {} from {}", label(b), b.owner),
-        (Kind::Renamed, Some(b), Some(a)) if a.owner == names::last_segment(&a.id) => {
-            format!("rename the {what} {} to {}", label(b), label(a))
-        }
-        (Kind::Renamed, Some(b), Some(a)) => {
-            format!(
-                "rename the {what} {} of {} to {}",
-                label(b),
-                where_(&a.owner),
-                label(a)
-            )
-        }
-        (Kind::Moved, Some(b), Some(a)) => format!(
-            "move the {what} {} from {} to {}",
-            label(a),
-            where_(&b.owner),
-            where_(&a.owner)
-        ),
-        (Kind::Changed, Some(b), Some(a))
-            if b.text == a.text && a.owner == names::last_segment(&a.id) =>
-        {
-            format!("reword the description of the {what} {}", label(a))
+        (Kind::Added | Kind::Removed, ..) => out.whole |= e.owner.is_empty(),
+        (Kind::Renamed, _, Some(a)) => out.renamed = Some(label(a)),
+        (Kind::Moved, Some(b), Some(a)) => {
+            out.label = label(a);
+            out.place = some(&b.owner);
+            out.target = some(&a.owner);
         }
         (Kind::Changed, Some(b), Some(a)) if b.text == a.text => {
-            format!(
-                "reword the description of the {what} {} of {}",
-                label(a),
-                where_(&a.owner)
-            )
+            out.reworded = true;
+            out.label = label(a);
         }
         (Kind::Changed, Some(b), Some(a)) => {
             let (x, y) = differing(&b.text, &a.text);
-            let of = if e.kind == ElementKind::Model || a.owner.is_empty() || a.owner == a.id {
-                String::new()
+            out.whole = e.kind == ElementKind::Model || a.owner.is_empty() || a.owner == a.id;
+            if x.is_empty() && !y.is_empty() {
+                out.label = label(a);
+                out.new = Some(y);
+            } else if y.is_empty() && !x.is_empty() {
+                out.old = Some(x);
             } else {
-                format!(" of {}", a.owner)
-            };
-            match (x.is_empty(), y.is_empty()) {
-                (true, false) => format!("change the {what} {}{of}: add \"{y}\"", label(a)),
-                (false, true) => format!("change the {what} {}{of}: remove \"{x}\"", label(b)),
-                _ => format!(
-                    "change the {what} {}{of}: \"{x}\" becomes \"{y}\"",
-                    label(b)
-                ),
+                (out.old, out.new) = (Some(x), Some(y));
             }
         }
-        _ => format!("{} the {what}", kind.words()),
+        _ => {}
     }
+    out
+}
+
+fn sentence(kind: Kind, before: Option<&Element>, after: Option<&Element>) -> String {
+    telling::change(&told(kind, before, after, 0))
 }
 
 /// The change set from `old` to `new`, in the order of `diff`: added and
@@ -398,20 +385,12 @@ pub fn compare<'m>(old: &'m Model, new: &'m Model) -> Result<Comparison<'m>, Pri
             .filter(|i| !heads.contains(i) && !own.contains(&key(&now[*i])))
             .filter_map(|i| place.get(&key(&now[i])).map(|k| after[*k].clone()))
             .collect();
-        let mut s = sentence(Kind::Renamed, Some(&r), Some(&a));
-        if !follows.is_empty() {
-            s += &format!(
-                " ({} {} that mention{} it follow{})",
-                follows.len(),
-                if follows.len() == 1 {
-                    "element"
-                } else {
-                    "elements"
-                },
-                if follows.len() == 1 { "s" } else { "" },
-                if follows.len() == 1 { "s" } else { "" },
-            );
-        }
+        let s = telling::change(&self::told(
+            Kind::Renamed,
+            Some(&r),
+            Some(&a),
+            follows.len(),
+        ));
         told.push(Item {
             kind: Kind::Renamed,
             sentence: s,

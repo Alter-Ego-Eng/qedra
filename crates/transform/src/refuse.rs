@@ -33,6 +33,7 @@ pub(crate) fn check_output(
         deepest: std::cell::Cell::new(0),
         derived: super::lookup::Derived::default(),
         inside: super::lookup::Inside::default(),
+        names: super::lookup::Names::default(),
         globals: Vec::new(),
         made: std::cell::Cell::new(0),
     };
@@ -50,15 +51,20 @@ pub(crate) fn check_output(
     Ok(out)
 }
 
+/// The target metamodel, in an error.
+fn target_model(t: &Transformation) -> &str {
+    t.target.as_deref().unwrap_or("the target")
+}
+
 impl<'a> Run<'a> {
     /// Whether a refusal is of a source class (and which) or of the target.
     pub(crate) fn refused_class(&self, f: &'a Refusal) -> Result<Refused<'a>, String> {
         let target = self.models.len() - 1;
-        if f.model.as_deref() == Some(self.t.target.as_str()) {
+        if f.model.is_some() && f.model == self.t.target {
             return self
                 .class(target, &f.class)
                 .map(|_| Refused::Target)
-                .ok_or_else(|| format!("no class {} in {}", f.class, self.t.target));
+                .ok_or_else(|| format!("no class {} in {}", f.class, target_model(self.t)));
         }
         match self.source_class_in(&f.class, f.model.as_deref()) {
             Ok((k, c)) => Ok(Refused::Source(k, c)),

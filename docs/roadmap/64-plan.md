@@ -3,7 +3,7 @@
 Asked by the maintainer on 2026-12-27: something like Terraform's *plan*, to see the impact of a
 patch before it is applied.
 
-**Status: 64a started; the rest planned.**
+**Status: 64a done (2026-12-28); 64e done for changes and hazards, open for approvals; the rest planned.**
 
 ## What there is
 
@@ -37,6 +37,17 @@ affected; it does not say what is kept, converted or lost.
   the changes and hazards, the generated files for each profile, the approvals, the requirements and
   tests touched. As text with the summary first, as Markdown for a pull request, as JSON. `--out`
   keeps it, `qed apply` of a kept plan checks it. For agents a tool, for the library an operation.
+
+  **Done** (2026-12-28; [guide](../guide/plan.md)), but for the library. The plan is
+  [`plan.tuml`](../../model/self/plan.tuml), with the changes of the library and the decision of the
+  policy as they are. Each hazard has a consequence, what of the element it is about, and what that was
+  and is. The summary is made by a transformation and said by a grammar, without a word in Rust; what the
+  transformation language could not say was a count in words, a name in quotes and an escaped
+  line of Markdown, which are classes of words of the printer. A kept plan holds its patches; `qed apply` makes
+  it again and compares, and writes models and generated files. The recipe for pull requests is
+  [`qed-plan.yml`](../../integrations/github/qed-plan.yml). Left: the operation of the library, which has
+  no generated files to compare with and would need them given; plans of several models that change
+  together, which now take the models beside the new state; a plan of a whole directory.
 - **64b. Stored data and callers, precisely.** For each stored element: added, kept, converted
   (how), lost, or refused by data that may exist (a range narrowed). For each interface: what old
   clients can still send and read. The same for state that a device saved with older firmware.
@@ -53,9 +64,19 @@ affected; it does not say what is kept, converted or lost.
   speaks, the plan's summary can group and count what it says, and another language is another
   grammar.
 
+  **Done for changes and hazards** (2026-12-28): their facts are
+  [`telling.tuml`](../../model/self/telling.tuml), their sentences
+  [`telling.print.ebnf`](../../model/grammar/telling.print.ebnf), byte for byte those Rust wrote, which are kept as
+  the oracle of a test. Left: the sentences of missing approvals (`owning`), and the frame of the review
+  page (its headings and the lines of its lists).
+
+  **States inside others** (step 42a) are told too: states put inside one that held none, a state in another
+  place, what a state does on entering and leaving.
+
 ## Measured
 
 - Plans of the recorded sessions: every file that applying them changes is in the plan, and no
-  other.
+  other. `scripts/check-plans.sh`: 225 plans of patches, 594 files, and applying each kept plan gives the same project
+  as applying the patch and generating again.
 - The summaries: every name and number in one is in its plan (tested on every session); whether
   people see faster what matters is a question for readers, not for a test.

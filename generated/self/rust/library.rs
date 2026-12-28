@@ -25,6 +25,7 @@ pub const DECLARED: &[&str] = &[
     "ElementKind",
     "Strictness",
     "Stake",
+    "Consequence",
     "Failure",
     "Settings",
     "Location",
@@ -505,6 +506,8 @@ pub enum ElementKind {
     StateMachine,
     /// A state.
     State,
+    /// What a state does when it is entered or left.
+    StateAction,
     /// What an event does in a state.
     Transition,
     /// An association, or how it is read.
@@ -534,7 +537,7 @@ pub enum ElementKind {
 impl ElementKind {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 23] = [
         Self::WholeModel,
         Self::Enumeration,
         Self::TextKind,
@@ -545,6 +548,7 @@ impl ElementKind {
         Self::Rule,
         Self::StateMachine,
         Self::State,
+        Self::StateAction,
         Self::Transition,
         Self::Association,
         Self::AssociationEnd,
@@ -572,6 +576,7 @@ impl ElementKind {
             Self::Rule => "Rule",
             Self::StateMachine => "StateMachine",
             Self::State => "State",
+            Self::StateAction => "StateAction",
             Self::Transition => "Transition",
             Self::Association => "Association",
             Self::AssociationEnd => "AssociationEnd",
@@ -602,6 +607,7 @@ impl ElementKind {
             Self::Rule => "A rule.",
             Self::StateMachine => "A state machine.",
             Self::State => "A state.",
+            Self::StateAction => "What a state does when it is entered or left.",
             Self::Transition => "What an event does in a state.",
             Self::Association => "An association, or how it is read.",
             Self::AssociationEnd => "An end of an association.",
@@ -702,6 +708,159 @@ impl Stake {
             Self::Interface => "Whoever calls the system sees another interface.",
             Self::Behaviour => "What happens on an event changes.",
             Self::Resources => "Targets of fixed size need more memory.",
+        }
+    }
+}
+
+/// What may come of a change, so that hazards alike can be told together. It
+/// says no more than the sentence of the hazard does.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Consequence {
+    /// What a rule guaranteed is no longer checked.
+    RuleGone,
+    /// What a condition held back now always happens.
+    ConditionGone,
+    /// A condition lets through what it stopped, and stops what it let through.
+    ConditionReversed,
+    /// A condition lets more through.
+    ConditionWeaker,
+    /// A condition is another one, perhaps weaker.
+    ConditionChanged,
+    /// A rule is another one, perhaps weaker.
+    RuleChanged,
+    /// Nothing bounds a value any more.
+    Unbounded,
+    /// A value is less protected: no longer a secret, or personal data.
+    Exposed,
+    /// Somebody may be able to do more than before.
+    MayDoMore,
+    /// A condition lets less through.
+    ConditionStricter,
+    /// What is stored is lost.
+    Lost,
+    /// What is stored must be converted.
+    Converted,
+    /// A state now holds others, and what is stored in it must be in one of
+    /// them.
+    HoldsOthers,
+    /// What is stored has no value where one is needed now.
+    Missing,
+    /// What is stored may no longer be allowed.
+    MayNotFit,
+    /// Whoever calls the system can no longer use something.
+    Withdrawn,
+    /// Whoever calls the system, or reads its data, must use another name.
+    Renamed,
+    /// Whoever calls or implements it must follow a change.
+    CallsOtherwise,
+    /// An event no longer does what it did in a state.
+    NoLongerHappens,
+    /// A state is inside another one than before, and follows the
+    /// transitions of the states around it.
+    FollowsOthers,
+    /// What happens, or what is answered, is different.
+    BehavesOtherwise,
+    /// New objects start with another value.
+    StartsOtherwise,
+    /// Values never seen before are accepted.
+    AcceptsMore,
+    /// Targets of fixed size need more memory.
+    NeedsMemory,
+}
+
+impl Consequence {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 24] = [
+        Self::RuleGone,
+        Self::ConditionGone,
+        Self::ConditionReversed,
+        Self::ConditionWeaker,
+        Self::ConditionChanged,
+        Self::RuleChanged,
+        Self::Unbounded,
+        Self::Exposed,
+        Self::MayDoMore,
+        Self::ConditionStricter,
+        Self::Lost,
+        Self::Converted,
+        Self::HoldsOthers,
+        Self::Missing,
+        Self::MayNotFit,
+        Self::Withdrawn,
+        Self::Renamed,
+        Self::CallsOtherwise,
+        Self::NoLongerHappens,
+        Self::FollowsOthers,
+        Self::BehavesOtherwise,
+        Self::StartsOtherwise,
+        Self::AcceptsMore,
+        Self::NeedsMemory,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::RuleGone => "RuleGone",
+            Self::ConditionGone => "ConditionGone",
+            Self::ConditionReversed => "ConditionReversed",
+            Self::ConditionWeaker => "ConditionWeaker",
+            Self::ConditionChanged => "ConditionChanged",
+            Self::RuleChanged => "RuleChanged",
+            Self::Unbounded => "Unbounded",
+            Self::Exposed => "Exposed",
+            Self::MayDoMore => "MayDoMore",
+            Self::ConditionStricter => "ConditionStricter",
+            Self::Lost => "Lost",
+            Self::Converted => "Converted",
+            Self::HoldsOthers => "HoldsOthers",
+            Self::Missing => "Missing",
+            Self::MayNotFit => "MayNotFit",
+            Self::Withdrawn => "Withdrawn",
+            Self::Renamed => "Renamed",
+            Self::CallsOtherwise => "CallsOtherwise",
+            Self::NoLongerHappens => "NoLongerHappens",
+            Self::FollowsOthers => "FollowsOthers",
+            Self::BehavesOtherwise => "BehavesOtherwise",
+            Self::StartsOtherwise => "StartsOtherwise",
+            Self::AcceptsMore => "AcceptsMore",
+            Self::NeedsMemory => "NeedsMemory",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::RuleGone => "What a rule guaranteed is no longer checked.",
+            Self::ConditionGone => "What a condition held back now always happens.",
+            Self::ConditionReversed => {
+                "A condition lets through what it stopped, and stops what it let through."
+            }
+            Self::ConditionWeaker => "A condition lets more through.",
+            Self::ConditionChanged => "A condition is another one, perhaps weaker.",
+            Self::RuleChanged => "A rule is another one, perhaps weaker.",
+            Self::Unbounded => "Nothing bounds a value any more.",
+            Self::Exposed => "A value is less protected: no longer a secret, or personal data.",
+            Self::MayDoMore => "Somebody may be able to do more than before.",
+            Self::ConditionStricter => "A condition lets less through.",
+            Self::Lost => "What is stored is lost.",
+            Self::Converted => "What is stored must be converted.",
+            Self::HoldsOthers => {
+                "A state now holds others, and what is stored in it must be in one of\nthem."
+            }
+            Self::Missing => "What is stored has no value where one is needed now.",
+            Self::MayNotFit => "What is stored may no longer be allowed.",
+            Self::Withdrawn => "Whoever calls the system can no longer use something.",
+            Self::Renamed => "Whoever calls the system, or reads its data, must use another name.",
+            Self::CallsOtherwise => "Whoever calls or implements it must follow a change.",
+            Self::NoLongerHappens => "An event no longer does what it did in a state.",
+            Self::FollowsOthers => {
+                "A state is inside another one than before, and follows the\ntransitions of the states around it."
+            }
+            Self::BehavesOtherwise => "What happens, or what is answered, is different.",
+            Self::StartsOtherwise => "New objects start with another value.",
+            Self::AcceptsMore => "Values never seen before are accepted.",
+            Self::NeedsMemory => "Targets of fixed size need more memory.",
         }
     }
 }
@@ -1138,6 +1297,13 @@ pub struct Element {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Hazard {
     pub stake: Stake,
+    pub consequence: Consequence,
+    /// What of the element it is about, by its name in the metamodel, as a
+    /// difference says it (`range`, `guard`); none: the element as a whole.
+    pub property: Option<String>,
+    /// What that was, when it can be said in a few words (`0 to 1200`).
+    pub old: Option<String>,
+    pub new: Option<String>,
     pub sentence: String,
 }
 

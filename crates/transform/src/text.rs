@@ -23,6 +23,7 @@ pub(crate) fn named<'a>(convention: &Naming, value: V<'a>) -> Result<V<'a>, Stri
             Naming::SingleLine => naming::single_line(&t),
             Naming::SentenceCase => naming::sentence_case(&t),
             Naming::Phrase => naming::phrase(&t),
+            Naming::PascalCase => naming::pascal(&t),
         }),
         V::Null => V::Null,
         other => {

@@ -1,0 +1,7 @@
+Patch for Grammars, version 1.
+
+Add:
+  A LayoutKind is one of:
+    - Align
+      > What follows starts at one column in lines that follow one another,
+      > each with this mark: notes after the fields of a structure.

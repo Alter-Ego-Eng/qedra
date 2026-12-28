@@ -1,13 +1,16 @@
-(* The Rust qed writes for `no_std` targets (step 54d): the printing grammar
-   of model/self/rust.tuml, a source file, its items and the statements of
-   its functions. Laid out by marks, blocks indented by four spaces, as
-   rustfmt writes them; where rustfmt decides by width (a signature, an
-   assignment, the conditions of an `if`), the first layout that fits a
-   line of 100 is taken (? fits ?). Expressions, and the items still laid
-   out by `rust_layout.rs`, are words, each line after the first at the
-   margin of its place (roadmap step 54d, slice 4). RUST_COMMENT is `//` before each line,
-   RUST_DOC `///` and RUST_INNER_DOC `//!` (alone on an empty line); WORD
-   is written as it is. *)
+(* The Rust qed writes for `no_std` targets (steps 54d and 56c): the
+   printing grammar of model/self/rust.tuml, a source file, its items, and
+   the statements and expressions of its functions. Laid out by marks as
+   rustfmt lays Rust out: blocks indented by four spaces, an empty line
+   between items; where rustfmt decides by width, the first layout that
+   fits a line of 100 is taken (? fits ?), and a chain of calls is broken
+   when it is longer than 60. Expressions are otherwise written on one
+   line, as every model so far needs. What the services of `rust-axum`
+   would need more is in roadmap step 54d.
+
+   RUST_COMMENT is `//` before each line, RUST_DOC `///` and
+   RUST_INNER_DOC `//!` (alone on an empty line); RUST_INT an integer, its
+   digits grouped by three from six on; WORD is written as it is. *)
 
 ? indentation 4 ?
 ? width 100 ?
@@ -16,11 +19,10 @@ source_file returns SourceFile =
     banner=RUST_COMMENT ? newline ?
     [ documentation=RUST_INNER_DOC ? newline ? ]
     { attributes+=WORD ? newline ? }
-    { items+=item } ;
+    { ? newline ? items+=item } ;
 
 item returns Item =
-      #Blank ? newline ?
-    | #EnumItem [ documentation=RUST_DOC ? newline ? ] { attributes+=WORD ? newline ? }
+      #EnumItem [ documentation=RUST_DOC ? newline ? ] { attributes+=WORD ? newline ? }
         "pub" "enum" name=WORD "{" ? newline ? ? indent ? { variants+=variant } ? dedent ?
         "}" ? newline ?
     | #StructItem [ documentation=RUST_DOC ? newline ? ] { attributes+=WORD ? newline ? }
@@ -34,20 +36,21 @@ item returns Item =
         head=WORD ? glue ? "(" ? glue ? parameter_list ? glue ? ")" [ "->" result=WORD ] "{"
         ? newline ? ? indent ? { body+=statement } ? dedent ? "}" ? newline ?
     | #Trait [ documentation=RUST_DOC ? newline ? ] "pub" "trait" name=WORD "{" ? newline ?
-        ? indent ? { items+=item } ? dedent ? "}" ? newline ?
+        ? indent ? [ items+=item { ? newline ? items+=item } ] ? dedent ? "}" ? newline ?
     | #FunctionDeclaration [ documentation=RUST_DOC ? newline ? ]
         head=WORD ? glue ? "(" ? glue ? declared_parameters ? glue ? ")" [ "->" result=WORD ]
-        ? glue ? ";" ? newline ?
-    | #Verbatim text=WORD ? newline ? ;
+        ? glue ? ";" ? newline ? ;
 
 variant returns Variant =
     [ documentation=RUST_DOC ? newline ? ] name=WORD ? glue ? "," ? newline ? ;
 
-field returns Field = declaration=WORD [ "//" note=WORD ] ? newline ? ;
+(* The notes of a structure's fields line up. *)
+field returns Field =
+    name=WORD ? glue ? ":" typeName=WORD ? glue ? "," [ ? align ? "//" note=WORD ] ? newline ? ;
 
 (* The items of an `impl` block, `{}` when it has none. *)
 impl_body returns ImplBlock =
-      "{" ? newline ? ? indent ? items+=item { items+=item } ? dedent ? "}" ? newline ?
+      "{" ? newline ? ? indent ? items+=item { ? newline ? items+=item } ? dedent ? "}" ? newline ?
     | "{" ? glue ? "}" ? newline ? ;
 
 (* The parameters on the line of the signature when it fits, else one per
@@ -64,14 +67,13 @@ declared_parameters returns FunctionDeclaration =
 statement returns Statement =
       #Line text=WORD ? newline ?
     | #Comment "//" text=WORD ? newline ?
+    | #Let binding ? newline ?
     | #Assignment assignment ? newline ?
-    | #Wrapped wrapped ? newline ?
+    | #ExpressionStatement expression=expression ? glue ? ";" ? newline ?
+    | #Return "return" value=expression ? glue ? ";" ? newline ?
+    | #Tail value=expression ? newline ?
     | #Loop "for" head=WORD "{" ? newline ? ? indent ? { body+=statement } ? dedent ? "}"
         ? newline ?
-    (* A chain: on one line within 60 columns, else one link per line. *)
-    | #Chain [ opening=WORD ? glue ? ] ? group 60 ? root=WORD ? indent ?
-        { ? line ? ? glue ? "." ? glue ? links+=WORD } ? dedent ? ? end ?
-        [ ? glue ? closing=WORD ] ? newline ?
     | #IfStatement "if" conditions "{" ? newline ? ? indent ? { body+=statement } ? dedent ?
         "}" { alternatives+=statement } ? newline ?
     (* The alternatives of an `if`, after its `}`. *)
@@ -79,23 +81,60 @@ statement returns Statement =
         "}"
     | #Else "else" "{" ? newline ? ? indent ? { body+=statement } ? dedent ? "}" ;
 
-(* `target = value;`, else the value on the next line, indented. *)
-assignment returns Assignment =
-      ? fits ? target=WORD operator=WORD value=WORD ? glue ? ";"
-    | target=WORD operator=WORD ? indent ? ? newline ? value=WORD ? glue ? ";" ? dedent ? ;
+(* `let name = value;`: a chain or a structure too long for the line is
+   broken in its place, another value goes to the next line, indented. *)
+binding returns Let =
+      ? fits ? "let" name=WORD "=" value=expression ? glue ? ";"
+    | "let" name=WORD "=" value=broken ? glue ? ";"
+    | "let" name=WORD "=" ? indent ? ? newline ? value=expression ? glue ? ";" ? dedent ? ;
 
-(* `opening value closing`, else the value on the next line, indented. *)
-wrapped returns Wrapped =
-      ? fits ? opening=WORD ? glue ? value=WORD ? glue ? closing=WORD
-    | opening=WORD ? indent ? ? newline ? value=WORD ? glue ? closing=WORD ? dedent ? ;
+(* `target = value;`, the same. *)
+assignment returns Assignment =
+      ? fits ? target=WORD operator=WORD value=expression ? glue ? ";"
+    | target=WORD operator=WORD value=broken ? glue ? ";"
+    | target=WORD operator=WORD ? indent ? ? newline ? value=expression ? glue ? ";" ? dedent ? ;
 
 (* `a && b`, else one operand per line and the brace on a line of its
    own. *)
 conditions returns IfStatement =
-      ? fits ? conditions+=WORD { "&&" conditions+=WORD }
-    | conditions+=WORD ? indent ? { ? newline ? "&&" conditions+=WORD } ? dedent ? ? newline ? ;
+      ? fits ? conditions+=expression { "&&" conditions+=expression }
+    | conditions+=expression ? indent ? { ? newline ? "&&" conditions+=expression } ? dedent ? ? newline ? ;
 
 (* The same for an `else if`. *)
 else_if_conditions returns ElseIf =
-      ? fits ? conditions+=WORD { "&&" conditions+=WORD }
-    | conditions+=WORD ? indent ? { ? newline ? "&&" conditions+=WORD } ? dedent ? ? newline ? ;
+      ? fits ? conditions+=expression { "&&" conditions+=expression }
+    | conditions+=expression ? indent ? { ? newline ? "&&" conditions+=expression } ? dedent ? ? newline ? ;
+
+expression returns Expression =
+      broken
+    | #Atom text=WORD
+    | #Integer value=RUST_INT
+    | #Paren "(" ? glue ? inner=expression ? glue ? ")"
+    | #Unary operator=unary_operator ? glue ? operand=expression
+    | #Binary left=expression operator=binary_operator right=expression
+    | #Interval low=expression ? glue ? "..=" ? glue ? high=expression
+    | #Call function=WORD ? glue ? arguments
+    | #MethodCall receiver=expression ? glue ? "." ? glue ? name=WORD ? glue ? method_arguments
+    | #Try operand=expression ? glue ? "?"
+    | #Closure parameter=WORD body=expression
+    | #FieldValue name=WORD ? glue ? ":" value=expression ? glue ? "," ? newline ? ;
+
+(* What is broken in its place: a chain, one link per line unless it is
+   within 60 columns, and a structure, always one field per line. *)
+broken returns Expression =
+      #Chain ? group 60 ? root=expression ? indent ?
+        { ? line ? ? glue ? "." ? glue ? links+=expression } ? dedent ? ? end ?
+    | #StructLiteral name=WORD "{" ? newline ? ? indent ? { fields+=expression } ? dedent ? "}" ;
+
+arguments returns Call =
+    "(" ? glue ? [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? glue ? ")" ;
+
+method_arguments returns MethodCall =
+    "(" ? glue ? [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? glue ? ")" ;
+
+unary_operator returns UnaryOperator = #Not "!" | #Negate "-" | #Borrow "&" ;
+
+binary_operator returns BinaryOperator =
+      #Add "+" | #Sub "-" | #Mul "*"
+    | #Equal "==" | #NotEqual "!=" | #Less "<" | #LessOrEqual "<=" | #Greater ">" | #GreaterOrEqual ">="
+    | #And "&&" | #Or "||" ;

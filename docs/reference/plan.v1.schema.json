@@ -1,0 +1,1484 @@
+{
+  "$defs": {
+    "Alteration": {
+      "description": "What a change does to an element.",
+      "oneOf": [
+        {
+          "const": "Added",
+          "description": "It was not there.",
+          "type": "string"
+        },
+        {
+          "const": "Changed",
+          "description": "It says something else.",
+          "type": "string"
+        },
+        {
+          "const": "Renamed",
+          "description": "The same element under another name. What only mentions it follows.",
+          "type": "string"
+        },
+        {
+          "const": "Moved",
+          "description": "The same element in another class.",
+          "type": "string"
+        },
+        {
+          "const": "Removed",
+          "description": "It is no longer there.",
+          "type": "string"
+        }
+      ]
+    },
+    "Change": {
+      "additionalProperties": false,
+      "description": "What happens to one element.",
+      "properties": {
+        "alteration": {
+          "$ref": "#/$defs/Alteration"
+        },
+        "differences": {
+          "description": "What is said otherwise. Of an element added or removed, what it says.",
+          "items": {
+            "$ref": "#/$defs/Difference"
+          },
+          "type": "array"
+        },
+        "follows": {
+          "description": "The elements that change only because they mention one that is\nrenamed, by identifier.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hazards": {
+          "items": {
+            "$ref": "#/$defs/Hazard"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/ElementKind"
+        },
+        "new": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Element"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: it is removed."
+        },
+        "old": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Element"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: it is added."
+        },
+        "sentence": {
+          "description": "The change in a sentence, as the review page says it.",
+          "type": "string"
+        },
+        "wording": {
+          "description": "Whether only what is told to people changes, and nothing that holds:\na description, another name.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "alteration",
+        "kind",
+        "sentence",
+        "wording",
+        "differences",
+        "follows",
+        "hazards"
+      ],
+      "type": "object"
+    },
+    "Check": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "description": "The command of qed that runs it; none when it takes another tool.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "directory": {
+          "description": "The generated files it is about.",
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "verification": {
+          "$ref": "#/$defs/Verification"
+        }
+      },
+      "required": [
+        "verification",
+        "profile",
+        "directory"
+      ],
+      "type": "object"
+    },
+    "Consequence": {
+      "description": "What may come of a change, so that hazards alike can be told together. It\nsays no more than the sentence of the hazard does.",
+      "oneOf": [
+        {
+          "const": "RuleGone",
+          "description": "What a rule guaranteed is no longer checked.",
+          "type": "string"
+        },
+        {
+          "const": "ConditionGone",
+          "description": "What a condition held back now always happens.",
+          "type": "string"
+        },
+        {
+          "const": "ConditionReversed",
+          "description": "A condition lets through what it stopped, and stops what it let through.",
+          "type": "string"
+        },
+        {
+          "const": "ConditionWeaker",
+          "description": "A condition lets more through.",
+          "type": "string"
+        },
+        {
+          "const": "ConditionChanged",
+          "description": "A condition is another one, perhaps weaker.",
+          "type": "string"
+        },
+        {
+          "const": "RuleChanged",
+          "description": "A rule is another one, perhaps weaker.",
+          "type": "string"
+        },
+        {
+          "const": "Unbounded",
+          "description": "Nothing bounds a value any more.",
+          "type": "string"
+        },
+        {
+          "const": "Exposed",
+          "description": "A value is less protected: no longer a secret, or personal data.",
+          "type": "string"
+        },
+        {
+          "const": "MayDoMore",
+          "description": "Somebody may be able to do more than before.",
+          "type": "string"
+        },
+        {
+          "const": "ConditionStricter",
+          "description": "A condition lets less through.",
+          "type": "string"
+        },
+        {
+          "const": "Lost",
+          "description": "What is stored is lost.",
+          "type": "string"
+        },
+        {
+          "const": "Converted",
+          "description": "What is stored must be converted.",
+          "type": "string"
+        },
+        {
+          "const": "HoldsOthers",
+          "description": "A state now holds others, and what is stored in it must be in one of\nthem.",
+          "type": "string"
+        },
+        {
+          "const": "Missing",
+          "description": "What is stored has no value where one is needed now.",
+          "type": "string"
+        },
+        {
+          "const": "MayNotFit",
+          "description": "What is stored may no longer be allowed.",
+          "type": "string"
+        },
+        {
+          "const": "Withdrawn",
+          "description": "Whoever calls the system can no longer use something.",
+          "type": "string"
+        },
+        {
+          "const": "Renamed",
+          "description": "Whoever calls the system, or reads its data, must use another name.",
+          "type": "string"
+        },
+        {
+          "const": "CallsOtherwise",
+          "description": "Whoever calls or implements it must follow a change.",
+          "type": "string"
+        },
+        {
+          "const": "NoLongerHappens",
+          "description": "An event no longer does what it did in a state.",
+          "type": "string"
+        },
+        {
+          "const": "FollowsOthers",
+          "description": "A state is inside another one than before, and follows the\ntransitions of the states around it.",
+          "type": "string"
+        },
+        {
+          "const": "BehavesOtherwise",
+          "description": "What happens, or what is answered, is different.",
+          "type": "string"
+        },
+        {
+          "const": "StartsOtherwise",
+          "description": "New objects start with another value.",
+          "type": "string"
+        },
+        {
+          "const": "AcceptsMore",
+          "description": "Values never seen before are accepted.",
+          "type": "string"
+        },
+        {
+          "const": "NeedsMemory",
+          "description": "Targets of fixed size need more memory.",
+          "type": "string"
+        }
+      ]
+    },
+    "Decision": {
+      "additionalProperties": false,
+      "description": "Whether a change may be made, and what it still needs. It says nothing\nof whether the model is right: the gate does.",
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "change": {
+          "description": "The digest that approvals of this change carry.",
+          "type": "string"
+        },
+        "ignored": {
+          "items": {
+            "$ref": "#/$defs/Ignored"
+          },
+          "type": "array"
+        },
+        "lacks": {
+          "items": {
+            "$ref": "#/$defs/Lack"
+          },
+          "type": "array"
+        },
+        "met": {
+          "description": "What was needed and is given.",
+          "items": {
+            "$ref": "#/$defs/Lack"
+          },
+          "type": "array"
+        },
+        "proposers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "accepted",
+        "change",
+        "proposers",
+        "lacks",
+        "ignored",
+        "met"
+      ],
+      "type": "object"
+    },
+    "Difference": {
+      "additionalProperties": false,
+      "description": "One thing said otherwise of an element: a bound of its range, a\ncomparison of its condition, its default value.",
+      "properties": {
+        "effect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Strictness"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: it cannot be told, or the question makes no sense."
+        },
+        "name": {
+          "description": "The same in words (`condition` for `expr`).",
+          "type": "string"
+        },
+        "new": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stated"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: nothing is said any more."
+        },
+        "old": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stated"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: nothing was said."
+        },
+        "property": {
+          "description": "What is said, by its name in the metamodel (`range`, `initial`,\n`multiplicity`, `expr`, `description`); the guide lists them.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "property",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Edit": {
+      "additionalProperties": false,
+      "description": "A change of a text: so many characters from a place, replaced.",
+      "properties": {
+        "column": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "length": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "line": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "column",
+        "length",
+        "text"
+      ],
+      "type": "object"
+    },
+    "Element": {
+      "additionalProperties": false,
+      "description": "An element of a model, as the model writes it.",
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Its identifier (`Step.deepEnough`).",
+          "type": "string"
+        },
+        "name": {
+          "description": "As the model writes it (`deep enough`).",
+          "type": "string"
+        },
+        "owner": {
+          "description": "The declaration it is a part of (`Step`); none for a declaration.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "Its sentence, without its description.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "text"
+      ],
+      "type": "object"
+    },
+    "ElementKind": {
+      "description": "What kind of element of a model a change is about.",
+      "oneOf": [
+        {
+          "const": "WholeModel",
+          "description": "Its name, its version, the models it uses, or a rule for all its\ntexts.",
+          "type": "string"
+        },
+        {
+          "const": "Enumeration",
+          "description": "An enumeration (`A Level is one of: …`).",
+          "type": "string"
+        },
+        {
+          "const": "TextKind",
+          "description": "A kind of text (`A RunId is text written as …`).",
+          "type": "string"
+        },
+        {
+          "const": "Choice",
+          "description": "A value of an enumeration.",
+          "type": "string"
+        },
+        {
+          "const": "Class",
+          "description": "A class (`A Step has:`), or how it is declared.",
+          "type": "string"
+        },
+        {
+          "const": "Attribute",
+          "description": "An attribute (`- tread: …`).",
+          "type": "string"
+        },
+        {
+          "const": "DerivedValue",
+          "description": "A value computed from others (`The area of a Room is …`).",
+          "type": "string"
+        },
+        {
+          "const": "Rule",
+          "description": "A rule.",
+          "type": "string"
+        },
+        {
+          "const": "StateMachine",
+          "description": "A state machine.",
+          "type": "string"
+        },
+        {
+          "const": "State",
+          "description": "A state.",
+          "type": "string"
+        },
+        {
+          "const": "StateAction",
+          "description": "What a state does when it is entered or left.",
+          "type": "string"
+        },
+        {
+          "const": "Transition",
+          "description": "What an event does in a state.",
+          "type": "string"
+        },
+        {
+          "const": "Association",
+          "description": "An association, or how it is read.",
+          "type": "string"
+        },
+        {
+          "const": "AssociationEnd",
+          "description": "An end of an association.",
+          "type": "string"
+        },
+        {
+          "const": "Operation",
+          "description": "An operation.",
+          "type": "string"
+        },
+        {
+          "const": "Query",
+          "description": "A query.",
+          "type": "string"
+        },
+        {
+          "const": "Requirement",
+          "description": "A requirement.",
+          "type": "string"
+        },
+        {
+          "const": "CodeElement",
+          "description": "An element defined in code.",
+          "type": "string"
+        },
+        {
+          "const": "Instance",
+          "description": "An object the model gives (`The Room Galley has:`).",
+          "type": "string"
+        },
+        {
+          "const": "InstanceValue",
+          "description": "A value or a link written for an instance.",
+          "type": "string"
+        },
+        {
+          "const": "Preference",
+          "description": "A preference.",
+          "type": "string"
+        },
+        {
+          "const": "Actor",
+          "description": "Who has rights.",
+          "type": "string"
+        },
+        {
+          "const": "Right",
+          "description": "What an actor may do.",
+          "type": "string"
+        }
+      ]
+    },
+    "Fix": {
+      "additionalProperties": false,
+      "description": "A way to fix a problem.",
+      "properties": {
+        "automatic": {
+          "description": "Whether it is the only plausible one, which `qed fix` applies.",
+          "type": "boolean"
+        },
+        "edit": {
+          "$ref": "#/$defs/Edit"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "automatic",
+        "edit"
+      ],
+      "type": "object"
+    },
+    "Hazard": {
+      "additionalProperties": false,
+      "description": "What someone who reads a change must check.",
+      "properties": {
+        "consequence": {
+          "$ref": "#/$defs/Consequence"
+        },
+        "new": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old": {
+          "description": "What that was, when it can be said in a few words (`0 to 1200`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "property": {
+          "description": "What of the element it is about, by its name in the metamodel, as a\ndifference says it (`range`, `guard`); none: the element as a whole.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "stake": {
+          "$ref": "#/$defs/Stake"
+        }
+      },
+      "required": [
+        "stake",
+        "consequence",
+        "sentence"
+      ],
+      "type": "object"
+    },
+    "Ignored": {
+      "additionalProperties": false,
+      "description": "An approval that does not count, and why.",
+      "properties": {
+        "account": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "account",
+        "sentence"
+      ],
+      "type": "object"
+    },
+    "Lack": {
+      "additionalProperties": false,
+      "description": "Something a change still needs.",
+      "properties": {
+        "approvals": {
+          "description": "How many it asks for.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "area": {
+          "description": "The area, or the policy (`Owners`).",
+          "type": "string"
+        },
+        "candidates": {
+          "description": "The accounts that may still approve.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "given": {
+          "description": "The accounts whose approvals count.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "need": {
+          "description": "The need of the policy that asks for it; none for the policy itself.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "personsOnly": {
+          "type": "boolean"
+        },
+        "sentence": {
+          "description": "What is needed, from whom and for what.",
+          "type": "string"
+        },
+        "touches": {
+          "items": {
+            "$ref": "#/$defs/Touch"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "area",
+        "approvals",
+        "given",
+        "candidates",
+        "personsOnly",
+        "touches",
+        "sentence"
+      ],
+      "type": "object"
+    },
+    "Location": {
+      "additionalProperties": false,
+      "description": "A place in a text.",
+      "properties": {
+        "column": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column"
+      ],
+      "type": "object"
+    },
+    "Obstacle": {
+      "additionalProperties": false,
+      "properties": {
+        "means": {
+          "description": "What the rule asks for, in the words of the catalogue of rules.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "patch": {
+          "description": "The patch it is of, when there are several.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "problem": {
+          "$ref": "#/$defs/Problem"
+        }
+      },
+      "required": [
+        "problem"
+      ],
+      "type": "object"
+    },
+    "Origin": {
+      "additionalProperties": false,
+      "description": "What the plan was made from. `qed apply` of the plan says which of these\nhas changed since.",
+      "properties": {
+        "files": {
+          "description": "The digest of the generated files, as they were.",
+          "type": "string"
+        },
+        "gate": {
+          "description": "The gate that answered, with its version; none: none was asked.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "models": {
+          "description": "The model that changes, and those it uses.",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "policy": {
+          "description": "The digest of the project's policy.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "profiles": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "version": {
+          "description": "The version of qed.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "models",
+        "profiles",
+        "files"
+      ],
+      "type": "object"
+    },
+    "PlannedChange": {
+      "additionalProperties": false,
+      "properties": {
+        "change": {
+          "$ref": "#/$defs/Change"
+        },
+        "label": {
+          "description": "The element, in short: a transition without its condition.",
+          "type": "string"
+        },
+        "now": {
+          "description": "Its new name, when it is renamed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "change"
+      ],
+      "type": "object"
+    },
+    "PlannedFile": {
+      "additionalProperties": false,
+      "properties": {
+        "alteration": {
+          "$ref": "#/$defs/Alteration",
+          "description": "`Added`, `Changed` or `Removed`."
+        },
+        "digest": {
+          "description": "The SHA-256 of what it will hold; none when it is removed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "edited": {
+          "description": "Whether it holds now something else than the model before the change\ngives: it was edited, or is out of date.",
+          "type": "boolean"
+        },
+        "follows": {
+          "description": "Whether it differs because of this change; otherwise it was out of\ndate before.",
+          "type": "boolean"
+        },
+        "interface": {
+          "description": "Whether other code is built against it: a header, a schema, an API.",
+          "type": "boolean"
+        },
+        "linesAdded": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "linesRemoved": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "alteration",
+        "linesAdded",
+        "linesRemoved",
+        "interface",
+        "edited",
+        "follows"
+      ],
+      "type": "object"
+    },
+    "PlannedModel": {
+      "additionalProperties": false,
+      "properties": {
+        "alteration": {
+          "$ref": "#/$defs/Alteration",
+          "description": "`Added` for a model that is not there yet, else `Changed`."
+        },
+        "digest": {
+          "description": "The SHA-256 of the text it will have.",
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "alteration",
+        "digest"
+      ],
+      "type": "object"
+    },
+    "PlannedPatch": {
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "description": "Whether it is; when others are and it is not, it does not hold with\nthem or on its own, and the problems say why.",
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "text",
+        "applied"
+      ],
+      "type": "object"
+    },
+    "PlannedProfile": {
+      "additionalProperties": false,
+      "description": "What generating the code of a target again writes. Everything is\ngenerated in memory and compared with the files that are there.",
+      "properties": {
+        "directory": {
+          "description": "Where its files are; none when it generates nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "earlierRefusal": {
+          "description": "Why nothing could be generated before.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "files": {
+          "description": "Every file that is not already as it will be, and no other.",
+          "items": {
+            "$ref": "#/$defs/PlannedFile"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "refusal": {
+          "description": "Why nothing can be generated after the change; its files then stay as\nthey are.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "files"
+      ],
+      "type": "object"
+    },
+    "Problem": {
+      "additionalProperties": false,
+      "description": "What is wrong with a text or a model.",
+      "properties": {
+        "element": {
+          "description": "The qualified name of the element (`Order.Lifecycle.Shipped`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fixes": {
+          "items": {
+            "$ref": "#/$defs/Fix"
+          },
+          "type": "array"
+        },
+        "hint": {
+          "description": "How to fix it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule broken: of the diagnostics catalogue, or `Read` for a text\nthat does not read.",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        }
+      },
+      "required": [
+        "rule",
+        "severity",
+        "message",
+        "fixes"
+      ],
+      "type": "object"
+    },
+    "Relation": {
+      "description": "What a comparison asks of the value measured.",
+      "oneOf": [
+        {
+          "const": "Equal",
+          "description": "To be its bound.",
+          "type": "string"
+        },
+        {
+          "const": "Different",
+          "description": "Not to be its bound.",
+          "type": "string"
+        },
+        {
+          "const": "Less",
+          "description": "To be below its bound; a time, before it.",
+          "type": "string"
+        },
+        {
+          "const": "AtMost",
+          "description": "To be its bound or below; a time, not after it.",
+          "type": "string"
+        },
+        {
+          "const": "More",
+          "description": "To be above its bound; a time, after it.",
+          "type": "string"
+        },
+        {
+          "const": "AtLeast",
+          "description": "To be its bound or above; a time, not before it.",
+          "type": "string"
+        }
+      ]
+    },
+    "Relocation": {
+      "additionalProperties": false,
+      "description": "Declarations that go to another model, as they are.",
+      "properties": {
+        "names": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "names",
+        "target"
+      ],
+      "type": "object"
+    },
+    "Ruling": {
+      "description": "Whether the change can be made. Whether it may be made is a decision of\nthe project's policy.",
+      "oneOf": [
+        {
+          "const": "Accepted",
+          "description": "The gate accepts the model as the change leaves it.",
+          "type": "string"
+        },
+        {
+          "const": "Refused",
+          "description": "The gate refuses the model as the change leaves it.",
+          "type": "string"
+        },
+        {
+          "const": "NotRead",
+          "description": "A patch or a model does not read, or a patch does not fit the model.",
+          "type": "string"
+        },
+        {
+          "const": "Conflicts",
+          "description": "Others have changed the same since the patch was written.",
+          "type": "string"
+        },
+        {
+          "const": "Declined",
+          "description": "The answer to a request, and it says no.",
+          "type": "string"
+        },
+        {
+          "const": "NotJudged",
+          "description": "No gate was there to ask.",
+          "type": "string"
+        }
+      ]
+    },
+    "Severity": {
+      "description": "How grave a problem is.",
+      "oneOf": [
+        {
+          "const": "Error",
+          "description": "The text or the model cannot be used as it is.",
+          "type": "string"
+        },
+        {
+          "const": "Warning",
+          "description": "It can, and something is worth a look.",
+          "type": "string"
+        }
+      ]
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "description": "The SHA-256 of its text; none: it was not there.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Stake": {
+      "description": "What a hazard puts at stake, the most serious first.",
+      "oneOf": [
+        {
+          "const": "Safety",
+          "description": "A rule, a condition or a right that protected something is changed.",
+          "type": "string"
+        },
+        {
+          "const": "Data",
+          "description": "Stored values must be converted, or are lost.",
+          "type": "string"
+        },
+        {
+          "const": "Interface",
+          "description": "Whoever calls the system sees another interface.",
+          "type": "string"
+        },
+        {
+          "const": "Behaviour",
+          "description": "What happens on an event changes.",
+          "type": "string"
+        },
+        {
+          "const": "Resources",
+          "description": "Targets of fixed size need more memory.",
+          "type": "string"
+        }
+      ]
+    },
+    "Stated": {
+      "additionalProperties": false,
+      "description": "What a model says of one thing: a bound, a comparison or a value. Of\n`the tread is at least 28`, the subject is `the tread`, the relation\n`AtLeast` and the value `28`.",
+      "properties": {
+        "feature": {
+          "description": "The attribute, the derived value or the end the subject is, by its\nidentifier (`Step.tread`), when it is one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Relation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What is asked of the subject; none for what compares nothing."
+        },
+        "subject": {
+          "description": "What is compared or bounded, in the words of the model; none for what\ncompares nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "In the words of the model.",
+          "type": "string"
+        },
+        "unit": {
+          "description": "The unit of the value (`centimetres`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "The value, or the bound: a number in digits (`-4.5`), a text without\nits quotes, a value of an enumeration by its name, or a computation in\nthe words of the model. None for a condition that compares nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
+    "Strictness": {
+      "description": "What a change of a bound or a condition does to what it lets through.",
+      "oneOf": [
+        {
+          "const": "Stricter",
+          "description": "Fewer values pass.",
+          "type": "string"
+        },
+        {
+          "const": "Looser",
+          "description": "More values pass.",
+          "type": "string"
+        },
+        {
+          "const": "Opposite",
+          "description": "What passed no longer does, and what did not does.",
+          "type": "string"
+        }
+      ]
+    },
+    "Touch": {
+      "additionalProperties": false,
+      "description": "A change that a need is about.",
+      "properties": {
+        "because": {
+          "description": "Why it is in the area, when the area does not name the element: what\nthe area holds and the change reaches.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "element": {
+          "description": "The identifier of the element, as it was before the change if it was\nthere.",
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "sentence": {
+          "description": "The change, as the review says it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "element",
+        "sentence"
+      ],
+      "type": "object"
+    },
+    "TouchedRequirement": {
+      "additionalProperties": false,
+      "description": "A requirement that the change concerns: what gave evidence for it was\nmade for another model.",
+      "properties": {
+        "because": {
+          "description": "What changes and meets it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "everyStep": {
+          "description": "Whether conformance tests check it after every step, by a rule or a\nvalue.",
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "transitions": {
+          "description": "The transitions that conformance tests must fire for it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "because",
+        "transitions",
+        "everyStep"
+      ],
+      "type": "object"
+    },
+    "Unknown": {
+      "description": "What the plan cannot say, since qed does not know it.",
+      "oneOf": [
+        {
+          "const": "StoredData",
+          "description": "What is stored now, and so whether a value there is lost or no longer\nfits.",
+          "type": "string"
+        },
+        {
+          "const": "Callers",
+          "description": "Who calls the system or reads its data.",
+          "type": "string"
+        },
+        {
+          "const": "Evidence",
+          "description": "Whether the tests and the proofs to run again will pass.",
+          "type": "string"
+        },
+        {
+          "const": "Files",
+          "description": "What generated files become: there are none in the project, or no\nprofile was named.",
+          "type": "string"
+        }
+      ]
+    },
+    "Verification": {
+      "description": "A kind of evidence that a change makes old.",
+      "oneOf": [
+        {
+          "const": "ConformanceTests",
+          "description": "Tests derived from the model, run on the generated code.",
+          "type": "string"
+        },
+        {
+          "const": "Agreement",
+          "description": "The proof that the generated code does what the model says, event by\nevent (`qed agree`).",
+          "type": "string"
+        },
+        {
+          "const": "ContractProofs",
+          "description": "The proofs of the contracts in the generated C (Frama-C).",
+          "type": "string"
+        },
+        {
+          "const": "CircuitProofs",
+          "description": "The proofs of the properties of the generated circuit.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$id": "https://qed.dev/schema/plan/v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What a change will do on a project as it stands.",
+  "properties": {
+    "change": {
+      "description": "Which change this is: the digest that approvals carry (`qed may`);\nempty when the change is refused.",
+      "type": "string"
+    },
+    "changes": {
+      "description": "The most serious first, those that concern one another together.",
+      "items": {
+        "$ref": "#/$defs/PlannedChange"
+      },
+      "type": "array"
+    },
+    "checks": {
+      "description": "What to run again, as far as qed knows.",
+      "items": {
+        "$ref": "#/$defs/Check"
+      },
+      "type": "array"
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Decision"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the policy of the project asks for, before anybody has approved;\nnone: there is no policy, or the change is refused."
+    },
+    "file": {
+      "description": "The path of the model that changes.",
+      "type": "string"
+    },
+    "format": {
+      "description": "`qed.plan.v1`.",
+      "type": "string"
+    },
+    "models": {
+      "description": "The models that are written, the one that changes first.",
+      "items": {
+        "$ref": "#/$defs/PlannedModel"
+      },
+      "type": "array"
+    },
+    "moved": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Relocation"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "name": {
+      "description": "The name of the model.",
+      "type": "string"
+    },
+    "origin": {
+      "$ref": "#/$defs/Origin"
+    },
+    "patches": {
+      "description": "The patches, whole, in the order given: a plan needs no other file.",
+      "items": {
+        "$ref": "#/$defs/PlannedPatch"
+      },
+      "type": "array"
+    },
+    "policyProblems": {
+      "description": "What is wrong with the policy as the change leaves it.",
+      "items": {
+        "$ref": "#/$defs/Obstacle"
+      },
+      "type": "array"
+    },
+    "problems": {
+      "description": "What the gate, or the reader of the patch, says; errors first.",
+      "items": {
+        "$ref": "#/$defs/Obstacle"
+      },
+      "type": "array"
+    },
+    "profiles": {
+      "items": {
+        "$ref": "#/$defs/PlannedProfile"
+      },
+      "type": "array"
+    },
+    "refuses": {
+      "description": "Whether the policy lets nothing be applied while an approval is\nmissing.",
+      "type": "boolean"
+    },
+    "requirements": {
+      "items": {
+        "$ref": "#/$defs/TouchedRequirement"
+      },
+      "type": "array"
+    },
+    "reworded": {
+      "description": "The declarations written in other words that mean the same.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "ruling": {
+      "$ref": "#/$defs/Ruling"
+    },
+    "state": {
+      "description": "The text the model is to have, when the plan is between two states\nand not of patches.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "stores": {
+      "description": "Whether objects may be stored: not when all that is generated is of a\nprofile that generates from its own models, as qed's own types are.\nHazards to stored data are then counted in the summary, not told.",
+      "type": "boolean"
+    },
+    "unknown": {
+      "items": {
+        "$ref": "#/$defs/Unknown"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "format",
+    "file",
+    "name",
+    "change",
+    "ruling",
+    "problems",
+    "patches",
+    "models",
+    "changes",
+    "reworded",
+    "profiles",
+    "requirements",
+    "checks",
+    "refuses",
+    "policyProblems",
+    "unknown",
+    "origin",
+    "stores"
+  ],
+  "title": "qed plan v1",
+  "type": "object"
+}

@@ -1,0 +1,109 @@
+(* What a review says of a change and of a hazard (step 64e): the printing
+   grammar of model/self/telling.tuml. The sentences of `qed diff`, of the
+   review pages and of the library are here, and nowhere else. *)
+
+change returns ChangeTold =
+    alteration=#Added "add the" subject ( whole=TUML_TRUE | "to" place=WORD )
+  | alteration=#Removed "remove the" subject ( whole=TUML_TRUE | "from" place=WORD )
+  | alteration=#Renamed "rename the" subject ( whole=TUML_TRUE | "of" somewhere ) "to" renamed=WORD [ following ]
+  | alteration=#Moved "move the" subject "from" somewhere "to" ( target=WORD | "the model" )
+  | alteration=#Changed reworded?="reword the description of the" subject ( whole=TUML_TRUE | "of" somewhere )
+  | alteration=#Changed "change the" subject ( whole=TUML_TRUE | "of" place=WORD ) ? glue ? ":"
+    ( old=ABSENT "add" new=TUML_QUOTED | new=ABSENT "remove" old=TUML_QUOTED | old=TUML_QUOTED "becomes" new=TUML_QUOTED ) ;
+
+subject returns ChangeTold =
+    what=WORD label=WORD ;
+
+somewhere returns ChangeTold =
+    place=WORD | "the model" ;
+
+following returns ChangeTold =
+    "(" ? glue ? followers=NUMBER ( oneFollower?="element that mentions it follows" | "elements that mention it follow" ) ? glue ? ")" ;
+
+hazard returns HazardTold =
+    kind=#Class class
+  | kind=#Attribute attribute
+  | kind=#Rule rule
+  | kind=#State state
+  | kind=#StateAction "changes what" name=WORD "does, in every transition that does so in" owner=WORD
+  | kind=#Transition transition
+  | kind=#Choice choice
+  | kind=#Right right
+  | kind=#Actor "changes who is" owner=WORD ? glue ? ", and so who has its rights"
+  | kind=#Operation operation
+  | kind=#Query query
+  | kind=#Association association
+  | kind=#AssociationEnd association ;
+
+class returns HazardTold =
+    consequence=#Lost "removes the class" name=WORD ? glue ? ": its stored objects are lost"
+  | consequence=#Renamed "renames the class" name=WORD ? glue ? ": its API and its table change too" ;
+
+attribute returns HazardTold =
+    consequence=#Lost "removes" it ? glue ? ": its stored values are lost"
+  | consequence=#Missing "adds the" name=WORD "to" owner=WORD "without an initial value: existing" owner=WORD "objects need one"
+  | consequence=#Renamed ( alteration=#Renamed "renames" | "moves" ) name=WORD "of" owner=WORD ? glue ? ": the API field and the stored column change too"
+  | consequence=#Converted aspect=#TypeOfValues "changes the type of" it ? glue ? ": stored values need converting"
+  | consequence=#Converted aspect=#Secrecy "makes a secret of" it ? glue ? ": stored values need replacing by hashes, and clients no longer get it back"
+  | consequence=#Exposed aspect=#Secrecy it "is no longer a secret: it is stored as it is and given back"
+  | consequence=#Exposed aspect=#Privacy it "is no longer marked as personal data: it may appear in logs and errors"
+  | consequence=#MayNotFit aspect=#HowMany "changes how many values or characters" it "holds: stored values may not fit"
+  | consequence=#MayNotFit aspect=#Bounds "narrows the range of" it ? glue ? ": stored values outside it need converting, and events with them are refused"
+  | consequence=#AcceptsMore "widens the range of" it ? glue ? ": values never seen before are accepted"
+  | consequence=#NeedsMemory it "needs" new=WORD "bytes instead of" old=WORD "on fixed-size targets"
+  | consequence=#Unbounded "removes the range of" it ? glue ? ": nothing bounds its values any more"
+  | consequence=#StartsOtherwise "changes the initial value of" it ? glue ? ": new objects start differently" ;
+
+it returns HazardTold =
+    "the" name=WORD "of" owner=WORD ;
+
+rule returns HazardTold =
+    consequence=#RuleGone "removes the rule" name=WORD "of" owner=WORD ? glue ? ": what it guaranteed is no longer checked"
+  | consequence=#RuleChanged "changes the rule" name=WORD "of" owner=WORD ? glue ? ": check that it is not weaker"
+  | consequence=#MayNotFit "adds the rule" name=WORD "to" owner=WORD ? glue ? ": stored objects may break it" ;
+
+state returns HazardTold =
+    consequence=#HoldsOthers "puts states inside" target=WORD "of" owner=WORD ? glue ? ": stored objects in" target=WORD "need to be in one of them"
+  | consequence=#FollowsOthers "moves the state" name=WORD "of" owner=WORD "from" ( old=WORD | "the machine itself" ) "to" ( new=WORD | "the machine itself" ) ? glue ? ": objects in it follow the transitions of the states around it"
+  | alteration=#Removed "removes the state" name=WORD "of" owner=WORD ? glue ? ": stored objects in it need another state"
+  | "renames the state" name=WORD "of" owner=WORD ? glue ? ": stored states need converting" ;
+
+transition returns HazardTold =
+    aspect=#BecomesOther owner=WORD ? glue ? ": on" event=WORD ? glue ? "," source=WORD "now becomes" new=WORD "instead of" old=WORD
+  | aspect=#BecomesNone owner=WORD ? glue ? ": on" event=WORD ? glue ? "," source=WORD "no longer becomes" old=WORD
+  | aspect=#EventRefused owner=WORD ? glue ? ": the event" event=WORD "is no longer accepted in" source=WORD
+  | consequence=#ConditionGone "removes the condition of" happening ? glue ? ": it now happens always"
+  | aspect=#Comparison "changes the condition of" happening ? glue ? ":" compared
+  | consequence=#ConditionChanged "changes the condition of" happening ? glue ? ": check that it is not weaker"
+  | aspect=#Doing "changes what" happening "does"
+  | aspect=#Parameters "changes the parameters of the event" event=WORD ? glue ? ": clients send other values" ;
+
+happening returns HazardTold =
+    "the transition on" event=WORD "from" source=WORD "to" target=WORD "of" owner=WORD ;
+
+(* How a comparison changed: what it lets through, when that can be told. *)
+
+compared returns HazardTold =
+    [ consequence=#ConditionReversed "reversed:" | consequence=#ConditionWeaker "weaker:" | consequence=#ConditionStricter "stronger:" ]
+    new=TUML_QUOTED "instead of" old=TUML_QUOTED
+    [ consequence=#ConditionWeaker "lets more values through" | consequence=#ConditionStricter "lets fewer values through" ] ;
+
+choice returns HazardTold =
+    ( alteration=#Removed "removes" | "renames" ) "the value" name=WORD "of" owner=WORD ? glue ? ": stored values need converting" ;
+
+right returns HazardTold =
+    consequence=#MayDoMore "changes what" owner=WORD "may do: check that it is not more than it needs"
+  | consequence=#Withdrawn "takes a right from" owner=WORD ? glue ? ": what it could do is refused" ;
+
+operation returns HazardTold =
+    aspect=#Result "changes when the operation" name=WORD ( "gives" given=WORD | "refuses" ) ? glue ? ":" compared
+  | ( consequence=#Withdrawn "removes" | "changes" ) "the operation" name=WORD ? glue ? ": every library that implements it must follow" ;
+
+query returns HazardTold =
+    consequence=#Withdrawn "removes the query" name=WORD ? glue ? ": whoever calls it no longer gets an answer"
+  | aspect=#Parameters "the query" name=WORD "accepts the" parameter=WORD new=WORD "instead of" old=WORD
+  | aspect=#Answer "the query" name=WORD "answers differently:" compared
+  | "changes the query" name=WORD ? glue ? ": whoever calls it gets other answers" ;
+
+association returns HazardTold =
+    ( alteration=#Removed "removes" | "changes" ) "the association" owner=WORD ? glue ? ": stored links may not fit" ;

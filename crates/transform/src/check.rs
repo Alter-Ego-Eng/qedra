@@ -18,6 +18,7 @@ const PHRASES: &[&str] = &[
     "kebab case",
     "camel case",
     "constant case",
+    "pascal case",
     "words",
     "plural",
     "article",
@@ -31,6 +32,12 @@ const PHRASES: &[&str] = &[
 /// attribute of the class it makes, once.
 pub(crate) fn check_names(r: &Run<'_>) -> Result<(), String> {
     let target = r.models.len() - 1;
+    if let (None, Some(m)) = (&r.t.target, r.t.mappings.first()) {
+        return Err(format!(
+            "{} names no target metamodel (`from … to …`), so it cannot make a {}",
+            r.t.name, m.made
+        ));
+    }
     for (i, d) in r.t.derived.iter().enumerate() {
         let (k, class) = r.source_class_in(&d.class, d.model.as_deref())?;
         if let Some(phrase) = PHRASES.iter().find(|p| **p == words(&d.name)) {
@@ -64,7 +71,7 @@ pub(crate) fn check_names(r: &Run<'_>) -> Result<(), String> {
     for m in &r.t.mappings {
         let class = r
             .class(target, &m.made)
-            .ok_or_else(|| format!("{} defines no class {}", r.t.target, m.made))?;
+            .ok_or_else(|| format!("{} defines no class {}", target_name(r), m.made))?;
         for s in &m.sources {
             r.source_class_in(&s.class, s.model.as_deref())?;
         }
@@ -114,13 +121,18 @@ pub(crate) fn check_names(r: &Run<'_>) -> Result<(), String> {
     Ok(())
 }
 
+/// The target metamodel, in an error.
+fn target_name<'r>(r: &'r Run<'_>) -> &'r str {
+    r.t.target.as_deref().unwrap_or("the target")
+}
+
 /// An instance names a class of the target that is not abstract, and gives
 /// each of its attributes once, in the class's order.
 fn check_instance(r: &Run<'_>, made: &str, fields: &[String]) -> Result<(), String> {
     let target = r.models.len() - 1;
     let class = r
         .class(target, made)
-        .ok_or_else(|| format!("{} defines no class {made}", r.t.target))?;
+        .ok_or_else(|| format!("{} defines no class {made}", target_name(r)))?;
     if class.r#abstract {
         return Err(format!("{made} is abstract: name one of its kinds"));
     }

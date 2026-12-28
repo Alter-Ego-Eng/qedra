@@ -221,6 +221,40 @@ fn call(name: &str, args: &Value, seen: &mut Seen) -> std::result::Result<(Strin
             let patch = TempPatch::new(patch).map_err(|e| e.to_string())?;
             qed(&["may", &model, "--patch", patch.path()])
         }
+        "plan" => {
+            let model = inside(args, "model")?;
+            let text = args["patch"]
+                .as_str()
+                .ok_or("the argument \"patch\" is required")?;
+            // It says what the agent had read, when that is known.
+            let ws = qed_core::Workspace::on_disk();
+            let written = match seen.0.get(&model) {
+                Some(read) => qed_core::applying::record(&ws, &model, read, text).ok(),
+                None => None,
+            };
+            let patch =
+                TempPatch::new(written.as_deref().unwrap_or(text)).map_err(|e| e.to_string())?;
+            let mut a = vec![
+                "plan".to_string(),
+                model,
+                patch.path().into(),
+                "--fix".into(),
+            ];
+            for p in args["profiles"].as_array().into_iter().flatten() {
+                let p = p.as_str().unwrap_or_default();
+                if p.is_empty()
+                    || !p
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+                {
+                    return Err(format!("{p:?} is not a profile name"));
+                }
+                a.extend(["--profile".into(), p.to_string()]);
+            }
+            let a: Vec<&str> = a.iter().map(String::as_str).collect();
+            let (text, failed) = qed(&a);
+            (text.replace(patch.path(), "the patch"), failed)
+        }
         "apply_all" => {
             let model = inside(args, "model")?;
             let texts = args["patches"]

@@ -78,6 +78,30 @@ fn a_cartridge_in_qed_makes_its_files_from_texts_in_memory() {
     assert_eq!(g.files[1].text, committed.unwrap());
 }
 
+/// Its transformations use others (`using Titles`): beside them, then
+/// qed's own.
+#[test]
+fn a_transformation_of_a_cartridge_uses_another() {
+    let part = "transformations/to-catalogue.tuml";
+    let title = "The title of an Instance is the value of the value of the first of the name slots of the instance.\n\n";
+    let mut all = texts(part, title, "");
+    let own = all.iter_mut().find(|(p, _)| p.ends_with(part)).unwrap();
+    own.1 = own.1.replace("to Catalogue.", "to Catalogue using Titles.");
+    let said = told(all.clone()).join("\n");
+    assert!(
+        said.contains("no transformation Titles, which ToCatalogue uses"),
+        "{said}"
+    );
+    let used = "Transformation Titles, version 1, from Qed and Options.\n\n".to_string() + title;
+    all.push(("shop/transformations/titles.tuml".into(), used));
+    let g = library(all)
+        .generate("shop/models/market.tuml", "shop/exchange.toml")
+        .unwrap();
+    assert!(g.problems.is_empty(), "{:?}", g.problems);
+    let committed = std::fs::read_to_string(project().join("generated/catalogue/market.cat"));
+    assert_eq!(g.files[1].text, committed.unwrap());
+}
+
 #[test]
 fn a_wrong_part_is_told_where_it_is_written() {
     let one = |part: &str, from: &str, to: &str| {

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-plan-stores/before.tuml",
+  "change": "Say whether anything that is generated stores objects, since a model of qed's own data warns of stored data in vain (step 64a).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Plan, version 1.\n\nAdd:\n  A Plan has:\n    - stores: boolean\n      > Whether objects may be stored: not when all that is generated is of a\n      > profile that generates from its own models, as qed's own types are.\n      > Hazards to stored data are then counted in the summary, not told.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

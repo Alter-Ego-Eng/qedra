@@ -481,6 +481,11 @@ An element of a model, as the model writes it.
 What someone who reads a change must check.
 
 - `stake`, `Stake`.
+- `consequence`, `Consequence`.
+- `property`, optional text: What of the element it is about, by its name in the metamodel, as a
+  difference says it (`range`, `guard`); none: the element as a whole.
+- `old`, optional text: What that was, when it can be said in a few words (`0 to 1200`).
+- `new`, optional text.
 - `sentence`, text.
 
 ### `Change`
@@ -684,6 +689,7 @@ What kind of element of a model a change is about.
 - `Rule`: A rule.
 - `StateMachine`: A state machine.
 - `State`: A state.
+- `StateAction`: What a state does when it is entered or left.
 - `Transition`: What an event does in a state.
 - `Association`: An association, or how it is read.
 - `AssociationEnd`: An end of an association.
@@ -714,3 +720,35 @@ What a hazard puts at stake, the most serious first.
 - `Interface`: Whoever calls the system sees another interface.
 - `Behaviour`: What happens on an event changes.
 - `Resources`: Targets of fixed size need more memory.
+
+### `Consequence`
+
+What may come of a change, so that hazards alike can be told together. It
+says no more than the sentence of the hazard does.
+
+- `RuleGone`: What a rule guaranteed is no longer checked.
+- `ConditionGone`: What a condition held back now always happens.
+- `ConditionReversed`: A condition lets through what it stopped, and stops what it let through.
+- `ConditionWeaker`: A condition lets more through.
+- `ConditionChanged`: A condition is another one, perhaps weaker.
+- `RuleChanged`: A rule is another one, perhaps weaker.
+- `Unbounded`: Nothing bounds a value any more.
+- `Exposed`: A value is less protected: no longer a secret, or personal data.
+- `MayDoMore`: Somebody may be able to do more than before.
+- `ConditionStricter`: A condition lets less through.
+- `Lost`: What is stored is lost.
+- `Converted`: What is stored must be converted.
+- `HoldsOthers`: A state now holds others, and what is stored in it must be in one of
+  them.
+- `Missing`: What is stored has no value where one is needed now.
+- `MayNotFit`: What is stored may no longer be allowed.
+- `Withdrawn`: Whoever calls the system can no longer use something.
+- `Renamed`: Whoever calls the system, or reads its data, must use another name.
+- `CallsOtherwise`: Whoever calls or implements it must follow a change.
+- `NoLongerHappens`: An event no longer does what it did in a state.
+- `FollowsOthers`: A state is inside another one than before, and follows the
+  transitions of the states around it.
+- `BehavesOtherwise`: What happens, or what is answered, is different.
+- `StartsOtherwise`: New objects start with another value.
+- `AcceptsMore`: Values never seen before are accepted.
+- `NeedsMemory`: Targets of fixed size need more memory.

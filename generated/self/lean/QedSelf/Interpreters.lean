@@ -308,7 +308,7 @@ instance : FromJson Firing where
   and the target metamodel; it gives an instance of the target, or
   refuses the inputs with the reasons the transformation states. It is
   deterministic and bounded: derived attributes are computed within one
-  another at most 64 deep, on a thread of its own. What each
+  another at most 256 deep, on a thread of its own. What each
   transformation gives is checked against an oracle: `procedures.tuml`
   by the Lean procedure gate (`Qed.Procedures.check`, proved sound) and
   the Rust procedures, `lowering.tuml` by the Rust lowering, `self.tuml`
@@ -335,7 +335,15 @@ instance : FromJson Firing where
   recorded, and by the store they give, run against the Firestore emulator
   (`scripts/check-firestore.sh`). `web-app.tuml` is checked by the
   application it gives: compiled, and followed in a browser through every
-  flow of its model (`scripts/check-web-app.sh`). -/
+  flow of its model (`scripts/check-web-app.sh`). `plan-summary.tuml` is
+  checked by the facts of the plan it reads: every name, number, hazard and
+  refusal, on every recorded session (`crates/core/tests/planning.rs`).
+  `rust-no-std.tuml` is
+  checked by the outputs of the Rust printer it replaced, recorded, by the
+  crate it gives, compiled, linted and tested
+  (`scripts/check-embedded.sh`), and by that crate run back to back with the
+  simulator (`qed conform`); `bounded-reading.tuml`, which only adds
+  attributes to the inputs, by the three that use it. -/
 structure Run where
   transformation : String
   /-- The source metamodels the transformation names, in its order. -/
@@ -570,12 +578,12 @@ def Run.aRefusalGivesItsReasons (x : Run) : Prop :=
 instance (x : Run) : Decidable (Run.aRefusalGivesItsReasons x) := by
   unfold Run.aRefusalGivesItsReasons; infer_instance
 
-/-- Rule "a run stays within its depth": the depth is at most 64.
+/-- Rule "a run stays within its depth": the depth is at most 256.
 
-  Bound: derived attributes are computed within one another at most 64
+  Bound: derived attributes are computed within one another at most 256
   deep (`qed_transform::DEPTH`); deeper is a failure, not an overflow. -/
 def Run.aRunStaysWithinItsDepth (x : Run) : Prop :=
-  (x.depth ≤ (64 : Int))
+  (x.depth ≤ (256 : Int))
 
 instance (x : Run) : Decidable (Run.aRunStaysWithinItsDepth x) := by
   unfold Run.aRunStaysWithinItsDepth; infer_instance

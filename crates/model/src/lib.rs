@@ -213,10 +213,10 @@ pub mod wit;
 #[path = "../../../generated/self/rust/c.rs"]
 pub mod c;
 
-/// The part of Rust qed writes for `no_std` targets (a source file and its
-/// items so far), generated from `model/self/rust.tuml`: what the
-/// `rust-no-std` cartridge prints with `model/grammar/rust.print.ebnf`
-/// (54d).
+/// The part of Rust qed writes for `no_std` targets (a source file, its items,
+/// statements and expressions), generated from `model/self/rust.tuml`: what
+/// `rust-no-std.tuml` makes and `model/grammar/rust.print.ebnf` prints (steps
+/// 54d and 56c).
 #[path = "../../../generated/self/rust/rust.rs"]
 pub mod rust;
 /// The part of SystemVerilog qed writes for hardware targets (packages and
@@ -231,6 +231,22 @@ pub mod systemverilog;
 /// the operations is `qed_core::Operations`.
 #[path = "../../../generated/self/rust/library.rs"]
 pub mod library;
+
+/// What a change will do, before it is made (step 64a), generated from
+/// `model/self/plan.tuml`: what `qed plan` makes and keeps.
+#[path = "../../../generated/self/rust/plan.rs"]
+pub mod plan;
+/// What a person reads of a plan, generated from `model/self/summary.tuml`:
+/// made by `model/transformations/plan-summary.tuml`, printed by
+/// `model/grammar/summary.print.ebnf`.
+#[path = "../../../generated/self/rust/summary.rs"]
+pub mod summary;
+
+/// What a review says of a change and of a hazard, in facts (step 64e),
+/// generated from `model/self/telling.tuml`; said by
+/// `model/grammar/telling.print.ebnf`.
+#[path = "../../../generated/self/rust/telling.rs"]
+pub mod telling;
 
 /// What holds of a value that goes in or out of generated code, generated
 /// from `model/self/contracts.tuml`: a package of the servers of tools and

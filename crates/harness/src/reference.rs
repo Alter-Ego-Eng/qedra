@@ -268,7 +268,7 @@ fn grammar_file(file: &str, flags: &[&str]) -> Result<()> {
     if check {
         if let Some(file) = metamodel {
             // The mapping of a printing grammar to its metamodel (step 54b).
-            let m = load_model(file)?;
+            let m = tuml::workspace::compose(&load_model(file)?, &used_of(file)?);
             let findings = qed_model::grammar::mapping::check(&g, &m);
             for f in &findings {
                 let level = if f.error { "error" } else { "warning" };

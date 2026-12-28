@@ -1,0 +1,10 @@
+Patch for Architecture, version 1.
+
+Replace:
+  The Part Review has:
+  > Review pages and diagrams. What is said of a change and of a hazard comes
+  > from a model of facts and a grammar.
+    - path: "crates/review"
+    - making: Handwritten
+    - models: "model/self/telling.tuml" and "model/grammar/telling.print.ebnf"
+    - uses: "crates/model"

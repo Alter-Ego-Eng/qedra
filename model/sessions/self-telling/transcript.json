@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-telling/before.tuml",
+  "change": "Describe what a review says of a change and of a hazard as facts, so that a printing grammar writes the sentences (step 64e).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Telling, version 1.\n> What a review says of a change, in facts (step 64e): the sentences of `qed\n> diff`, of the review pages and of the library are written from these by the\n> printing grammar `model/grammar/telling.print.ebnf`. `crates/review` finds\n> the facts. The names of elements are as the model writes them.\n\nUse Library.\n\nAdd:\n  A ChangeTold has:\n  > What happens to one element: `change the attribute rate of Pump: \"1200\"\n  > becomes \"1500\"`.\n    - alteration: Alteration\n    - what: text\n      > The kind of the element, in words.\n    - label: text\n      > The element, under the name the sentence begins with.\n    - renamed: optional text\n      > Its new name.\n    - whole: boolean\n      > Whether it is told without what it is a part of.\n    - place: optional text\n      > The declaration it is a part of; none: the model.\n    - target: optional text\n      > Where it goes; none: the model.\n    - reworded: boolean\n      > Whether only its description changes.\n    - old: optional text\n      > The words of its sentence that are no longer there.\n    - new: optional text\n      > The words that are new.\n    - followers: optional integer\n      > How many elements change only because they mention it.\n    - one follower: boolean\n\n  An Aspect is one of:\n  > What of an element a hazard is about, where its consequence alone does not\n  > choose the sentence.\n    - TypeOfValues\n    - HowMany\n      > Values or characters.\n    - Bounds\n    - Secrecy\n    - Privacy\n    - Comparison\n      > One comparison of a condition, which was one thing and is another.\n    - Doing\n      > What a transition does.\n    - Parameters\n    - BecomesOther\n      > The state an event leads to is another one.\n    - BecomesNone\n      > The event no longer leads to that state.\n    - EventRefused\n      > The event is no longer accepted there.\n    - Result\n      > What an operation gives in a case.\n    - Answer\n      > What a query is asked.\n\n  A HazardTold has:\n  > What a reader of a change must check: `removes the class Order: its stored\n  > objects are lost`.\n    - consequence: Consequence\n    - kind: ElementKind\n    - alteration: Alteration\n    - aspect: optional Aspect\n    - name: text\n    - owner: text\n      > The declaration it is a part of; empty for a declaration.\n    - old: optional text\n    - new: optional text\n    - event: optional text\n      > Of a transition, in words.\n    - source: optional text\n    - target: optional text\n    - parameter: optional text\n      > Of an event or a query.\n    - given: optional text\n      > What an operation gives in the case whose condition changes; none: it\n      > refuses.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

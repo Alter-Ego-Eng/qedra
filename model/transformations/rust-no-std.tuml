@@ -1,0 +1,873 @@
+Transformation RustNoStd, version 1, from Bounded and Procedure and Qed and Target to Rust using BoundedReading.
+> The `no_std` crate of a model (steps 54d and 56c), made for the
+> `rust-no-std` cartridge and printed by the printing grammar
+> `model/grammar/rust.print.ebnf`: the refusals of an event, the bounded
+> list with the methods the model uses, the model's enumerations, the
+> trait of the operations the integrator provides and the functions of
+> those defined by cases, then for each class its states, its structure
+> and its methods, and last the functions that values are computed in.
+> What it reads of the inputs as the C and the hardware do is in
+> `bounded-reading.tuml`.
+
+The range refusal of a Target is "Refusal::" followed by the name of the first of (each status of the statuses of the target such that the meaning of the status is equal to "OutOfRange").
+
+The state refusal of a Target is "Refusal::" followed by the name of the first of (each status of the statuses of the target such that the meaning of the status is equal to "NotAllowed").
+
+The condition refusal of a Target is "Refusal::" followed by the name of the first of (each status of the statuses of the target such that the meaning of the status is equal to "Refused").
+
+The rule refusal of a Target is "Refusal::" followed by the name of the first of (each status of the statuses of the target such that the meaning of the status is equal to "RuleBroken").
+
+The identifier of a Value is (the escape prefix of the target followed by the snake case of the name of the model attribute of the value if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the model attribute of the value, otherwise the snake case of the name of the model attribute of the value).
+> A name of the model as a field or a method: a word Rust reserves is
+> written raw (`r#type`).
+
+The identifier of a StateMachine is (the escape prefix of the target followed by the snake case of the name of the state machine if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the state machine, otherwise the snake case of the name of the state machine).
+
+The identifier of an Event is (the escape prefix of the target followed by the snake case of the name of the event if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the event, otherwise the snake case of the name of the event).
+
+The identifier of a Query is (the escape prefix of the target followed by the snake case of the name of the query if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the query, otherwise the snake case of the name of the query).
+
+The identifier of an Operation is (the escape prefix of the target followed by the snake case of the name of the operation if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the operation, otherwise the snake case of the name of the operation).
+
+The local of a Parameter is (the snake case of the name of the parameter followed by "_value" if there is a word of the texts "next" and "self" such that the word is equal to the snake case of the name of the parameter, the escape prefix of the target followed by the snake case of the name of the parameter if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the parameter, otherwise the snake case of the name of the parameter).
+> A name of the model as a local: not one the generated code declares.
+
+The local of an Argument is (the snake case of the name of the argument followed by "_value" if there is a word of the texts "next" and "self" such that the word is equal to the snake case of the name of the argument, the escape prefix of the target followed by the snake case of the name of the argument if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the argument, otherwise the snake case of the name of the argument).
+
+The local of a Class is (the snake case of the name of the class followed by "_value" if there is a word of the texts "next" and "self" such that the word is equal to the snake case of the name of the class, the escape prefix of the target followed by the snake case of the name of the class if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the class, otherwise the snake case of the name of the class).
+
+The local of a Selection is (the snake case of the element of the selection followed by "_value" if there is a word of the texts "next" and "self" such that the word is equal to the snake case of the element of the selection, the escape prefix of the target followed by the snake case of the element of the selection if there is a word of the reserved of the target such that the word is equal to the snake case of the element of the selection, otherwise the snake case of the element of the selection).
+
+The local of a Name is (the snake case of the name of the name followed by "_value" if there is a word of the texts "next" and "self" such that the word is equal to the snake case of the name of the name, the escape prefix of the target followed by the snake case of the name of the name if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the name, otherwise the snake case of the name of the name).
+
+The local of a Field is (the snake case of the name of the model attribute of the stored of the field followed by "_value" if there is a word of the texts "next" and "self" such that the word is equal to the snake case of the name of the model attribute of the stored of the field, the escape prefix of the target followed by the snake case of the name of the model attribute of the stored of the field if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the model attribute of the stored of the field, otherwise the snake case of the name of the model attribute of the stored of the field).
+> An integer is read into a local before the values that use it.
+
+The local of a Value of Procedure is (the snake case of the bound name of the value followed by "_value" if there is a word of the texts "next" and "self" such that the word is equal to the snake case of the bound name of the value, the escape prefix of the target followed by the snake case of the bound name of the value if there is a word of the reserved of the target such that the word is equal to the snake case of the bound name of the value, otherwise the snake case of the bound name of the value).
+> The element a quantifier or a sum names, or the variable of rounds.
+
+The state type of a Class is the pascal case of the name of the class followed by the pascal case of the name of the statemachine of the class.
+
+The path of a State is the state type of the first of (each class of the classes of the model such that the class has a statemachine and there is an other of the states of the statemachine of the class such that the other is equal to the state) followed by "::" followed by the pascal case of the name of the state.
+> `PumpTherapy::Idle`.
+
+The path of an EnumLiteral is the pascal case of the name of the first of (each enum of the enums of the model such that there is an other of the literals of the enum such that the other is equal to the enum literal) followed by "::" followed by the pascal case of the name of the enum literal.
+> `Alarm::None`.
+
+The type name of a Kind is (the name of the first of (each storage type of the types of the target such that the min of the storage type is at most the min of the range of the kind and the max of the storage type is at least the max of the range of the kind) if the kind is an IntKind, the spelling of the first of (each type spelling of the values of the target such that the kind of the type spelling is equal to "TruthValues") if the kind is a BoolKind, otherwise the pascal case of the name of the Enum identified by the enumeration of the kind).
+> The type a value is stored in: for an integer, the first that holds its
+> range.
+
+The computed type of a Kind is ("i32" if the kind is an IntKind, otherwise the type name of the kind).
+> Integers are calculated with, and passed, in 32 bits.
+
+The type name of a Value is ("List<" followed by the type name of the kind of the value followed by ", " followed by the capacity of the value followed by ">" if the value has a capacity, otherwise the type name of the kind of the value).
+
+The type name of a Parameter is ("i32" if the type of the parameter is a PrimTypeRef and the prim of the type of the parameter is equal to "Int", "bool" if the type of the parameter is a PrimTypeRef, otherwise the pascal case of the name of the Enum identified by the target of the type of the parameter).
+
+The result type of an Operation is ("Option<" followed by the type name of the result of the operation followed by ">" if the refuses of the operation is equal to true, otherwise the type name of the result of the operation).
+
+The limiting of a Binary is whether (the right of the binary is a Constant or the left of the binary is a Constant) and (the operator of the binary is equal to "Lt" or the operator of the binary is equal to "Le" or the operator of the binary is equal to "Gt" or the operator of the binary is equal to "Ge").
+> Whether it compares a value with a number, as a bound of the value.
+
+The limited of a Binary is (the right of the binary if the left of the binary is a Constant, otherwise the left of the binary).
+
+The low of a Binary is whether (the left of the binary is a Constant and (the operator of the binary is equal to "Lt" or the operator of the binary is equal to "Le")) or (not (the left of the binary is a Constant) and (the operator of the binary is equal to "Gt" or the operator of the binary is equal to "Ge")).
+> Whether the bound is a lower one: `x >= 50`, `50 < x`.
+
+The stated bound of a Binary is the value of (the left of the binary if the left of the binary is a Constant, otherwise the right of the binary).
+
+The limit of a Binary is (the stated bound of the binary if the operator of the binary is equal to "Le" or the operator of the binary is equal to "Ge", the stated bound of the binary minus negative 1 if the low of the binary is equal to true, otherwise the stated bound of the binary minus 1).
+> The bound itself included: 51 for `x > 50`.
+
+The interval of a Binary is whether (the operator of the binary is equal to "And" or the operator of the binary is equal to "Or") and the left of the binary is a Binary and the right of the binary is a Binary and the limiting of the left of the binary is equal to true and the limiting of the right of the binary is equal to true and the low of the left of the binary is not equal to the low of the right of the binary and the shape of the limited of the left of the binary is equal to the shape of the limited of the right of the binary.
+> Two bounds of one value, `x >= 50 && x <= 4000` or `x < 50 || x > 4000`:
+> clippy asks for `(50..=4000).contains(&x)`, or its negation.
+
+The form of a Binary is ("same" if the simple of the binary is equal to true, "same" if (the operator of the binary is equal to "Eq" or the operator of the binary is equal to "Ne") and the right of the binary is a Truth and the value of the right of the binary is equal to whether the operator of the binary is equal to "Eq", "denied" if (the operator of the binary is equal to "Eq" or the operator of the binary is equal to "Ne") and the right of the binary is a Truth, "inside" if the interval of the binary is equal to true and the operator of the binary is equal to "And", "outside" if the interval of the binary is equal to true, otherwise "plain").
+> How Rust writes an operation on two values: `x == true` is `x` and
+> `x == false` `!x`, as clippy asks.
+
+The lowest of a Binary is (the limit of the left of the binary if the low of the left of the binary is equal to true, otherwise the limit of the right of the binary).
+> The lower bound of the two; of the numbers outside, the first above.
+
+The highest of a Binary is (the limit of the right of the binary if the low of the left of the binary is equal to true, otherwise the limit of the left of the binary).
+
+The interval low of a Binary is (the lowest of the binary if the operator of the binary is equal to "And", otherwise the highest of the binary minus negative 1).
+> The interval clippy asks for: between the bounds, or, of two bounds of
+> what lies outside, between the numbers next to them.
+
+The interval high of a Binary is (the highest of the binary if the operator of the binary is equal to "And", otherwise the lowest of the binary minus 1).
+
+The level of a Binary is (1 if the operator of the binary is equal to "Or", 2 if the operator of the binary is equal to "And", 4 if the operator of the binary is equal to "Add" or the operator of the binary is equal to "Sub", 5 if the operator of the binary is equal to "Mul", otherwise 3).
+> How tightly Rust binds the operator: `||`, `&&`, comparisons, `+` and
+> `-`, `*`; then 6 for `!` and `-`, 7 for what needs no parentheses.
+
+The binding of a Binary is (the binding of the left of the binary if the form of the binary is equal to "same", 6 if the form of the binary is equal to "denied" or the form of the binary is equal to "outside", 7 if the form of the binary is equal to "inside", otherwise the level of the binary).
+
+The binding of a Unary is (the turned binding of the operand of the unary if the turned about of the unary is equal to true, otherwise 6).
+
+The binding of a Constant is (6 if the value of the constant is less than 0, otherwise 7).
+
+The binding of a Value of Procedure is 7.
+
+The grouped left of a Binary is whether the binding of the left of the binary is less than (4 if the level of the binary is equal to 3, otherwise the level of the binary).
+> Comparisons do not chain.
+
+The grouped right of a Binary is whether the binding of the right of the binary is less than the level of the binary minus negative 1.
+
+The rust operator of a Binary is ("Equal" if the operator of the binary is equal to "Eq", "NotEqual" if the operator of the binary is equal to "Ne", "Less" if the operator of the binary is equal to "Lt", "LessOrEqual" if the operator of the binary is equal to "Le", "Greater" if the operator of the binary is equal to "Gt", "GreaterOrEqual" if the operator of the binary is equal to "Ge", otherwise the operator of the binary).
+
+The range test of a Binary is a MethodCall with receiver (a Paren with inner (an Interval with low (an Integer with value the interval low of the binary) and high (an Integer with value the interval high of the binary))), name "contains" and arguments (a Unary with operator "Borrow" and operand ((a Paren with inner the rust of the limited of the left of the binary if the binding of the limited of the left of the binary is less than 6, otherwise the rust of the limited of the left of the binary))).
+> `(50..=4000).contains(&x)`.
+
+The rust of a Binary is (the rust of the left of the binary if the form of the binary is equal to "same", a Unary with operator "Not" and operand ((a Paren with inner the rust of the left of the binary if the binding of the left of the binary is less than 6, otherwise the rust of the left of the binary)) if the form of the binary is equal to "denied", the range test of the binary if the form of the binary is equal to "inside", a Unary with operator "Not" and operand the range test of the binary if the form of the binary is equal to "outside", otherwise a Binary with left ((a Paren with inner the rust of the left of the binary if the grouped left of the binary is equal to true, otherwise the rust of the left of the binary)), operator the rust operator of the binary and right ((a Paren with inner the rust of the right of the binary if the grouped right of the binary is equal to true, otherwise the rust of the right of the binary))).
+> A value of a rule or an event as a Rust expression, calculated in `i32`.
+
+The turned about of a Unary is whether the operator of the unary is equal to "Not" and the turnable of the operand of the unary is equal to true.
+
+The rust of a Unary is (the turned of the operand of the unary if the turned about of the unary is equal to true, otherwise a Unary with operator (("Not" if the operator of the unary is equal to "Not", otherwise "Negate")) and operand ((a Paren with inner the rust of the operand of the unary if the binding of the operand of the unary is less than 6, otherwise the rust of the operand of the unary))).
+> Two negations are none: `not (x is not equal to y)` is `x == y`.
+
+The rust of a Constant is an Integer with value the value of the constant.
+
+The rust of a Truth is an Atom with text (("true" if the value of the truth is equal to true, otherwise "false")).
+
+The rust of a Literal is an Atom with text the path of the EnumLiteral identified by the literal of the literal.
+
+The rust of a Name is an Atom with text the local of the name.
+
+The rust of a Field is an Atom with text ((the local of the field if the kind of the stored of the field is an IntKind, otherwise "self." followed by the identifier of the stored of the field)).
+
+The rust of a Count is a MethodCall with receiver (an Atom with text the source of the count), name "count" and arguments nothing.
+
+The rust of a Total is a MethodCall with receiver (an Atom with text the source of the total), name "sum" and arguments nothing.
+
+The rust of an Item is a MethodCall with receiver (an Atom with text the source of the item), name (("last" if the last of the item is equal to true, otherwise "first")) and arguments (an Integer with value the min of the range of the kind of the stored of the item).
+> The gate proved the list has a value (rule R.ListEnd); the method still
+> gives the lowest of the range for an empty one, so it never panics.
+
+The rust of a Pick is a MethodCall with receiver (an Atom with text the source of the pick), name (("largest" if the largest of the pick is equal to true, otherwise "smallest")) and arguments (an Integer with value the empty of the pick).
+
+The rust of an Exists is a MethodCall with receiver (an Atom with text the source of the exists), name (("any_int" if the kind of the stored of the exists is an IntKind, otherwise "any")) and arguments (a Closure with parameter ("|" followed by (the local of the exists if there is a name of the names of the condition of the exists such that the name of the name is equal to the variable of the exists, otherwise "_") followed by "|") and body the rust of the condition of the exists).
+> A plain loop on the list; an element the condition does not read is `_`.
+
+The rust of a ForAll is a MethodCall with receiver (an Atom with text the source of the for all), name (("all_int" if the kind of the stored of the for all is an IntKind, otherwise "all")) and arguments (a Closure with parameter ("|" followed by (the local of the for all if there is a name of the names of the condition of the for all such that the name of the name is equal to the variable of the for all, otherwise "_") followed by "|") and body the rust of the condition of the for all).
+
+The rust of an Accumulate is a Call with function the helper name of the accumulate and arguments ((a Unary with operator "Borrow" and operand (an Atom with text the source of the accumulate)) followed by ((an Atom with text the object of the accumulate) followed by nothing if the reads of the accumulate is equal to true, otherwise nothing) followed by (for each leaf of the leaves of the accumulate, an Atom with text the local of the leaf)).
+> A sum over a list: a function with one loop, given the list, the object
+> when the value reads another list of it, and what else the value reads.
+
+The rust of a Repeat is a Call with function the helper name of the repeat and arguments (((an Atom with text the object of the repeat) followed by nothing if the reads of the repeat is equal to true, otherwise nothing) followed by (for each leaf of the leaves of the repeat, an Atom with text the local of the leaf) followed by the rust of the start of the repeat).
+> A value computed in rounds: a function with a bounded loop, given the
+> start last.
+
+The rust of a Choice is (a Call with function the helper name of the choice and arguments ((for each listed of the lists of the choice, (an Atom with text the identifier of the stored of the listed if the moved of the choice is equal to true, otherwise a Unary with operator "Borrow" and operand (an Atom with text (the object of the choice followed by "." followed by the identifier of the stored of the listed)))) followed by (for each leaf of the leaves of the choice, an Atom with text the local of the leaf)) if the long of the choice is equal to true, otherwise a Call with function "core::hint::select_unpredictable" and arguments (the rust of the condition of the choice followed by the rust of the chosen of the choice followed by the rust of the other of the choice)).
+> Both values are computed, without a branch; a long choice is a function
+> of its own, an `if` chain given what it reads.
+
+The moved of a Value of Procedure is whether there is a choice of the long choices of the procedures such that (not (the choice is equal to the value) and there is an other of (each Value within the choice) such that the other is equal to the value).
+> Whether a value is written in the function of a choice, whose arguments
+> are the lists it reads.
+
+The long choices of a Procedures are each Choice within the procedures such that the long of the choice is equal to true.
+
+The folds of a Procedures are each Value within the procedures such that the value is an Accumulate or the value is a Repeat.
+> The sums and the rounds, each before those inside it.
+
+The body of an Accumulate are the value of the accumulate.
+
+The body of a Repeat are the step of the repeat followed by the stop of the repeat.
+
+The keepers of a Value of Procedure are each fold of the folds of the procedures such that there is an other of (each Value within the body of the fold) such that the other is equal to the value.
+> The functions a value is written in, the innermost last.
+
+The object of a Value of Procedure is ("self" if the number of the keepers of the value is equal to 0, otherwise the this of the last of the keepers of the value).
+> The object a value reads: `self`, or an argument of the function the
+> value is written in.
+
+The source of a Value of Procedure is (the identifier of the stored of the value if the moved of the value is equal to true, otherwise the object of the value followed by "." followed by the identifier of the stored of the value).
+> The list a value reads.
+
+The lister of a Value of Procedure is whether the value is a Count or the value is a Total or the value is an Item or the value is a Pick or the value is an Exists or the value is a ForAll or the value is an Accumulate.
+> Whether a value reads a list.
+
+The reads of an Accumulate is whether there is an other of (each Value within the body of the accumulate) such that the lister of the other is equal to true.
+> Whether the value reads a list of the object.
+
+The reads of a Repeat is whether there is an other of (each Value within the body of the repeat) such that the lister of the other is equal to true.
+
+The free of an Accumulate are each name of the names of the body of the accumulate such that not (the name of the name is equal to the variable of the accumulate).
+
+The free of a Repeat are each name of the names of the body of the repeat such that not (the name of the name is equal to the var of the repeat).
+
+The free of a Choice are the names of the choice.
+
+The body of a Choice are the choice.
+
+The read of an Accumulate are each Field within the body of the accumulate followed by the free of the accumulate.
+
+The leaves of an Accumulate are each leaf of (each other of the read of the accumulate such that not (there is a third of the part of the read of the accumulate before the other such that the local of the third is equal to the local of the other)) sorted by the local of the leaf.
+> What a function made for a value is given: the arguments and the
+> integers of the object it reads, each once, by name.
+
+The read of a Repeat are each Field within the body of the repeat followed by the free of the repeat.
+
+The leaves of a Repeat are each leaf of (each other of the read of the repeat such that not (there is a third of the part of the read of the repeat before the other such that the local of the third is equal to the local of the other)) sorted by the local of the leaf.
+
+The read of a Choice are each Field within the body of the choice followed by the free of the choice.
+
+The leaves of a Choice are each leaf of (each other of the read of the choice such that not (there is a third of the part of the read of the choice before the other such that the local of the third is equal to the local of the other)) sorted by the local of the leaf.
+
+The taken of an Accumulate are the local of each Name within the value of the accumulate followed by the local of each Field within the value of the accumulate followed by (for each other of (each Value within the value of the accumulate) such that the lister of the other is equal to true, the identifier of the stored of the other) followed by (for each other of (each Value within the value of the accumulate) such that the other is an Exists or the other is a ForAll, the local of the other) followed by the local of the accumulate followed by nothing.
+> The names the function of a sum writes: its own are others.
+
+The taken of a Repeat are the local of each Name within the body of the repeat followed by the local of each Field within the body of the repeat followed by (for each other of (each Value within the body of the repeat) such that the lister of the other is equal to true, the identifier of the stored of the other) followed by (for each other of (each Value within the body of the repeat) such that the other is an Exists or the other is a ForAll, the local of the other) followed by the local of the repeat followed by nothing.
+
+The this of an Accumulate is ("this" if not (there is a word of the taken of the accumulate such that the word is equal to "this"), otherwise "this_" followed by the first of (each number of the numbers from 1 to (the number of the taken of the accumulate minus negative 1) such that not (there is a word of the taken of the accumulate such that the word is equal to "this_" followed by the number))).
+> A name that hides none of the model's: `this`, or `this_1`, ….
+
+The this of a Repeat is ("this" if not (there is a word of the taken of the repeat such that the word is equal to "this"), otherwise "this_" followed by the first of (each number of the numbers from 1 to (the number of the taken of the repeat minus negative 1) such that not (there is a word of the taken of the repeat such that the word is equal to "this_" followed by the number))).
+
+The start name of a Repeat is ("start" if not (there is a word of the taken of the repeat such that the word is equal to "start"), otherwise "start_" followed by the first of (each number of the numbers from 1 to (the number of the taken of the repeat minus negative 1) such that not (there is a word of the taken of the repeat such that the word is equal to "start_" followed by the number))).
+
+The list name of an Accumulate is ("values" if not (there is a word of the taken of the accumulate such that the word is equal to "values"), otherwise "values_" followed by the first of (each number of the numbers from 1 to (the number of the taken of the accumulate minus negative 1) such that not (there is a word of the taken of the accumulate such that the word is equal to "values_" followed by the number))).
+
+The element name of an Accumulate is ("value" if not (there is a word of the taken of the accumulate such that the word is equal to "value"), otherwise "value_" followed by the first of (each number of the numbers from 1 to (the number of the taken of the accumulate minus negative 1) such that not (there is a word of the taken of the accumulate such that the word is equal to "value_" followed by the number))).
+
+The total name of an Accumulate is ("total" if not (there is a word of the taken of the accumulate such that the word is equal to "total"), otherwise "total_" followed by the first of (each number of the numbers from 1 to (the number of the taken of the accumulate minus negative 1) such that not (there is a word of the taken of the accumulate such that the word is equal to "total_" followed by the number))).
+
+The binding values of a Procedures are each Value within the procedures such that the value is an Exists or the value is a ForAll or the value is an Accumulate or the value is a Repeat.
+
+The body of an Exists are the condition of the exists.
+
+The body of a ForAll are the condition of the for all.
+
+The bound name of an Exists is the variable of the exists.
+
+The bound name of a ForAll is the variable of the for all.
+
+The element type of a Repeat is "i32".
+
+The element type of a Value of Procedure is the computed type of the kind of the stored of the value.
+
+The binders of a Name are each binding value of the binding values of the procedures such that the bound name of the binding value is equal to the name of the name and there is an other of (each Name within the body of the binding value) such that the other is equal to the name.
+> The quantifiers, sums and rounds that name it, the innermost last.
+
+The scope of a Name are (for each machine of the machines of the procedures, for each procedure of the procedures of the machine such that there is an other of (each Name within the procedure) such that the other is equal to the name, the params of the event of the Transition identified by the transition of the first of the branches of the procedure) followed by (for each selection of the selections of the procedures such that there is an other of (each Name within the selection) such that the other is equal to the name, the params of the model query of the selection) followed by (for each computation of the computations of the procedures such that there is an other of (each Name within the computation) such that the other is equal to the name, the params of the model operation of the computation).
+> The parameters of the event, the query or the operation that reads it.
+
+The type name of a Name is (the element type of the last of the binders of the name if the name has a binders, the type name of the first of (each parameter of the scope of the name such that the name of the parameter is equal to the name of the name) if there is a parameter of the scope of the name such that the name of the parameter is equal to the name of the name, otherwise the computed type of the kind of the stored list of the first of (each selection of the selections of the procedures such that there is an other of (each Name within the selection) such that the other is equal to the name)).
+> What it holds: the element a quantifier names, a parameter, or the
+> element of a query's list.
+
+The type name of a Field is the computed type of the kind of the stored of the field.
+
+The whole of a Name is whether the type name of the name is equal to "i32".
+> Whether a value is an integer.
+
+The whole of a Field is whether the type name of the field is equal to "i32".
+
+The whole of a Unary is whether the operator of the unary is equal to "Neg".
+
+The whole of a Binary is whether the operator of the binary is equal to "Add" or the operator of the binary is equal to "Sub" or the operator of the binary is equal to "Mul".
+
+The whole of a Choice is the whole of the chosen of the choice.
+
+The whole of a Value of Procedure is whether the value is a Constant or the value is a Count or the value is a Total or the value is an Item or the value is a Pick or the value is an Accumulate or the value is a Repeat.
+
+The scalar of a Name is whether the type name of the name is equal to "i32" or the type name of the name is equal to "bool".
+
+The scalar of a Field is the whole of the field.
+> Whether the function of a choice can take it as an argument: an integer
+> or a truth value held in a local.
+
+The scalar of a Value of Procedure is whether the value is a Constant or the value is a Truth or the value is a Unary or the value is a Binary or the value is a Choice or the value is a Count or the value is an Item.
+
+The long of a Choice is whether the whole of the choice is equal to true and not (there is an other of (each Value within the choice) such that the scalar of the other is equal to false) and the length of the inline of the choice is greater than 60.
+> Whether a choice is a function of its own: an integer, of what a function
+> can be given, longer than rustfmt keeps the arguments of a call on a line.
+
+The inline of a Choice is "core::hint::select_unpredictable(" followed by the spelled of the condition of the choice followed by ", " followed by the spelled of the chosen of the choice followed by ", " followed by the spelled of the other of the choice followed by ")".
+
+The spelled of a Choice is ("choice_1(" followed by the concatenation of (for each listed of the lists of the choice, ("&self." followed by the identifier of the stored of the listed followed by (", " if not (the listed is equal to the last of the lists of the choice) or the choice has a leaves, otherwise ""))) followed by the concatenation of (for each leaf of the leaves of the choice, (the local of the leaf followed by (", " if not (the leaf is equal to the last of the leaves of the choice), otherwise ""))) followed by ")" if the long of the choice is equal to true, otherwise the inline of the choice).
+> The text of a value, which decides whether a choice is long.
+
+The spelled of a Constant is "" followed by the value of the constant followed by ("___" if the value of the constant is at least 1000000000 or the value of the constant is at most negative 1000000000, "__" if the value of the constant is at least 1000000 or the value of the constant is at most negative 1000000, "_" if the value of the constant is at least 100000 or the value of the constant is at most negative 100000, otherwise "").
+> As long as it is written: `240_000`.
+
+The spelled of a Count is "self." followed by the identifier of the stored of the count followed by ".count()".
+
+The spelled of an Item is "self." followed by the identifier of the stored of the item followed by (".last(" if the last of the item is equal to true, otherwise ".first(") followed by the min of the range of the kind of the stored of the item followed by ")".
+
+The spelled of a Unary is ("!" if the operator of the unary is equal to "Not", otherwise "-") followed by ("(" followed by the spelled of the operand of the unary followed by ")" if the binding of the operand of the unary is less than 6, otherwise the spelled of the operand of the unary).
+
+The spelled of a Binary is (the spelled of the left of the binary if the form of the binary is equal to "same", "!" followed by ("(" followed by the spelled of the left of the binary followed by ")" if the binding of the left of the binary is less than 6, otherwise the spelled of the left of the binary) if the form of the binary is equal to "denied", ("" if the form of the binary is equal to "inside", otherwise "!") followed by "(" followed by the interval low of the binary followed by "..=" followed by the interval high of the binary followed by ").contains(&" followed by the spelled of the limited of the left of the binary followed by ")" if the interval of the binary is equal to true, otherwise ("(" followed by the spelled of the left of the binary followed by ")" if the grouped left of the binary is equal to true, otherwise the spelled of the left of the binary) followed by (" + " if the level of the binary is greater than 3 or the operator of the binary is equal to "Lt" or the operator of the binary is equal to "Gt", otherwise " == ") followed by ("(" followed by the spelled of the right of the binary followed by ")" if the grouped right of the binary is equal to true, otherwise the spelled of the right of the binary)).
+> An operator has one character or two; which ones does not matter here.
+
+The spelled of a Value of Procedure is the text of the rust of the value.
+
+The listing of a Choice are each other of (each Value within the choice) such that the other is a Count or the other is an Item.
+
+The lists of a Choice are each listed of (each other of the listing of the choice such that the other is equal to the last of (each third of the listing of the choice such that the stored of the third is equal to the stored of the other)) sorted by negative the number of the part of the listing of the choice before the listed.
+> The lists a choice reads, each once, the last read first.
+
+The function kind of a Value of Procedure is ("sum" if the value is an Accumulate, "rounds" if the value is a Repeat, otherwise "choice").
+
+The declared of a Value of Procedure are for each leaf of the leaves of the value, (the local of the leaf followed by ": " followed by the type name of the leaf).
+> The parameters of a function made for a value, but for its lists.
+
+The shape of an Accumulate is a Call with function "sum" and arguments ((an Atom with text the type name of the stored of the accumulate) followed by (an Atom with text ((the class type of the accumulate if the reads of the accumulate is equal to true, otherwise ""))) followed by (for each parameter of the declared of the accumulate, an Atom with text the parameter) followed by (an Atom with text the local of the accumulate) followed by the shape of the value of the accumulate).
+> What tells two functions apart, without the names of the functions
+> they call, which are numbered from it.
+
+The shape of a Repeat is a Call with function "rounds" and arguments ((an Atom with text ((the class type of the repeat if the reads of the repeat is equal to true, otherwise ""))) followed by (for each parameter of the declared of the repeat, an Atom with text the parameter) followed by (an Atom with text the local of the repeat) followed by (an Integer with value the rounds of the repeat) followed by the shape of the step of the repeat followed by the shape of the stop of the repeat).
+
+The shape of a Choice is a Call with function "choice" and arguments ((for each listed of the lists of the choice, an Atom with text (the identifier of the stored of the listed followed by ": " followed by the type name of the stored of the listed)) followed by (for each parameter of the declared of the choice, an Atom with text the parameter) followed by the shape of the condition of the choice followed by the shape of the chosen of the choice followed by the shape of the other of the choice).
+
+The shape of a Binary is a Call with function the operator of the binary and arguments (the shape of the left of the binary followed by the shape of the right of the binary).
+
+The shape of a Unary is a Call with function the operator of the unary and arguments the shape of the operand of the unary.
+
+The shape of an Exists is a Call with function "any" and arguments ((an Atom with text the identifier of the stored of the exists) followed by (an Atom with text the local of the exists) followed by the shape of the condition of the exists).
+
+The shape of a ForAll is a Call with function "all" and arguments ((an Atom with text the identifier of the stored of the for all) followed by (an Atom with text the local of the for all) followed by the shape of the condition of the for all).
+
+The shape of a Count is a Call with function "count" and arguments (an Atom with text the identifier of the stored of the count).
+
+The shape of a Total is a Call with function "sum" and arguments (an Atom with text the identifier of the stored of the total).
+
+The shape of an Item is a Call with function (("last" if the last of the item is equal to true, otherwise "first")) and arguments (an Atom with text the identifier of the stored of the item).
+
+The shape of a Pick is a Call with function (("largest" if the largest of the pick is equal to true, otherwise "smallest")) and arguments (an Atom with text the identifier of the stored of the pick).
+
+The shape of a Value of Procedure is the rust of the value.
+
+The class type of a Value of Procedure is the pascal case of the name of the model class of the first of (each bounded class of the classes of the view such that there is an other of the values of the bounded class such that there is a third of (each Value within the body of the value) such that (the lister of the third is equal to true and the stored of the third is equal to the other)).
+> The class whose object the function of a value reads.
+
+The helpers of a Unary are the helpers of the operand of the unary.
+> The values a value is computed from that are functions of their own, in
+> the order they are met, each after those it calls.
+
+The helpers of a Binary are the helpers of the left of the binary followed by the helpers of the right of the binary.
+
+The helpers of an Exists are the helpers of the condition of the exists.
+
+The helpers of a ForAll are the helpers of the condition of the for all.
+
+The helpers of an Accumulate are the helpers of the value of the accumulate followed by the accumulate.
+
+The helpers of a Repeat are the helpers of the start of the repeat followed by the helpers of the step of the repeat followed by the helpers of the stop of the repeat followed by the repeat.
+
+The helpers of a Choice are (the chain helpers of the choice followed by the choice if the long of the choice is equal to true, otherwise the helpers of the condition of the choice followed by the helpers of the chosen of the choice followed by the helpers of the other of the choice).
+
+The helpers of a Value of Procedure are nothing.
+
+The chain helpers of a Choice are the helpers of the condition of the choice followed by the helpers of the chosen of the choice followed by the chain helpers of the other of the choice.
+> A choice that is the last value of another is a branch of its function.
+
+The chain helpers of a Value of Procedure are the helpers of the value.
+
+The helpers of a Procedures are (for each alternative of the cases of the called computations of the procedures, ((the helpers of the result of the alternative if the alternative has a result, otherwise nothing) followed by (the helpers of the condition of the alternative if the alternative has a condition, otherwise nothing))) followed by (for each bounded class of the classes of the view, (the helpers of the value of the class rules of the bounded class followed by the helpers of the read of the branches of the machine procedures of the bounded class followed by (for each selection of the class selections of the bounded class such that the selection has a condition, the helpers of the condition of the selection))).
+> In the order of the crate: the library, then each class.
+
+The functions of a Procedures are each helper of the helpers of the procedures such that not (there is an other of the part of the helpers of the procedures before the helper such that the shape of the other is equal to the shape of the helper).
+> Two values that are the same function share it.
+
+The helper name of a Value of Procedure is the function kind of the value followed by "_" followed by the number of (each other of (the part of the functions of the procedures before the first of (each third of the functions of the procedures such that the shape of the third is equal to the shape of the value) followed by the value) such that the function kind of the other is equal to the function kind of the value).
+> `sum_2`: numbered among the functions of its kind.
+
+The read of a Branch are ((the condition of the branch if the guarded of the branch is equal to true, otherwise nothing) followed by nothing) followed by the value of the writes of the branch followed by the arguments of the calls of the branch followed by the value of the updates of the branch.
+> The values an event reads in a transition, in the order it is written.
+
+The conjuncts of a Binary are (the conjuncts of the left of the binary followed by (a Paren with inner the rust of the right of the binary if the grouped right of the binary is equal to true, otherwise the rust of the right of the binary) if the form of the binary is equal to "plain" and the operator of the binary is equal to "And", the conjuncts of the left of the binary if the form of the binary is equal to "same", a Paren with inner the rust of the binary if the binding of the binary is less than 2, otherwise the rust of the binary).
+> The parts of a condition that `&&` joins, each on a line of its own when
+> the condition does not fit one.
+
+The conjuncts of a Value of Procedure are the rust of the value.
+
+The read of a Procedures are the value of the rules of the procedures followed by the read of the branches of the procedures of the machines of the procedures followed by the condition of the selections of the procedures.
+> The values the crate computes; a postcondition is proved, not checked.
+
+The local of a Value is (the snake case of the name of the model attribute of the value followed by "_value" if there is a word of the texts "next" and "self" such that the word is equal to the snake case of the name of the model attribute of the value, the escape prefix of the target followed by the snake case of the name of the model attribute of the value if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the model attribute of the value, otherwise the snake case of the name of the model attribute of the value).
+
+The held of a Value is a Let with name the local of the value and value ((an Atom with text ("self." followed by the identifier of the value) if the type name of the kind of the value is equal to "i32", otherwise a Call with function "i32::from" and arguments (an Atom with text ("self." followed by the identifier of the value)))).
+> `let rate = i32::from(self.rate);`
+
+The range check of a Value is (a MethodCall with receiver (a Paren with inner (an Interval with low (an Integer with value the min of the range of the kind of the value) and high (an Integer with value the max of the range of the kind of the value))), name "contains" and arguments (a Unary with operator "Borrow" and operand (an Atom with text the checked name of the value)) if the above of the value is equal to true and the below of the value is equal to true, a Binary with left (an Atom with text the checked name of the value), operator "GreaterOrEqual" and right (an Integer with value the min of the range of the kind of the value) if the above of the value is equal to true, otherwise a Binary with left (an Atom with text the checked name of the value), operator "LessOrEqual" and right (an Integer with value the max of the range of the kind of the value)).
+> The bounds the type of a value does not keep by itself.
+
+The checked name of a Value is ("x" if the value has a capacity, otherwise the local of the value).
+
+The checks of a Value are (a Comment with text (the attribute of the value followed by ": from " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value)) followed by an Assignment with target "holds", operator "&=" and value ((a MethodCall with receiver (an Atom with text ("self." followed by the identifier of the value)), name "all_int" and arguments (a Closure with parameter "|x|" and body the range check of the value) if the value has a capacity, otherwise the range check of the value)).
+
+The checks of a Rule are (a Comment with text (the rule of the rule followed by ": rule \"" followed by the words of the name of the rule followed by "\"")) followed by an Assignment with target "holds", operator "&=" and value the rust of the value of the rule.
+
+The checks of a BoundedClass are (for each value of the values of the bounded class such that the checked of the value is equal to true, the checks of the value) followed by the checks of the class rules of the bounded class.
+
+The listed of a View is whether there is a value of the values of the classes of the view such that the value has a capacity.
+
+The length type of a View is ("u8" if not (there is a value of the values of the classes of the view such that (the value has a capacity and the capacity of the value is greater than 255)), "u16" if not (there is a value of the values of the classes of the view such that (the value has a capacity and the capacity of the value is greater than 65535)), otherwise "usize").
+> The smallest type that counts the elements of the longest list.
+
+The held length of a View is (an Atom with text "self.len" if the length type of the view is equal to "usize", otherwise a Call with function "usize::from" and arguments (an Atom with text "self.len")).
+
+The quantified of a Procedures are each Value within the read of the procedures such that the value is an Exists or the value is a ForAll.
+
+The passed of a Procedures are for each invocation of the calls of the branches of the procedures of the machines of the procedures, for each parameter of the params of the called of the invocation and each argument of the arguments of the invocation such that the parameter has a capacity, the stored of the argument.
+> The lists passed to operations.
+
+The list methods of a View are a Function, the new list, from the view followed by a Function, the slice, from the view followed by (a Function, the any, from the view followed by nothing if there is a quantified of the quantified of the procedures such that (the quantified is an Exists and not (the kind of the stored of the quantified is an IntKind)), otherwise nothing) followed by (a Function, the all, from the view followed by nothing if there is a quantified of the quantified of the procedures such that (the quantified is a ForAll and not (the kind of the stored of the quantified is an IntKind)), otherwise nothing) followed by (a Function, the items, from the view followed by nothing if there is a value of the passed of the procedures followed by the stored list of the selections of the procedures such that not (the kind of the value is an IntKind), otherwise nothing) followed by (a Function, the count, from the view followed by nothing if there is a Count within the read of the procedures, otherwise nothing) followed by (a Function, the push, from the view followed by nothing if there is an update of the updates of the branches of the procedures of the machines of the procedures such that the update has a value, otherwise nothing) followed by (a Function, the clear, from the view followed by nothing if there is an update of the updates of the branches of the procedures of the machines of the procedures such that the update has no value, otherwise nothing).
+> The methods of a list that the model uses, so that none is dead code.
+
+The integer methods of a View are (a Function, the ints, from the view followed by nothing if there is a value of the passed of the procedures followed by the stored list of the selections of the procedures such that the kind of the value is an IntKind, otherwise nothing) followed by (a Function, the sum, from the view followed by nothing if there is a Total within the read of the procedures, otherwise nothing) followed by (a Function, the largest, from the view followed by nothing if there is a Pick within the read of the procedures such that the largest of the pick is equal to true, otherwise nothing) followed by (a Function, the smallest, from the view followed by nothing if there is a Pick within the read of the procedures such that the largest of the pick is equal to false, otherwise nothing) followed by (a Function, the oldest value, from the view followed by nothing if there is an Item within the read of the procedures such that the last of the item is equal to false, otherwise nothing) followed by (a Function, the newest value, from the view followed by nothing if there is an Item within the read of the procedures such that the last of the item is equal to true, otherwise nothing) followed by (a Function, the any int, from the view followed by nothing if there is a quantified of the quantified of the procedures such that (the quantified is an Exists and the kind of the stored of the quantified is an IntKind), otherwise nothing) followed by (a Function, the all int, from the view followed by nothing if (there is a value of the values of the classes of the view such that (the value has a capacity and the checked of the value is equal to true)) or (there is a quantified of the quantified of the procedures such that (the quantified is a ForAll and the kind of the stored of the quantified is an IntKind)), otherwise nothing).
+
+The marked of a BoundedClass is whether there is a value of the values of the bounded class such that the model attribute of the value has a sensitivity.
+> Whether an object holds personal data: it prints as its type alone.
+
+The called computations of a Procedures are each computation of the computations of the procedures such that there is an Invocation within the procedures such that the operation of the invocation is equal to the operation of the computation.
+> The operations defined by cases that an event calls.
+
+The turnable of a Unary is whether the operator of the unary is equal to "Not" and the turnable of the operand of the unary is equal to false.
+> Whether a condition is written as a negation: its own negation is then
+> written without one, and of two cases the other comes first, as clippy
+> asks.
+
+The turnable of a Binary is whether the form of the binary is equal to "denied" or the form of the binary is equal to "outside" or (the form of the binary is equal to "plain" and the operator of the binary is equal to "Ne").
+
+The turnable of a Value of Procedure is false.
+
+The turned of a Unary is the rust of the operand of the unary.
+> The negation of a condition that is a negation.
+
+The turned of a Binary is (the range test of the binary if the form of the binary is equal to "outside", the rust of the left of the binary if the form of the binary is equal to "denied", otherwise a Binary with left ((a Paren with inner the rust of the left of the binary if the grouped left of the binary is equal to true, otherwise the rust of the left of the binary)), operator "Equal" and right ((a Paren with inner the rust of the right of the binary if the grouped right of the binary is equal to true, otherwise the rust of the right of the binary))).
+
+The turned binding of a Unary is the binding of the operand of the unary.
+
+The turned binding of a Binary is (7 if the form of the binary is equal to "outside", the binding of the left of the binary if the form of the binary is equal to "denied", otherwise 3).
+
+The turned of a Computation is whether the number of the cases of the computation is equal to 2 and the last of the cases of the computation has no condition and the first of the cases of the computation has a condition and the turnable of the condition of the first of the cases of the computation is equal to true.
+
+The answer of an Alternative is (a Tail with value (an Atom with text "None") if the alternative has no result, a Tail with value (a Call with function "Some" and arguments the rust of the result of the alternative) if the refuses of the model operation of the home of the alternative is equal to true, otherwise a Tail with value the rust of the result of the alternative).
+
+The rest of a Computation are each alternative of the cases of the computation such that the alternative has no condition.
+
+The initial value of a Value is (a Call with function "List::new" and arguments ((an Integer with value 0 if the kind of the value is an IntKind, an Atom with text "false" if the kind of the value is a BoolKind, otherwise an Atom with text the path of the first of the literals of the Enum identified by the enumeration of the kind of the value)) if the value has a capacity, an Integer with value the value of the initial of the model attribute of the value if the initial of the model attribute of the value is an IntLit, an Atom with text (("true" if the value of the initial of the model attribute of the value is equal to true, otherwise "false")) if the initial of the model attribute of the value is a BoolLit, otherwise an Atom with text the path of the EnumLiteral identified by the literal of the initial of the model attribute of the value).
+> A list starts empty; the unused elements hold a value of the type.
+
+The bounds of a Value is ("" if not (the kind of the value is an IntKind) and the value has no capacity, a blank line followed by "From " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value followed by "." if the value has no capacity, a blank line followed by "At most " followed by the capacity of the value followed by " values, each from " followed by the low of the range of the kind of the value followed by " to " followed by the high of the range of the kind of the value followed by "." if the kind of the value is an IntKind, otherwise a blank line followed by "At most " followed by the capacity of the value followed by " values.").
+> What the documentation of a value says of its range and capacity.
+
+The ranged of a Procedure are each argument of the arguments of the procedure such that the argument has a range.
+
+The low of a Bounds is ("negative " followed by negative the min of the bounds if the min of the bounds is less than 0, otherwise "" followed by the min of the bounds).
+
+The high of a Bounds is ("negative " followed by negative the max of the bounds if the max of the bounds is less than 0, otherwise "" followed by the max of the bounds).
+
+The bridged of a Procedure is whether there is an invocation of the calls of the branches of the procedure such that the called of the invocation has no cases.
+> Whether the event calls an operation the integrator provides.
+
+The failures of a Procedure is ("when none of its conditions holds, or an operation it calls refuses" if the procedure has a refused and the calls refuse of the procedure is equal to true, "when none of its conditions holds" if the procedure has a refused, "when an operation it calls refuses" if the calls refuse of the procedure is equal to true, otherwise "").
+
+The check of an Argument is an IfStatement with conditions (a Unary with operator "Not" and operand (a MethodCall with receiver (a Paren with inner (an Interval with low (an Integer with value the min of the range of the argument) and high (an Integer with value the max of the range of the argument))), name "contains" and arguments (a Unary with operator "Borrow" and operand (an Atom with text the local of the argument)))), body (a Return with value (a Call with function "Err" and arguments (an Atom with text the range refusal of the target))) and alternatives nothing.
+> An argument outside its range refuses the event before anything else.
+
+The written of a Write is (an Integer with value the value of the value of the write if the value of the write is a Constant, a Try with operand (a Call with function "fit" and arguments the rust of the value of the write) if the kind of the stored of the write is an IntKind, otherwise the rust of the value of the write).
+> A value as its attribute stores it: a calculation converted back.
+
+The written of an Update is (an Integer with value the value of the value of the update if the value of the update is a Constant, a Try with operand (a Call with function "fit" and arguments the rust of the value of the update) if the kind of the stored of the update is an IntKind, otherwise the rust of the value of the update).
+
+The change of an Update is (an ExpressionStatement with expression (a MethodCall with receiver (an Atom with text ("next." followed by the identifier of the stored of the update)), name "clear" and arguments nothing) if the update has no value, otherwise an ExpressionStatement with expression (a Try with operand (a MethodCall with receiver (an Atom with text ("next." followed by the identifier of the stored of the update)), name "push" and arguments the written of the update))).
+
+The given of an Invocation are for each parameter of the params of the called of the invocation and each argument of the arguments of the invocation, (a MethodCall with receiver (an Atom with text ("self." followed by the identifier of the stored of the argument)), name (("ints" if the kind of the stored of the argument is an IntKind, otherwise "items")) and arguments nothing if the parameter has a capacity, otherwise the rust of the argument).
+
+The provided of an Invocation is whether the called of the invocation has no cases.
+
+The call of an Invocation is a Call with function (("library." if the provided of the invocation is equal to true and the refuses of the called of the invocation is equal to false, otherwise "") followed by the identifier of the called of the invocation) and arguments the given of the invocation.
+
+The value of an Invocation is (the call of the invocation if the refuses of the called of the invocation is equal to false, a Chain with root (an Atom with text "library") and links (the call of the invocation followed by a Try with operand (a Call with function "ok_or" and arguments (an Atom with text the condition refusal of the target))) if the provided of the invocation is equal to true, otherwise a Chain with root the call of the invocation and links (a Try with operand (a Call with function "ok_or" and arguments (an Atom with text the condition refusal of the target)))).
+
+The result name of an Invocation is the snake case of the name of the called of the invocation followed by "_result".
+
+The statements of an Invocation are (an Assignment with target ("next." followed by the identifier of the stored of the invocation), operator "=" and value the value of the invocation if not (the kind of the stored of the invocation is an IntKind), otherwise (a Let with name the result name of the invocation and value the value of the invocation) followed by ((a Comment with text ("The contract of " followed by the words of the name of the called of the invocation followed by ": from " followed by the low of the result of the called of the invocation followed by " to " followed by the high of the result of the called of the invocation followed by ".")) followed by an IfStatement with conditions (a Unary with operator "Not" and operand (a MethodCall with receiver (a Paren with inner (an Interval with low (an Integer with value the min of the range of the result of the called of the invocation) and high (an Integer with value the max of the range of the result of the called of the invocation))), name "contains" and arguments (a Unary with operator "Borrow" and operand (an Atom with text the result name of the invocation)))), body (a Return with value (a Call with function "Err" and arguments (an Atom with text the rule refusal of the target))) and alternatives nothing if the provided of the invocation is equal to true, otherwise nothing) followed by an Assignment with target ("next." followed by the identifier of the stored of the invocation), operator "=" and value (a Try with operand (a Call with function "fit" and arguments (an Atom with text the result name of the invocation)))).
+> An operation called, its result kept if it is within the contract, which
+> the target cannot trust a library to meet; a library operation is
+> proved.
+
+The machine of a Branch is the first of (each machine of the machines of the procedures such that there is a procedure of the procedures of the machine such that there is an other of the branches of the procedure such that the other is equal to the branch).
+
+The state field of a Machine is the identifier of the statemachine of the Class identified by the class of the machine.
+
+The tests of a Branch are (a Binary with left (an Atom with text ("self." followed by the state field of the machine of the branch)), operator "Equal" and right (an Atom with text the path of the State identified by the source of the branch)) followed by (the conjuncts of the condition of the branch if the guarded of the branch is equal to true and the branch has a condition, otherwise nothing).
+
+The statements of a Branch are (a Comment with text the transition of the branch) followed by (an Assignment with target ("next." followed by the state field of the machine of the branch), operator "=" and value (an Atom with text the path of the State identified by the target of the branch)) followed by (for each write of the writes of the branch, an Assignment with target ("next." followed by the identifier of the stored of the write), operator "=" and value the written of the write) followed by the statements of the calls of the branch followed by the change of the updates of the branch.
+> A transition taken on the copy: the state first, so that transitions that
+> differ only in their target share the code after it.
+
+The item type of a Selection is the computed type of the kind of the stored list of the selection.
+
+The ranged of a Selection are each parameter of the params of the model query of the selection such that the type name of the parameter is equal to "i32".
+
+The answers of a Selection is "impl Iterator<Item = " followed by the item type of the selection followed by "> + '_".
+
+The links of a Selection are (a Call with function (("ints" if the kind of the stored list of the selection is an IntKind, otherwise "items")) and arguments nothing) followed by ((a Call with function "filter" and arguments (a Closure with parameter ("move |&" followed by the local of the selection followed by "|") and body the rust of the condition of the selection)) followed by nothing if the selection has a condition, otherwise nothing).
+
+The named of an Accumulate is whether there is a Name within the value of the accumulate such that the name of the name is equal to the variable of the accumulate.
+> Whether the value reads the element.
+
+The last branches of a Choice are (an ElseIf with conditions the rust of the condition of the choice and body (a Tail with value the rust of the chosen of the choice)) followed by the last branches of the other of the choice.
+> A choice that is the last value of another goes on with its `if`.
+
+The last branches of a Value of Procedure are an Else with body (a Tail with value the rust of the value).
+
+The element of a Value of Procedure is (the rule of the first of (each rule of the rules of the procedures such that there is an other of (each Value within the rule) such that the other is equal to the value) if there is a rule of the rules of the procedures such that there is an other of (each Value within the rule) such that the other is equal to the value, the transition of the first of (each branch of the branches of the procedures of the machines of the procedures such that there is an other of (each Value within the branch) such that the other is equal to the value) if there is a branch of the branches of the procedures of the machines of the procedures such that there is an other of (each Value within the branch) such that the other is equal to the value, otherwise the query of the first of (each selection of the selections of the procedures such that there is an other of (each Value within the selection) such that the other is equal to the value)).
+> What a refusal names: the rule, the transition or the query.
+
+The written of a Value of Procedure is whether there is an other of (each Value within the read of the procedures) such that the other is equal to the value.
+> Whether the crate computes the value: a postcondition is proved.
+
+Refuse a Value at the attribute of the value if the value has no capacity and not ((the kind of the value is an IntKind and the initial of the model attribute of the value is an IntLit) or (the kind of the value is a BoolKind and the initial of the model attribute of the value is a BoolLit) or (the kind of the value is an EnumKind and the initial of the model attribute of the value is an EnumLit)): "the initial value does not match the type".
+
+Refuse an Accumulate at the element of the accumulate if the written of the accumulate is equal to true and not (the kind of the stored of the accumulate is an IntKind): "a sum over a list of integers".
+
+Refuse an Accumulate at the element of the accumulate if the written of the accumulate is equal to true and there is a leaf of the leaves of the accumulate such that the scalar of the leaf is equal to false: "a value computed in rounds reads only integers and truths on no_std targets".
+
+Refuse a Repeat at the element of the repeat if the written of the repeat is equal to true and there is a leaf of the leaves of the repeat such that the scalar of the leaf is equal to false: "a value computed in rounds reads only integers and truths on no_std targets".
+
+Refuse an Item at the element of the item if the written of the item is equal to true and not (the kind of the stored of the item is an IntKind): "the first or last value of a list that is not of integers".
+
+Make a SourceFile from a View and a Model and a Target:
+  - banner: "@generated by qed cartridge `rust-no-std` from the model `" followed by the name of the model followed by "`, version " followed by the version of the model followed by "." followed by a new line followed by "Do not edit: change the model, then run `qed gen`."
+  - documentation: (the description of the model followed by a blank line if the model has a description, otherwise "") followed by "No heap, no `unsafe`, no panics: every event returns `Result<(), Refusal>`." followed by a new line followed by "The ranges and rules of the model always hold: the gate proves that no" followed by a new line followed by "event can break a range, and each event checks the rules on its result."
+  - attributes: the texts "#![no_std]" and "#![forbid(unsafe_code)]"
+  - items: an EnumItem from the target followed by (a Function, the fit, from the view followed by nothing if (there is a write of the writes of the branches of the procedures of the machines of the procedures such that (the kind of the stored of the write is an IntKind and not (the value of the write is a Constant))) or (there is an update of the updates of the branches of the procedures of the machines of the procedures such that (the update has a value and the kind of the stored of the update is an IntKind and not (the value of the update is a Constant))) or there is an invocation of the calls of the branches of the procedures of the machines of the procedures such that the kind of the stored of the invocation is an IntKind, otherwise nothing) followed by (a StructItem, the list, from the view followed by an ImplBlock, the list, from the view followed by (an ImplBlock, the integers, from the view followed by nothing if the view has an integer methods, otherwise nothing) followed by an ImplBlock, the equality, from the view followed by an ImplBlock, the reflexivity, from the view if the listed of the view is equal to true, otherwise nothing) followed by an EnumItem from each enum of the enums of the model followed by (a Trait from the model followed by nothing if there is an operation of the operations of the model such that the operation has no cases, otherwise nothing) followed by a Function from each called computation of the called computations of the procedures followed by (for each bounded class of the classes of the view, ((an EnumItem from the statemachine of the model class of the bounded class, and the model class of the bounded class followed by nothing if the bounded class has a machine, otherwise nothing) followed by a StructItem from the bounded class followed by (an ImplBlock, the quiet, from the bounded class followed by nothing if the marked of the bounded class is equal to true, otherwise nothing) followed by an ImplBlock from the bounded class)) followed by a Function, the helper, from each function of the functions of the procedures
+
+Make an EnumItem from a Target:
+> The outcomes an event can be refused with, in the order of the target.
+  - documentation: "Why an event did not happen. The object is then unchanged."
+  - attributes: "#[derive(Debug, Clone, Copy, PartialEq, Eq)]"
+  - name: "Refusal"
+  - variants: a Variant from each status of the statuses of the target such that not (the meaning of the status is equal to "Ok" or the meaning of the status is equal to "InvalidArgument")
+
+Make a Variant from a Status:
+  - documentation: the description of the status
+  - name: the name of the status
+
+Make an EnumItem from an Enum:
+  - documentation: (the description of the enum if the enum has a description, otherwise the name of the enum) followed by a blank line followed by "Model element `" followed by the id of the enum followed by "`."
+  - attributes: "#[derive(Debug, Clone, Copy, PartialEq, Eq)]"
+  - name: the pascal case of the name of the enum
+  - variants: a Variant from each literal of the literals of the enum
+
+Make a Variant from an EnumLiteral:
+  - documentation: the description of the enum literal
+  - name: the pascal case of the name of the enum literal
+
+Make an EnumItem from a StateMachine and a Class:
+  - documentation: (the description of the state machine if the state machine has a description, otherwise "The states of " followed by the name of the state machine followed by " " followed by the name of the class followed by ".") followed by a blank line followed by "Model element `" followed by the id of the state machine followed by "`."
+  - attributes: "#[derive(Debug, Clone, Copy, PartialEq, Eq)]"
+  - name: the state type of the class
+  - variants: a Variant from each state of the states of the state machine
+
+Make a Variant from a State:
+  - documentation: the description of the state
+  - name: the pascal case of the name of the state
+
+Make a Function, the fit, from a View:
+  - documentation: "A calculated value in its attribute's type. The gate proved that it fits" followed by a new line followed by "(rule `R.EffectRange`); if it did not, the event would be refused as a" followed by a new line followed by "broken rule, never panic."
+  - attributes: nothing
+  - head: "fn fit<T: TryFrom<i32>>"
+  - parameters: "value: i32"
+  - result: "Result<T, Refusal>"
+  - body: a Tail with value (a MethodCall with receiver (an Atom with text "T::try_from(value)"), name "map_err" and arguments (a Closure with parameter "|_|" and body (an Atom with text the rule refusal of the target)))
+
+Make a StructItem, the list, from a View:
+  - documentation: "A list of at most `N` values, oldest first: the first `len` elements of" followed by a new line followed by "`items`. No heap; the gate proves that adding never exceeds the maximum" followed by a new line followed by "(rule `R.ListFull`)."
+  - attributes: "#[derive(Debug, Clone, Copy)]"
+  - name: "List<T: Copy, const N: usize>"
+  - fields: (a Field with name "items", type name "[T; N]" and note nothing) followed by a Field with name "len", type name the length type of the view and note nothing
+
+Make an ImplBlock, the list, from a View:
+  - generics: "<T: Copy, const N: usize>"
+  - trait name: nothing
+  - target: "List<T, N>"
+  - bounds: nothing
+  - items: the list methods of the view
+
+Make an ImplBlock, the integers, from a View:
+  - generics: "<T: Copy, const N: usize>"
+  - trait name: nothing
+  - target: "List<T, N>"
+  - bounds: "i32: From<T>"
+  - items: the integer methods of the view
+
+Make an ImplBlock, the equality, from a View:
+  - generics: "<T: Copy + PartialEq, const N: usize>"
+  - trait name: "PartialEq"
+  - target: "List<T, N>"
+  - bounds: nothing
+  - items: a Function with documentation nothing, attributes nothing, head "fn eq", parameters (the texts "&self" and "other: &Self"), result "bool" and body (a Tail with value (an Atom with text "self.as_slice() == other.as_slice()"))
+
+Make an ImplBlock, the reflexivity, from a View:
+  - generics: "<T: Copy + Eq, const N: usize>"
+  - trait name: "Eq"
+  - target: "List<T, N>"
+  - bounds: nothing
+  - items: nothing
+
+Make a Function, the new list, from a View:
+  - documentation: nothing
+  - attributes: nothing
+  - head: "const fn new"
+  - parameters: "fill: T"
+  - result: "Self"
+  - body: a Tail with value (a StructLiteral with name "List" and fields ((a FieldValue with name "items" and value (an Atom with text "[fill; N]")) followed by a FieldValue with name "len" and value (an Integer with value 0)))
+
+Make a Function, the slice, from a View:
+  - documentation: "The values, oldest first."
+  - attributes: "#[must_use]"
+  - head: "pub fn as_slice"
+  - parameters: "&self"
+  - result: "&[T]"
+  - body: a Line with text (("self.items.get(..self.len).unwrap_or(&[])" if the length type of the view is equal to "usize", otherwise "self.items.get(..usize::from(self.len)).unwrap_or(&[])"))
+
+Make a Function, the any, from a View:
+  - documentation: "Whether some value meets `f` (`there is`)."
+  - attributes: "#[inline]"
+  - head: "fn any"
+  - parameters: the texts "&self" and "f: impl Fn(T) -> bool"
+  - result: "bool"
+  - body: (a Loop with head "&x in self.as_slice()" and body (an IfStatement with conditions (a Call with function "f" and arguments (an Atom with text "x")), body (a Return with value (an Atom with text "true")) and alternatives nothing)) followed by a Tail with value (an Atom with text "false")
+
+Make a Function, the all, from a View:
+  - documentation: "Whether every value meets `f` (`for each`)."
+  - attributes: "#[inline]"
+  - head: "fn all"
+  - parameters: the texts "&self" and "f: impl Fn(T) -> bool"
+  - result: "bool"
+  - body: (a Loop with head "&x in self.as_slice()" and body (an IfStatement with conditions (a Unary with operator "Not" and operand (a Call with function "f" and arguments (an Atom with text "x"))), body (a Return with value (an Atom with text "false")) and alternatives nothing)) followed by a Tail with value (an Atom with text "true")
+
+Make a Function, the items, from a View:
+  - documentation: nothing
+  - attributes: nothing
+  - head: "fn items"
+  - parameters: "&self"
+  - result: "impl Iterator<Item = T> + '_"
+  - body: a Line with text "self.as_slice().iter().copied()"
+
+Make a Function, the count, from a View:
+  - documentation: nothing
+  - attributes: nothing
+  - head: "fn count"
+  - parameters: "&self"
+  - result: "i32"
+  - body: a Line with text (("i32::try_from(self.len).unwrap_or(i32::MAX)" if the length type of the view is equal to "usize", otherwise "i32::from(self.len)"))
+
+Make a Function, the push, from a View:
+  - documentation: "Add a value; refused if the list is full, which the gate proved" followed by a new line followed by "cannot happen."
+  - attributes: nothing
+  - head: "fn push"
+  - parameters: the texts "&mut self" and "value: T"
+  - result: "Result<(), Refusal>"
+  - body: (a Let with name "slot" and value (a Chain with root (an Atom with text "self") and links ((an Atom with text "items") followed by (a Call with function "get_mut" and arguments the held length of the view) followed by a Try with operand (a Call with function "ok_or" and arguments (an Atom with text the rule refusal of the target))))) followed by (a Line with text "*slot = value;") followed by (a Line with text "self.len += 1;") followed by a Line with text "Ok(())"
+
+Make a Function, the clear, from a View:
+  - documentation: nothing
+  - attributes: nothing
+  - head: "fn clear"
+  - parameters: "&mut self"
+  - result: nothing
+  - body: a Line with text "self.len = 0;"
+
+Make a Function, the ints, from a View:
+  - documentation: nothing
+  - attributes: nothing
+  - head: "fn ints"
+  - parameters: "&self"
+  - result: "impl Iterator<Item = i32> + '_"
+  - body: a Line with text "self.as_slice().iter().copied().map(i32::from)"
+
+Make a Function, the sum, from a View:
+  - documentation: "The sum, which the gate proved fits (rule `R.Aggregate`)."
+  - attributes: "#[inline]"
+  - head: "fn sum"
+  - parameters: "&self"
+  - result: "i32"
+  - body: (a Line with text "let mut total = 0;") followed by (a Loop with head "&x in self.as_slice()" and body (a Line with text "total += i32::from(x);")) followed by a Line with text "total"
+
+Make a Function, the largest, from a View:
+  - documentation: "The largest value, or `empty` when there is none."
+  - attributes: the texts "#[inline]" and "/// Every value lies within the range whose end is `empty`."
+  - head: "fn largest"
+  - parameters: the texts "&self" and "empty: i32"
+  - result: "i32"
+  - body: (a Line with text "let mut best = empty;") followed by (a Loop with head "&x in self.as_slice()" and body ((a Line with text "let x = i32::from(x);") followed by an IfStatement with conditions (a Binary with left (an Atom with text "x"), operator "Greater" and right (an Atom with text "best")), body (a Line with text "best = x;") and alternatives nothing)) followed by a Line with text "best"
+
+Make a Function, the smallest, from a View:
+  - documentation: "The smallest value, or `empty` when there is none."
+  - attributes: the texts "#[inline]" and "/// Every value lies within the range whose end is `empty`."
+  - head: "fn smallest"
+  - parameters: the texts "&self" and "empty: i32"
+  - result: "i32"
+  - body: (a Line with text "let mut best = empty;") followed by (a Loop with head "&x in self.as_slice()" and body ((a Line with text "let x = i32::from(x);") followed by an IfStatement with conditions (a Binary with left (an Atom with text "x"), operator "Less" and right (an Atom with text "best")), body (a Line with text "best = x;") and alternatives nothing)) followed by a Line with text "best"
+
+Make a Function, the oldest value, from a View:
+  - documentation: "The first value, which the gate proved exists (rule `R.ListEnd`)," followed by a new line followed by "or `empty` when there is none."
+  - attributes: "#[inline]"
+  - head: "fn first"
+  - parameters: the texts "&self" and "empty: i32"
+  - result: "i32"
+  - body: a Line with text ("match self.as_slice().first() {" followed by a new line followed by "    Some(&x) => i32::from(x)," followed by a new line followed by "    None => empty," followed by a new line followed by "}")
+
+Make a Function, the newest value, from a View:
+  - documentation: "The last value, which the gate proved exists (rule `R.ListEnd`)," followed by a new line followed by "or `empty` when there is none."
+  - attributes: "#[inline]"
+  - head: "fn last"
+  - parameters: the texts "&self" and "empty: i32"
+  - result: "i32"
+  - body: a Line with text ("match self.as_slice().last() {" followed by a new line followed by "    Some(&x) => i32::from(x)," followed by a new line followed by "    None => empty," followed by a new line followed by "}")
+
+Make a Function, the any int, from a View:
+  - documentation: "Whether some value meets `f` (`there is`)."
+  - attributes: "#[inline]"
+  - head: "fn any_int"
+  - parameters: the texts "&self" and "f: impl Fn(i32) -> bool"
+  - result: "bool"
+  - body: (a Loop with head "&x in self.as_slice()" and body (an IfStatement with conditions (a Call with function "f" and arguments (a Call with function "i32::from" and arguments (an Atom with text "x"))), body (a Return with value (an Atom with text "true")) and alternatives nothing)) followed by a Tail with value (an Atom with text "false")
+
+Make a Function, the all int, from a View:
+  - documentation: "Whether every value meets `f` (`for each`)."
+  - attributes: "#[inline]"
+  - head: "fn all_int"
+  - parameters: the texts "&self" and "f: impl Fn(i32) -> bool"
+  - result: "bool"
+  - body: (a Loop with head "&x in self.as_slice()" and body (an IfStatement with conditions (a Unary with operator "Not" and operand (a Call with function "f" and arguments (a Call with function "i32::from" and arguments (an Atom with text "x")))), body (a Return with value (an Atom with text "false")) and alternatives nothing)) followed by a Tail with value (an Atom with text "true")
+
+Make a Trait from a Model:
+  - documentation: "The operations the model calls, known by their contracts: implement them" followed by a new line followed by "with the libraries of the target. Integers are passed as `i32`, within the" followed by a new line followed by "stated ranges; a result outside its contract breaks a rule, and the event" followed by a new line followed by "is refused."
+  - name: "Library"
+  - items: a FunctionDeclaration from each operation of the operations of the model such that the operation has no cases
+
+Make a FunctionDeclaration from an Operation:
+> An operation the integrator implements, documented with its contract.
+  - documentation: (the description of the operation if the operation has a description, otherwise "The operation `" followed by the words of the name of the operation followed by "`.") followed by a blank line followed by "Model element `" followed by the id of the operation followed by "`." followed by (a new line if the operation has a params, otherwise "") followed by the concatenation of (for each parameter of the params of the operation, (a new line followed by "- `" followed by the local of the parameter followed by "`: " followed by ("at most " followed by the capacity of the parameter followed by " values" followed by (", each from " followed by the low of the parameter followed by " to " followed by the high of the parameter if the parameter has a range, otherwise "") if the parameter has a capacity, "from " followed by the low of the parameter followed by " to " followed by the high of the parameter if the parameter has a range, otherwise "any value") followed by ".")) followed by a blank line followed by "Gives " followed by ("a value from " followed by the low of the result of the operation followed by " to " followed by the high of the result of the operation if the result of the operation has a range, otherwise "a value") followed by (", or `None` when it refuses (the event is then refused)." if the refuses of the operation is equal to true, otherwise ".")
+  - head: "fn " followed by the identifier of the operation
+  - parameters: "&self" followed by (for each parameter of the params of the operation, (the local of the parameter followed by ": " followed by ("impl Iterator<Item = " followed by the type name of the parameter followed by ">" if the parameter has a capacity, otherwise the type name of the parameter)))
+  - result: the result type of the operation
+
+Make a Function from a Computation:
+> An operation defined by cases: a function whose body the gate proved to
+> meet the contract.
+  - documentation: (the description of the model operation of the computation if the model operation of the computation has a description, otherwise "The operation `" followed by the words of the name of the model operation of the computation followed by "`.") followed by a blank line followed by "Model element `" followed by the operation of the computation followed by "`, a library operation: the gate proved that its" followed by a new line followed by "body meets the contract, so its results are not checked again."
+  - attributes: nothing
+  - head: "fn " followed by the identifier of the model operation of the computation
+  - parameters: for each parameter of the params of the model operation of the computation, (("" if there is a Name within the computation such that the name of the name is equal to the name of the parameter, otherwise "_") followed by the local of the parameter followed by ": " followed by the type name of the parameter)
+  - result: the result type of the model operation of the computation
+  - body: (the answer of the first of the cases of the computation if the first of the cases of the computation has no condition, an IfStatement with conditions the turned of the condition of the first of the cases of the computation, body the answer of the last of the cases of the computation and alternatives (an Else with body the answer of the first of the cases of the computation) if the turned of the computation is equal to true, otherwise an IfStatement with conditions the rust of the condition of the first of the cases of the computation, body the answer of the first of the cases of the computation and alternatives ((for each alternative of the cases of the computation such that the alternative has a condition and not (the alternative is equal to the first of the cases of the computation), an ElseIf with conditions the rust of the condition of the alternative and body the answer of the alternative) followed by (for each alternative of the rest of the computation, an Else with body the answer of the alternative)))
+
+Make a StructItem from a BoundedClass:
+> Each field with its model element, for `qed trace`.
+  - documentation: (the description of the model class of the bounded class if the model class of the bounded class has a description, otherwise "A " followed by the name of the model class of the bounded class followed by ".") followed by a blank line followed by "Model element `" followed by the class of the bounded class followed by "`. Its values change only through its events."
+  - attributes: ("#[derive(Clone, Copy, PartialEq, Eq)]" if the marked of the bounded class is equal to true, otherwise "#[derive(Debug, Clone, Copy, PartialEq, Eq)]")
+  - name: the pascal case of the name of the model class of the bounded class
+  - fields: (for each value of the values of the bounded class, a Field with name the identifier of the value, type name the type name of the value and note the attribute of the value) followed by ((a Field with name the identifier of the statemachine of the model class of the bounded class, type name the state type of the model class of the bounded class and note the machine of the bounded class) followed by nothing if the bounded class has a machine, otherwise nothing)
+
+Make an ImplBlock, the quiet, from a BoundedClass:
+  - generics: nothing
+  - trait name: "core::fmt::Debug"
+  - target: the pascal case of the name of the model class of the bounded class
+  - bounds: nothing
+  - items: a Function with documentation "It holds personal data, which is not printed.", attributes nothing, head "fn fmt", parameters (the texts "&self" and "f: &mut core::fmt::Formatter<'_>"), result "core::fmt::Result" and body (a Line with text ("f.debug_struct(\"" followed by the pascal case of the name of the model class of the bounded class followed by "\").finish_non_exhaustive()"))
+
+Make an ImplBlock from a BoundedClass:
+  - generics: nothing
+  - trait name: nothing
+  - target: the pascal case of the name of the model class of the bounded class
+  - bounds: nothing
+  - items: a Function, the new, from the bounded class followed by a Function, the getter, from each value of the values of the bounded class followed by (a Function, the state, from the statemachine of the model class of the bounded class, and the model class of the bounded class followed by nothing if the bounded class has a machine, otherwise nothing) followed by a Function, the rules, from the bounded class followed by a Function, the event, from each procedure of the machine procedures of the bounded class, and the bounded class followed by a Function, the query, from each selection of the class selections of the bounded class followed by (a Function, the commit, from the bounded class followed by nothing if the bounded class has an events, otherwise nothing)
+
+Make a Function, the new, from a BoundedClass:
+  - documentation: "A new " followed by the name of the model class of the bounded class followed by " with its initial values" followed by (", in its initial state" if the bounded class has a machine, otherwise "") followed by "." followed by a blank line followed by "# Errors" followed by a blank line followed by "`" followed by the rule refusal of the target followed by "` if the initial values break a rule."
+  - attributes: nothing
+  - head: "pub fn new"
+  - parameters: nothing
+  - result: "Result<Self, Refusal>"
+  - body: (a Let with name the local of the model class of the bounded class and value (a StructLiteral with name the pascal case of the name of the model class of the bounded class and fields ((for each value of the values of the bounded class, a FieldValue with name the identifier of the value and value the initial value of the value) followed by ((a FieldValue with name the identifier of the statemachine of the model class of the bounded class and value (an Atom with text the path of the State identified by the initial of the statemachine of the model class of the bounded class)) followed by nothing if the bounded class has a machine, otherwise nothing)))) followed by an IfStatement with conditions (an Atom with text (the local of the model class of the bounded class followed by ".rules_hold()")), body (a Tail with value (a Call with function "Ok" and arguments (an Atom with text the local of the model class of the bounded class))) and alternatives (an Else with body (a Tail with value (a Call with function "Err" and arguments (an Atom with text the rule refusal of the target))))
+
+Make a Function, the getter, from a Value:
+  - documentation: (the description of the model attribute of the value if the model attribute of the value has a description, otherwise "The " followed by the words of the name of the model attribute of the value followed by " of the " followed by the name of the model class of the owner of the value followed by ".") followed by the bounds of the value followed by a blank line followed by "Model element `" followed by the attribute of the value followed by "`."
+  - attributes: "#[must_use]"
+  - head: "pub fn " followed by the identifier of the value
+  - parameters: "&self"
+  - result: ("&[" followed by the type name of the kind of the value followed by "]" if the value has a capacity, otherwise the type name of the kind of the value)
+  - body: a Tail with value (an Atom with text ("self." followed by the identifier of the value followed by (".as_slice()" if the value has a capacity, otherwise "")))
+
+Make a Function, the state, from a StateMachine and a Class:
+  - documentation: "The current state of `" followed by the name of the state machine followed by "`." followed by a blank line followed by "Model element `" followed by the id of the state machine followed by "`."
+  - attributes: "#[must_use]"
+  - head: "pub fn " followed by the identifier of the state machine
+  - parameters: "&self"
+  - result: the state type of the class
+  - body: a Tail with value (an Atom with text ("self." followed by the identifier of the state machine))
+
+Make a Function, the rules, from a BoundedClass:
+  - documentation: "Whether the ranges and rules of the model hold."
+  - attributes: "#[must_use]"
+  - head: "pub fn rules_hold"
+  - parameters: "&self"
+  - result: "bool"
+  - body: ((for each value of the values of the bounded class such that the kind of the value is an IntKind and the value has no capacity and (the checked of the value is equal to true or there is a Field within the class rules of the bounded class such that the attribute of the field is equal to the attribute of the value), the held of the value) followed by (a Line with text "let mut holds = true;") followed by the checks of the bounded class followed by a Line with text "holds" if the bounded class has a checks, otherwise a Line with text "true")
+
+Make a Function, the commit, from a BoundedClass:
+  - documentation: "Keep the result of an event if the ranges and rules hold on it." followed by a new line followed by "By reference whatever the state's size: a state with lists is too" followed by a new line followed by "large to copy, one of a few bytes would be passed by value."
+  - attributes: "#[allow(clippy::trivially_copy_pass_by_ref)]"
+  - head: "fn commit"
+  - parameters: the texts "&mut self" and "next: &Self"
+  - result: "Result<(), Refusal>"
+  - body: an IfStatement with conditions (an Atom with text "next.rules_hold()"), body ((a Line with text "*self = *next;") followed by a Line with text "Ok(())") and alternatives (an Else with body (a Tail with value (a Call with function "Err" and arguments (an Atom with text the rule refusal of the target))))
+
+Make a Function, the event, from a Procedure and a BoundedClass:
+> The branches tried in order on a copy of the object, the copy kept only
+> if the rules hold; the arguments checked first.
+  - documentation: "The event `" followed by the words of the event of the procedure followed by "`." followed by the concatenation of (for each branch of the branches of the procedure, (a blank line followed by "- `" followed by the transition of the branch followed by "`" followed by (":" followed by a new line followed by the description of the Transition identified by the transition of the branch indented by 2 if the Transition identified by the transition of the branch has a description, otherwise ""))) followed by a blank line followed by "# Errors" followed by a blank line followed by "The object is unchanged, and the event refused with:" followed by (a new line followed by "- `" followed by the range refusal of the target followed by "` unless " followed by the concatenation of (for each argument of the ranged of the procedure, (("" if the argument is equal to the first of the ranged of the procedure, otherwise "; ") followed by "the " followed by the words of the name of the argument followed by " is from " followed by the low of the range of the argument followed by " to " followed by the high of the range of the argument)) followed by ";" if the procedure has a ranged, otherwise "") followed by a new line followed by "- `" followed by the state refusal of the target followed by "` in a state without a transition on it;" followed by (a new line followed by "- `" followed by the condition refusal of the target followed by "` " followed by the failures of the procedure followed by ";" if the failures of the procedure is not equal to "", otherwise "") followed by a new line followed by "- `" followed by the rule refusal of the target followed by "` if its result would break a rule."
+  - attributes: nothing
+  - head: "pub fn " followed by the identifier of the first of (each event of the events of the bounded class such that the name of the event is equal to the event of the procedure)
+  - parameters: "&mut self" followed by (for each argument of the arguments of the procedure and each parameter of the params of the event of the Transition identified by the transition of the first of the branches of the procedure, (("" if the read of the argument is equal to true, otherwise "_") followed by the local of the argument followed by ": " followed by the type name of the parameter)) followed by ("library: &impl Library" if the bridged of the procedure is equal to true, otherwise nothing)
+  - result: "Result<(), Refusal>"
+  - body: the check of the ranged of the procedure followed by (for each value of the values of the bounded class such that the kind of the value is an IntKind and the value has no capacity and there is a Field within the read of the branches of the procedure such that the attribute of the field is equal to the attribute of the value, the held of the value) followed by (a Let with name "mut next" and value (an Atom with text "*self")) followed by (an IfStatement with conditions the tests of the first of the branches of the procedure, body the statements of the first of the branches of the procedure and alternatives ((for each branch of the branches of the procedure such that not (the branch is equal to the first of the branches of the procedure), an ElseIf with conditions the tests of the branch and body the statements of the branch) followed by (for each source of the refused of the procedure, an ElseIf with conditions (a Binary with left (an Atom with text ("self." followed by the identifier of the statemachine of the model class of the bounded class)), operator "Equal" and right (an Atom with text the path of the State identified by the source)) and body ((a Comment with text (the words of the event of the procedure followed by " in " followed by the name of the State identified by the source followed by ": no condition holds")) followed by a Return with value (a Call with function "Err" and arguments (an Atom with text the condition refusal of the target)))) followed by an Else with body ((a Comment with text (the machine of the bounded class followed by ": " followed by the words of the event of the procedure followed by " is not allowed in this state")) followed by a Return with value (a Call with function "Err" and arguments (an Atom with text the state refusal of the target))))) followed by a Tail with value (an Atom with text "self.commit(&next)")
+
+Make a Function, the query, from a Selection:
+> A method that gives the elements of a list that meet a condition: an
+> iterator needs no storage. At the start of a line, the short root `self`
+> takes its field, as rustfmt writes it.
+  - documentation: (the description of the model query of the selection if the model query of the selection has a description, otherwise "The query `" followed by the words of the name of the model query of the selection followed by "`.") followed by a blank line followed by "Model element `" followed by the query of the selection followed by "`." followed by (a blank line followed by "# Errors" followed by a blank line followed by "`" followed by the range refusal of the target followed by "` if a parameter is outside its range." if the selection has a ranged, otherwise "")
+  - attributes: nothing
+  - head: "pub fn " followed by the identifier of the model query of the selection
+  - parameters: "&self" followed by (for each parameter of the params of the model query of the selection, (("" if there is a Name within the selection such that the name of the name is equal to the name of the parameter, otherwise "_") followed by the local of the parameter followed by ": " followed by the type name of the parameter))
+  - result: ("Result<" followed by the answers of the selection followed by ", Refusal>" if the selection has a ranged, otherwise the answers of the selection)
+  - body: (for each parameter of the ranged of the selection, an IfStatement with conditions (a Unary with operator "Not" and operand (a MethodCall with receiver (a Paren with inner (an Interval with low (an Integer with value the min of the range of the parameter) and high (an Integer with value the max of the range of the parameter))), name "contains" and arguments (a Unary with operator "Borrow" and operand (an Atom with text the local of the parameter)))), body (a Return with value (a Call with function "Err" and arguments (an Atom with text the range refusal of the target))) and alternatives nothing) followed by (for each value of the values of the owner of the stored list of the selection such that the kind of the value is an IntKind and the value has no capacity and there is a Field within the selection such that the attribute of the field is equal to the attribute of the value, the held of the value) followed by (a Tail with value (a Call with function "Ok" and arguments (a Chain with root (an Atom with text "self") and links ((an Atom with text the identifier of the stored list of the selection) followed by the links of the selection))) if the selection has a ranged, otherwise a Tail with value (a Chain with root (an Atom with text ("self." followed by the identifier of the stored list of the selection)) and links the links of the selection))
+
+Make a Function, the helper, from an Accumulate:
+  - documentation: "A sum over a list, which the gate proved fits."
+  - attributes: nothing
+  - head: "fn " followed by the helper name of the accumulate
+  - parameters: (the list name of the accumulate followed by ": &" followed by the type name of the stored of the accumulate) followed by ((the this of the accumulate followed by ": &" followed by the class type of the accumulate) followed by nothing if the reads of the accumulate is equal to true, otherwise nothing) followed by the declared of the accumulate
+  - result: "i32"
+  - body: (a Line with text ("let mut " followed by the total name of the accumulate followed by " = 0;")) followed by (a Loop with head (("&" followed by the element name of the accumulate if the named of the accumulate is equal to true, otherwise "_") followed by " in " followed by the list name of the accumulate followed by ".as_slice()") and body (((a Let with name the local of the accumulate and value ((an Atom with text the element name of the accumulate if the type name of the kind of the stored of the accumulate is equal to "i32", otherwise a Call with function "i32::from" and arguments (an Atom with text the element name of the accumulate)))) followed by nothing if the named of the accumulate is equal to true, otherwise nothing) followed by an Assignment with target the total name of the accumulate, operator "+=" and value the rust of the value of the accumulate)) followed by a Tail with value (an Atom with text the total name of the accumulate)
+
+Make a Function, the helper, from a Repeat:
+  - documentation: "A value computed in at most " followed by the rounds of the repeat followed by " rounds."
+  - attributes: nothing
+  - head: "fn " followed by the helper name of the repeat
+  - parameters: ((the this of the repeat followed by ": &" followed by the class type of the repeat) followed by nothing if the reads of the repeat is equal to true, otherwise nothing) followed by the declared of the repeat followed by (the start name of the repeat followed by ": i32")
+  - result: "i32"
+  - body: (a Line with text ("let mut " followed by the local of the repeat followed by " = " followed by the start name of the repeat followed by ";")) followed by (a Loop with head ("_ in 0.." followed by the rounds of the repeat) and body ((an IfStatement with conditions ((the rust of the stop of the repeat if the binding of the stop of the repeat is less than 2, otherwise the conjuncts of the stop of the repeat)), body (a Line with text "break;") and alternatives nothing) followed by (a Let with name "next" and value the rust of the step of the repeat) followed by a Line with text (the local of the repeat followed by " = next;"))) followed by a Tail with value (an Atom with text the local of the repeat)
+
+Make a Function, the helper, from a Choice:
+  - documentation: "A value chosen by conditions."
+  - attributes: nothing
+  - head: "fn " followed by the helper name of the choice
+  - parameters: (for each listed of the lists of the choice, (the identifier of the stored of the listed followed by ": &" followed by the type name of the stored of the listed)) followed by the declared of the choice
+  - result: "i32"
+  - body: an IfStatement with conditions the rust of the condition of the choice, body (a Tail with value the rust of the chosen of the choice) and alternatives the last branches of the other of the choice

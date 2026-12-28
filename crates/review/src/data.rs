@@ -2,8 +2,11 @@
 //! program turns into words of its own.
 
 use qed_model::ir::Model;
-use qed_model::library::{Alteration, Change, Element as Said, ElementKind as Of, Hazard, Stake};
+use qed_model::library::{
+    Alteration, Change, Consequence, Element as Said, ElementKind as Of, Hazard, Stake,
+};
 use qed_model::merging;
+use qed_model::telling::{Aspect, HazardTold};
 use qed_model::tuml::{Element, ElementKind, PrintError, names::last_segment};
 
 use crate::changes::{Comparison, Kind, name};
@@ -38,6 +41,10 @@ pub fn data(
                 .filter(|h| h.item == k)
                 .map(|h| Hazard {
                     stake: stake(h.category),
+                    consequence: h.told.consequence.clone(),
+                    property: property(&h.told).map(str::to_string),
+                    old: h.told.old.clone(),
+                    new: h.told.new.clone(),
                     sentence: h.sentence.clone(),
                 })
                 .collect(),
@@ -63,7 +70,27 @@ pub fn written(e: &Element) -> Said {
     }
 }
 
-fn alteration(k: Kind) -> Alteration {
+/// What of the element a hazard is about, by its name in the metamodel.
+fn property(h: &HazardTold) -> Option<&'static str> {
+    use Consequence as C;
+    Some(match (&h.aspect, &h.consequence) {
+        (Some(Aspect::TypeOfValues), _) => "type",
+        (Some(Aspect::HowMany), _) => "multiplicity",
+        (Some(Aspect::Bounds), _) | (None, C::NeedsMemory) => "range",
+        (Some(Aspect::Secrecy | Aspect::Privacy), _) => "sensitivity",
+        (Some(Aspect::Comparison), _) | (None, C::ConditionGone | C::ConditionChanged) => "guard",
+        (Some(Aspect::Doing), _) => "effect",
+        (Some(Aspect::Parameters), _) => "params",
+        (Some(Aspect::BecomesOther | Aspect::BecomesNone), _) => "target",
+        (Some(Aspect::EventRefused), _) => "event",
+        (Some(Aspect::Result | Aspect::Answer), _) => "condition",
+        (None, C::StartsOtherwise) => "initial",
+        (None, C::HoldsOthers | C::FollowsOthers) => "parent",
+        (None, _) => return None,
+    })
+}
+
+pub(crate) fn alteration(k: Kind) -> Alteration {
     match k {
         Kind::Added => Alteration::Added,
         Kind::Changed => Alteration::Changed,
@@ -83,7 +110,7 @@ fn stake(c: Category) -> Stake {
     }
 }
 
-fn kind(k: ElementKind) -> Of {
+pub(crate) fn kind(k: ElementKind) -> Of {
     match k {
         ElementKind::Model => Of::WholeModel,
         ElementKind::Enum => Of::Enumeration,
@@ -94,8 +121,8 @@ fn kind(k: ElementKind) -> Of {
         ElementKind::Derived => Of::DerivedValue,
         ElementKind::Rule => Of::Rule,
         ElementKind::StateMachine => Of::StateMachine,
-        // What a state does when it is entered or left is part of it.
-        ElementKind::State | ElementKind::Action => Of::State,
+        ElementKind::State => Of::State,
+        ElementKind::Action => Of::StateAction,
         ElementKind::Transition => Of::Transition,
         ElementKind::Association => Of::Association,
         ElementKind::End => Of::AssociationEnd,

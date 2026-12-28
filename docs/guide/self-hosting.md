@@ -351,13 +351,26 @@ and so is the module of each class; what the Rust that built them wrote is
 recorded for a test.
 
 [`model/self/rust.tuml`](../../model/self/rust.tuml) is the part of Rust
-qed writes for `no_std` targets (a source file, its items, and the
-statements of its events and rules), printed by
+qed writes for `no_std` targets: a source file, its items, and the
+statements and expressions of its functions. The transformation
+[`model/transformations/rust-no-std.tuml`](../../model/transformations/rust-no-std.tuml)
+makes the crate's source from the bounded view, the procedures, the model
+and the Rust target, and
 [`model/grammar/rust.print.ebnf`](../../model/grammar/rust.print.ebnf)
-for the `rust-no-std` cartridge: where rustfmt decides by width (a
-signature, an assignment, the conditions of an `if`), the grammar takes
-the first layout that fits (`? fits ?`). Expressions are still laid out by
-`cartridge-api/src/rust_layout.rs` (roadmap step 54d, slice 4).
+prints it as rustfmt lays Rust out: where rustfmt decides by width (a
+signature, an assignment, the conditions of an `if`, a chain of calls),
+the grammar takes the first layout that fits (`? fits ?`, `? group 60 ?`),
+and the notes of a structure's fields line up (`? align ?`). The
+`rust-no-std` cartridge checks the names, runs them and writes
+`Cargo.toml`. What the Rust printer they replaced wrote is recorded, as for
+C.
+
+What the C, the `no_std` Rust and the SystemVerilog transformations read
+of a model alike (the class an event belongs to, the type an integer is
+stored in, the names a value reads) is written once, in
+[`bounded-reading.tuml`](../../model/transformations/bounded-reading.tuml),
+which the three use ([using another
+transformation](transformations.md#using-another-transformation)).
 
 [`model/self/data-types.tuml`](../../model/self/data-types.tuml) says what
 the types of a model's data are, whatever the language: records, unions,
@@ -706,7 +719,7 @@ none, an event not taken changes nothing). The engine's has six: it runs
 only on the metamodels the transformation names, with one instance of
 each; its output is an object of a class of the target metamodel and has no
 refusals; a refusal gives its reasons; derived attributes are computed
-within one another at most 64 deep.
+within one another at most 256 deep.
 
 **Checked at the boundary.** The self cartridge generates the rules as
 Rust methods (`qed_model::interpreters`, `Firing::values_end_within_their_bounds`)
@@ -748,6 +761,7 @@ of `qed gen self` for `self.tuml` and `structure.tuml`, the compiled
 transformation and the canonical files for `tuml.tuml`, the SQL printer it
 replaced for `sql.tuml`, the C run back to back with the simulator and
 the recorded outputs of the C printer it replaced for `c-embedded.tuml`,
+the same of the Rust for `rust-no-std.tuml`,
 the builder of the package it replaces for `verilog.tuml`, and the
 printing tests for `alf.tuml`.
 
@@ -896,6 +910,19 @@ over it as an instance of `qed.tuml`: a condition on its elements is
 evaluated by the gate's evaluator of instances, the model written as
 instances of its metamodel, and what names an element is found through the
 metamodel's own references, whatever class holds them.
+
+The summary of [a plan](plan.md) (step 64a) goes one step further: it is prose, and Rust
+words none of it. A plan is an instance of [`plan.tuml`](../../model/self/plan.tuml); a transformation
+([`plan-summary.tuml`](../../model/transformations/plan-summary.tuml)) chooses what to tell,
+groups it, counts it and puts the most serious first, and makes the statements of
+[`summary.tuml`](../../model/self/summary.tuml); a printing grammar
+([`summary.print.ebnf`](../../model/grammar/summary.print.ebnf)) says each, in the singular or
+the plural. Both are run as they are, not compiled.
+What a review says of each change and of each hazard is made the same way (step 64e):
+`crates/review` finds the facts ([`telling.tuml`](../../model/self/telling.tuml)), and
+[`telling.print.ebnf`](../../model/grammar/telling.print.ebnf) has every sentence. The Rust that wrote them before
+is kept as the oracle of a test, which compares the two on every recorded session, on every model that
+comes, goes or becomes another, and on edits that reach each kind of hazard.
 
 Transformations are read from their grammar too
 ([`model/grammar/transformation.print.ebnf`](../../model/grammar/transformation.print.ebnf),

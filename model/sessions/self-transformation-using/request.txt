@@ -1,0 +1,5 @@
+A transformation uses another's definitions and mappings, as a model uses
+a model: `using BoundedReading` in its first sentence. One that only
+defines attributes names no target. `each Call within the rule` gives
+every object of a class inside a value, and the pascal case of a name is
+how Rust names a type (steps 54d and 56c, the `rust-no-std` cartridge).

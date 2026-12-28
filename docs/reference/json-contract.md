@@ -2,7 +2,7 @@
 
 Programs that build on qed (such as ink, editors and coding agents) call the
 `qed` binary and read its result as JSON. `qed parse`, `qed check`,
-`qed apply`, `qed may`, `qed merge` and `qed ask` with `--format json` (or `--json`) print one object per run, in
+`qed apply`, `qed plan`, `qed may`, `qed merge` and `qed ask` with `--format json` (or `--json`) print one object per run, in
 one documented shape, whatever happened. The exit status is 0 when the run
 passes and 1 when it does not (3 when `qed apply` is given a refusal, 4 when a change [needs an approval](../guide/ownership.md)). The [library](../guide/library.md) gives the
 same object, byte for byte, as the `json` of its results.
@@ -32,7 +32,7 @@ same object, byte for byte, as the `json` of its results.
 | Key | Value |
 | --- | --- |
 | `format` | `"qed.v1"`, the version of this contract |
-| `command` | `"parse"`, `"check"`, `"apply"`, `"may"`, `"merge"`, `"ask"` or `"evaluate"` |
+| `command` | `"parse"`, `"check"`, `"apply"`, `"plan"`, `"may"`, `"merge"`, `"ask"` or `"evaluate"` |
 | `file` | the model file the command was given |
 | `passes` | `true` when no problem is an error |
 | `checked` | only in a result of the library without a gate: `false`, with `passes` false too, since nothing was checked |
@@ -97,6 +97,17 @@ same object, byte for byte, as the `json` of its results.
   while one is there. With one state only, just the problems of the policy.
   `apply` has `accepted` and `decision` too in a project with a policy; there
   `W.Approval` is among the problems only when the policy refuses the change.
+- `plan` ([What a change will do](../guide/plan.md)): `summary`, the sentences for a person;
+  `corrections`, what `--fix` corrected; and `plan`, by its [schema](plan.v1.schema.json), the same
+  object that `--out` keeps: `format` (`"qed.plan.v1"`), `file`, `name`, `change` (the digest that
+  approvals carry), `ruling` (`Accepted`, `Refused`, `NotRead`, `Conflicts`, `Declined`,
+  `NotJudged`), `problems`, `patches` or `state`, `models` (those that are written), `changes`, each with
+  its `hazards` (`stake`, `consequence`, `property`, `old`, `new`, `sentence`), `profiles` with every
+  file that differs, `requirements`, `checks` (what to run again), `decision`, `unknown`, and `origin`,
+  what it was made from. The `problems` of the contract are those of the plan and of the policy; a
+  missing approval is in the `decision` only, and the exit status is then 4.
+  `apply` of a kept plan has `applied`, `accepted` and `decision`, and a problem of rule `Read` for
+  everything that has changed since.
 - `diff`: a refusal only (a model or a patch that does not read). What
   changes has [an object of its own](../guide/review.md#for-tools).
 - `evaluate`: what [facts](../guide/evaluate.md) give on the rules.

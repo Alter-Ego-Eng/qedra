@@ -1,0 +1,251 @@
+Transformation PlanSummary, version 1, from Plan to Summary.
+> The summary of a plan, and its lists (step 64a). It chooses, groups, counts
+> and orders the facts of the plan, and `model/grammar/summary.print.ebnf`
+> says them. The most serious comes first, and each hazard is told or
+> counted. What people wrote stays a value, never a part of a sentence.
+
+The element of a Change is (the old of the change if the change has an old, otherwise the new of the change).
+> As people know it: under its old name.
+
+The noun of a Change is ("model" if the kind of the change is equal to "WholeModel", "enumeration" if the kind of the change is equal to "Enumeration", "value" if the kind of the change is equal to "Choice", "class" if the kind of the change is equal to "Class", "computed value" if the kind of the change is equal to "DerivedValue", "rule" if the kind of the change is equal to "Rule", "state machine" if the kind of the change is equal to "StateMachine", "state" if the kind of the change is equal to "State", "action" if the kind of the change is equal to "StateAction", "transition" if the kind of the change is equal to "Transition", "association" if the kind of the change is equal to "Association", "end" if the kind of the change is equal to "AssociationEnd", "operation" if the kind of the change is equal to "Operation", "query" if the kind of the change is equal to "Query", "requirement" if the kind of the change is equal to "Requirement", "element defined in code" if the kind of the change is equal to "CodeElement", "object" if the kind of the change is equal to "Instance", "value" if the kind of the change is equal to "InstanceValue", "preference" if the kind of the change is equal to "Preference", "actor" if the kind of the change is equal to "Actor", "right" if the kind of the change is equal to "Right", "kind of text" if the kind of the change is equal to "TextKind", otherwise "attribute").
+
+The nouns of a Change is ("kinds of text" if the kind of the change is equal to "TextKind", "elements defined in code" if the kind of the change is equal to "CodeElement", otherwise the plural of the noun of the change).
+
+The owner of a PlannedChange is (the owner of the element of the change of the planned change if the element of the change of the planned change has an owner, otherwise nothing).
+
+The newness of a PlannedChange is ("new " if the alteration of the change of the planned change is equal to "Added", otherwise "").
+
+The group of a PlannedChange is the newness of the planned change followed by the noun of the change of the planned change followed by " " followed by (the owner of the planned change if the planned change has an owner, otherwise "").
+> What is told together: one kind of element, of one owner, new or not.
+
+The wholes of a PlannedChange are each other of the changes of the plan such that the alteration of the change of the other is equal to the alteration of the change of the planned change and (the alteration of the change of the other is equal to "Added" or the alteration of the change of the other is equal to "Removed") and the kind of the change of the other is not equal to "Transition" and the label of the other is equal to (the owner of the planned change if the planned change has an owner, otherwise "").
+> What it comes or goes with: a class, for its attributes.
+
+The hazardous of a PlannedChange is whether the number of the hazards of the change of the planned change is greater than 0.
+
+The covered of a PlannedChange is whether there is a whole of the wholes of the planned change such that the hazardous of the whole is equal to true.
+> Whether what comes of it is told of its whole: what is stored of a class
+> is lost with its attributes.
+
+The ranks of a Plan are the texts "RuleGone", "ConditionGone", "ConditionReversed", "ConditionWeaker", "Unbounded", "Exposed", "MayDoMore", "ConditionChanged", "RuleChanged", "Lost", "Converted", "HoldsOthers", "Missing", "MayNotFit", "Withdrawn", "Renamed", "CallsOtherwise", "NoLongerHappens", "ConditionStricter", "FollowsOthers", "BehavesOtherwise", "StartsOtherwise", "AcceptsMore" and "NeedsMemory".
+> What may come of a change, the most serious first.
+
+The open of a Plan are each planned change of the changes of the plan such that the covered of the planned change is equal to false.
+
+The stored ranks of a Plan are the texts "Lost", "Converted", "HoldsOthers", "Missing" and "MayNotFit".
+> Those of stored data.
+
+The told ranks of a Plan are each rank of the ranks of the plan such that the stores of the plan is equal to true or not (there is an other of the stored ranks of the plan such that the other is equal to the rank).
+> A model that nothing stores has no stored data to warn of: these are
+> counted.
+
+The leads of a Plan are for each rank of the told ranks of the plan such that there is a hazard of the hazards of the change of the open of the plan such that the consequence of the hazard is equal to the rank, the first of (each hazard of the hazards of the change of the open of the plan such that the consequence of the hazard is equal to the rank).
+> The first hazard of each consequence there is.
+
+The told leads of a Plan are each item of the leads of the plan such that the number of the part of the leads of the plan before the item is less than 6.
+
+The untold hazards of a Plan are for each planned change of the changes of the plan, each hazard of the hazards of the change of the planned change such that the covered of the planned change is equal to true or not (there is a lead of the told leads of the plan such that the consequence of the lead is equal to the consequence of the hazard).
+
+The sharers of a Hazard are each planned change of the open of the plan such that there is an other of the hazards of the change of the planned change such that the consequence of the other is equal to the consequence of the hazard.
+
+The parties of a Hazard are each planned change of the sharers of the hazard such that the planned change is equal to the first of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change).
+> The first of each group.
+
+The told parties of a Hazard are each item of the parties of the hazard such that the number of the part of the parties of the hazard before the item is less than 3.
+
+The rest of a Hazard are each planned change of the sharers of the hazard such that not (there is a party of the told parties of the hazard such that the group of the party is equal to the group of the planned change).
+
+The told of a PlannedChange is whether there is a hazard of the hazards of the change of the planned change such that there is a lead of the told leads of the plan such that the consequence of the lead is equal to the consequence of the hazard.
+> Whether a danger names it, and says what is done to it.
+
+The left of a Plan are each planned change of the changes of the plan such that the wording of the change of the planned change is equal to false and the told of the planned change is equal to false and the number of the wholes of the planned change is equal to 0.
+
+The worded of a Plan are each planned change of the changes of the plan such that the wording of the change of the planned change is equal to true and the told of the planned change is equal to false.
+
+The like of a PlannedChange are each other of the left of the plan such that the alteration of the change of the other is equal to the alteration of the change of the planned change.
+
+The kin of a PlannedChange are each other of the like of the planned change such that the group of the other is equal to the group of the planned change.
+
+The heads of a PlannedChange are each other of the like of the planned change such that the other is equal to the first of the kin of the other.
+> The first of each group of the changes done alike.
+
+The told heads of a PlannedChange are each item of the heads of the planned change such that the number of the part of the heads of the planned change before the item is less than 3.
+
+The unnamed of a PlannedChange are each other of the like of the planned change such that not (there is a head of the told heads of the planned change such that the group of the head is equal to the group of the other).
+
+The acts of a Plan are for each alteration of the texts "Added", "Changed", "Renamed", "Moved" and "Removed" such that there is a planned change of the left of the plan such that the alteration of the change of the planned change is equal to the alteration, the first of (each planned change of the left of the plan such that the alteration of the change of the planned change is equal to the alteration).
+
+The errors of a Plan are each obstacle of the problems of the plan such that the severity of the problem of the obstacle is equal to "Error".
+
+The held of a Plan are each planned patch of the patches of the plan such that the applied of the planned patch is equal to false.
+
+The rewritten of a Plan are each planned file of the files of the profiles of the plan such that the edited of the planned file is equal to true.
+
+The coming of a PlannedProfile are each planned file of the files of the planned profile such that the follows of the planned file is equal to true and not (the alteration of the planned file is equal to "Removed").
+> The files that differ after the change because of it.
+
+The going of a Plan are each planned file of the files of the profiles of the plan such that the follows of the planned file is equal to true and the alteration of the planned file is equal to "Removed".
+
+The faces of a Plan are each planned file of the files of the profiles of the plan such that the follows of the planned file is equal to true and the interface of the planned file is equal to true.
+
+The stopped of a Plan are each planned profile of the profiles of the plan such that the planned profile has a refusal and the planned profile has no earlier refusal.
+
+The asked of a Plan are (the lacks of the decision of the plan if the plan has a decision, otherwise nothing).
+
+The told faces of a Plan are each item of the faces of the plan such that the number of the part of the faces of the plan before the item is less than 2.
+
+The told requirements of a Plan are each item of the requirements of the plan such that the number of the part of the requirements of the plan before the item is less than 3.
+
+The told held of a Plan are each item of the held of the plan such that the number of the part of the held of the plan before the item is less than 3.
+
+The told asked of a Plan are each item of the asked of the plan such that the number of the part of the asked of the plan before the item is less than 3.
+
+The told candidates of a Lack are each item of the candidates of the lack such that the number of the part of the candidates of the lack before the item is less than 3.
+
+The told names of a Relocation are each item of the names of the relocation such that the number of the part of the names of the relocation before the item is less than 3.
+
+Make a Summary from a Plan:
+  - statements: (a NotRead from the plan if the ruling of the plan is equal to "NotRead", otherwise nothing) followed by (a Clash from the plan if the ruling of the plan is equal to "Conflicts", otherwise nothing) followed by (a Broken from the plan if the ruling of the plan is equal to "Refused", otherwise nothing) followed by (a FirstProblem from the first of the errors of the plan, and the plan if the number of the errors of the plan is greater than 0, otherwise nothing) followed by (a SaysNo from the plan if the ruling of the plan is equal to "Declined", otherwise nothing) followed by (a LeftOut from the plan if the number of the held of the plan is greater than 0 and the number of the held of the plan is less than the number of the patches of the plan, otherwise nothing) followed by (an Unjudged from the plan if the ruling of the plan is equal to "NotJudged", otherwise nothing) followed by (a PolicyWrong from the plan if there is an obstacle of the policy problems of the plan such that the severity of the problem of the obstacle is equal to "Error", otherwise nothing) followed by a Danger from each lead of the told leads of the plan followed by (a MoreDangers from the plan if the number of the untold hazards of the plan is greater than 0, otherwise nothing) followed by (an Overwritten from the plan if the number of the rewritten of the plan is greater than 0, otherwise nothing) followed by (a NotGenerated from the plan if the number of the stopped of the plan is greater than 0, otherwise nothing) followed by (a Nothing from the plan if (the ruling of the plan is equal to "Accepted" or the ruling of the plan is equal to "NotJudged") and the number of the changes of the plan is equal to 0 and the plan has no moved, otherwise nothing) followed by (an Accepted from the plan if the ruling of the plan is equal to "Accepted" and the number of the changes of the plan is greater than 0 and (the number of the left of the plan is greater than 0 or the number of the worded of the plan is less than the number of the changes of the plan), otherwise nothing) followed by (a Told from the plan if the number of the worded of the plan is greater than 0, otherwise nothing) followed by (a Moving from the moved of the plan if the plan has a moved, otherwise nothing) followed by (a Files from the plan if the number of the coming of the profiles of the plan is greater than 0, otherwise nothing) followed by (a Gone from the plan if the number of the going of the plan is greater than 0, otherwise nothing) followed by (an Interfaces from the plan if the number of the faces of the plan is greater than 0, otherwise nothing) followed by (a NotKnown from the plan if there is an unknown of the unknown of the plan such that (the unknown is equal to "StoredData" or the unknown is equal to "Callers"), otherwise nothing) followed by (an Approvals from the plan if the number of the asked of the plan is greater than 0, otherwise nothing) followed by (an Evidence from the plan if the number of the requirements of the plan is greater than 0, otherwise nothing) followed by (a Repeat from the plan if the number of the checks of the plan is greater than 0, otherwise nothing)
+
+Make a NotRead from a Plan:
+  - problems: the number of the errors of the plan
+  - one: whether the number of the errors of the plan is equal to 1
+
+Make a Clash from a Plan:
+  - problems: the number of the errors of the plan
+  - one: whether the number of the errors of the plan is equal to 1
+
+Make a Broken from a Plan:
+  - problems: the number of the errors of the plan
+  - one: whether the number of the errors of the plan is equal to 1
+
+Make a FirstProblem from an Obstacle and a Plan:
+  - element: the element of the problem of the obstacle
+  - means: the means of the obstacle
+  - message: (nothing if the obstacle has a means, otherwise the message of the problem of the obstacle)
+  - rule: the rule of the problem of the obstacle
+  - line: (the line of the location of the problem of the obstacle if the problem of the obstacle has a location, otherwise nothing)
+  - file: (the file of the location of the problem of the obstacle if the problem of the obstacle has a location, otherwise nothing)
+  - only: whether the number of the errors of the plan is equal to 1
+
+Make a SaysNo from a Plan.
+
+Make an Unjudged from a Plan.
+
+Make a PolicyWrong from a Plan.
+
+Make a LeftOut from a Plan:
+  - patches: the number of the held of the plan
+  - total: the number of the patches of the plan
+  - one: whether the number of the held of the plan is equal to 1
+  - names: the name of the told held of the plan
+  - more: (the number of the held of the plan minus 3 if the number of the held of the plan is greater than 3, otherwise nothing)
+
+Make a Danger from a Hazard:
+  - consequence: the consequence of the hazard
+  - one: whether the number of the sharers of the hazard is equal to 1
+  - things: a Thing, the harmed, from each party of the told parties of the hazard, and the hazard
+  - more: (the number of the rest of the hazard if the number of the rest of the hazard is greater than 0, otherwise nothing)
+  - old: (the old of the hazard if the number of the sharers of the hazard is equal to 1 and the hazard has an old and the hazard has a new, otherwise nothing)
+  - new: (the new of the hazard if the number of the sharers of the hazard is equal to 1 and the hazard has an old and the hazard has a new, otherwise nothing)
+
+Make a Thing, the harmed, from a PlannedChange and a Hazard:
+  - noun: the newness of the planned change followed by (the noun of the change of the planned change if 1 is equal to the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change), otherwise the nouns of the change of the planned change)
+  - count: the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change)
+  - several: whether 3 is less than the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change)
+  - names: (a Name from the planned change followed by a Name from the first of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change and not (the other is equal to the planned change)) if 3 is less than the number of (each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change), otherwise a Name from each other of the sharers of the hazard such that the group of the other is equal to the group of the planned change)
+  - owner: the owner of the planned change
+
+Make a Thing, the done, from a PlannedChange:
+  - noun: (the noun of the change of the planned change if the number of the kin of the planned change is equal to 1, otherwise the nouns of the change of the planned change)
+  - count: the number of the kin of the planned change
+  - several: whether the number of the kin of the planned change is greater than 3
+  - names: a Name from each item of the kin of the planned change such that the number of the kin of the planned change is less than 4 or the number of the part of the kin of the planned change before the item is less than 2
+  - owner: the owner of the planned change
+
+Make a Name from a PlannedChange:
+  - text: the label of the planned change
+  - now: the now of the planned change
+
+Make a MoreDangers from a Plan:
+  - count: the number of the untold hazards of the plan
+  - one: whether the number of the untold hazards of the plan is equal to 1
+
+Make an Overwritten from a Plan:
+  - files: the number of the rewritten of the plan
+  - one: whether the number of the rewritten of the plan is equal to 1
+
+Make a NotGenerated from a Plan:
+  - profiles: the name of the stopped of the plan
+  - one: whether the number of the stopped of the plan is equal to 1
+
+Make a NotKnown from a Plan:
+  - data: whether there is an unknown of the unknown of the plan such that the unknown is equal to "StoredData"
+  - callers: whether there is an unknown of the unknown of the plan such that the unknown is equal to "Callers"
+
+Make a Nothing from a Plan:
+  - wording: whether the number of the reworded of the plan is greater than 0
+
+Make an Accepted from a Plan:
+  - new model: (the name of the plan if there is a planned model of the models of the plan such that the alteration of the planned model is equal to "Added", otherwise nothing)
+  - acts: an Act from each act of the acts of the plan
+  - also: whether there is a planned change of the changes of the plan such that the told of the planned change is equal to true
+
+Make an Act from a PlannedChange:
+  - alteration: the alteration of the change of the planned change
+  - things: a Thing, the done, from each head of the told heads of the planned change
+  - more: (the number of the unnamed of the planned change if the number of the unnamed of the planned change is greater than 0, otherwise nothing)
+
+Make a Told from a Plan:
+  - count: the number of the worded of the plan
+  - one: whether the number of the worded of the plan is equal to 1
+  - all: whether the number of the worded of the plan is equal to the number of the changes of the plan
+
+Make a Moving from a Relocation:
+  - names: the told names of the relocation
+  - more: (the number of the names of the relocation minus 3 if the number of the names of the relocation is greater than 3, otherwise nothing)
+  - target: the target of the relocation
+
+Make a Files from a Plan:
+  - files: the number of the coming of the profiles of the plan
+  - one: whether the number of the coming of the profiles of the plan is equal to 1
+  - shares: a Share from each planned profile of the profiles of the plan such that the planned profile has a coming
+
+Make a Share from a PlannedProfile:
+  - profile: the name of the planned profile
+  - files: the number of the coming of the planned profile
+
+Make a Gone from a Plan:
+  - files: the number of the going of the plan
+  - one: whether the number of the going of the plan is equal to 1
+
+Make an Interfaces from a Plan:
+  - files: the number of the faces of the plan
+  - one: whether the number of the faces of the plan is equal to 1
+  - names: the path of the told faces of the plan
+  - more: (the number of the faces of the plan minus 2 if the number of the faces of the plan is greater than 2, otherwise nothing)
+
+Make an Approvals from a Plan:
+  - approvals: a Consent from each lack of the told asked of the plan
+  - more: (the number of the asked of the plan minus 3 if the number of the asked of the plan is greater than 3, otherwise nothing)
+  - refuses: the refuses of the plan
+
+Make a Consent from a Lack:
+  - count: the approvals of the lack
+  - area: (the area of the lack if the lack has a need, otherwise nothing)
+  - accounts: the told candidates of the lack
+  - others: (the number of the candidates of the lack minus 3 if the number of the candidates of the lack is greater than 3, otherwise nothing)
+  - too few: whether the number of the candidates of the lack is less than the approvals of the lack
+
+Make an Evidence from a Plan:
+  - requirements: the number of the requirements of the plan
+  - one: whether the number of the requirements of the plan is equal to 1
+  - names: the name of the told requirements of the plan
+  - more: (the number of the requirements of the plan minus 3 if the number of the requirements of the plan is greater than 3, otherwise nothing)
+
+Make a Repeat from a Plan:
+  - checks: for each kind of the distinct verification of the checks of the plan, a Repeated with verification the kind and profiles the distinct profile of (each check of the checks of the plan such that the verification of the check is equal to the kind)
+
+Make a Report, the lists, from a Plan:
+  - title: the name of the plan
+  - sections: (a Section with title "Problems" and items (for each obstacle of the problems of the plan, (the rule of the problem of the obstacle followed by (" at " followed by the element of the problem of the obstacle if the problem of the obstacle has an element, otherwise "") followed by (" (" followed by the patch of the obstacle followed by ")" if the obstacle has a patch, otherwise "") followed by ": " followed by the single line of the message of the problem of the obstacle)) if the number of the problems of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Problems of the policy" and items (for each obstacle of the policy problems of the plan, (the rule of the problem of the obstacle followed by (" at " followed by the element of the problem of the obstacle if the problem of the obstacle has an element, otherwise "") followed by (" (" followed by the patch of the obstacle followed by ")" if the obstacle has a patch, otherwise "") followed by ": " followed by the single line of the message of the problem of the obstacle)) if the number of the policy problems of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Patches that are left out" and items the name of the held of the plan if the number of the held of the plan is greater than 0, otherwise nothing) followed by (a Section with title "What to check first" and items (for each rank of the ranks of the plan, for each hazard of each other of the hazards of the change of the changes of the plan such that the consequence of the other is equal to the rank, (the camel case of the stake of the hazard followed by ": " followed by the sentence of the hazard)) if the number of the hazards of the change of the changes of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Changes" and items the sentence of the change of the changes of the plan if the number of the changes of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Written in other words, with the same meaning" and items the reworded of the plan if the number of the reworded of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Models" and items (for each planned model of the models of the plan, (the camel case of the alteration of the planned model followed by " " followed by the path of the planned model)) if the number of the models of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Generated files" and items (for each planned file of the files of the profiles of the plan, (the camel case of the alteration of the planned file followed by " " followed by the path of the planned file followed by " (+" followed by the lines added of the planned file followed by " -" followed by the lines removed of the planned file followed by ")" followed by (", an interface" if the interface of the planned file is equal to true, otherwise "") followed by (", edited or out of date before" if the edited of the planned file is equal to true, otherwise "") followed by (", not because of this change" if the follows of the planned file is equal to false, otherwise ""))) if the number of the files of the profiles of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Not generated after the change" and items (for each planned profile of the profiles of the plan such that the planned profile has a refusal, (the name of the planned profile followed by ": " followed by the single line of the refusal of the planned profile)) if there is a planned profile of the profiles of the plan such that the planned profile has a refusal, otherwise nothing) followed by (a Section with title "Approvals that are missing" and items (for each lack of the asked of the plan, the sentence of the lack) if the number of the asked of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Requirements to verify again" and items (for each touched requirement of the requirements of the plan, (the name of the touched requirement followed by ": " followed by the first of the because of the touched requirement followed by (" and " followed by the number of the because of the touched requirement minus 1 followed by " more" if the number of the because of the touched requirement is greater than 1, otherwise "") followed by ("; transitions to fire: " followed by the number of the transitions of the touched requirement if the touched requirement has a transitions, otherwise "") followed by ("; checked after every step" if the every step of the touched requirement is equal to true, otherwise ""))) if the number of the requirements of the plan is greater than 0, otherwise nothing) followed by (a Section with title "To run again" and items (for each check of the checks of the plan, (the command of the check if the check has a command, "the proofs of the contracts of " followed by the directory of the check followed by " (Frama-C)" if the verification of the check is equal to "ContractProofs", otherwise "the proofs of the circuit in " followed by the directory of the check)) if the number of the checks of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Not known" and items (for each unknown of the unknown of the plan, ("what is stored now" if the unknown is equal to "StoredData", "who calls the system or reads its data" if the unknown is equal to "Callers", "whether the tests and the proofs will pass" if the unknown is equal to "Evidence", otherwise "what generated files become: name a profile")) if the number of the unknown of the plan is greater than 0, otherwise nothing) followed by (a Section with title "Made from" and items ("qed " followed by the version of the origin of the plan followed by (", " followed by the gate of the origin of the plan if the origin of the plan has a gate, otherwise "") followed by ("; change " followed by the change of the plan if not (the change of the plan is equal to ""), otherwise "")) if not (the version of the origin of the plan is equal to ""), otherwise nothing)

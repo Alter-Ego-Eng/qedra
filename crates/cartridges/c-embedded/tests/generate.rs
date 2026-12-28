@@ -520,3 +520,35 @@ State machine Use for a Tray:
     }
     compiles(&out, "lists", "tray.c");
 }
+
+/// A value kept in 32 bits without a sign is compared as it is kept: cast to
+/// `int32_t`, a damaged one of 2147483648 would pass for one below the
+/// highest. Smaller types all fit in `int32_t`, and stay as they were.
+#[test]
+fn a_wide_value_is_compared_without_a_sign() {
+    let text = "Model Meter, version 1.
+
+A Meter has:
+  - count: integer from 5 to 100000, initially 5
+  - small: integer from 0 to 1000, initially 0
+  - depth: integer from negative 100000 to 100000, initially 0
+  - many: list of at most 3 integer from 0 to 100000
+
+State machine Life for a Meter:
+  - states: On (initial)
+  - on add with amount (integer from 1 to 10), On becomes On if the count is at most 99990, then set the count to the count plus the amount
+  - on keep with amount (integer from 1 to 9), On becomes On if the number of the many is less than 3, then add the amount to the many
+";
+    let out = generate_text(text).unwrap();
+    let c = out.files()["meter.c"].as_str();
+    for wanted in [
+        "holds = holds && (self->count >= 5U);",
+        "holds = holds && (self->count <= 100000U);",
+        "holds = holds && ((int32_t)self->small <= 1000);",
+        "holds = holds && ((int32_t)self->depth <= 100000);",
+        "holds = holds && (self->many[position] <= 100000U);",
+    ] {
+        assert!(c.contains(wanted), "{wanted} is not in:\n{c}");
+    }
+    compiles(&out, "wide", "meter.c");
+}

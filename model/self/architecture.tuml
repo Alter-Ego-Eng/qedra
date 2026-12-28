@@ -224,8 +224,8 @@ The Part NoStdCartridge has:
 > no_std Rust.
   - path: "crates/cartridges/rust-no-std"
   - making: Handwritten
-  - models: "model/grammar/rust.print.ebnf"
-  - uses: "crates/cartridge-api" and "crates/model"
+  - models: "model/transformations/rust-no-std.tuml" and "model/grammar/rust.print.ebnf"
+  - uses: "crates/cartridge-api", "crates/model" and "crates/transform"
   - next: "56c"
 
 The Part WasmCartridge has:
@@ -237,9 +237,11 @@ The Part WasmCartridge has:
   - next: "56c"
 
 The Part Review has:
-> Review pages and diagrams.
+> Review pages and diagrams. What is said of a change and of a hazard comes
+> from a model of facts and a grammar.
   - path: "crates/review"
   - making: Handwritten
+  - models: "model/self/telling.tuml" and "model/grammar/telling.print.ebnf"
   - uses: "crates/model"
 
 The Part Bench has:
@@ -361,10 +363,11 @@ The Part Core has:
 > a process, and the operations that every binding offers, under limits
 > of time, size and depth. Its operations and results are generated from
 > the model of the library; their work is hand-written. Who may change
-> what is decided here, on a policy written with the model of ownership.
+> what is decided here, on a policy written with the model of ownership;
+> what a change will do is a plan, said by a transformation and a grammar.
   - path: "crates/core"
   - making: Handwritten
-  - models: "model/self/library.tuml" and "model/self/ownership.tuml"
+  - models: "model/self/library.tuml", "model/self/ownership.tuml", "model/self/plan.tuml", "model/self/summary.tuml", "model/transformations/plan-summary.tuml" and "model/grammar/summary.print.ebnf"
   - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/records", "crates/review" and "crates/transform"
 
 The Part PythonRuntime has:

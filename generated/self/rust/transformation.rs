@@ -75,7 +75,9 @@ impl Relation {
 /// `itemCount` in snake case is `item_count`, in kebab case `item-count`;
 /// the plural of `order_line` is `order_lines`; `Progress` in camel case is
 /// `progress`, as attributes are named; `itemCount` in constant case is
-/// `ITEM_COUNT`, as C names the values of its enumerations; the words of
+/// `ITEM_COUNT`, as C names the values of its enumerations; `EUR` in
+/// pascal case is `Eur` and `itemCount` `ItemCount`, as Rust names types
+/// and variants; the words of
 /// `startInfusion` are `start infusion`, as models write it. The article
 /// of `Order` is `an` and of `User` `a`, as qed's language writes them
 /// (step 56a); the capital article is `An` and `A`. The first line of a
@@ -99,12 +101,13 @@ pub enum Naming {
     SingleLine,
     SentenceCase,
     Phrase,
+    PascalCase,
 }
 
 impl Naming {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::SnakeCase,
         Self::KebabCase,
         Self::Plural,
@@ -117,6 +120,7 @@ impl Naming {
         Self::SingleLine,
         Self::SentenceCase,
         Self::Phrase,
+        Self::PascalCase,
     ];
 
     /// The value's name in the model.
@@ -134,6 +138,7 @@ impl Naming {
             Self::SingleLine => "SingleLine",
             Self::SentenceCase => "SentenceCase",
             Self::Phrase => "Phrase",
+            Self::PascalCase => "PascalCase",
         }
     }
 
@@ -152,6 +157,7 @@ impl Naming {
             Self::SingleLine => "",
             Self::SentenceCase => "",
             Self::Phrase => "",
+            Self::PascalCase => "",
         }
     }
 }
@@ -164,8 +170,14 @@ pub struct Transformation {
     /// The source metamodels, by model name, in order: a class name is looked
     /// up in the first that defines it.
     pub sources: Vec<String>,
-    /// The target metamodel, by model name.
-    pub target: String,
+    /// The target metamodel, by model name; none for one that only adds
+    /// attributes to the source classes, for others to use.
+    pub target: Option<String>,
+    /// The transformations it uses, by name (`using BoundedReading`), which
+    /// read the same source metamodels: their derived attributes, mappings
+    /// and refusals come after its own, as if written in it. Its own
+    /// definition of an attribute of a class stands instead of theirs.
+    pub uses: Vec<String>,
     pub description: Option<String>,
     pub derived: Vec<Derived>,
     /// The first is the entry: it makes the output from the first input,
@@ -262,9 +274,13 @@ pub enum Term {
         each: bool,
     },
     /// `each move of the moves of the event such that ...`, in the order of
-    /// the list or `sorted by` a value of each element.
+    /// the list or `sorted by` a value of each element; with a class, `each
+    /// Call within the rule such that ...`: every object of that class
+    /// contained, at any depth, in the value, itself included, in the order it
+    /// is written.
     Each {
         variable: String,
+        class: Option<String>,
         list: Box<Term>,
         condition: Option<Box<Term>>,
         key: Option<Box<Term>>,

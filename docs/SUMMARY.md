@@ -27,6 +27,7 @@
 - [Command cartridges](guide/commands.md)
 - [Requirements and traceability](guide/requirements.md)
 - [Patches](guide/patches.md)
+- [What a change will do](guide/plan.md)
 - [Merging models](guide/merging.md)
 - [Who may change what](guide/ownership.md)
 - [The change loop](guide/change-loop.md)

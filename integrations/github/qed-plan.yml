@@ -1,0 +1,105 @@
+name: qed plan
+
+# What a pull request will do to the models and to the generated files, said on
+# the pull request in one comment that each push renews. See docs/guide/plan.md.
+#
+# This file runs as it is on the default branch, with qed from a release. The
+# models of the pull request are read as data; its profiles, its programs and
+# its generated files are not looked at, and nothing of it is run: the plan is
+# of its models on the branch it is for. Keep it so when you change this file.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: qed-plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  # A release, and the digest of its archive (the `.sha256` beside it).
+  QED_VERSION: "VERSION"
+  QED_SHA256: "SHA256"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # Taken as values, never written into the scripts.
+      PR: ${{ github.event.pull_request.number }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: qed
+        run: |
+          set -euo pipefail
+          name="qedra-$QED_VERSION-x86_64-unknown-linux-gnu"
+          curl -fsSLO "https://github.com/Alter-Ego-Eng/qedra/releases/download/v$QED_VERSION/$name.tar.gz"
+          echo "$QED_SHA256  $name.tar.gz" | sha256sum -c -
+          tar -xzf "$name.tar.gz"
+          echo "$PWD/$name" >>"$GITHUB_PATH"
+      - name: Plan what the pull request changes
+        run: |
+          set -euo pipefail
+          mkdir work && cd work
+          # The merge that GitHub made: its first parent is the branch as it is
+          # now, its second the pull request.
+          git init -q repo && cd repo
+          git remote add origin "$GITHUB_SERVER_URL/$GH_REPO"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+            fetch -q --depth 2 origin "refs/pull/$PR/merge"
+          merge=$(git rev-parse FETCH_HEAD)
+          test "$(git rev-parse "$merge^2")" = "$HEAD" || { echo "the merge is not of $HEAD"; exit 1; }
+          mkdir ../base ../head
+          git --work-tree=../base checkout -q "$merge^1" -- .
+          rm -f .git/index
+          # Only the models of the pull request, and no links.
+          git ls-tree -r -z "$merge" | while IFS=$'\t' read -r -d '' about path; do
+            case "$about $path" in
+              100*' '*.tuml) mkdir -p "../head/$(dirname "$path")" && git cat-file blob "$merge:$path" >"../head/$path" ;;
+            esac
+          done
+          git diff --no-renames --name-status "$merge^1" "$merge" -- '*.tuml' >../changed
+          cd ../base
+          {
+            echo "<!-- qed plan -->"
+            echo "## What this pull request will do"
+            while IFS=$'\t' read -r status path; do
+              # A name that is no plain path is not shown.
+              case $path in
+                *[!A-Za-z0-9_./-]* | -*) printf '\n### A model whose name is no plain path\n\nIt is not planned.\n'; continue ;;
+              esac
+              # A file that is no model has no plan: a policy, a record, a transformation.
+              if ! grep -qm1 '^Model ' "../head/$path" "$path" 2>/dev/null; then continue; fi
+              printf '\n### `%s`\n\n' "$path"
+              if [ "$status" = D ]; then echo "This model is removed."; continue; fi
+              set +e
+              qed plan "$path" "../head/$path" --format markdown 2>../error
+              set -e
+              # What stopped qed is told as text, whatever it holds.
+              if [ -s ../error ]; then sed 's/^/    /' ../error; fi
+            done <../changed
+          } >../plan.md
+          cat ../plan.md >>"$GITHUB_STEP_SUMMARY"
+      - name: Say it on the pull request
+        run: |
+          set -euo pipefail
+          cd work
+          # GitHub limits a comment to 65536 characters.
+          if [ "$(wc -c <plan.md)" -gt 60000 ]; then
+            { head -c 60000 plan.md; printf '\n\nThe plan is too long for a comment: the summary of the run has all of it.\n'; } >comment.md
+          else
+            cp plan.md comment.md
+          fi
+          id=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- qed plan -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh api "repos/$GH_REPO/issues/$PR/comments" -F body=@comment.md >/dev/null
+          fi

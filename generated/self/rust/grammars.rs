@@ -92,12 +92,15 @@ pub enum LayoutKind {
     /// when its layout fits the grammar's longest line, else the next
     /// one that can print the value (the first layout that fits).
     Fits,
+    /// What follows starts at one column in lines that follow one another,
+    /// each with this mark: notes after the fields of a structure.
+    Align,
 }
 
 impl LayoutKind {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Newline,
         Self::Indent,
         Self::Dedent,
@@ -107,6 +110,7 @@ impl LayoutKind {
         Self::End,
         Self::Line,
         Self::Fits,
+        Self::Align,
     ];
 
     /// The value's name in the model.
@@ -121,6 +125,7 @@ impl LayoutKind {
             Self::End => "End",
             Self::Line => "Line",
             Self::Fits => "Fits",
+            Self::Align => "Align",
         }
     }
 
@@ -143,6 +148,9 @@ impl LayoutKind {
             }
             Self::Fits => {
                 "At the start of an alternative: the alternative is taken only\nwhen its layout fits the grammar's longest line, else the next\none that can print the value (the first layout that fits)."
+            }
+            Self::Align => {
+                "What follows starts at one column in lines that follow one another,\neach with this mark: notes after the fields of a structure."
             }
         }
     }

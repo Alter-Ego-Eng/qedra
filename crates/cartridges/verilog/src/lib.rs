@@ -84,7 +84,7 @@ fn fail(e: impl std::fmt::Display) -> CartridgeError {
 /// procedures with a mistake.
 pub fn made(model: &Model, procedures: &Procedures) -> Result<Value, CartridgeError> {
     static TRANSFORMATION: LazyLock<Transformation> = LazyLock::new(|| {
-        qed_model::tuml::transformation::parse(include_str!(
+        qed_transform::shipped(include_str!(
             "../../../../model/transformations/verilog.tuml"
         ))
         .unwrap_or_else(|e| panic!("model/transformations/verilog.tuml: {e}"))

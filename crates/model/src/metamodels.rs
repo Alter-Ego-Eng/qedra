@@ -123,6 +123,15 @@ pub fn c() -> &'static Model {
     &C
 }
 
+static RUST: LazyLock<Model> =
+    LazyLock::new(|| parse("rust", include_str!("../../../model/self/rust.tuml"), &[]));
+
+/// The part of Rust qed writes for `no_std` targets (`rust.tuml`, steps 54d
+/// and 56c).
+pub fn rust() -> &'static Model {
+    &RUST
+}
+
 static SYSTEM_VERILOG: LazyLock<Model> = LazyLock::new(|| {
     parse(
         "system-verilog",
@@ -315,6 +324,40 @@ pub fn sql() -> &'static Model {
     &SQL
 }
 
+/// Plans and their summaries, with the packages they use.
+static PLANS: LazyLock<(Model, Model)> = LazyLock::new(|| {
+    let library = parse(
+        "library",
+        include_str!("../../../model/self/library.tuml"),
+        &[],
+    );
+    let ownership = parse(
+        "ownership",
+        include_str!("../../../model/self/ownership.tuml"),
+        &[],
+    );
+    let mut used = vec![library, ownership];
+    let plan = parse("plan", include_str!("../../../model/self/plan.tuml"), &used);
+    let whole = tuml::workspace::compose(&plan, &used);
+    used.push(plan);
+    let summary = parse(
+        "summary",
+        include_str!("../../../model/self/summary.tuml"),
+        &used,
+    );
+    (whole, tuml::workspace::compose(&summary, &used))
+});
+
+/// What a change will do (`plan.tuml` with its packages, step 64a).
+pub fn plan() -> &'static Model {
+    &PLANS.0
+}
+
+/// The summary of a plan (`summary.tuml` with its packages).
+pub fn summary() -> &'static Model {
+    &PLANS.1
+}
+
 /// A metamodel, read when it is first asked for.
 type Metamodel = fn() -> &'static Model;
 
@@ -333,11 +376,14 @@ const NAMED: &[(&str, Metamodel)] = &[
     ("DocumentStore", document_store),
     ("Interface", interface),
     ("C", c),
+    ("Rust", rust),
     ("SystemVerilog", system_verilog),
     ("Python", python),
     ("TypeScript", typescript),
     ("Sql", sql),
     ("Firestore", firestore),
+    ("Plan", plan),
+    ("Summary", summary),
 ];
 
 /// The metamodel of qed's own of that name.

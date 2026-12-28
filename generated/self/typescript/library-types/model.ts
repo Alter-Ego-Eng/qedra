@@ -210,6 +210,8 @@ export const ElementKind = choice("ElementKind", {
   StateMachine: "StateMachine",
   /** A state. */
   State: "State",
+  /** What a state does when it is entered or left. */
+  StateAction: "StateAction",
   /** What an event does in a state. */
   Transition: "Transition",
   /** An association, or how it is read. */
@@ -262,6 +264,70 @@ export const Stake = choice("Stake", {
   Behaviour: "Behaviour",
   /** Targets of fixed size need more memory. */
   Resources: "Resources",
+});
+
+/**
+ * What may come of a change, so that hazards alike can be told together. It
+ * says no more than the sentence of the hazard does.
+ */
+export type Consequence = OneOf<typeof Consequence>;
+
+export const Consequence = choice("Consequence", {
+  /** What a rule guaranteed is no longer checked. */
+  RuleGone: "RuleGone",
+  /** What a condition held back now always happens. */
+  ConditionGone: "ConditionGone",
+  /**
+   * A condition lets through what it stopped, and stops what it let through.
+   */
+  ConditionReversed: "ConditionReversed",
+  /** A condition lets more through. */
+  ConditionWeaker: "ConditionWeaker",
+  /** A condition is another one, perhaps weaker. */
+  ConditionChanged: "ConditionChanged",
+  /** A rule is another one, perhaps weaker. */
+  RuleChanged: "RuleChanged",
+  /** Nothing bounds a value any more. */
+  Unbounded: "Unbounded",
+  /** A value is less protected: no longer a secret, or personal data. */
+  Exposed: "Exposed",
+  /** Somebody may be able to do more than before. */
+  MayDoMore: "MayDoMore",
+  /** A condition lets less through. */
+  ConditionStricter: "ConditionStricter",
+  /** What is stored is lost. */
+  Lost: "Lost",
+  /** What is stored must be converted. */
+  Converted: "Converted",
+  /**
+   * A state now holds others, and what is stored in it must be in one of them.
+   */
+  HoldsOthers: "HoldsOthers",
+  /** What is stored has no value where one is needed now. */
+  Missing: "Missing",
+  /** What is stored may no longer be allowed. */
+  MayNotFit: "MayNotFit",
+  /** Whoever calls the system can no longer use something. */
+  Withdrawn: "Withdrawn",
+  /** Whoever calls the system, or reads its data, must use another name. */
+  Renamed: "Renamed",
+  /** Whoever calls or implements it must follow a change. */
+  CallsOtherwise: "CallsOtherwise",
+  /** An event no longer does what it did in a state. */
+  NoLongerHappens: "NoLongerHappens",
+  /**
+   * A state is inside another one than before, and follows the transitions of
+   * the states around it.
+   */
+  FollowsOthers: "FollowsOthers",
+  /** What happens, or what is answered, is different. */
+  BehavesOtherwise: "BehavesOtherwise",
+  /** New objects start with another value. */
+  StartsOtherwise: "StartsOtherwise",
+  /** Values never seen before are accepted. */
+  AcceptsMore: "AcceptsMore",
+  /** Targets of fixed size need more memory. */
+  NeedsMemory: "NeedsMemory",
 });
 
 /** Why a call gave no result. */
@@ -999,13 +1065,29 @@ export const Element: Maker<Element, "owner" | "description"> = record(
 /** What someone who reads a change must check. */
 export interface Hazard {
   readonly stake: Stake;
+  readonly consequence: Consequence;
+  /**
+   * What of the element it is about, by its name in the metamodel, as a
+   * difference says it (`range`, `guard`); none: the element as a whole.
+   */
+  readonly property: string | null;
+  /** What that was, when it can be said in a few words (`0 to 1200`). */
+  readonly old: string | null;
+  readonly new: string | null;
   readonly sentence: string;
 }
 
-export const Hazard: Maker<Hazard> = record("Hazard", () => ({
-  stake: Stake,
-  sentence: text,
-}));
+export const Hazard: Maker<Hazard, "property" | "old" | "new"> = record(
+  "Hazard",
+  () => ({
+    stake: Stake,
+    consequence: Consequence,
+    property: optional(text),
+    old: optional(text),
+    new: optional(text),
+    sentence: text,
+  }),
+);
 
 /** What happens to one element. */
 export interface Change {

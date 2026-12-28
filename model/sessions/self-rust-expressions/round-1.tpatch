@@ -1,0 +1,133 @@
+Patch for Rust, version 1.
+> The part of Rust that qed writes for `no_std` targets (step 54d): a
+> source file, its items, statements and expressions, made by the
+> transformation `model/transformations/rust-no-std.tuml` and printed by
+> the printing grammar `model/grammar/rust.print.ebnf`, which lays them out
+> as rustfmt does. A bound, a type or a name is text.
+
+Add:
+  A UnaryOperator is one of: Not, Negate, Borrow.
+  > `!`, `-` and `&`.
+
+  A BinaryOperator is one of: Add, Sub, Mul, Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual, And, Or.
+
+  An Expression is abstract.
+  > An expression. Parentheses are nodes (Paren): the transformation
+  > writes those Rust's precedence needs, and no other.
+
+  An Atom is a kind of Expression and has:
+  > A name, a path or a literal that is not a number: `rate`,
+  > `self.alarm`, `Alarm::None`, `true`.
+    - text: text
+
+  An Integer is a kind of Expression and has:
+  > `5`, `-40`, `240_000`: from six digits on, grouped by three.
+    - value: integer
+
+  A Paren is a kind of Expression and has:
+    - inner: Expression
+
+  A Unary is a kind of Expression and has:
+    - operator: UnaryOperator
+    - operand: Expression
+
+  A Binary is a kind of Expression and has:
+    - left: Expression
+    - operator: BinaryOperator
+    - right: Expression
+
+  An Interval is a kind of Expression and has:
+  > `1..=5000`: from a low bound to a high one, both included.
+    - low: Expression
+    - high: Expression
+
+  A Call is a kind of Expression and has:
+  > `fit(x)`, `i32::from(self.rate)`, `Some(x)`.
+    - function: text
+    - arguments: list of Expression
+
+  A MethodCall is a kind of Expression and has:
+  > `self.readings.any_int(|x| x > 5)`.
+    - receiver: Expression
+    - name: text
+    - arguments: list of Expression
+
+  A Try is a kind of Expression and has:
+  > `fit(x)?`.
+    - operand: Expression
+
+  A Closure is a kind of Expression and has:
+  > `|x| x > 5`, `move |&x| x > least`.
+    - parameter: text
+      > As written, `move` before it when the closure takes what it reads.
+    - body: Expression
+
+  A StructLiteral is a kind of Expression and has:
+  > `Pump { … }`, one field per line.
+    - name: text
+    - fields: list of Expression
+      > Each a FieldValue.
+
+  A FieldValue is a kind of Expression and has:
+  > `rate: 0,`, only in a structure's literal.
+    - name: text
+    - value: Expression
+
+  A Let is a kind of Statement and has:
+  > `let mut next = *self;`: on one line when it fits, a chain broken in its
+  > place, else the value on the next line, indented.
+    - name: text
+      > With `mut` before it when the variable changes.
+    - value: Expression
+
+  An ExpressionStatement is a kind of Statement and has:
+  > `next.readings.push(fit(value)?)?;`.
+    - expression: Expression
+
+  A Return is a kind of Statement and has:
+  > `return Err(Refusal::Refused);`.
+    - value: Expression
+
+  A Tail is a kind of Statement and has:
+  > The value a block ends with, without `;`.
+    - value: Expression
+
+Replace:
+  A Field has:
+  > A field of a structure (`rate: u16,`), then its note; the notes of a
+  > structure line up.
+    - name: text
+    - type name: text
+    - note: optional text
+
+  An Assignment is a kind of Statement and has:
+  > `next.rate = fit(rate)?;` or `holds &= …;`: on one line when it fits,
+  > a chain broken in its place, else the value on the next line, indented.
+    - target: text
+    - operator: text
+    - value: Expression
+
+  An IfStatement is a kind of Statement and has:
+  > `if a && b { … }`, then its alternatives in order: its conditions on
+  > one line when they fit, else one `&&` operand per line and the brace
+  > on its own.
+    - conditions: one or more Expression
+    - body: list of Statement
+    - alternatives: list of Statement
+
+  An ElseIf is a kind of Statement and has:
+  > `else if a { … }`, an alternative of an `if`.
+    - conditions: one or more Expression
+    - body: list of Statement
+
+  A Chain is a kind of Expression and has:
+  > `self.readings.ints().filter(…)`: calls that follow one another, on one
+  > line when they fit rustfmt's chain width (60), else one per line.
+    - root: Expression
+    - links: one or more Expression
+
+Remove Wrapped.
+
+Remove Verbatim.
+
+Remove Blank.

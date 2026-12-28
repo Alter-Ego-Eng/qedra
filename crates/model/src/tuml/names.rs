@@ -148,6 +148,31 @@ pub fn transition_id(machine: &str, source: &str, target: &str, event: &str, way
     }
 }
 
+/// A transition by its identifier (`Pump.Therapy[Running->Paused on
+/// pause]`), as it is written without its condition and effects: `on pause,
+/// Running becomes Paused`.
+pub fn transition_words(id: &str) -> Option<String> {
+    let inner = id.split_once('[')?.1.strip_suffix(']')?;
+    let at = [" on ", " after ", " when finished"]
+        .iter()
+        .filter_map(|m| inner.find(m))
+        .min()?;
+    let (ends, trigger) = (&inner[..at], inner[at..].trim());
+    let trigger = match trigger.strip_prefix("on ") {
+        Some(event) => format!("on {}", words(event)),
+        None => trigger.to_string(),
+    };
+    let moves = match (ends.split_once("->"), ends.strip_suffix(" stays")) {
+        (Some((from, to)), _) => match from.strip_suffix(" stays") {
+            Some(from) => format!("{from} stays and moves to {to}"),
+            None => format!("{from} becomes {to}"),
+        },
+        (None, Some(from)) => format!("{from} stays"),
+        _ => return None,
+    };
+    Some(format!("{trigger}, {moves}"))
+}
+
 /// How a transition is introduced: `on start`, `after 30 seconds` or `when
 /// finished`.
 pub fn trigger_words(event: &str, way: Way) -> String {

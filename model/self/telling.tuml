@@ -1,0 +1,78 @@
+Model Telling, version 1, uses Library.
+> What a review says of a change, in facts (step 64e): the sentences of `qed
+> diff`, of the review pages and of the library are written from these by the
+> printing grammar `model/grammar/telling.print.ebnf`. `crates/review` finds
+> the facts. The names of elements are as the model writes them.
+
+An Aspect is one of:
+> What of an element a hazard is about, where its consequence alone does not
+> choose the sentence.
+  - TypeOfValues
+  - HowMany
+    > Values or characters.
+  - Bounds
+  - Secrecy
+  - Privacy
+  - Comparison
+    > One comparison of a condition, which was one thing and is another.
+  - Doing
+    > What a transition does.
+  - Parameters
+  - BecomesOther
+    > The state an event leads to is another one.
+  - BecomesNone
+    > The event no longer leads to that state.
+  - EventRefused
+    > The event is no longer accepted there.
+  - Result
+    > What an operation gives in a case.
+  - Answer
+    > What a query is asked.
+
+A ChangeTold has:
+> What happens to one element: `change the attribute rate of Pump: "1200"
+> becomes "1500"`.
+  - alteration: Alteration
+  - what: text
+    > The kind of the element, in words.
+  - label: text
+    > The element, under the name the sentence begins with.
+  - renamed: optional text
+    > Its new name.
+  - whole: boolean
+    > Whether it is told without what it is a part of.
+  - place: optional text
+    > The declaration it is a part of; none: the model.
+  - target: optional text
+    > Where it goes; none: the model.
+  - reworded: boolean
+    > Whether only its description changes.
+  - old: optional text
+    > The words of its sentence that are no longer there.
+  - new: optional text
+    > The words that are new.
+  - followers: optional integer
+    > How many elements change only because they mention it.
+  - one follower: boolean
+
+A HazardTold has:
+> What a reader of a change must check: `removes the class Order: its stored
+> objects are lost`.
+  - consequence: Consequence
+  - kind: ElementKind
+  - alteration: Alteration
+  - aspect: optional Aspect
+  - name: text
+  - owner: text
+    > The declaration it is a part of; empty for a declaration.
+  - old: optional text
+  - new: optional text
+  - event: optional text
+    > Of a transition, in words.
+  - source: optional text
+  - target: optional text
+  - parameter: optional text
+    > Of an event or a query.
+  - given: optional text
+    > What an operation gives in the case whose condition changes; none: it
+    > refuses.

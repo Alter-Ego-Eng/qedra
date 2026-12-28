@@ -23,6 +23,7 @@ use serde_json::json;
 
 pub use policy::{Policy, is_policy};
 pub use project::Project;
+pub(crate) use project::untold;
 pub use record::{Asked, Given, approve, propose, recorded, reviewed};
 
 use crate::contract::Run;
@@ -281,27 +282,47 @@ fn digest(
     new: Option<&Policy>,
     text: Option<&(String, String)>,
 ) -> Result<String> {
-    let model = |m: Option<&Model>| match m {
-        Some(m) => serde_json::to_value(m).map_err(|e| Error::Fault(e.to_string())),
-        None => Ok(json!(null)),
-    };
     let models = pairs.iter().map(|p| {
         Ok(json!([
             p.name,
-            model(p.old.as_ref().map(|r| &r.model))?,
-            model(p.new.as_ref().map(|r| &r.model))?,
+            json_of(p.old.as_ref().map(|r| &r.model))?,
+            json_of(p.new.as_ref().map(|r| &r.model))?,
         ]))
     });
     let policy = match new {
-        Some(new) => model(Some(&new.model))?,
+        Some(new) => json_of(Some(&new.model))?,
         // One that does not read is told by its text.
         None => json!(text.map(|t| &t.1)),
     };
-    let all = json!({
-        "format": "qed.may.v1",
-        "models": models.collect::<Result<Vec<_>>>()?,
-        "policy": [model(Some(&old.model))?, policy],
-    });
+    hashed(
+        models.collect::<Result<Vec<_>>>()?,
+        json!([json_of(Some(&old.model))?, policy]),
+    )
+}
+
+/// The same of the models that change in a project without a policy: the
+/// name of each, what it was, if it was there, and what it is.
+pub(crate) fn digest_of(models: &[(String, Option<Model>, Model)]) -> Result<String> {
+    let mut models: Vec<_> = models
+        .iter()
+        .filter(|(_, a, b)| a.as_ref() != Some(b))
+        .collect();
+    models.sort_by(|a, b| a.0.cmp(&b.0));
+    let each = models
+        .into_iter()
+        .map(|(name, old, new)| Ok(json!([name, json_of(old.as_ref())?, json_of(Some(new))?])));
+    hashed(each.collect::<Result<Vec<_>>>()?, json!([null, null]))
+}
+
+fn json_of(m: Option<&Model>) -> Result<serde_json::Value> {
+    match m {
+        Some(m) => serde_json::to_value(m).map_err(|e| Error::Fault(e.to_string())),
+        None => Ok(json!(null)),
+    }
+}
+
+fn hashed(models: Vec<serde_json::Value>, policy: serde_json::Value) -> Result<String> {
+    let all = json!({"format": "qed.may.v1", "models": models, "policy": policy});
     Ok(sha256::hex(canonical_text(&all)?.as_bytes()))
 }
 
@@ -597,6 +618,7 @@ fn matters(pair: &Pair, m: &Made) -> BTreeSet<&'static str> {
             || kind(&[
                 K::Transition,
                 K::State,
+                K::StateAction,
                 K::StateMachine,
                 K::Operation,
                 K::Query,

@@ -21,6 +21,7 @@ mod mcp;
 mod merge;
 mod openapi;
 mod owners;
+mod plan;
 mod roundtrip;
 mod tokens;
 mod trace;
@@ -96,6 +97,12 @@ fn command_line() -> ExitCode {
             load_profile(profile).and_then(|p| gen_command(&p, profile, rest))
         }
         ["command-test", rest @ ..] => command_test::run(rest),
+        ["apply", file, rest @ ..]
+            if rest.first().is_none_or(|a| a.starts_with("--")) && plan::is_kept(file) =>
+        {
+            plan::apply(file, rest)
+        }
+        ["plan", model, rest @ ..] => plan::run(model, rest),
         ["cartridge-test", rest @ ..] => cartridge_test::run(rest),
         ["read", file, rest @ ..] => data::read(file, rest),
         ["edit", file, rest @ ..] => data::edit(file, rest),

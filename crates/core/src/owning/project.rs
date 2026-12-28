@@ -424,7 +424,7 @@ fn names(
 /// What differs and no change tells: the order of parts, which matters for
 /// transitions, or anything the comparison has no sentence for. A decision
 /// passes nothing over in silence.
-fn untold(old: &Model, new: &Model, told: &[Change]) -> Vec<Change> {
+pub(crate) fn untold(old: &Model, new: &Model, told: &[Change]) -> Vec<Change> {
     let one = |id: &str, what: &str| {
         let side = Element {
             id: id.to_string(),

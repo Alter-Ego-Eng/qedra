@@ -1,0 +1,201 @@
+Patch for Plan, version 1.
+> What a change will do, before it is made (step 64a): facts, never prose.
+> `qed plan` puts it together from what the gate, `qed diff`, the generators
+> and `qed may` find; it decides nothing. A plan kept in a file is this
+> object in canonical JSON: `qed apply` makes it again from the patches it
+> holds, and applies it only if it comes out the same. The summary for a
+> person is made from it by `model/transformations/plan-summary.tuml`.
+>
+> What happens to stored data and to callers, precisely, and migrations
+> (steps 64b and 64c) will be lists beside these; until then the hazards
+> of the changes warn of them.
+
+Use Library.
+Use Ownership.
+
+Add:
+  A Plan has:
+  > What a change will do on a project as it stands.
+    - format: text
+      > `qed.plan.v1`.
+    - file: text
+      > The path of the model that changes.
+    - name: text
+      > The name of the model.
+    - change: text
+      > Which change this is: the digest that approvals carry (`qed may`);
+      > empty when the change is refused.
+    - ruling: Ruling
+    - problems: list of Obstacle
+      > What the gate, or the reader of the patch, says; errors first.
+    - patches: list of PlannedPatch
+      > The patches, whole, in the order given: a plan needs no other file.
+    - state: optional text
+      > The text the model is to have, when the plan is between two states
+      > and not of patches.
+    - models: list of PlannedModel
+      > The models that are written, the one that changes first.
+    - moved: optional Relocation
+    - changes: list of PlannedChange
+      > The most serious first, those that concern one another together.
+    - reworded: list of text
+      > The declarations written in other words that mean the same.
+    - profiles: list of PlannedProfile
+    - requirements: list of TouchedRequirement
+    - checks: list of Check
+      > What to run again, as far as qed knows.
+    - decision: optional Decision
+      > What the policy of the project asks for, before anybody has approved;
+      > none: there is no policy, or the change is refused.
+    - refuses: boolean
+      > Whether the policy lets nothing be applied while an approval is
+      > missing.
+    - policy problems: list of Obstacle
+      > What is wrong with the policy as the change leaves it.
+    - unknown: list of Unknown
+    - origin: Origin
+
+  A Ruling is one of:
+  > Whether the change can be made. Whether it may be made is a decision of
+  > the project's policy.
+    - Accepted
+      > The gate accepts the model as the change leaves it.
+    - Refused
+      > The gate refuses the model as the change leaves it.
+    - NotRead
+      > A patch or a model does not read, or a patch does not fit the model.
+    - Conflicts
+      > Others have changed the same since the patch was written.
+    - Declined
+      > The answer to a request, and it says no.
+    - NotJudged
+      > No gate was there to ask.
+
+  An Obstacle has:
+    - problem: Problem
+    - means: optional text
+      > What the rule asks for, in the words of the catalogue of rules.
+    - patch: optional text
+      > The patch it is of, when there are several.
+
+  A PlannedPatch has:
+    - name: text
+    - text: text
+    - applied: boolean
+      > Whether it is; when others are and it is not, it does not hold with
+      > them or on its own, and the problems say why.
+
+  A PlannedModel has:
+    - path: text
+    - alteration: Alteration
+      > `Added` for a model that is not there yet, else `Changed`.
+    - digest: text
+      > The SHA-256 of the text it will have.
+
+  A Relocation has:
+  > Declarations that go to another model, as they are.
+    - names: one or more text
+    - target: text
+
+  A PlannedChange has:
+    - label: text
+      > The element, in short: a transition without its condition.
+    - now: optional text
+      > Its new name, when it is renamed.
+    - change: Change
+
+  A PlannedProfile has:
+  > What generating the code of a target again writes. Everything is
+  > generated in memory and compared with the files that are there.
+    - name: text
+    - directory: optional text
+      > Where its files are; none when it generates nothing.
+    - refusal: optional text
+      > Why nothing can be generated after the change; its files then stay as
+      > they are.
+    - earlier refusal: optional text
+      > Why nothing could be generated before.
+    - files: list of PlannedFile
+      > Every file that is not already as it will be, and no other.
+
+  A PlannedFile has:
+    - path: text
+    - alteration: Alteration
+      > `Added`, `Changed` or `Removed`.
+    - lines added: integer
+    - lines removed: integer
+    - interface: boolean
+      > Whether other code is built against it: a header, a schema, an API.
+    - edited: boolean
+      > Whether it holds now something else than the model before the change
+      > gives: it was edited, or is out of date.
+    - follows: boolean
+      > Whether it differs because of this change; otherwise it was out of
+      > date before.
+    - digest: optional text
+      > The SHA-256 of what it will hold; none when it is removed.
+
+  A TouchedRequirement has:
+  > A requirement that the change concerns: what gave evidence for it was
+  > made for another model.
+    - name: text
+    - because: list of text
+      > What changes and meets it.
+    - transitions: list of text
+      > The transitions that conformance tests must fire for it.
+    - every step: boolean
+      > Whether conformance tests check it after every step, by a rule or a
+      > value.
+
+  A Verification is one of:
+  > A kind of evidence that a change makes old.
+    - ConformanceTests
+      > Tests derived from the model, run on the generated code.
+    - Agreement
+      > The proof that the generated code does what the model says, event by
+      > event (`qed agree`).
+    - ContractProofs
+      > The proofs of the contracts in the generated C (Frama-C).
+    - CircuitProofs
+      > The proofs of the properties of the generated circuit.
+
+  A Check has:
+    - verification: Verification
+    - profile: text
+    - directory: text
+      > The generated files it is about.
+    - command: optional text
+      > The command of qed that runs it; none when it takes another tool.
+
+  An Unknown is one of:
+  > What the plan cannot say, since qed does not know it.
+    - StoredData
+      > What is stored now, and so whether a value there is lost or no longer
+      > fits.
+    - Callers
+      > Who calls the system or reads its data.
+    - Evidence
+      > Whether the tests and the proofs to run again will pass.
+    - Files
+      > What generated files become: there are none in the project, or no
+      > profile was named.
+
+  An Origin has:
+  > What the plan was made from. `qed apply` of the plan says which of these
+  > has changed since.
+    - version: text
+      > The version of qed.
+    - gate: optional text
+      > The gate that answered, with its version; none: none was asked.
+    - models: list of Source
+      > The model that changes, and those it uses.
+    - policy: optional text
+      > The digest of the project's policy.
+    - profiles: list of Source
+    - files: text
+      > The digest of the generated files, as they were.
+
+  A Source has:
+    - name: text
+    - digest: optional text
+      > The SHA-256 of its text; none: it was not there.

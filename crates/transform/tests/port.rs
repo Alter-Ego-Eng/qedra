@@ -107,7 +107,7 @@ fn a_run_that_breaks_the_contract_is_caught() {
             |r| r.refusals = vec!["no".into()],
             "an output has no refusals",
         ),
-        (|r| r.depth = 65, "a run stays within its depth"),
+        (|r| r.depth = 257, "a run stays within its depth"),
     ];
     for (change, rule) in cases {
         let mut r = record();

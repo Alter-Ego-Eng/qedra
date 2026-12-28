@@ -135,6 +135,7 @@ pub fn schema_files() -> serde_json::Result<Vec<(String, String)>> {
     files.push(("view.v1.schema.json".into(), view_schema()?));
     files.push(("profile.v1.schema.json".into(), profile_schema()?));
     files.push(("answer.v1.schema.json".into(), answer_schema()?));
+    files.push(("plan.v1.schema.json".into(), plan_schema()?));
     files.push((
         "command-input.v1.schema.json".into(),
         to_string(&command_input_schema())?,
@@ -271,6 +272,14 @@ pub fn answer_schema() -> serde_json::Result<String> {
     let mut schema = schemars::schema_for!(crate::answers::Answer);
     schema.insert("$id".into(), "https://qed.dev/schema/answer/v1.json".into());
     schema.insert("title".into(), "qed answer v1".into());
+    to_string(&schema)
+}
+
+/// JSON Schema of plans (`qed plan --out`, and `plan` in its JSON).
+pub fn plan_schema() -> serde_json::Result<String> {
+    let mut schema = schemars::schema_for!(crate::plan::Plan);
+    schema.insert("$id".into(), "https://qed.dev/schema/plan/v1.json".into());
+    schema.insert("title".into(), "qed plan v1".into());
     to_string(&schema)
 }
 
