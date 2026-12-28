@@ -239,23 +239,35 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Dial.Turning.Idle",
+            "innerInitial": null,
             "name": "Idle",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Dial.Turning.Left",
+            "innerInitial": null,
             "name": "Left",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Dial.Turning.Right",
+            "innerInitial": null,
             "name": "Right",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -277,6 +289,7 @@
                 "target": "Dial.narrow"
               }
             ],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -286,6 +299,7 @@
             "guard": null,
             "id": "Dial.Turning[Idle->Idle on scale]",
             "source": "Dial.Turning.Idle",
+            "stays": false,
             "target": "Dial.Turning.Idle",
             "updates": []
           },
@@ -306,6 +320,7 @@
                 "target": "Dial.narrow"
               }
             ],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -315,6 +330,7 @@
             "guard": null,
             "id": "Dial.Turning[Idle->Idle on widen]",
             "source": "Dial.Turning.Idle",
+            "stays": false,
             "target": "Dial.Turning.Idle",
             "updates": []
           },
@@ -322,6 +338,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -372,6 +389,7 @@
             },
             "id": "Dial.Turning[Idle->Idle on push]",
             "source": "Dial.Turning.Idle",
+            "stays": false,
             "target": "Dial.Turning.Idle",
             "updates": [
               {
@@ -389,6 +407,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -412,6 +431,7 @@
             },
             "id": "Dial.Turning[Idle->Left on turn]",
             "source": "Dial.Turning.Idle",
+            "stays": false,
             "target": "Dial.Turning.Left",
             "updates": []
           },
@@ -419,6 +439,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -442,6 +463,7 @@
             },
             "id": "Dial.Turning[Idle->Right on turn]",
             "source": "Dial.Turning.Idle",
+            "stays": false,
             "target": "Dial.Turning.Right",
             "updates": []
           },
@@ -449,6 +471,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -458,6 +481,7 @@
             "guard": null,
             "id": "Dial.Turning[Left->Idle on back]",
             "source": "Dial.Turning.Left",
+            "stays": false,
             "target": "Dial.Turning.Idle",
             "updates": []
           },
@@ -479,6 +503,7 @@
               }
             },
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -502,6 +527,7 @@
             },
             "id": "Dial.Turning[Right->Idle on back]",
             "source": "Dial.Turning.Right",
+            "stays": false,
             "target": "Dial.Turning.Idle",
             "updates": []
           }

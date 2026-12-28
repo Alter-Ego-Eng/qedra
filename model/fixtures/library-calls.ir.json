@@ -125,9 +125,13 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Probe.Reading.Idle",
+            "innerInitial": null,
             "name": "Idle",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -149,6 +153,7 @@
                 "target": "Probe.margin"
               }
             ],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -215,6 +220,7 @@
             },
             "id": "Probe.Reading[Idle->Idle on read]",
             "source": "Probe.Reading.Idle",
+            "stays": false,
             "target": "Probe.Reading.Idle",
             "updates": []
           }

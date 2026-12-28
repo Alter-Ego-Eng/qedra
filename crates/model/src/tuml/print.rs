@@ -62,6 +62,9 @@ pub enum ElementKind {
     Rule,
     StateMachine,
     State,
+    /// What a state does when it is entered or left: `entering Running, set
+    /// the motor to On`.
+    Action,
     Transition,
     Association,
     End,
@@ -96,6 +99,7 @@ impl ElementKind {
             ElementKind::Rule => "rule",
             ElementKind::StateMachine => "state machine",
             ElementKind::State => "state",
+            ElementKind::Action => "action",
             ElementKind::Transition => "transition",
             ElementKind::Association => "association",
             ElementKind::End => "association end",

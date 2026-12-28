@@ -216,7 +216,7 @@ The prefix of a BoundedClass is the snake case of the name of the model class of
 - `using` comes last in the first sentence and names one transformation or
   several (`using Reading and Naming`), found by their names: `Reading` is
   `reading.tuml`, next to the one that uses it, then in
-  `model/transformations/`.
+  `model/transformations/`, then among those built into qed.
 - The derived attributes, mappings and refusals of the one used are read as
   if written after its own. Its own definition of an attribute of a class
   stands instead of theirs, and the first mapping, the entry, is always its

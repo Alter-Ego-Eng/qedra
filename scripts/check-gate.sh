@@ -15,7 +15,10 @@ status=0
 
 scripts/check-proofs.sh || { echo "FAIL: the proofs of the Lean gate"; status=1; }
 
-for f in model/domain/*.tuml model/self/*.tuml model/units/*.tuml model/lexicon/*.tuml model/kinds/*.tuml model/fixtures/gate/*.tuml; do
+for f in model/domain/*.tuml model/self/*.tuml model/units/*.tuml model/lexicon/*.tuml model/kinds/*.tuml model/fixtures/infusion.tuml model/pssm/*.tuml model/fixtures/gate/*.tuml; do
+  # The case of PSSM's suite whose meaning is another in qed (model/pssm/suite.tuml):
+  # its last state cannot be reached, as the gate says.
+  [ "$f" = model/pssm/transition-011c.tuml ] && continue
   if QED_CHECK=$gate "$qed" check "$f" >/dev/null; then echo "pass: $f"
   else echo "FAIL (expected to pass): $f"; status=1; fi
 done
@@ -121,7 +124,7 @@ trap 'rm -rf "$work"' EXIT
 agree=0
 for f in model/domain/*.tuml model/fixtures/*.tuml model/fixtures/transform/*.tuml $(find model/sessions -name '*.tuml' | sort); do
   head -c 6 "$f" | grep -q '^Model' || continue
-  "$qed" parse "$f" >"$work/m.json" 2>/dev/null || continue
+  "$qed" ir lower "$f" >"$work/m.json" 2>/dev/null || continue
   for t in c rust systemverilog; do
     "$qed" view "$f" --target "$t" >"$work/v.json" 2>/dev/null || continue
     "$qed" view "$f" --target "$t" --procedures --transformed >"$work/p.json"
@@ -180,7 +183,7 @@ done
 views=0
 for f in model/domain/*.tuml model/fixtures/*.tuml model/fixtures/transform/*.tuml $(find model/sessions -name '*.tuml' | sort); do
   head -c 6 "$f" | grep -q '^Model' || continue
-  "$qed" parse "$f" >"$work/m.json" 2>/dev/null || continue
+  "$qed" ir lower "$f" >"$work/m.json" 2>/dev/null || continue
   for t in c rust systemverilog wit; do
     "$qed" view "$f" --target "$t" >"$work/v.json" 2>/dev/null || continue
     if "$gate" --view "$work/v.json" "$work/m.json" >"$work/d.json"; then

@@ -1,0 +1,1 @@
+Let a program read a data file of a format of its own by the grammar that prints it, find some of its records with who refers to them, and edit it with every other byte left as it is, as `qed read` and `qed edit` do.

@@ -23,6 +23,7 @@ pub const DECLARED: &[&str] = &[
     "Assignment",
     "ListUpdate",
     "Call",
+    "StateAction",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -80,6 +81,16 @@ pub struct State {
     /// Active)`), read as the state wherever its name is (catalogue entry
     /// S.Synonym).
     pub synonyms: Vec<String>,
+    /// The state it is inside of (`inside Running: Priming (initial),
+    /// Delivering`); none for a state of the machine itself.
+    pub parent: Option<Id>,
+    /// The inner state entered when this one is: every state with inner
+    /// states has one.
+    pub inner_initial: Option<Id>,
+    /// Done when the state is entered, after those of the states around it.
+    pub entry: Option<StateAction>,
+    /// Done when the state is left, before those of the states around it.
+    pub exit: Option<StateAction>,
 }
 
 /// A change of state on an event, optionally guarded, with effects.
@@ -113,6 +124,16 @@ pub struct Transition {
     /// read the model: a `time in state` attribute and a `time passes with
     /// elapsed` event.
     pub after: Option<i64>,
+    /// `on adjust, Running stays`: the source is not left, and nothing is
+    /// entered (the target is the source); with a target inside it (`on
+    /// skip, Running stays and moves to Delivering`), only what is inside
+    /// the source changes.
+    pub stays: bool,
+    /// `when finished, Running becomes Idle`: happens in the event that
+    /// finishes the source, once it is finished: when a final state inside
+    /// it is entered or, for a state without inner states, when it is
+    /// entered itself. Its event is `finished`.
+    pub completion: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -147,6 +168,18 @@ pub struct Call {
     /// The call says `or refuse`: if the operation refuses, so does the
     /// event.
     pub refuse: bool,
+}
+
+/// What a state does when it is entered or left (`entering Running, set
+/// the motor to On`). Its values are read when it runs: after the actions
+/// of the same event that come before it. An event's parameters are not
+/// read here, as a state may be entered by several events.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StateAction {
+    pub effect: Vec<Assignment>,
+    pub updates: Vec<ListUpdate>,
+    pub description: Option<String>,
 }
 
 #[rustfmt::skip]
@@ -194,6 +227,30 @@ impl StateMachine {
     /// Rule "transitions are deterministic": no two transitions such that the guard of the transition is absent have the same source and the same name of the event.
     pub fn transitions_are_deterministic(&self) -> bool {
         crate::rule_terms::pairwise(&self.transitions, |transition, other_transition| !(transition.guard.is_none() && other_transition.guard.is_none() && ((transition.source == other_transition.source) && (transition.event.name == other_transition.event.name))))
+    }
+}
+
+#[rustfmt::skip]
+impl StateMachine {
+    /// Rule "an inner state is inside a state with inner states": for each state of the states, the parent of the state is absent or (there is a container of the states such that the id of the container is equal to the parent of the state and the inner initial of the container is present).
+    pub fn an_inner_state_is_inside_a_state_with_inner_states(&self, state: &State) -> bool {
+        state.parent.is_none() || self.states.iter().any(|container| state.parent.as_ref().is_some_and(|v| container.id == *v) && container.inner_initial.is_some())
+    }
+}
+
+#[rustfmt::skip]
+impl StateMachine {
+    /// Rule "a state starts in one of its inner states": for each state of the states, the inner initial of the state is absent or (there is a start of the states such that the id of the start is equal to the inner initial of the state and the parent of the start is equal to the id of the state).
+    pub fn a_state_starts_in_one_of_its_inner_states(&self, state: &State) -> bool {
+        state.inner_initial.is_none() || self.states.iter().any(|start| state.inner_initial.as_ref().is_some_and(|v| start.id == *v) && start.parent.as_ref().is_some_and(|v| *v == state.id))
+    }
+}
+
+#[rustfmt::skip]
+impl StateMachine {
+    /// Rule "a final state has no inner states": for each state of the states, the final of the state is equal to false or the inner initial of the state is absent.
+    pub fn a_final_state_has_no_inner_states(&self, state: &State) -> bool {
+        (!state.r#final) || state.inner_initial.is_none()
     }
 }
 

@@ -23,6 +23,8 @@ flowchart LR
 | A generator | `crates/cartridges/LANG-STACK/`, registered in `crates/codegen` | `qed gen PROFILE --check` on committed outputs; the target's compilers and linters in CI |
 | A profile | `profiles/NAME.toml` | the cartridges it lists, and the platform gate when it has a platform model |
 | A transformation | `model/transformations/*.tuml` | `qed fmt --check`, `qed check`, and the tests of `qed-transform` |
+| A generator outside qed, in qed | your own repository, named by your profile ([A cartridge of your own](own-cartridge.md)) | `qed cartridge-test`, and `qed gen --profile-file … --check` |
+| A generator outside qed, in code | your own repository ([Command cartridges](commands.md)) | `qed command-test` |
 | A domain | a profile, rules and cartridges together (below) | all of the above |
 
 ## A gate rule

@@ -22,3 +22,4 @@ serde_json.workspace = true
 [dev-dependencies]
 # Path only: cargo leaves these out of the published crate.
 qed-cartridge-c-embedded = { package = "qedra-cartridge-c-embedded", path = "../cartridges/c-embedded" }
+qed-cartridge-rust-no-std = { package = "qedra-cartridge-rust-no-std", path = "../cartridges/rust-no-std" }

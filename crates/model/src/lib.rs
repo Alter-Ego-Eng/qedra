@@ -284,6 +284,7 @@ pub mod diagnostics;
 pub mod canonical;
 pub mod clock;
 pub mod comparisons;
+pub mod conform;
 pub mod decimals;
 pub mod derived;
 pub mod duplicates;
@@ -299,6 +300,7 @@ pub mod lowering;
 pub mod merging;
 pub mod metamodels;
 pub mod naming;
+pub mod nested;
 pub mod objects;
 pub mod owners;
 

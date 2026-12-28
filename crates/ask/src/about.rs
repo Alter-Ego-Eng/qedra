@@ -194,7 +194,8 @@ fn event<'s>(
     let at = position(read, name);
     let wanted = camel(&split(name));
     let events = |m: &StateMachine| -> BTreeSet<String> {
-        m.transitions.iter().map(|t| words(&t.event.name)).collect()
+        let on = m.transitions.iter().filter(|t| !t.completion);
+        on.map(|t| words(&t.event.name)).collect()
     };
     let mut candidates: Vec<(&Class, &StateMachine)> = subject
         .all
@@ -214,7 +215,8 @@ fn event<'s>(
         }
     }
     let known: Vec<String> = candidates.iter().flat_map(|(_, m)| events(m)).collect();
-    candidates.retain(|(_, m)| m.transitions.iter().any(|t| t.event.name == wanted));
+    let has = |t: &Transition| !t.completion && t.event.name == wanted;
+    candidates.retain(|(_, m)| m.transitions.iter().any(has));
     match candidates.as_slice() {
         [(c, m)] => {
             *owner = Some(c.name.clone());
@@ -356,7 +358,7 @@ fn event_uses(subject: &Subject, class: &str, event: &str) -> Vec<String> {
     let transitions = machine
         .iter()
         .flat_map(|m| &m.transitions)
-        .filter(|t| t.event.name == event)
+        .filter(|t| !t.completion && t.event.name == event)
         .map(|t| t.id.clone());
     let rights = subject
         .all
@@ -505,6 +507,9 @@ fn refusals(
     event: &str,
     hidden: &mut Hidden,
 ) -> Vec<Finding> {
+    // An object is in a state that holds no others, and takes the
+    // transitions of the states around it too.
+    let machine = &qed_model::nested::flat(machine);
     let on: Vec<&Transition> = machine
         .transitions
         .iter()
@@ -526,8 +531,9 @@ fn refusals(
     let mut quoted = BTreeSet::new();
     let mut quotes = |ts: &[&Transition], hidden: &mut Hidden| -> Vec<Quote> {
         ts.iter()
-            .filter(|t| quoted.insert(t.id.clone()))
-            .filter_map(|t| quote(subject, &t.id, hidden))
+            .map(|t| qed_model::nested::written(&t.id).0.to_string())
+            .filter(|id| quoted.insert(id.clone()))
+            .filter_map(|id| quote(subject, &id, hidden))
             .collect()
     };
     for s in &machine.states {
@@ -623,6 +629,7 @@ fn permissions(
             .statemachine
             .iter()
             .flat_map(|m| &m.transitions)
+            .filter(|t| !t.completion)
             .map(|t| t.event.name.clone())
             .collect();
         if !ACTIONS.contains(&wanted.as_str()) && !events.contains(&wanted) {

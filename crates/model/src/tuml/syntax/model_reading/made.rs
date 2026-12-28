@@ -2,18 +2,18 @@
 //! ([`Made`]), with the checks that need a whole part.
 
 use super::super::formats::Bounds;
-use super::super::machines::time_passes;
+use super::super::machines::{finished, time_passes};
 use super::super::*;
 use super::{Made, Reader};
 use crate::model_parser::{
-    ActorDeclarationParts, AssociationDeclarationParts, AttributeLineParts, CaseLineParts,
-    ClassDeclarationParts, CodeDeclarationParts, DerivedDeclarationParts, DocumentParts,
-    EffectKind, EffectParts, EndLineParts, EnumerationParts, EnumerationValueParts,
+    ActionLineParts, ActorDeclarationParts, AssociationDeclarationParts, AttributeLineParts,
+    CaseLineParts, ClassDeclarationParts, CodeDeclarationParts, DerivedDeclarationParts,
+    DocumentParts, EffectKind, EffectParts, EndLineParts, EnumerationParts, EnumerationValueParts,
     FormatDeclarationParts, HeadParts, HolderLineParts, InstanceDeclarationParts,
     OperationDeclarationParts, ParameterTextParts, PreferenceDeclarationParts,
     QueryDeclarationParts, ReadingLineParts, RequirementDeclarationParts, RightDeclarationParts,
-    RuleDeclarationParts, SlotLineParts, StateLineParts, StateMachineDeclarationParts,
-    TextMaximumParts, TransitionLineParts,
+    RuleDeclarationParts, SlotLineParts, StateGroupParts, StateLineParts,
+    StateMachineDeclarationParts, TextMaximumParts, TransitionLineParts,
 };
 
 /// What a compiled parser always reads before it makes a part.
@@ -316,7 +316,12 @@ impl Made for StateMachineDeclarationParts {
         Ok(Decl::StateMachine {
             name: self.name.expect(READ),
             context: self.class_name.expect(READ),
-            states: self.states,
+            states: self
+                .states
+                .into_iter()
+                .chain(self.groups.into_iter().flatten())
+                .collect(),
+            actions: self.actions,
             transitions: self.transitions,
             description: self.description,
         })
@@ -333,36 +338,79 @@ impl Made for StateLineParts {
             is_final: self.r#final,
             description: self.description,
             synonyms: self.other_names,
+            container: None,
         })
     }
 }
 
-/// The event of a timed transition is `time passes`.
+/// `inside Running: …`: states, each with the state it is inside of.
+impl Made for StateGroupParts {
+    type Object = Vec<StateDecl>;
+    #[inline]
+    fn made(self, _: &mut Reader, _: Pos) -> Result<Vec<StateDecl>, Error> {
+        let container = self.container.expect(READ);
+        let inside = |mut s: StateDecl| {
+            s.container = Some(container.clone());
+            s
+        };
+        Ok(self.states.into_iter().map(inside).collect())
+    }
+}
+
+impl Made for ActionLineParts {
+    type Object = ActionDecl;
+    #[inline]
+    fn made(self, r: &mut Reader, _: Pos) -> Result<ActionDecl, Error> {
+        let (effects, updates, calls) = by_kind(self.effects);
+        Ok(ActionDecl {
+            leaving: self.leaving,
+            state: self.state.expect(READ),
+            effects,
+            updates,
+            calls,
+            pos: r.dash,
+            description: self.description,
+        })
+    }
+}
+
+type Effects = (Vec<(Name, Expr)>, Vec<(Name, Option<Expr>)>, Vec<CallDecl>);
+
+/// Assignments, changes of lists and calls, each in the order written.
+#[inline]
+fn by_kind(all: Vec<EffectDecl>) -> Effects {
+    let (mut effects, mut updates, mut calls) = (Vec::new(), Vec::new(), Vec::new());
+    for e in all {
+        match e {
+            EffectDecl::Set(target, value) => effects.push((target, value)),
+            EffectDecl::Update(list, value) => updates.push((list, value)),
+            EffectDecl::Call(call) => calls.push(call),
+        }
+    }
+    (effects, updates, calls)
+}
+
+/// The event of a timed transition is `time passes`, that of one `when
+/// finished` is `finished`.
 impl Made for TransitionLineParts {
     type Object = TransitionDecl;
     #[inline]
     fn made(self, r: &mut Reader, _: Pos) -> Result<TransitionDecl, Error> {
         let (event, after) = match (self.event, self.after) {
             (Some(event), _) => (event, None),
-            (None, after) => {
-                let (ms, pos) = after.expect(READ);
-                (time_passes(pos), Some(ms))
-            }
+            (None, Some((ms, pos))) => (time_passes(pos), Some(ms)),
+            (None, None) => (finished(r.dash), None),
         };
-        let (mut effects, mut updates, mut calls) = (Vec::new(), Vec::new(), Vec::new());
-        for e in self.effects {
-            match e {
-                EffectDecl::Set(target, value) => effects.push((target, value)),
-                EffectDecl::Update(list, value) => updates.push((list, value)),
-                EffectDecl::Call(call) => calls.push(call),
-            }
-        }
+        let (effects, updates, calls) = by_kind(self.effects);
+        let source = self.source.expect(READ);
         Ok(TransitionDecl {
             event,
             after,
+            completion: self.completion,
             params: self.params,
-            source: self.source.expect(READ),
-            target: self.target.expect(READ),
+            stays: self.stays,
+            target: self.target.unwrap_or_else(|| source.clone()),
+            source,
             guard: self.guard,
             effects,
             updates,

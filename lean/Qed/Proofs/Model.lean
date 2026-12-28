@@ -3,6 +3,7 @@ What each rule of the model gate guarantees (`ModelRule`), a theorem named
 after the rule: see `Qed.Proofs`.
 -/
 import Qed.Proofs.Lemmas
+import Qed.Nested
 
 namespace Qed.Proofs.Model
 open Qed Qed.IR
@@ -586,6 +587,35 @@ theorem SMTimed : Sound Derived.untimed ModelRule.SMTimed fun m =>
     t.after = none :=
   fun _ h => Derived.untimed_sound h
 
+/-- Inner states are inside a state that starts in one of them, going outwards
+and inwards ends, and a final state holds no other. -/
+theorem SMNested : Sound Nested.check ModelRule.SMNested fun m =>
+    ∀ p ∈ Nested.ownMachines m, ∀ s ∈ p.2.states.toList, Nested.NestedOk p.2 s :=
+  fun _ h _ hp => Nested.nested_sound h hp
+
+/-- A transition that stays in its source moves to a state inside it. -/
+theorem SMInside : Sound Nested.check ModelRule.SMInside fun m =>
+    ∀ p ∈ Nested.ownMachines m, ∀ t ∈ p.2.transitions.toList, Nested.InsideOk p.2 t :=
+  fun _ h _ hp => Nested.inside_sound h hp
+
+/-- What follows `when finished` ends, and a new object rests where it starts. -/
+theorem SMFinished : Sound Nested.check ModelRule.SMFinished fun m =>
+    ∀ p ∈ Nested.ownMachines m,
+      (∀ s ∈ p.2.states.toList, Nested.FinishedOk p.2 s) ∧ Nested.StartOk p.2 :=
+  fun _ h _ hp => Nested.finished_sound h hp
+
+/-- Each action of an event reads only what is known when it runs. What this
+gives is `Qed.Nested.flat_fires`: the flat machine does what the nested one
+means. -/
+theorem SMSequence : Sound Nested.check ModelRule.SMSequence fun m =>
+    ∀ p ∈ Nested.ownMachines m, ∀ q ∈ Nested.leaves p.2, Nested.SequenceOk q.1 q.2.1 q.2.2 :=
+  fun _ h _ hp => Nested.sequence_sound h hp
+
+/-- A new object is made with the values its first states set. -/
+theorem SMEntered : Sound Nested.check ModelRule.SMEntered fun m =>
+    ∀ p ∈ Nested.ownMachines m, Nested.EnteredOk p.1 p.2 :=
+  fun _ h _ hp => Nested.entered_sound h hp
+
 /-- Every derived value is well typed. -/
 theorem EDerivedType : Sound Derived.types ModelRule.EDerivedType fun m =>
     ∀ p ∈ Derived.all m, ∃ τ, Expressions.HasType (Expressions.classCtx m p.1 []) p.2.value τ :=
@@ -633,6 +663,13 @@ theorem SMExclusive : Sound Exclusive.advice ModelRule.SMExclusive fun m =>
 theorem RQUnmet : Sound Requirements.advice ModelRule.RQUnmet fun m =>
     ∀ r ∈ m.requirements.toList, Requirements.Met m r :=
   fun m h => Requirements.advice_sound m h
+
+/-- The transition makes none of the flat machine, which does what the nested
+one means: it is never taken. -/
+theorem SMPassed : Finding Nested.advice ModelRule.SMPassed fun m d =>
+    ∃ p ∈ Nested.ownMachines m, ∃ t ∈ p.2.transitions.toList, d.element = t.id
+      ∧ Nested.flatOf p.2 t = [] :=
+  fun _ _ h _ => Nested.advice_true h
 
 /-- The state is reached, not final, and nothing leaves it. -/
 theorem SMStuck : Finding Coherence.advice ModelRule.SMStuck fun m d =>

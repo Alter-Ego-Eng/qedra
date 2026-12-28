@@ -176,16 +176,24 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Sensor.Life.Idle",
+            "innerInitial": null,
             "name": "Idle",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Sensor.Life.Busy",
+            "innerInitial": null,
             "name": "Busy",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -194,6 +202,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -256,6 +265,7 @@
             "guard": null,
             "id": "Sensor.Life[Idle->Busy on start]",
             "source": "Sensor.Life.Idle",
+            "stays": false,
             "target": "Sensor.Life.Busy",
             "updates": []
           },
@@ -263,6 +273,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -299,6 +310,7 @@
             "guard": null,
             "id": "Sensor.Life[Busy->Idle on stop]",
             "source": "Sensor.Life.Busy",
+            "stays": false,
             "target": "Sensor.Life.Idle",
             "updates": []
           }

@@ -24,13 +24,13 @@ mod lookup;
 mod make;
 pub mod port;
 
-pub use port::{run, run_entry};
+pub use port::{Stopped, run, run_entry, run_or_refuse};
 mod refuse;
 mod text;
 pub mod tuml;
 mod using;
 
-pub use using::{shipped, using};
+pub use using::{built_in, shipped, using};
 
 use check::check_names;
 use make::join;
@@ -107,7 +107,13 @@ struct Run<'a> {
     /// wherever no nearer name hides them; in the check of the output, the
     /// output too (`the platform`).
     globals: Scope<'a>,
+    /// What the texts and lists made so far take, in bytes, about.
+    made: std::cell::Cell<usize>,
 }
+
+/// The most a run may make, in bytes, about: a derived attribute that joins
+/// a value with itself doubles it at each of [`DEPTH`] levels.
+const MOST: usize = 2 << 30;
 
 /// The deepest derived attributes may call one another: a choice of forty
 /// cases, or a sum of sixty values, takes a few for each.
@@ -168,6 +174,7 @@ fn prepare<'a>(
         inside: lookup::Inside::default(),
         names: lookup::Names::default(),
         globals: Vec::new(),
+        made: std::cell::Cell::new(0),
     })
 }
 
@@ -507,6 +514,24 @@ impl<'a> Run<'a> {
         }
     }
 
+    /// `v`, just made, once it is counted among what the run holds.
+    fn held(&self, v: V<'a>) -> Result<V<'a>, String> {
+        let size = match &v {
+            V::Text(t) => t.len(),
+            V::List(items) => items.len() * size_of::<V<'_>>(),
+            _ => 0,
+        };
+        let made = self.made.get().saturating_add(size);
+        self.made.set(made);
+        match made > MOST {
+            true => Err(format!(
+                "the texts and lists it joins take more than {} MB",
+                MOST >> 20
+            )),
+            false => Ok(v),
+        }
+    }
+
     fn eval(&self, t: &Term, scope: &Scope<'a>) -> Result<V<'a>, String> {
         qed_model::clock::look();
         Ok(match t {
@@ -717,7 +742,7 @@ impl<'a> Run<'a> {
                         }
                     }
                 }
-                join(vs)?
+                self.held(join(vs)?)?
             }
             Term::Decimal { count, decimals } => {
                 text::decimal(self.eval(count, scope)?, self.eval(decimals, scope)?)?
@@ -767,7 +792,7 @@ impl<'a> Run<'a> {
                     other => Err(qed_model::transformed::not_a_bound(shape(&other))),
                 };
                 let numbers = qed_model::transformed::numbers(bound(low)?, bound(high)?)?;
-                V::List(numbers.map(V::Int).collect())
+                self.held(V::List(numbers.map(V::Int).collect()))?
             }
             Term::Concatenation { list } => match self.eval(list, scope)? {
                 V::List(items) => {

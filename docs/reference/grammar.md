@@ -381,6 +381,30 @@ with one class of several words, are refused), no optional part or repetition ma
 and every rule named `? parsed ?` exists. The rules left to the parser,
 and those only they reach, are not read, so not checked.
 
+**Reading a format of one's own (step 50).** qed's languages have parsers
+compiled from their grammars. A grammar kept outside qed is read by an
+interpreter (the crate `qedra-records`: `qed read`, `qed edit`, [the
+guide](../guide/own-cartridge.md#reading-a-file)), which means the same by the
+same marks, with these differences:
+
+- its words are the text's own, not qed's tokens: a word of the grammar is
+  there when the text has it and, if it ends with a letter, a digit or `_`,
+  no other follows; of a word and a class, or two classes, the longest is
+  read, and the word when they are as long;
+- before the first rule stand the classes of words (`? class TAG written as "#"
+  then one or more digits ?`, a [text format](../guide/text-formats.md)), the
+  comments (`? comment from "/*" to "*/" ?`, `? comment from "//" ?`), the class
+  that names a record and refers to one (`? identifiers TAG ?`) and the references that
+  carry a change (`? changes follow Product.parts ?`). They are the attributes
+  `classes`, `comments`, `identifiers` and `carriers` of `PrintingGrammar`
+  (`model/self/grammars.tuml`). Printed, a word of such a class is one of its
+  pattern, or the value is refused;
+- `ENCLOSED` reads from a bracket to the one that closes it, past texts in
+  quotes and comments, as it is written;
+- a choice looks at up to six words, a list at one; what they do not decide,
+  what two classes could both read, a word read and not kept, and a rule that
+  begins with itself are refused before any text is read.
+
 **Vocabulary-aware grammars.** `--vocabulary MODEL.tuml` specialises the patch
 grammar to one model: the header must be `Patch for <model>, version <n>.`, and
 every removal and replacement target is a choice among the model's own

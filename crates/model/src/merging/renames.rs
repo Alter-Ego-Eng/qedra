@@ -189,7 +189,7 @@ fn composed(model: &Model) -> Vec<String> {
                 names::last_segment(&t.source),
                 names::last_segment(&t.target),
                 &t.event.name,
-                t.after,
+                names::Way::of(t),
             ));
         }
     }

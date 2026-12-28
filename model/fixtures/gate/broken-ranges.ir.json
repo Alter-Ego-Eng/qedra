@@ -233,16 +233,24 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Heater.Control.Off",
+            "innerInitial": null,
             "name": "Off",
+            "parent": null,
             "synonyms": []
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Heater.Control.On",
+            "innerInitial": null,
             "name": "On",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -251,6 +259,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -306,6 +315,7 @@
             "guard": null,
             "id": "Heater.Control[Off->On on start]",
             "source": "Heater.Control.Off",
+            "stays": false,
             "target": "Heater.Control.On",
             "updates": []
           },
@@ -313,6 +323,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -400,6 +411,7 @@
             },
             "id": "Heater.Control[On->On on boost]",
             "source": "Heater.Control.On",
+            "stays": false,
             "target": "Heater.Control.On",
             "updates": []
           },
@@ -407,6 +419,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [
               {
@@ -425,6 +438,7 @@
             "guard": null,
             "id": "Heater.Control[On->On on drift]",
             "source": "Heater.Control.On",
+            "stays": false,
             "target": "Heater.Control.On",
             "updates": []
           },
@@ -432,6 +446,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -468,6 +483,7 @@
             "guard": null,
             "id": "Heater.Control[On->Off on halt]",
             "source": "Heater.Control.On",
+            "stays": false,
             "target": "Heater.Control.Off",
             "updates": []
           }

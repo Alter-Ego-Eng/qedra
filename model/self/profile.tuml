@@ -50,6 +50,10 @@ A ToolEffect is one of:
   - Destructive
     > May overwrite or remove what exists.
 
+A Mark is one of: Personal, Secret.
+> A mark of a value whose promises a cartridge keeps: personal data stays
+> out of logs, traces and errors; a secret is also never given back.
+
 A Profile has:
 > One target profile.
   - name: text
@@ -69,6 +73,9 @@ A Profile has:
     > `cartridges` like the cartridges built into qed (step 49).
   - types: optional TypeSettings
   - tool server: optional ToolServerSettings
+  - outside: list of OutsideSettings
+    > Cartridges written in qed and kept outside it, named in
+    > `cartridges` like the cartridges built into qed (step 50).
 
 A DeploymentSettings has:
 > Where and how the service is deployed.
@@ -190,3 +197,74 @@ An ArgumentSettings has:
 > The library's keyword for a parameter, when it is not its name.
   - parameter: text
   - keyword: text
+
+An OutsideSettings has:
+> A cartridge written in qed and kept outside it (`[outside.NAME]`):
+> models, transformations and grammars that qed reads and checks when it
+> generates. Every path is relative to the directory of the profile's
+> file and stays within it.
+  - name: text
+    > The name `cartridges` gives it.
+  - metamodels: list of text
+    > The models of what its transformations read and make, by path. qed's
+    > own metamodels are found by their names.
+  - target: optional text
+    > The target model it follows: one of qed's by its name (`c`), or the
+    > path of one of its own (`.tuml`).
+  - settings: optional text
+    > Its own settings, as JSON: an instance of the metamodel the
+    > transformation that takes them names.
+  - protects: list of Mark
+    > The marks its files keep the promises of. A model with another is
+    > refused.
+  - data: list of DataSettings
+  - steps: list of StepSettings
+    > Its transformations, in the order they run.
+  - files: list of PrintedSettings
+  - copies: list of CopySettings
+
+A DataSettings has:
+> A data file the cartridge reads: instances of a metamodel, written by
+> a grammar.
+  - name: text
+    > What the inputs of the steps call it.
+  - file: text
+    > Its path: canonical JSON when no grammar is named.
+  - grammar: optional text
+    > The path of the printing grammar it is read by.
+  - metamodel: text
+    > The metamodel of what it holds, by its name.
+
+A StepSettings has:
+> A transformation the cartridge runs.
+  - name: text
+    > What the files, and the inputs of later steps, call what it makes.
+  - transformation: text
+  - entry: optional text
+    > The label of the mapping it starts from; none: its first mapping.
+  - inputs: list of text
+    > One for each metamodel it reads, in order: `model`, `bounded`,
+    > `procedures`, `profile`, `target`, `settings`, or the name of an
+    > earlier step or of a data file.
+
+A PrintedSettings has:
+> A file, or a file for each element of a list, printed by a grammar.
+  - path: text
+    > Where it is written, within the cartridge's output: `{model}`
+    > stands for the model's name in snake case, any other name in braces
+    > for that text attribute of what is printed.
+  - of: text
+    > The step that makes what is printed.
+  - each: optional text
+    > The list whose elements are printed, a file for each; none: what the
+    > step made, whole.
+  - grammar: text
+  - rule: optional text
+    > The rule that prints it; none: the grammar's first.
+
+A CopySettings has:
+> A text copied as it is.
+  - path: text
+    > Where it is written, within the cartridge's output.
+  - file: text
+    > What is copied, by its path beside the profile.

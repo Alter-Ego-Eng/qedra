@@ -4,6 +4,9 @@ import Qed.Model
 import Qed.Gate
 import Qed.Derived
 import Qed.Calls
+import Qed.Nested
+import Qed.NestedMeaning
+import Qed.NestedProof
 import Qed.Run
 import Qed.Proofs
 import Qed.Convert

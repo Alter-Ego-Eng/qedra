@@ -1,0 +1,19 @@
+{
+  "set": {
+    "#21": {"price": 800, "computed": false},
+    "#12": {"size": {"width": 25, "height": 140}}
+  },
+  "copy": [
+    {"of": "#10", "as": "?set lid", "set": {"name": "lid of the set"}, "for": ["#40"]}
+  ],
+  "add": {
+    "records": [
+      {"Product": {
+        "number": "?milk jug", "key": "p-milk", "name": "Milk jug",
+        "price": 600, "supplier": "#1", "parts": ["?handle"], "labels": ["blue"]
+      }},
+      {"Part": {"number": "?handle", "name": "handle", "quantity": 1, "price": 120}}
+    ]
+  },
+  "remove": ["#22"]
+}

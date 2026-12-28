@@ -90,3 +90,19 @@ class Workspace:
         """A patch written for an earlier model, rewritten for the model of that
         name as it is. `base` is the model it was written against; empty when
         the patch says it (`Written against:`)."""
+    def read_data(self, file: str, grammar: str, metamodel: str) -> results.DataRead:
+        """A data file, read by the printing grammar of its format into an instance
+        of its metamodel, as `qed read`. All three are texts of the workspace.
+        The file is read once for each workspace."""
+    def read_records(
+        self, file: str, grammar: str, metamodel: str, ids: Sequence[str] = ()
+    ) -> results.DataRead:
+        """The records of these identifiers alone, each with its place and those
+        who refer to it. A large file takes less this way than whole."""
+    def edit_data(
+        self, file: str, grammar: str, metamodel: str, edits: str
+    ) -> results.DataEdited:
+        """A data file with records changed, copied, added or removed, every other
+        byte left as it is, as `qed edit`. The guide gives the shape of the
+        edits, a JSON object whose values are those of the metamodel. Nothing is
+        written."""

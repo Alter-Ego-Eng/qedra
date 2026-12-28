@@ -1,0 +1,54 @@
+Transformation ToCatalogue, version 1, from Qed and Options to Catalogue.
+> The catalogue of the instances of a model: its makers, components and
+> articles, each a record that the others refer to by its place.
+
+The tag of an Instance is "#" followed by the number of the part of the instances of the model before the instance.
+> What the records call the instance: `#0` for the first.
+
+The name slots of an Instance are each slot of the slots of the instance such that the feature of the slot is equal to the class of the instance followed by ".name".
+
+The city slots of an Instance are each slot of the slots of the instance such that the feature of the slot is equal to "Maker.city".
+
+The cents slots of an Instance are each slot of the slots of the instance such that the feature of the slot is equal to the class of the instance followed by ".cents".
+
+The pieces slots of an Instance are each slot of the slots of the instance such that the feature of the slot is equal to "Component.pieces".
+
+The maker slots of an Instance are each slot of the slots of the instance such that the feature of the slot is equal to "Making.maker".
+
+The component slots of an Instance are each slot of the slots of the instance such that the feature of the slot is equal to "Assembly.components".
+
+The title of an Instance is the value of the value of the first of the name slots of the instance.
+
+The target of an ObjectDatum is the tag of the first of (each other of the instances of the model such that the name of the other is equal to the instance of the object datum).
+
+Refuse an Instance if the class of the instance is not equal to "Maker" and the class of the instance is not equal to "Component" and the class of the instance is not equal to "Article": "a catalogue has makers, components and articles only".
+
+Refuse an Instance if the instance has no name slots: "a record needs a name".
+
+Make a Catalogue from a Model and an Options:
+  - release: the release of the options
+  - title: the title of the options
+  - records: a Record from each instance of the instances of the model
+
+Make a Supplier from an Instance when the class of the instance is equal to "Maker":
+  - number: the tag of the instance
+  - key: the name of the instance
+  - name: the title of the instance
+  - city: (the value of the value of the first of the city slots of the instance if the instance has a city slots, otherwise nothing)
+
+Make a Part from an Instance when the class of the instance is equal to "Component":
+  - number: the tag of the instance
+  - name: the title of the instance
+  - quantity: (the value of the value of the first of the pieces slots of the instance if the instance has a pieces slots, otherwise 1)
+  - price: the value of the value of the first of the cents slots of the instance
+  - size: nothing
+
+Make a Product from an Instance when the class of the instance is equal to "Article":
+  - number: the tag of the instance
+  - key: the name of the instance
+  - name: the title of the instance
+  - price: (the value of the value of the first of the cents slots of the instance if the instance has a cents slots, otherwise nothing)
+  - computed: whether the instance has no cents slots
+  - supplier: (the target of the value of the first of the maker slots of the instance if the instance has a maker slots, otherwise nothing)
+  - parts: the target of each item of the items of the value of the component slots of the instance
+  - labels: nothing

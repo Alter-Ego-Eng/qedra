@@ -103,26 +103,68 @@ pub fn duration_words(ms: i64) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// The identifier of a transition: `Pump.Control[Idle->Running on start]`,
-/// or for a timed one `Pump.Control[Alarmed->Idle after 30 seconds]`.
-pub fn transition_id(
-    machine: &str,
-    source: &str,
-    target: &str,
-    event: &str,
-    after: Option<i64>,
-) -> String {
-    match after {
-        Some(ms) => format!("{machine}[{source}->{target} after {}]", duration_words(ms)),
-        None => format!("{machine}[{source}->{target} on {event}]"),
+/// The event of a transition that happens when its source is finished
+/// (`when finished, …`), as an IR name.
+pub const FINISHED: &str = "finished";
+
+/// When a transition happens and whether it leaves its source, beside its
+/// event and its states: part of what tells it from the others.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Way {
+    /// `after 30 seconds`: the milliseconds of a timed transition.
+    pub after: Option<i64>,
+    /// `when finished`.
+    pub completion: bool,
+    /// `Running stays`, or `Running stays and moves to Delivering`.
+    pub stays: bool,
+}
+
+impl Way {
+    /// That of a transition of the IR.
+    pub fn of(t: &crate::ir::Transition) -> Way {
+        Way {
+            after: t.after,
+            completion: t.completion,
+            stays: t.stays,
+        }
     }
 }
 
-/// How a transition is introduced: `on start` or `after 30 seconds`.
-pub fn trigger_words(event: &str, after: Option<i64>) -> String {
-    match after {
+/// The identifier of a transition: `Pump.Control[Idle->Running on start]`,
+/// `Pump.Control[Alarmed->Idle after 30 seconds]` for a timed one,
+/// `Pump.Control[Running->Idle when finished]` for one of a finished state,
+/// and `Pump.Control[Running stays on adjust]` or `Pump.Control[Running
+/// stays->Delivering on skip]` for one that does not leave its source.
+pub fn transition_id(machine: &str, source: &str, target: &str, event: &str, way: Way) -> String {
+    let ends = match (way.stays, source == target) {
+        (false, _) => format!("{source}->{target}"),
+        (true, true) => format!("{source} stays"),
+        (true, false) => format!("{source} stays->{target}"),
+    };
+    match way.after {
+        Some(ms) => format!("{machine}[{ends} after {}]", duration_words(ms)),
+        None if way.completion => format!("{machine}[{ends} when finished]"),
+        None => format!("{machine}[{ends} on {event}]"),
+    }
+}
+
+/// How a transition is introduced: `on start`, `after 30 seconds` or `when
+/// finished`.
+pub fn trigger_words(event: &str, way: Way) -> String {
+    match way.after {
         Some(ms) => format!("after {}", duration_words(ms)),
+        None if way.completion => "when finished".to_string(),
         None => format!("on {}", words(event)),
+    }
+}
+
+/// What a transition does to its source: `Idle becomes Running`, `Running
+/// stays` or `Running stays and moves to Delivering`.
+pub fn move_words(source: &str, target: &str, way: Way) -> String {
+    match (way.stays, source == target) {
+        (false, _) => format!("{source} becomes {target}"),
+        (true, true) => format!("{source} stays"),
+        (true, false) => format!("{source} stays and moves to {target}"),
     }
 }
 

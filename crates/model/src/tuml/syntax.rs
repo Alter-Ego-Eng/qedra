@@ -6,6 +6,7 @@
 
 use super::Error;
 use super::lexer::{Pos, Tok, Token};
+use super::names::Way;
 
 mod tree;
 pub use classes::TYPES;
@@ -622,15 +623,19 @@ impl<'t> Parser<'t> {
         if self.eat_word("state") {
             return Ok(MachineItem::State(self.upper("a state name")?));
         }
+        if self.is_word("entering") || self.is_word("leaving") {
+            let leaving = self.is_word("leaving");
+            self.bump();
+            return Ok(MachineItem::Action {
+                leaving,
+                state: self.upper("a state name")?,
+            });
+        }
         let pos = self.pos();
-        let (event, after) = self.trigger()?;
-        self.punct(Tok::Comma)?;
-        let source = self.upper("a state name")?;
-        self.word("becomes")?;
-        let target = self.upper("a state name")?;
+        let (event, way, source, target) = self.transition_named()?;
         Ok(MachineItem::Transition {
             event,
-            after,
+            way,
             source,
             target,
             pos,

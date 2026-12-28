@@ -1,0 +1,22 @@
+Model Transition007, version 1.
+> Written for the case Transition 007 of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> Three events, each taken by a transition of the state reached; one
+> transition has two triggers.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - effect t1: integer from 0 to 30, initially 0
+    > When `T1(effect)` last ran, counted in steps.
+  - effect t2: integer from 0 to 30, initially 0
+    > When `T2(effect)` last ran, counted in steps.
+  - effect t3: integer from 0 to 30, initially 0
+    > When `T3(effect)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: S1 (initial), S2, S3, Ended (final)
+  - on another signal, S1 becomes S3 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t1 to the steps plus 1
+  - on proceed, S3 becomes S1 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t2 to the steps plus 1
+  - on another signal, S3 becomes S1 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t2 to the steps plus 1
+  - on proceed, S1 becomes S2 if the steps is at most 10, then set the steps to the steps plus 1 and set the effect t3 to the steps plus 1
+  - when finished, S2 becomes Ended

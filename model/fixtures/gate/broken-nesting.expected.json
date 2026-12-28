@@ -1,0 +1,44 @@
+[
+  {
+    "element": "Lamp.Light.On",
+    "hint": "correct the \"- inside STATE:\" lines, with one state of each marked (initial)",
+    "message": "the states around On, or inside it, are not nested: each is in the states of the machine, a state with inner states starts in one of them, no state is inside itself, and a final state holds no other",
+    "rule": "SM.Nested",
+    "severity": "Error"
+  },
+  {
+    "element": "Lamp.Light.Red",
+    "hint": "correct the \"- inside STATE:\" lines, with one state of each marked (initial)",
+    "message": "the states around Red, or inside it, are not nested: each is in the states of the machine, a state with inner states starts in one of them, no state is inside itself, and a final state holds no other",
+    "rule": "SM.Nested",
+    "severity": "Error"
+  },
+  {
+    "element": "Lamp.Light.Blue",
+    "hint": "correct the \"- inside STATE:\" lines, with one state of each marked (initial)",
+    "message": "the states around Blue, or inside it, are not nested: each is in the states of the machine, a state with inner states starts in one of them, no state is inside itself, and a final state holds no other",
+    "rule": "SM.Nested",
+    "severity": "Error"
+  },
+  {
+    "element": "Lamp.Light.Bright",
+    "hint": "correct the \"- inside STATE:\" lines, with one state of each marked (initial)",
+    "message": "the states around Bright, or inside it, are not nested: each is in the states of the machine, a state with inner states starts in one of them, no state is inside itself, and a final state holds no other",
+    "rule": "SM.Nested",
+    "severity": "Error"
+  },
+  {
+    "element": "Lamp.Light.Rose",
+    "hint": "correct the \"- inside STATE:\" lines, with one state of each marked (initial)",
+    "message": "the states around Rose, or inside it, are not nested: each is in the states of the machine, a state with inner states starts in one of them, no state is inside itself, and a final state holds no other",
+    "rule": "SM.Nested",
+    "severity": "Error"
+  },
+  {
+    "element": "Lamp.Light.Sky",
+    "hint": "correct the \"- inside STATE:\" lines, with one state of each marked (initial)",
+    "message": "the states around Sky, or inside it, are not nested: each is in the states of the machine, a state with inner states starts in one of them, no state is inside itself, and a final state holds no other",
+    "rule": "SM.Nested",
+    "severity": "Error"
+  }
+]

@@ -94,7 +94,8 @@ fn kind(k: ElementKind) -> Of {
         ElementKind::Derived => Of::DerivedValue,
         ElementKind::Rule => Of::Rule,
         ElementKind::StateMachine => Of::StateMachine,
-        ElementKind::State => Of::State,
+        // What a state does when it is entered or left is part of it.
+        ElementKind::State | ElementKind::Action => Of::State,
         ElementKind::Transition => Of::Transition,
         ElementKind::Association => Of::Association,
         ElementKind::End => Of::AssociationEnd,

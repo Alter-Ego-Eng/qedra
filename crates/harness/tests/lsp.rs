@@ -155,7 +155,7 @@ fn a_model_in_an_editor() {
         "textDocument/completion",
         json!({"textDocument": {"uri": uri}, "position": {"line": 11, "character": 18}}),
     );
-    assert_eq!(labels(&items), ["becomes"]);
+    assert_eq!(labels(&items), ["stays", "becomes"]);
 
     // A target state: the states of the machine (names from the last valid text).
     let typing = LAMP.replace("Off becomes Lit", "Off becomes ");

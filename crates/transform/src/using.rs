@@ -17,12 +17,15 @@ const SHIPPED: &[(&str, &str)] = &[(
 /// A transformation of qed's own, parsed, with those it uses read into it.
 pub fn shipped(text: &str) -> Result<Transformation, String> {
     let t = tuml::transformation::parse(text).map_err(|e| e.to_string())?;
-    using(t, &|name| {
-        SHIPPED
-            .iter()
-            .find(|(n, _)| *n == name)
-            .map(|(_, text)| tuml::transformation::parse(text).map_err(|e| format!("{name}: {e}")))
-    })
+    using(t, &built_in)
+}
+
+/// The transformation of that name among those qed's own ones use.
+pub fn built_in(name: &str) -> Option<Result<Transformation, String>> {
+    SHIPPED
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, text)| tuml::transformation::parse(text).map_err(|e| format!("{name}: {e}")))
 }
 
 /// The transformation with the derived attributes, mappings and refusals of

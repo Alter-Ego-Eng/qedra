@@ -106,14 +106,50 @@
             "null"
           ]
         },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateAction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Done when the state is entered, after those of the states around it."
+        },
+        "exit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateAction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Done when the state is left, before those of the states around it."
+        },
         "final": {
           "type": "boolean"
         },
         "id": {
           "type": "string"
         },
+        "innerInitial": {
+          "description": "The inner state entered when this one is: every state with inner\nstates has one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "name": {
           "type": "string"
+        },
+        "parent": {
+          "description": "The state it is inside of (`inside Running: Priming (initial),\nDelivering`); none for a state of the machine itself.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "synonyms": {
           "description": "Other names the state is also called (`Running (also called\nActive)`), read as the state wherever its name is (catalogue entry\nS.Synonym).",
@@ -128,6 +164,35 @@
         "name",
         "final",
         "synonyms"
+      ],
+      "type": "object"
+    },
+    "StateAction": {
+      "additionalProperties": false,
+      "description": "What a state does when it is entered or left (`entering Running, set\nthe motor to On`). Its values are read when it runs: after the actions\nof the same event that come before it. An event's parameters are not\nread here, as a state may be entered by several events.",
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effect": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "type": "array"
+        },
+        "updates": {
+          "items": {
+            "$ref": "#/$defs/ListUpdate"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "effect",
+        "updates"
       ],
       "type": "object"
     },
@@ -203,6 +268,10 @@
           },
           "type": "array"
         },
+        "completion": {
+          "description": "`when finished, Running becomes Idle`: happens in the event that\nfinishes the source, once it is finished: when a final state inside\nit is entered or, for a state without inner states, when it is\nentered itself. Its event is `finished`.",
+          "type": "boolean"
+        },
         "description": {
           "type": [
             "string",
@@ -235,6 +304,10 @@
         "source": {
           "type": "string"
         },
+        "stays": {
+          "description": "`on adjust, Running stays`: the source is not left, and nothing is\nentered (the target is the source); with a target inside it (`on\nskip, Running stays and moves to Delivering`), only what is inside\nthe source changes.",
+          "type": "boolean"
+        },
         "target": {
           "type": "string"
         },
@@ -253,7 +326,9 @@
         "event",
         "effect",
         "updates",
-        "calls"
+        "calls",
+        "stays",
+        "completion"
       ],
       "type": "object"
     }

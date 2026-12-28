@@ -1,0 +1,62 @@
+Patch for Commands, version 1.
+
+Add:
+  The Flag FlagGrammar has:
+    - spelling: "--grammar"
+    - placeholder: "FILE.ebnf"
+    - kind: Path
+
+  The Flag FlagEdits has:
+    - spelling: "--edits"
+    - placeholder: "EDITS.json"
+    - kind: Path
+
+  The Flag FlagOutFile has:
+    - spelling: "--out"
+    - placeholder: "FILE"
+    - kind: Path
+
+  The Flag FlagReport has:
+    - spelling: "--report"
+    - placeholder: "REPORT.json"
+    - kind: Path
+
+  The Flag FlagRecordId has:
+    - spelling: "--record"
+    - placeholder: "ID"
+    - kind: Name
+    - repeatable: true
+
+  The Flag FlagPositions has:
+    - spelling: "--positions"
+
+  The Command CartridgeTest has:
+  > [The test](own-cartridge.md#its-test) of a cartridge written in qed and
+  > kept outside it (`[outside.NAME]`): reads and checks every part, runs
+  > it twice on the model, and names the parts nothing uses
+    - words: "cartridge-test"
+    - synopsis: "(PROFILE | --profile-file PATH) --model MODEL [--cartridge NAME] [--format text|json]"
+    - summary: "the test of cartridges written in qed and kept outside it: check every part, run each twice on MODEL, name the parts nothing uses"
+    - arguments: ArgProfile
+    - flags: FlagProfileFile, FlagModel, FlagCartridge and FlagFormatTextJson
+
+  The Command Read has:
+  > [Read a data file](own-cartridge.md#reading-a-file) by the printing
+  > grammar of its format into instances of its metamodel, as canonical
+  > JSON; `--record ID` (repeatable) gives these records only, each with
+  > who refers to it, `--positions` where every record is
+    - words: "read"
+    - synopsis: "FILE --grammar FILE.ebnf --metamodel MODEL.tuml [--record ID]... [--positions] [--out FILE]"
+    - summary: "read a data file by the grammar of its format into instances of its metamodel (canonical JSON); --record ID: these records and who refers to them; --positions: where each record is"
+    - arguments: ArgFile
+    - flags: FlagGrammar, FlagMetamodel, FlagRecordId, FlagPositions and FlagOutFile
+
+  The Command Edit has:
+  > [Change records of a data file](own-cartridge.md#editing-without-loss),
+  > copy, add and remove some, and leave every other byte as it is; says
+  > which records may no longer hold (`--report` lists them as JSON)
+    - words: "edit"
+    - synopsis: "FILE --grammar FILE.ebnf --metamodel MODEL.tuml --edits EDITS.json [--out FILE] [--report REPORT.json]"
+    - summary: "change, copy, add and remove records of a data file and leave every other byte as it is; --report lists what was done and the records that may no longer hold"
+    - arguments: ArgFile
+    - flags: FlagGrammar, FlagMetamodel, FlagEdits, FlagOutFile and FlagReport

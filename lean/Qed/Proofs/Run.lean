@@ -35,6 +35,44 @@ theorem untimed_tells (m : Model) : Tells [SMTimed] (Derived.untimed m) :=
       obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
       exact ⟨rfl, _, by simp, rfl⟩
 
+theorem tells_toList {rs : List ModelRule} {o : Option Diagnostic}
+    (h : ∀ d, o = some d → Told rs d) : Tells rs o.toList := by
+  intro d hd
+  exact h d (Option.mem_toList.mp hd)
+
+theorem Told.weaken {rs rs' : List ModelRule} {d : Diagnostic} (h : Told rs d)
+    (hs : ∀ r ∈ rs, r ∈ rs') : Told rs' d := by
+  obtain ⟨h1, r, hr, h2⟩ := h
+  exact ⟨h1, r, hs r hr, h2⟩
+
+/-- What the checks of nested machines report: errors, of these rules. -/
+theorem nested_tells (m : Model) : Tells [SMInitial, SMEndpoints, SMFinalNoExit, SMNested, SMInside,
+    SMFinished, SMSequence, SMEntered] (Nested.check m) := by
+  have of : ∀ {P : Prop} [Decidable P] {el msg hint : String} {r : ModelRule} {d : Diagnostic}
+      {rs : List ModelRule}, r ∈ rs → require P (err el r msg hint) = some d → Told rs d := by
+    intro P _ el msg hint r d rs hr h
+    rw [← require_some h]; exact ⟨rfl, r, hr, rfl⟩
+  unfold Nested.check
+  simp only
+  split
+  · refine tells_flatMap fun p => ?_
+    unfold Nested.order
+    refine tells_append (tells_append (tells_append (tells_append (tells_report ?_) (tells_report ?_))
+      (tells_toList ?_)) (tells_report ?_)) (tells_toList ?_)
+    · intro x d h; exact of (by simp) h
+    · intro x d h; exact of (by simp) h
+    · intro d h; exact of (by simp) h
+    · intro x d h; exact of (by simp) h
+    · intro d h; exact of (by simp) h
+  · refine tells_flatMap fun p => ?_
+    unfold Nested.shape
+    refine tells_append (tells_append (tells_append (tells_toList ?_) (tells_report ?_))
+      (tells_report ?_)) (tells_report ?_)
+    · intro d h; exact of (by simp) h
+    · intro x d h; exact of (by simp) h
+    · intro x d h; exact of (by simp) h
+    · intro x d h; exact of (by simp) h
+
 theorem derived_tells (m : Model) : Tells [EDerivedType] (Derived.types m) := by
   refine tells_filterMap fun p d h => ?_
   obtain ⟨c, e⟩ := p
@@ -91,6 +129,9 @@ what the generators read. -/
 structure Passed (raw c e : Model) : Prop where
   /-- Derived values use only earlier ones, and no timed transition is left. -/
   order : Derived.order raw = [] ∧ Derived.untimed raw = []
+  /-- Nested machines have one meaning, which their flat machines share
+  (`Qed.NestedMeaning.flat_fires`). -/
+  nested : Nested.check raw = []
   /-- Every call is of an operation with a body, and is followed. -/
   calls : Calls.shape c = [] ∧ Calls.followed c = []
   /-- Every value a call passes has the type and the bounds of its parameter,
@@ -108,19 +149,23 @@ without warnings, the model passed every check, and has every property the
 rules state. -/
 theorem run_sound {raw : Model} {json : QedJson.Json} {ds : List Diagnostic}
     (h : Run.run raw json = .reported ds) (ha : Run.Accepted ds) :
-    ∃ c e, Run.called raw json = .ok c ∧ Run.expanded c = .ok e ∧ Passed raw c e := by
+    ∃ c e, Run.called (Run.unnested raw json).1 (Run.unnested raw json).2 = .ok c ∧ Run.expanded c = .ok e ∧ Passed raw c e := by
   unfold Run.run at h
   simp only at h
   split at h
   next hne =>
     simp only [Run.Outcome.reported.injEq] at h
     subst h
-    have h1 := silent (order_tells raw) fun d hd => ha d (List.mem_append_left _ hd)
-    have h2 := silent (untimed_tells raw) fun d hd => ha d (List.mem_append_right _ hd)
-    rw [h1, h2] at hne
+    have h1 := silent (order_tells raw) fun d hd =>
+      ha d (List.mem_append_left _ (List.mem_append_left _ hd))
+    have h2 := silent (untimed_tells raw) fun d hd =>
+      ha d (List.mem_append_left _ (List.mem_append_right _ hd))
+    have h3 := silent (nested_tells raw) fun d hd => ha d (List.mem_append_right _ hd)
+    rw [h1, h2, h3] at hne
     simp at hne
   next ho =>
-    have ho : Derived.order raw ++ Derived.untimed raw = [] := by simpa using ho
+    have ho : Derived.order raw ++ Derived.untimed raw ++ Nested.check raw = [] := by simpa using ho
+    have ho' := List.append_eq_nil_iff.mp ho
     split at h
     next => cases h
     next c hc =>
@@ -153,7 +198,8 @@ theorem run_sound {raw : Model} {json : QedJson.Json} {ds : List Diagnostic}
             simpa using part (.inr (.inr (.inr (.inl hd))))
           have h5 := silent (derived_tells e) fun d hd => part (.inr (.inr (.inr (.inr hd))))
           exact ⟨c, e, hc, he, {
-            order := List.append_eq_nil_iff.mp ho
+            order := List.append_eq_nil_iff.mp ho'.1
+            nested := ho'.2
             calls := List.append_eq_nil_iff.mp hs
             types := h1
             measures := h2

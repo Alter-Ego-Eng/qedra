@@ -264,6 +264,21 @@ Operation rebase with file (text of at most 4096 characters) and patch (text of 
 > name as it is. `base` is the model it was written against; empty when
 > the patch says it (`Written against:`).
 
+Operation read data with file (text of at most 4096 characters) and grammar (text of at most 4096 characters) and metamodel (text of at most 4096 characters) gives DataRead.
+> A data file, read by the printing grammar of its format into an instance
+> of its metamodel, as `qed read`. All three are texts of the workspace.
+> The file is read once for each workspace.
+
+Operation read records with file (text of at most 4096 characters) and grammar (text of at most 4096 characters) and metamodel (text of at most 4096 characters) and ids (list of at most 4096 text of at most 4096 characters) gives DataRead.
+> The records of these identifiers alone, each with its place and those
+> who refer to it. A large file takes less this way than whole.
+
+Operation edit data with file (text of at most 4096 characters) and grammar (text of at most 4096 characters) and metamodel (text of at most 4096 characters) and edits (text of at most 67108864 characters) gives DataEdited.
+> A data file with records changed, copied, added or removed, every other
+> byte left as it is, as `qed edit`. The guide gives the shape of the
+> edits, a JSON object whose values are those of the metamodel. Nothing is
+> written.
+
 A Failure has:
 > Why a call gave no result.
   - kind: FailureKind
@@ -739,3 +754,29 @@ A Rebased has:
 Rule "a patch that passes passed a gate" for a Rebased:
   the verdict is not equal to Passes or the gate is present.
 > A model never passes without a gate that says so.
+
+A DataRead has:
+> What a data file says.
+  - gate: optional text
+    > Which gate checked the grammar and the metamodel, with its version.
+  - problems: list of Problem
+    > Why it does not read; or, as warnings, the references that find no
+    > record.
+  - records: integer from 0 to 4294967295
+    > How many the file has.
+  - json: optional text
+    > The instance of the metamodel, or the records asked for; none when
+    > the file does not read.
+
+A DataEdited has:
+> A data file as edits would leave it.
+  - gate: optional text
+    > Which gate checked the grammar and the metamodel, with its version.
+  - problems: list of Problem
+    > Why the edits cannot be made: then nothing is.
+  - text: optional text
+    > The new text; none when there is a problem.
+  - json: optional text
+    > The numbers given to new records, the records changed and removed,
+    > and those that may no longer hold, as `qed edit --report` writes
+    > them.

@@ -1,0 +1,24 @@
+Model Event002, version 1.
+> Written for the case Event 002 of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> A transition of the state around happens whatever inner state the object
+> is in.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - entry s1: integer from 0 to 30, initially 0
+    > When `S1(entry)` last ran, counted in steps.
+  - exit s1: integer from 0 to 30, initially 0
+    > When `S1(exit)` last ran, counted in steps.
+  - entry s11: integer from 0 to 30, initially 0
+    > When `S1.1(entry)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: Waiting (initial), S1, Ended (final)
+  - inside S1: S11 (initial), S22
+  - entering S1, set the steps to the steps plus 1 and set the entry s1 to the steps plus 1
+  - leaving S1, set the steps to the steps plus 1 and set the exit s1 to the steps plus 1
+  - entering S11, set the steps to the steps plus 1 and set the entry s11 to the steps plus 1
+  - on start, Waiting becomes S1 if the steps is at most 10
+  - on proceed, S11 becomes S22 if the steps is at most 10
+  - on another signal, S1 becomes Ended if the steps is at most 10

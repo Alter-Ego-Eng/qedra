@@ -1,5 +1,5 @@
 //! A transformation with its metamodels, found by their model names: next
-//! to the transformation, then in `model/self/`.
+//! to the transformation, then in `model/self/`, then among those built in.
 
 use qed_model::ir::Model;
 use qed_model::transformation::Transformation;
@@ -19,13 +19,18 @@ fn metamodel(ws: &Workspace, near: &str, name: &str) -> Result<Model> {
         let model = models.parse(name).map_err(Error::unread)?;
         return Ok(tuml::workspace::compose(&model, &used));
     }
+    // Away from qed's repository: the one built into it.
+    if let Some(model) = qed_model::metamodels::named(name) {
+        return Ok(model.clone());
+    }
     Err(Error::unread(format!(
         "no metamodel {name} next to {near} or in model/self"
     )))
 }
 
 /// The transformation of that name (`BoundedReading` in
-/// `bounded-reading.tuml`), next to `file`, then in `model/transformations/`.
+/// `bounded-reading.tuml`), next to `file`, then in `model/transformations/`,
+/// then among those built in.
 fn used(
     ws: &Workspace,
     file: &str,
@@ -41,7 +46,8 @@ fn used(
                 .map_err(|e| format!("{path}: {e}"));
         }
     }
-    Ok(None)
+    // Away from qed's repository: the one built into it.
+    qed_transform::built_in(name).transpose()
 }
 
 /// The transformation in `text`, called `file`, with those it uses (next to

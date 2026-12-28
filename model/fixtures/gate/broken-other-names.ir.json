@@ -364,27 +364,39 @@
         "states": [
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Heater.Run.Idle",
+            "innerInitial": null,
             "name": "Idle",
+            "parent": null,
             "synonyms": [
               "Waiting"
             ]
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": false,
             "id": "Heater.Run.Running",
+            "innerInitial": null,
             "name": "Running",
+            "parent": null,
             "synonyms": [
               "Broken"
             ]
           },
           {
             "description": null,
+            "entry": null,
+            "exit": null,
             "final": true,
             "id": "Heater.Run.Broken",
+            "innerInitial": null,
             "name": "Broken",
+            "parent": null,
             "synonyms": []
           }
         ],
@@ -393,6 +405,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -402,6 +415,7 @@
             "guard": null,
             "id": "Heater.Run[Waiting->Running on start]",
             "source": "Heater.Run.Idle",
+            "stays": false,
             "target": "Heater.Run.Running",
             "updates": []
           },
@@ -409,6 +423,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -418,6 +433,7 @@
             "guard": null,
             "id": "Heater.Run[Running->Idle on stop]",
             "source": "Heater.Run.Running",
+            "stays": false,
             "target": "Heater.Run.Idle",
             "updates": []
           },
@@ -425,6 +441,7 @@
             "after": null,
             "afterwards": null,
             "calls": [],
+            "completion": false,
             "description": null,
             "effect": [],
             "event": {
@@ -434,6 +451,7 @@
             "guard": null,
             "id": "Heater.Run[Running->Broken on fail]",
             "source": "Heater.Run.Running",
+            "stays": false,
             "target": "Heater.Run.Broken",
             "updates": []
           }

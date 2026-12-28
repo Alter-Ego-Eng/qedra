@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::Error;
 use super::lexer::Pos;
-use super::names::{camel, is_valid_word, transition_id, words};
+use super::names::{camel, is_valid_word, move_words, transition_id, trigger_words, words};
 use super::syntax::{
     self, AttrDecl, BinOp, Decl, Document, Ident, LiteralDecl, Mark, Mult, Name, ParamDecl,
     RangeDecl, TypeSpec,
@@ -20,7 +20,7 @@ use crate::ir::{
     Assignment, Association, AssociationEnd, AttrKind, Attribute, BinaryOp, Call, Case, Class,
     CodeElement, CodeKind, Derived, Enum, EnumLiteral, Event, Expr, Invariant, ListOp, ListUpdate,
     Model, Multiplicity, Operation, Parameter, PrimType, Query, Range, Requirement, State,
-    StateMachine, TextFormat, Transition, TypeRef, UnaryOp,
+    StateAction, StateMachine, TextFormat, Transition, TypeRef, UnaryOp,
 };
 
 mod actors;
@@ -201,7 +201,7 @@ fn written(
             },
             T::Transition {
                 event,
-                after,
+                way,
                 source,
                 target,
                 ..
@@ -214,7 +214,7 @@ fn written(
                 &t.source.text,
                 &t.target.text,
                 &camel(&t.event.words),
-                t.after,
+                t.way(),
             );
             let skipped = !model
                 .classes
@@ -222,7 +222,7 @@ fn written(
                 .filter_map(|c| c.statemachine.as_ref())
                 .any(|sm| sm.transitions.iter().any(|x| x.id == id));
             let same = t.event.words == event.words
-                && t.after == *after
+                && t.way() == *way
                 && t.source.text == source.text
                 && t.target.text == target.text;
             // A skipped transition of the same event that agrees on one end:

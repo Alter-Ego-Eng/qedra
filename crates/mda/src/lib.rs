@@ -18,6 +18,7 @@
 
 pub mod firestore;
 pub mod oracle;
+pub mod outside;
 pub mod profile;
 pub use profile::Profile;
 pub use qed_model::naming::{plural, snake};

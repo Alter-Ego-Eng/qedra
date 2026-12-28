@@ -187,6 +187,11 @@ fn sentence(kind: Kind, before: Option<&Element>, after: Option<&Element>) -> St
             let short = short.split(", then ").next().unwrap_or(short);
             format!("\"{short}\"")
         }
+        // `entering Running`: what it does is in the diff.
+        ElementKind::Action => {
+            let n = name(e);
+            format!("\"{}\"", n.split(", ").next().unwrap_or(&n))
+        }
         _ => name(e),
     };
     match (kind, before, after) {

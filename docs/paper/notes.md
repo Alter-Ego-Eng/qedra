@@ -1705,3 +1705,32 @@ reserved words was older than the language model's).
   agree on a corpus share its blind spots; the corpus has to grow by what is hard to name, order and nest,
   and its outputs be compiled, not compared. The transformation was right sooner than the printer because
   it asks about values (does this read the object?) where the printer searched its own text for `self.`.
+- 2026-12-27, two meanings of "one after the other". UML runs what states do on the way as steps in time;
+  qed's effects read the object as it was before the event, which is what makes ranges, postconditions and
+  circuits checkable at once. Substitution joins them: each value is written in terms of those before
+  it, and Lean proves that the flat machine so made does what the nested one means, on every event
+  (`flat_fires`). What had to be refused for the proof to go through is short and says something to a
+  person: in one event, nothing reads a list that was changed, nor the result of a call. Writing OMG's own
+  tests in the language found the one place where our reading of a sentence was not theirs: a
+  transition from an inner state to the state around it (Transition 011-C), which PSSM neither leaves nor enters
+  again. Of 104 cases 15 could be written; the rest is a list of what is missing, by how many cases need
+  it, which is a better order for a roadmap than a table of features.
+
+## 2026-12-27: one grammar prints, reads and edits a format
+
+A printing grammar (step 54b) says how an object is written, layout included; read by
+an interpreter, the same grammar gives the object back (step 50). Editing without loss
+then needs no third description of the format, and no tree that keeps every
+space (as concrete syntax trees and lenses do): a changed record is printed anew, read
+back with the place of each value, and only the text of the changed values is moved to
+the places they have in the old record, which was read the same way. The result is read
+again and compared with the record meant; if it differs (a value that was absent has no
+place of its own), the smallest choice of the grammar that holds the value is moved, and
+at last the whole record. Correctness rests on the reading back, not on the choice of
+place, so the method is short and a wrong guess costs only layout. Records of kinds the
+metamodel does not describe are kept as text, with the references in them found by the
+class of words that names records: enough to refuse the removal of what they use, and
+to say that nothing is known of what a change does to them.
+
+Experiment to do: on exchange files of several programs, the share of edits that move
+values alone, a choice, or the whole record.

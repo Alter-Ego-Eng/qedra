@@ -84,16 +84,30 @@ impl Fitted {
 /// grammar's marks when it has any (step 54d), else by [`layout`].
 pub fn print(g: &PrintingGrammar, rule: &str, value: &Value) -> Result<String, String> {
     let g = &*super::printing::as_printed(g);
-    let tokens = tokens(g, rule, value)?;
-    Ok(if g.rules.iter().any(|r| has_marks(&r.body)) {
+    Ok(laid_out(g, &tokens(g, rule, value)?))
+}
+
+/// The text of `value` printed by one term of `g`, an element of a list say
+/// (step 50).
+pub fn print_term(g: &PrintingGrammar, term: &Term, value: &Value) -> Result<String, String> {
+    let printed = super::printing::as_printed(g);
+    let mut out = Vec::new();
+    match Printer::new(&printed)?.whole(term, value, &mut out) {
+        true => Ok(laid_out(&printed, &out)),
+        false => Err(format!("no rule can print this {}", describe(value))),
+    }
+}
+
+fn laid_out(g: &PrintingGrammar, tokens: &[Token]) -> String {
+    if g.rules.iter().any(|r| has_marks(&r.body)) {
         marked(
-            &tokens,
+            tokens,
             g.indentation.unwrap_or(2) as usize,
             g.width.unwrap_or(100) as usize,
         )
     } else {
-        layout(&tokens)
-    })
+        layout(tokens)
+    }
 }
 
 fn has_marks(t: &Term) -> bool {
@@ -214,6 +228,9 @@ struct Printer<'a> {
     /// an object each write it, and so on inside, which would double the
     /// work at every level.
     written: std::cell::RefCell<Written>,
+    /// The classes of words the grammar defines (step 50), each with its
+    /// words once one was printed.
+    own: BTreeMap<&'a str, (&'a str, std::cell::OnceCell<Option<super::words::Words>>)>,
 }
 
 /// How deep terms nest on one object: a grammar that recurses without
@@ -242,6 +259,16 @@ impl<'a> Printer<'a> {
             reads,
             leading: std::cell::RefCell::default(),
             written: std::cell::RefCell::default(),
+            own: g
+                .classes
+                .iter()
+                .map(|c| {
+                    (
+                        c.name.as_str(),
+                        (c.pattern.as_str(), std::cell::OnceCell::new()),
+                    )
+                })
+                .collect(),
         })
     }
 
@@ -399,6 +426,29 @@ impl<'a> Printer<'a> {
                     }
                     _ => false,
                 })
+            }
+            // A word of the grammar's own class is one of its pattern, or
+            // what is written would not read back.
+            Term::Lexeme { class } if self.own.contains_key(class.as_str()) => {
+                let (pattern, words) = &self.own[class.as_str()];
+                let words = words.get_or_init(|| {
+                    let p = super::words::pattern(pattern).ok()?;
+                    super::words::Words::new(&p).ok()
+                });
+                match (word("WORD", v), words) {
+                    (Some(text), Some(w)) if w.holds(&text) => {
+                        out.push(Token {
+                            text,
+                            keyword: false,
+                            mark: None,
+                            width: None,
+                            fitted: None,
+                            choices: None,
+                        });
+                        true
+                    }
+                    _ => false,
+                }
             }
             Term::Lexeme { class } => match word(class, v) {
                 Some(text) => {

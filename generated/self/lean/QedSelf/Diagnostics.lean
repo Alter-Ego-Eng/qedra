@@ -605,6 +605,44 @@ inductive ModelRule where
     `R.InitialRule`; one that reads the value in a quantifier, a sum or a
     call is not looked into. A true finding (`Optional.required_sound`) -/
   | RRequired
+  /-- Element: state.
+    Proof: sound.
+    an inner state is inside a state of the machine that starts in one
+    of its inner states, no state is inside itself, and a final state
+    has no inner states -/
+  | SMNested
+  /-- Element: transition.
+    Proof: sound.
+    the state a transition moves to without leaving its source (`Running
+    stays and moves to Delivering`) is inside the source -/
+  | SMInside
+  /-- Element: transition.
+    Proof: sound.
+    the transitions `when finished` that follow an event come to an end:
+    the states they pass through never come back to one passed before,
+    and a new object does not start in a finished state that a
+    transition leaves -/
+  | SMFinished
+  /-- Element: transition or state.
+    Proof: sound.
+    what an event does in turn (leaving states, the transition, entering
+    states) reads only values it knows: no action reads or changes an
+    attribute that an earlier action of the same event set to the
+    result of an operation outside the model or one that may refuse, or
+    reads a list that an earlier action changed -/
+  | SMSequence
+  /-- Element: state.
+    Proof: sound.
+    entering the states a new object starts in only gives its attributes
+    values known beforehand: an object is made with them -/
+  | SMEntered
+  /-- Element: transition; a warning.
+    Proof: true finding.
+    the transition can be taken from some state an object may be in
+    between two events: every state it leaves is not left at once by a
+    transition `when finished` without a condition, nor takes its event by
+    a transition of a state further inside without one -/
+  | SMPassed
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -714,6 +752,12 @@ instance : ToJson ModelRule where
     | .QWith => .str "QWith"
     | .RKind => .str "RKind"
     | .RRequired => .str "RRequired"
+    | .SMNested => .str "SMNested"
+    | .SMInside => .str "SMInside"
+    | .SMFinished => .str "SMFinished"
+    | .SMSequence => .str "SMSequence"
+    | .SMEntered => .str "SMEntered"
+    | .SMPassed => .str "SMPassed"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -822,11 +866,17 @@ instance : FromJson ModelRule where
     | .str "QWith" => .ok .QWith
     | .str "RKind" => .ok .RKind
     | .str "RRequired" => .ok .RRequired
+    | .str "SMNested" => .ok .SMNested
+    | .str "SMInside" => .ok .SMInside
+    | .str "SMFinished" => .ok .SMFinished
+    | .str "SMSequence" => .ok .SMSequence
+    | .str "SMEntered" => .ok .SMEntered
+    | .str "SMPassed" => .ok .SMPassed
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RListEmptied, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind, .RRequired]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RListEmptied, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind, .RRequired, .SMNested, .SMInside, .SMFinished, .SMSequence, .SMEntered, .SMPassed]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -935,6 +985,12 @@ def ModelRule.name : ModelRule → _root_.String
   | .QWith => "QWith"
   | .RKind => "RKind"
   | .RRequired => "RRequired"
+  | .SMNested => "SMNested"
+  | .SMInside => "SMInside"
+  | .SMFinished => "SMFinished"
+  | .SMSequence => "SMSequence"
+  | .SMEntered => "SMEntered"
+  | .SMPassed => "SMPassed"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -1043,6 +1099,12 @@ def ModelRule.description : ModelRule → _root_.String
   | .QWith => "Element: query.\nProof: by definition.\na query that gives an object beside each answer (`each use of the\nuses with its run`) names an end of an association of the answers'\nclass that holds at most one object; it gives whole objects, and is\nordered by a value of that object (`the finished of the run`) only\nwhen it names it, and then not in pages: every pair is read to be\nsorted"
   | .RKind => "Element: attribute, operation, transition, rule or query.\nProof: exact.\na value of a kind of text (`email address`) is a text whose kind the\nmodel declares or qed ships, with the length, the format and the mark\nof the kind wherever it does not state its own"
   | .RRequired => "Element: rule; a warning.\nProof: true finding.\nan object without an optional value of its class can meet the rule: a\ncomparison that reads a value not given does not hold, so `the level is\nat least 3` makes an optional level required, and a service refuses to\ncreate an object without one. Say `the level is absent or …`, or leave\nout `optional`. A rule that no new object meets at all is\n`R.InitialRule`; one that reads the value in a quantifier, a sum or a\ncall is not looked into. A true finding (`Optional.required_sound`)"
+  | .SMNested => "Element: state.\nProof: sound.\nan inner state is inside a state of the machine that starts in one\nof its inner states, no state is inside itself, and a final state\nhas no inner states"
+  | .SMInside => "Element: transition.\nProof: sound.\nthe state a transition moves to without leaving its source (`Running\nstays and moves to Delivering`) is inside the source"
+  | .SMFinished => "Element: transition.\nProof: sound.\nthe transitions `when finished` that follow an event come to an end:\nthe states they pass through never come back to one passed before,\nand a new object does not start in a finished state that a\ntransition leaves"
+  | .SMSequence => "Element: transition or state.\nProof: sound.\nwhat an event does in turn (leaving states, the transition, entering\nstates) reads only values it knows: no action reads or changes an\nattribute that an earlier action of the same event set to the\nresult of an operation outside the model or one that may refuse, or\nreads a list that an earlier action changed"
+  | .SMEntered => "Element: state.\nProof: sound.\nentering the states a new object starts in only gives its attributes\nvalues known beforehand: an object is made with them"
+  | .SMPassed => "Element: transition; a warning.\nProof: true finding.\nthe transition can be taken from some state an object may be in\nbetween two events: every state it leaves is not left at once by a\ntransition `when finished` without a condition, nor takes its event by\na transition of a state further inside without one"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

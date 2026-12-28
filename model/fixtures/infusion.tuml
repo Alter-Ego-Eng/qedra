@@ -1,0 +1,67 @@
+Model Infusion, version 1.
+> An infusion pump whose running state holds others: what it does while it
+> primes, delivers or is paused, and what stops it whatever it is doing.
+
+An Alarm is one of: None, Occlusion, AirInLine.
+
+A Valve is one of: Shut, Open.
+
+An Infuser has:
+> The controller of one pump.
+  - motor: boolean, initially false
+    > Whether the motor turns.
+  - valve: Valve, initially Shut
+  - alarm: Alarm, initially None
+  - remaining: integer from 0 to 5000, initially 0
+    > The volume still to deliver, in tenths of a millilitre.
+  - delivered: integer from 0 to 5000, initially 0
+  - stops: integer from 0 to 100, initially 0
+    > How many times it has stopped.
+
+Rule "never more than programmed" for an Infuser:
+  the delivered plus the remaining is at most 5000.
+
+State machine Therapy for an Infuser:
+> One infusion after another.
+  - states: Idle (initial), Running, Alarmed, OutOfService (final)
+  - inside Running:
+    - Priming (initial)
+      > The line is filled before anything is delivered.
+    - Delivering
+    - Paused
+    - Emptied (final)
+  - entering Running, set the motor to true
+  - leaving Running, set the motor to false and set the stops to (the stops plus 1 if the stops is less than 100, otherwise 100)
+  - entering Delivering, set the valve to Open
+  - leaving Delivering, set the valve to Shut
+  - on start with volume (integer from 1 to 5000), Idle becomes Running, then set the remaining to the volume and set the delivered to 0
+  - on primed, Priming becomes Delivering
+  - on tick with dose (integer from 1 to 100), Delivering stays if the remaining is greater than 100 and the delivered is at most 4900, then set the remaining to the remaining minus the dose and set the delivered to the delivered plus the dose
+    > One delivery cycle.
+  - on tick with dose (integer from 1 to 100), Delivering becomes Emptied if the remaining is at most 100 and the delivered is at most 4900, then set the delivered to the delivered plus the remaining and set the remaining to 0
+  - on pause, Delivering becomes Paused
+  - on resume, Paused becomes Delivering
+  - on flush, Running stays and moves to Priming
+    > The line is filled again; the motor keeps turning.
+  - when finished, Running becomes Idle, afterwards the motor is equal to false
+  - on occlusion, Running becomes Alarmed, then set the alarm to Occlusion, afterwards the motor is equal to false
+    > Whatever it is doing.
+  - on occlusion, Paused becomes OutOfService if the stops is at least 100, then set the alarm to Occlusion
+    > A pump that stopped too often is not started again.
+  - after 5 minutes, Alarmed becomes OutOfService
+  - after 30 minutes, Running becomes Alarmed, then set the alarm to AirInLine
+  - on acknowledge, Alarmed becomes Idle, then set the alarm to None
+
+Requirement "SRS-1 no delivery after an alarm" for an Infuser:
+> Whatever the pump is doing, a blocked line stops the motor and shuts the
+> valve.
+  - on occlusion, Running becomes Alarmed
+  - state Running
+  - state Alarmed
+
+Requirement "SRS-2 one infusion" for an Infuser:
+> The motor turns from the start of an infusion to its end.
+  - on start, Idle becomes Running
+  - on tick, Delivering stays
+  - on flush, Running stays and moves to Priming
+  - when finished, Running becomes Idle

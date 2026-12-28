@@ -1,0 +1,189 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.level",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "level",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 10,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Lamp",
+      "invariants": [],
+      "name": "Lamp",
+      "owners": [],
+      "statemachine": {
+        "description": null,
+        "id": "Lamp.Light",
+        "initial": "Lamp.Light.Off",
+        "name": "Light",
+        "states": [
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Off",
+            "innerInitial": null,
+            "name": "Off",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": true,
+            "id": "Lamp.Light.On",
+            "innerInitial": "Lamp.Light.Dim",
+            "name": "On",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Red",
+            "innerInitial": "Lamp.Light.Rose",
+            "name": "Red",
+            "parent": "Lamp.Light.Blue",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Blue",
+            "innerInitial": "Lamp.Light.Sky",
+            "name": "Blue",
+            "parent": "Lamp.Light.Red",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Dim",
+            "innerInitial": null,
+            "name": "Dim",
+            "parent": "Lamp.Light.On",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Bright",
+            "innerInitial": null,
+            "name": "Bright",
+            "parent": "Lamp.Light.Nowhere",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Rose",
+            "innerInitial": null,
+            "name": "Rose",
+            "parent": "Lamp.Light.Red",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Light.Sky",
+            "innerInitial": null,
+            "name": "Sky",
+            "parent": "Lamp.Light.Blue",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "press",
+              "params": []
+            },
+            "guard": null,
+            "id": "Lamp.Light[Off->On on press]",
+            "source": "Lamp.Light.Off",
+            "stays": false,
+            "target": "Lamp.Light.On",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": null,
+  "enums": [],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Nesting",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [],
+  "rights": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

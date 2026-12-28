@@ -1213,3 +1213,55 @@ export const Rebased: Maker<
   notes: list(text),
   conflicts: list(Conflict),
 }));
+
+/** What a data file says. */
+export interface DataRead {
+  /** Which gate checked the grammar and the metamodel, with its version. */
+  readonly gate: string | null;
+  /**
+   * Why it does not read; or, as warnings, the references that find no record.
+   */
+  readonly problems: readonly Problem[];
+  /** How many the file has. */
+  readonly records: number;
+  /**
+   * The instance of the metamodel, or the records asked for; none when the file
+   * does not read.
+   */
+  readonly json: string | null;
+}
+
+export const DataRead: Maker<DataRead, "gate" | "problems" | "json"> = record(
+  "DataRead",
+  () => ({
+    gate: optional(text),
+    problems: list(Problem),
+    records: limited(integer, atLeast(0), atMost(4294967295)),
+    json: optional(text),
+  }),
+);
+
+/** A data file as edits would leave it. */
+export interface DataEdited {
+  /** Which gate checked the grammar and the metamodel, with its version. */
+  readonly gate: string | null;
+  /** Why the edits cannot be made: then nothing is. */
+  readonly problems: readonly Problem[];
+  /** The new text; none when there is a problem. */
+  readonly text: string | null;
+  /**
+   * The numbers given to new records, the records changed and removed, and
+   * those that may no longer hold, as `qed edit --report` writes them.
+   */
+  readonly json: string | null;
+}
+
+export const DataEdited: Maker<
+  DataEdited,
+  "gate" | "problems" | "text" | "json"
+> = record("DataEdited", () => ({
+  gate: optional(text),
+  problems: list(Problem),
+  text: optional(text),
+  json: optional(text),
+}));

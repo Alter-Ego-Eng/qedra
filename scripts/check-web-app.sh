@@ -27,7 +27,8 @@ mkdir -p "$work/generated/web/house_planner" "$work/model/fixtures/application"
 rm -rf "$work/generated/web/house_planner/web-app"
 cp -r generated/web/house_planner/web-app "$work/generated/web/house_planner"
 cp -r "$team" "$work/model/fixtures/application/"
-cp "$tests"/* "$work"
+# Its files only: what npm put beside them stays there.
+find "$tests" -maxdepth 1 -type f -exec cp {} "$work" \;
 cd "$work"
 app=$work/generated/web/house_planner/web-app
 ln -sfn generated/web/house_planner/web-app app

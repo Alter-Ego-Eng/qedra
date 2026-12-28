@@ -17,7 +17,8 @@ The operations have the names of the commands ([the command
 line](cli.md)): `parse`, `fmt`, `check`, `check_all` (`qed check DIR`),
 `apply`, `apply_all` (`qed apply` with several patches), `merge`, `rebase`, `review`,
 `diff` and `diff_patch` (`qed diff`), `ask`, `ir_lower`, `lower`, `generate`
-(`qed gen`), `render`, `context` and [`evaluate`](evaluate.md). They are a model,
+(`qed gen`), `render`, `context`, [`evaluate`](evaluate.md), and for [data files of a format
+of your own](own-cartridge.md#from-a-program) `read_data`, `read_records` and `edit_data`. They are a model,
 [`model/self/library.tuml`](../../model/self/library.tuml), from which come the
 [reference of the library](../reference/library.md) and every
 binding.

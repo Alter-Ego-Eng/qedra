@@ -131,6 +131,7 @@ pub(crate) fn canonical(doc: &Document, patch: &Patch) -> Patch {
                             rename(source, states);
                             rename(target, states);
                         }
+                        MachineItem::Action { state, .. } => rename(state, states),
                     }
                 }
             }

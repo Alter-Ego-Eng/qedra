@@ -1,0 +1,49 @@
+Patch for Machines, version 1.
+
+Add:
+  A State has:
+    - parent: optional reference to State
+      > The state it is inside of (`inside Running: Priming (initial),
+      > Delivering`); none for a state of the machine itself.
+    - inner initial: optional reference to State
+      > The inner state entered when this one is: every state with inner
+      > states has one.
+    - entry: optional StateAction
+      > Done when the state is entered, after those of the states around it.
+    - exit: optional StateAction
+      > Done when the state is left, before those of the states around it.
+
+  A StateAction has:
+  > What a state does when it is entered or left (`entering Running, set
+  > the motor to On`). Its values are read when it runs: after the actions
+  > of the same event that come before it. An event's parameters are not
+  > read here, as a state may be entered by several events.
+    - effect: list of Assignment
+    - updates: list of ListUpdate
+    - description: optional text
+
+  A Transition has:
+    - stays: boolean
+      > `on adjust, Running stays`: the source is not left, and nothing is
+      > entered (the target is the source); with a target inside it (`on
+      > skip, Running stays and moves to Delivering`), only what is inside
+      > the source changes.
+    - completion: boolean
+      > `when finished, Running becomes Idle`: happens in the event that
+      > finishes the source, once it is finished: when a final state inside
+      > it is entered or, for a state without inner states, when it is
+      > entered itself. Its event is `finished`.
+
+  Rule "an inner state is inside a state with inner states" for a StateMachine:
+    for each state of the states, the parent of the state is absent or (there is a container of the states such that the id of the container is equal to the parent of the state and the inner initial of the container is present).
+  > The states around a state are states of the machine (catalogue entry
+  > SM.Nested).
+
+  Rule "a state starts in one of its inner states" for a StateMachine:
+    for each state of the states, the inner initial of the state is absent or (there is a start of the states such that the id of the start is equal to the inner initial of the state and the parent of the start is equal to the id of the state).
+  > Entering a state always reaches a state without inner states (catalogue
+  > entry SM.Nested).
+
+  Rule "a final state has no inner states" for a StateMachine:
+    for each state of the states, the final of the state is equal to false or the inner initial of the state is absent.
+  > It is the end of what goes on around it (catalogue entry SM.Nested).

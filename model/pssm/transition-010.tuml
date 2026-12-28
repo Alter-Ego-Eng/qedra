@@ -1,0 +1,25 @@
+Model Transition010, version 1.
+> Written for the case Transition 010 of PSSM's test suite (https://www.omg.org/spec/PSSM/).
+> An internal transition neither leaves nor enters its state, however often
+> it happens.
+
+A Target has:
+  - steps: integer from 0 to 30, initially 0
+    > How many of the actions below have run.
+  - exit waiting: integer from 0 to 30, initially 0
+    > When `Waiting(exit)` last ran, counted in steps.
+  - entry s1: integer from 0 to 30, initially 0
+    > When `S1(entry)` last ran, counted in steps.
+  - exit s1: integer from 0 to 30, initially 0
+    > When `S1(exit)` last ran, counted in steps.
+  - effect it: integer from 0 to 30, initially 0
+    > When `IT(effect)` last ran, counted in steps.
+
+State machine Test for a Target:
+  - states: Waiting (initial), S1, Ended (final)
+  - leaving Waiting, set the steps to the steps plus 1 and set the exit waiting to the steps plus 1
+  - entering S1, set the steps to the steps plus 1 and set the entry s1 to the steps plus 1
+  - leaving S1, set the steps to the steps plus 1 and set the exit s1 to the steps plus 1
+  - on start, Waiting becomes S1 if the steps is at most 10
+  - on another signal, S1 stays if the steps is at most 10, then set the steps to the steps plus 1 and set the effect it to the steps plus 1
+  - on proceed, S1 becomes Ended if the steps is at most 10

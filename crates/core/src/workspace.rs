@@ -173,6 +173,43 @@ impl Workspace {
             .map_err(Error::unread)
     }
 
+    /// The text at `path`, written relative to the directory of the text
+    /// called `beside`, with the name it has here. It never leaves that
+    /// directory: `path` has no `..`, and no link leads out of it.
+    pub(crate) fn text_beside(&self, beside: &str, path: &str) -> Result<(String, String)> {
+        let directory = directory_of(plain(beside));
+        let name = match directory {
+            "" if beside.starts_with('/') => format!("/{path}"),
+            "" => path.to_string(),
+            d => format!("{d}/{path}"),
+        };
+        if !qed_mda::outside::is_inside(path) {
+            return Err(Error::Misuse(format!(
+                "{path:?} may leave the directory of {beside}"
+            )));
+        }
+        if !matches!(self.0, Source::Memory(_)) {
+            let whole = |p: &Path| {
+                std::fs::canonicalize(p).map_err(|e| Error::Misuse(format!("{}: {e}", p.display())))
+            };
+            let directory = match (directory, beside.starts_with('/')) {
+                ("", true) => "/",
+                ("", false) => ".",
+                (d, _) => d,
+            };
+            let within = whole(Path::new(directory))?;
+            if !whole(Path::new(&name))?.starts_with(&within) {
+                return Err(Error::Misuse(format!(
+                    "{name} leads out of the directory of {beside}"
+                )));
+            }
+        }
+        let text = self
+            .text(&name)
+            .map_err(|e| Error::Misuse(format!("{name}: {e}")))?;
+        Ok((name, text))
+    }
+
     /// The profile in the text at `path`. From the disk, `{profile_dir}` in
     /// its commands stands for the file's directory.
     pub fn profile_at(&self, path: &str) -> Result<Profile> {
@@ -184,6 +221,7 @@ impl Workspace {
             }
         };
         let mut p = Profile::parse(&text).map_err(misuse)?;
+        p.file = Some(path.to_string());
         if !matches!(self.0, Source::Memory(_)) {
             let dir = match Path::new(path).parent() {
                 Some(d) if !d.as_os_str().is_empty() => d,

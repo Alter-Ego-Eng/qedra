@@ -7,7 +7,26 @@ fix_effect = "set" "the" name "to" value ;
 (* Values from outside the object (step 28c). *)
 rule = "Rule" STRING "for" small_article UPPER [ "with" parameter { "and" parameter } ] ":" condition "." [ description ] ;
 
-statemachine = machine_head states { transition } ;
+statemachine = machine_head states [ machine_lines ] ;
+
+(* What follows the states, a line each and in any order: the canonical form
+   has the states inside others first (`inside Running: Priming (initial),
+   Delivering`), then what states do (`entering Running, set the motor to
+   true`), then the transitions (step 42a). Each line names what may follow
+   it, so that the word after `-` decides alone between one more inner state
+   and another line. *)
+machine_lines = "-" machine_line ;
+
+machine_line =
+    transition [ machine_lines ]
+  | state_action [ machine_lines ]
+  | "inside" UPPER ":" ( state { "," state } [ machine_lines ] | "-" inner_state )
+  ;
+
+inner_state = state [ description ] [ "-" ( inner_state | machine_line ) ] ;
+
+(* A call that may refuse belongs to a transition. *)
+state_action = ( "entering" | "leaving" ) UPPER "," effect { "and" effect } [ description ] ;
 
 machine_head = "State" "machine" UPPER "for" small_article UPPER ":" [ description ] ;
 
@@ -16,11 +35,15 @@ states = "-" "states" ":" ( state { "," state } | "-" state [ description ] { "-
 (* `Running (also called Active)` (step 37a). *)
 state = UPPER [ "(" ( ( "initial" [ "and" "final" ] | "final" ) [ "," othernames ] | othernames ) ")" ] ;
 
-trigger = "on" name | "after" duration ;
+trigger = "on" name | "after" duration | "when" "finished" ;
+
+(* `Idle becomes Running`; `Running stays` and `Running stays and moves to
+   Delivering` do not leave Running (step 42a). *)
+move = UPPER ( "becomes" UPPER | "stays" [ "and" "moves" "to" UPPER ] ) ;
 
 duration = NUMBER ? time units ? ;
 
-transition = "-" ( "on" name [ "with" parameter { "and" parameter } ] | "after" duration ) "," UPPER "becomes" UPPER [ "if" condition ] [ "," "then" effect { "and" effect } ] [ "," "afterwards" condition ] [ description ] ;
+transition = ( "on" name [ "with" parameter { "and" parameter } ] | "after" duration | "when" "finished" ) "," move [ "if" condition ] [ "," "then" effect { "and" effect } ] [ "," "afterwards" condition ] [ description ] ;
 
 (* `wanted (text of at most 80 characters, personal data)` (step 59). *)
 parameter = name "(" ( decimal_measure | typename ) [ range ] [ "," sensitivity ] ")" ;

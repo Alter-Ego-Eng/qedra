@@ -19,6 +19,8 @@ pub mod checking;
 pub mod comparing;
 pub mod conflicts;
 pub mod contract;
+#[cfg(feature = "records")]
+pub mod data;
 pub mod evaluating;
 pub mod found;
 pub mod gate;
@@ -27,6 +29,8 @@ pub mod generating;
 pub mod library;
 pub mod limits;
 pub mod merging;
+mod nested;
+pub mod outside;
 pub mod owning;
 pub mod preferences;
 pub mod reading;
