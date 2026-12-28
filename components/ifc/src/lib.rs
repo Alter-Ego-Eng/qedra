@@ -23,6 +23,7 @@ use serde_json::{Map, Value, json};
 mod building;
 mod doors;
 mod draft;
+mod follow;
 pub mod format;
 mod geometry;
 mod identity;
