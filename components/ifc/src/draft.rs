@@ -80,13 +80,15 @@ pub fn in_list(content: &str, old: &str, new: &str) -> Option<String> {
         rest = &rest[size..];
     }
     let (mut out, mut found, mut depth) = (String::new(), false, 0usize);
+    // The attributes of a record may come in the parentheses of the record.
+    let outer = usize::from(content.trim_start().starts_with('('));
     for part in &parts {
         out.push_str(part);
         match *part {
             "(" => depth += 1,
             ")" => depth = depth.saturating_sub(1),
             // Only inside a list: an attribute of its own is no list.
-            p if p == old && depth > 0 => {
+            p if p == old && depth > outer => {
                 found = true;
                 out.push(',');
                 out.push_str(new);
@@ -358,5 +360,10 @@ mod in_list_tests {
         );
         assert_eq!(in_list("#5,$,#59", "#59", "#9"), None);
         assert_eq!(in_list("#5,#59,#7,(),()", "#59", "#9"), None);
+        assert_eq!(in_list("(#5,#59,#7,(),())", "#59", "#9"), None);
+        assert_eq!(
+            in_list("(#5,(#59),#7)", "#59", "#9").as_deref(),
+            Some("(#5,(#59,#9),#7)")
+        );
     }
 }
