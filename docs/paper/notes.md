@@ -1761,3 +1761,14 @@ told: bounds that are too wide, and rooms that changed besides those named.
 
 To carry over to qed's own reports (the review of a patch, the lift of an edit): for each, say what would make a
 report incomplete, and compute that by another way than the report.
+
+## 2026-12-28, later: qed's own tests are a product of qed
+
+Decision (the maintainer): by the self-hosting principle qed generates its own tests as far as possible, ideally
+all. What its models state (requirements, rules, state machines, contracts) gives tests with their expected results
+computed from the model; what they do not state is said as a test in the model, in the controlled language, with a
+trace to what it checks. Reason: a test written by hand in the host language is, like hand-written code, a place
+where intent and check can drift apart, and the models are already the one place that people and the gate read.
+Experiment to run: count qed's tests as the code is counted, by kind (generated, said in a model, by hand), and
+see whether the hand-written part shrinks as the language of tests grows (65g to 65i).
+

@@ -53,6 +53,39 @@ a requirement into a test, and nothing says which requirements have none.
   requirements tool, a document with identifiers) into model elements, so that tests can be traced to
   them; a requirement that cannot be read stays a text, listed as not testable.
 
+## qed's own tests (self-hosting, asked 2026-12-28)
+
+The same applies to qed itself: by the self-hosting principle ([step 56](56-self-hosting.md)) qed should
+generate its own tests as far as it can, ideally all of them. Two sources:
+
+- **From what qed's models say.** The models of qed (`model/self/`, its processes, its interpreters, its
+  diagnostics catalogue) hold requirements, rules, state machines and contracts. Their tests (boundary values of
+  every range, every rule of the catalogue with an example that breaks it and one that keeps it, each
+  transition of the change loop, each contract of a port against its interpreter) are generated as for any
+  other model, instead of being written by hand in Rust and in Lean.
+- **From tests said in the model.** What no requirement or rule states (a regression found by a user,
+  a case that came out of a bug, an example of the documentation) is written as a test in the model's own
+  controlled language, as a scenario with its expected result (`Given … When … Then …`, or the form the
+  language settles on), a first-class element with a name and a trace to what it checks. A test of this kind
+  is as much a part of the model as a rule, changes by a patch, passes the gate and is rendered for the
+  target (a Rust `#[test]`, a Lean `example`, a script).
+
+Parts, after 65a to 65f:
+
+- **65g, qed's tests are measured.** Count, as step 56 counts code, the tests that are generated, the tests
+  said in a model, and those still written by hand; the aim is that the last list shrinks and each
+  remaining entry says why (an engine port, a browser, a platform).
+- **65h, the language of tests.** The metamodel gains the test as an element (name, scenario, expected
+  outcome, requirement it checks); the controlled language, its grammar and its printer follow, and the
+  existing hand-written tests are lifted into it one family at a time, starting with the ones that
+  already work from a table (the diagnostics catalogue, the recorded sessions, the golden models).
+- **65i, the fixed point of tests.** As for the code: regenerating the tests of qed from its models
+  reproduces the committed ones byte for byte, and a test said in a model cannot be edited as text.
+
+What stays out, for good reasons that each entry says: tests of the engines that are ports (they check
+the oracle's contract, not the oracle's own code), of Lean's kernel, and of the platforms that run the
+checks.
+
 ## Not in this step
 
 Choosing what to require; tests of what no model states (performance on a given machine, usability);

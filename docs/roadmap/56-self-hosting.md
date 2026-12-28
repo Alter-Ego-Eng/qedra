@@ -604,6 +604,11 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   choice): first measure, 22% generated or in qed, 1% ports, 10% trusted,
   67% hand-written.
 
+- **56i, qed's tests.** Asked on 2026-12-28: qed generates its own tests as far as it can, ideally all of them: the
+  part that comes from its models' requirements, rules and contracts, and the rest said as tests in the
+  model, in its controlled language. Planned as parts 65g to 65i of [step 65](65-tests-from-requirements.md);
+  the measure above gains a line, the tests.
+
 ## Order and dependencies
 
 - 56g and 56h come first: they are cheap, and they make progress visible.
