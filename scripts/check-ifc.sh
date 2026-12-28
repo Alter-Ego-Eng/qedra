@@ -54,7 +54,7 @@ for what in "$@"; do
     "$bin/python" -I -m pytest -q -p no:cacheprovider $ifc/python/tests
     ;;
   outside)
-    "$bin/pip" install --quiet "ifcopenshell==0.9.0.post1" "numpy==2.5.5"
+    "$bin/pip" install --quiet "ifcopenshell==0.9.0.post1" "numpy==2.5.5" "pytest==8.4.2"
     samples=${SAMPLES:-$work/samples}
     mkdir -p "$samples"
     files=()

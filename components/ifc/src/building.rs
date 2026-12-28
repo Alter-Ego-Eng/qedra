@@ -59,13 +59,18 @@ impl Record {
 
     /// What a person calls it: `the window 'North' (#12)`.
     pub fn called(&self) -> String {
-        let what = match self.class.as_str() {
+        let what = match self.said("what") {
+            "" => self.class.as_str(),
+            what => what,
+        };
+        let what = match what {
             "Space" => "space",
             "Window" => "window",
             "Door" => "door",
             "Wall" => "wall",
             "Opening" => "opening",
             "Storey" => "storey",
+            what if self.text("what").is_some() => what,
             _ => "record",
         };
         let name = [self.said("longName"), self.said("name")]

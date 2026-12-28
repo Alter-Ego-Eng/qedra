@@ -52,7 +52,7 @@ A thing is named by its GlobalId, or by its number in the file (`#148`).
 | `RaiseSill` | `window`, `byMm`: its lower edge moves up, its upper edge stays; `drawing` |
 | `RaiseHead` | `element`, `byMm`: its upper edge moves up, its lower edge stays; `drawing` |
 | `SwingDoor` | `door`, `swing`: `SingleLeft`, `SingleRight`, `Double`, `SlidingLeft`, `SlidingRight`, `DoubleSliding` |
-| `MoveWall` | `wall`, `toward` (a space beside it, which becomes smaller), `byMm` |
+| `MoveWall` | `wall`, `toward` (a space beside it, which becomes smaller), `byMm`; `awayFrom` (the space on its other side, which becomes larger); `wholeWall` and `outerWall`, `true` where [that is meant](#which-wall-is-meant) |
 
 `Start` is the end met first along the x axis of the wall's placement.
 
@@ -61,10 +61,10 @@ A thing is named by its GlobalId, or by its number in the file (`#148`).
 | Edit | Changed | Told as uncertain |
 | --- | --- | --- |
 | `RenameSpace` | the `IfcSpace` | properties of the space whose value is the old name; another space with the new name |
-| `UseSpace` | the space's `ObjectType`; its property `OccupancyType`, if it has one, and the one you name | other properties with the old use; its classification |
-| `Widen`, `RaiseSill`, `RaiseHead` | the body of the opening; `OverallWidth` or `OverallHeight`; the body of the window or door; the quantities named Width, Height, Area, Perimeter and Volume; the wall's NetSideArea and NetVolume | the type, whose name often says a size; properties equal to the old size; space boundaries; drawings in plan; quantities that were not what the old size gives |
+| `UseSpace` | the space's `ObjectType`; its property `OccupancyType`, if it has one, and the one you name | other properties that still say the old use, or may, each with [how to name it](#the-use-of-a-space); its classification |
+| `Widen`, `RaiseSill`, `RaiseHead` | the body of the opening; `OverallWidth` or `OverallHeight`; the body of the window or door; the quantities named Width, Height, Area, Perimeter and Volume; the wall's NetSideArea and NetVolume | the type, whose name often says a size; properties equal to the old size; space boundaries; drawings in plan; quantities that were not what the old size gives; [what stands at the part of the hole](#what-is-beside-under-and-on-it) that is new or closed now |
 | `SwingDoor` | `OperationType`, where the file says it: of the door's type (`IfcDoorStyle` in IFC2X3), else of the door | drawings that show the leaf |
-| `MoveWall` | the wall's placement, and through it its openings, windows and doors; the length of the walls that end at it; the outlines of the spaces beside it; their floor areas, perimeters and volumes | space boundaries; the quantities and axes of the walls made longer or shorter; what stands in the rooms |
+| `MoveWall` | the wall's placement, and through it its openings, windows and doors; the length of the walls that end at it; the outlines of the spaces beside it; [the floors, ceilings and roof plates that end at it](#floors-ceilings-and-roof-plates); the areas, perimeters and volumes of these and of the spaces | [everything else that touches the place](#what-is-beside-under-and-on-it) where the wall was, is or passed: beams, columns, stairs, furniture, slabs that did not follow, walls that ended level with it; space boundaries; the quantities and axes of the walls made longer or shorter |
 
 **What others share is copied first.** Programs write a number once and use it for many things: one
 profile for twenty windows, one property set for a floor of rooms, one door type for a
@@ -74,6 +74,73 @@ that swings the other way leaves its type, and gets a copy of it for itself.
 **Quantities are computed again only when they were right.** If the area in the file is what
 the old width and height give, the new one is written; if not, someone measured otherwise (with
 the frame, without it, rounded up), and the quantity is listed instead.
+
+### Which wall is meant
+
+People mean the wall between two rooms. A wall in the file is often longer: it goes on past them, along
+other rooms or the outside, and it moves as a whole. So a wall is moved only where
+that changes nothing that was not asked for:
+
+- `toward` alone is enough for a wall between two spaces. Name both, `toward` and `awayFrom`, and
+  the edit is refused when that wall is not between them.
+- Where the wall borders **other rooms** too, the edit is refused, and says which. `"wholeWall": true` says
+  that all of it is meant; each of the others is then in the report.
+- Where it has **no space of the file** on its other side, or more than 100 mm of it have none, it is refused
+  too: that is the outside, or a room nobody described. `"outerWall": true` says that the
+  outline of the building is to change.
+
+A part of a wall is never moved.
+
+### Floors, ceilings and roof plates
+
+Many files draw them room by room. One that ends at the wall ends at it again, wherever the wall
+goes: at its face, or somewhere under it. It follows when all of this holds; else it stays and is listed, with
+the first of these that does not:
+
+1. It is a slab, a roof or a covering, drawn as one plain extrusion that lies flat, with sides along the wall and at
+   right angles to it, and it touches the wall's height.
+2. The edge is within the wall, or at most 30 mm beside it, and goes no farther than the wall and the walls it
+   ends at.
+3. Nothing that stays has a side at that edge or stands along it: a wall of the storey above or below, a room
+   there.
+4. The file does not say otherwise: it is no part of a stair, and is not said to cover, bound or be in a
+   space that is not beside the wall.
+5. A hole in it is not where the edge goes, and at least 100 mm of it are left.
+
+So geometry finds what follows, and what the file says can only stop it: a relation that is missing, as most are, stops nothing.
+
+### What is beside, under and on it
+
+**Everything whose body touches the place that changed, and was not changed, is in the report**, with one exception
+below. For a wall, that is the place where it was, where it is, and all between; where the walls that end at
+it, the rooms and the floors became larger or smaller; for a window or a door, the part of the hole that is new or
+closed now. Touching is 5 mm; before a hole, whatever stands less than 100 mm in front of it counts too.
+
+The exception is what **goes on past the place and is the same all along it**, in the direction of the move: a floor slab
+under both rooms, a beam across the wall, the wall it ends at. The wall slides along it, and
+they meet as before. As soon as such a thing has an edge, an end, a corner or a hole there, or a side that runs along the
+wall, it is listed. So a slab that goes through is not listed at every move, and one that ends under the wall is, or follows.
+
+The reason says what is wrong: *it stands where the wall is now*, *it was in the wall, which has moved
+away*, *it lies on the wall that moved*. Where a body is no plain extrusion (faces, curves, cuts), only how far
+it reaches is known, never less than it does: it may be listed though it touches nothing, and the reason says so. Where not even that is
+known, the box the file gives serves; without one it is listed as not measured, when it is on the
+same storey, the next above, or none that the file names.
+
+Not looked for, so not in the report:
+
+- what does not touch: the wall of the storey above that stood in line, with a slab between; whether
+  a beam or a slab still bears what it bore;
+- the space that a door swings through;
+- things without a body: rooms' labels, dimensions, grids and other drawings in plan of things that did not
+  change, and a stair or a railing of which the file only says that it is there.
+
+### The use of a space
+
+`UseSpace` writes the use to the space's `ObjectType`. Many programs keep it in a property of their own as well, or only there, and
+read that first: then the old use wins for them. The report lists each property that still says the old
+use, and each whose name suggests a use (*kind*, *function*, *category*), with the words to put into the
+edit: `"property": "Rooms.Kind"`. Name it, and both are changed.
 
 ### Drawings with no number for their size
 
@@ -97,7 +164,7 @@ Such an edit is refused, unless `drawing` says what to do:
               "oldFacts": [ { "name": "width in mm", "value": "1200" } ], "newFacts": [ { "name": "width in mm", "value": "1500" } ] } ],
   "changed": [ { "number": "#127", "oldText": "#127=IFCRECTANGLEPROFILEDEF(.AREA.,$,#126,1400.,1200.);", "newText": "…" } ],
   "added": [ { "number": "#267", "text": "…", "copyOf": "#121" } ],
-  "uncertain": [ { "number": "#114", "type": "IFCWINDOWTYPE", "globalId": "0Yq…", "why": "the type of the window …" } ],
+  "uncertain": [ { "number": "#114", "type": "IFCWINDOWTYPE", "globalId": "0Yq…", "name": "1200 x 1400", "why": "the type of the window …" } ],
   "kept": []
 }
 ```
@@ -116,19 +183,21 @@ Each with a sentence that names the thing and the reason:
 
 - an opening that is no upright box, or is drawn as several bodies: a boundary representation
   (`IfcFacetedBrep`), a tessellation, a clipped body, an arc;
-- a size the wall has no room for: past its end or its top, or into another of its holes;
+- a size the wall has no room for: past its end or its top, into another of its holes, or into a wall that meets it
+  there from inside a room;
 - a window in no opening, an opening with two things in it, a hole in a roof or a floor that is not
   upright;
 - a wall to be moved that is not one plain box, or that a slanted wall meets; a room beside it that is not one plain body or has a side
-  aslant to it; a wall that would run into another, or no longer reach the one it ends at;
+  aslant to it; a wall that would run into another, no longer reach the one it ends at, or end in a window of it;
+- a wall that borders other rooms than the two, or the outside, when [that is not said to be meant](#which-wall-is-meant);
 - a door whose file says nothing of how it opens, in IFC2X3;
 - a name that fits nothing, or two things.
 
 To measure *whether there is room*, the wall itself has to be a plain or clipped extrusion. When it
-is not, the edit is made and the wall is listed as uncertain. A window made wider is not compared with the walls that
-meet its wall from inside a room: if that matters, check the room, as you would for a hand-made plan.
+is not, the edit is made and the wall is listed as uncertain. A wall along the whole of its wall, a lining, does not stop a window: it
+is listed.
 
-After each edit the hole, the wall and the rooms are measured again in the new file, by the same
+After each edit the hole, the wall, the rooms and the floors are measured again in the new file, by the same
 code. One that would not come out as asked is refused.
 
 ## Looking first
@@ -148,7 +217,8 @@ seen["fills"][0]
 IfcOpenShell shares no code with this package, and judges it: `components/ifc/tests/judge.py` makes every
 kind of edit on many things of each file, and for each result checks that the records not named are the same
 bytes, that the file opens with no new finding of the validator, that the volumes and places IfcOpenShell
-computes are those asked for, that the GlobalIds are those of before, and that the opposite edit
+computes are those asked for, that everything whose mesh touches the place that changed was changed or is in the
+report, that the GlobalIds are those of before, and that the opposite edit
 gives the old sizes back. The files and the figures are in [the results](../benchmarks/ifc.md).
 
 Try it on your own files before you rely on it:

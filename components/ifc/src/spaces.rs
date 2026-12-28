@@ -7,6 +7,17 @@ use crate::draft::Draft;
 /// occupied for.
 const OCCUPANCY: &str = "OccupancyType";
 
+/// Words in the name of a property that may say a use.
+const USES: [&str; 7] = [
+    "use",
+    "usage",
+    "occupancy",
+    "function",
+    "kind",
+    "category",
+    "purpose",
+];
+
 impl Draft<'_> {
     /// Gives a space another short name, another long one, or both.
     pub fn rename(&mut self, space: &Record, name: Option<&str>, long: Option<&str>) -> Done<()> {
@@ -58,10 +69,23 @@ impl Draft<'_> {
             return refuse("a use is one line of text");
         }
         let b = self.building;
-        let old = space.said("objectType").to_string();
+        // Its old uses, wherever they are said.
+        let all = properties(self, space);
+        let of = |p: &Record| {
+            let text = p.fields.get("value").and_then(|v| v["text"].as_str());
+            text.unwrap_or_default().to_string()
+        };
+        let mut old = vec![space.said("objectType").to_string()];
+        for (set, p) in &all {
+            let name = format!("{}.{}", set.said("name"), p.said("name"));
+            if p.said("name") == OCCUPANCY || property == Some(name.as_str()) {
+                old.push(of(p));
+            }
+        }
+        old.retain(|o| !o.is_empty() && o != to);
         self.set(&space.number, "objectType", to.into());
         let mut found = property.is_none();
-        for (set, p) in properties(self, space) {
+        for (set, p) in all {
             let name = format!("{}.{}", set.said("name"), p.said("name"));
             let asked = property == Some(name.as_str());
             let text = p.fields.get("value").and_then(|v| v["text"].as_str());
@@ -76,11 +100,25 @@ impl Draft<'_> {
                 let mut value = p.fields["value"].clone();
                 value["text"] = to.into();
                 self.set(&own, "value", value);
-            } else if !old.is_empty() && text == Some(old.as_str()) {
-                self.uncertain(
-                    &p.number,
-                    format!("the property {name} of the space is its use of before"),
+            } else if let Some(text) = text.filter(|t| !t.is_empty() && *t != to) {
+                let label = p.said("name").to_lowercase();
+                let how = format!(
+                    "some programs read a use there first. To change it too, name it in the edit: \"property\": \"{name}\""
                 );
+                if old.iter().any(|o| o == text) {
+                    self.uncertain(
+                        &p.number,
+                        format!("the property {name} still says the old use, '{text}': {how}"),
+                    );
+                } else if USES
+                    .iter()
+                    .any(|w| label.split([' ', '_']).any(|l| l == *w))
+                {
+                    self.uncertain(
+                        &p.number,
+                        format!("the property {name} says '{text}', which may be a use, and was left: {how}"),
+                    );
+                }
             }
         }
         if !found {

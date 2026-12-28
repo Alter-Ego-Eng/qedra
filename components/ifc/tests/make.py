@@ -6,13 +6,15 @@ ways that programs write such things.
 
 Two rooms side by side, 4 x 3 m each, 2.7 m high; walls 300 mm outside and 100 mm
 between; a door between the rooms, a window in each of the south wall's halves.
-The three files differ in version, unit, and in how shapes are written:
+The three flats differ in version, unit, and in how shapes are written:
 
 - flat-4.ifc: IFC4 in millimetres. Holes are rectangles moved through the wall; the
   windows are boxes, one of them sharing its numbers with the other; the door is
   drawn by its type. Quantities, properties and boundaries.
 - flat-2x3.ifc: IFC2X3 in metres, everything drawn in plan and moved up, points
   shared by all who can, a door style with parameters, two doors of one style.
+- rooms-2x3.ifc and slab-4.ifc: the same two rooms as a house, with what stands on, under and
+  beside its walls; see `house`.
 - flat-4x3.ifc: IFC4X3 in feet, turned by 30 degrees, outlines by lists of points;
   with comments, odd lines, a text in Latin 1, a record of the wrong form and
   two records with one number.
@@ -362,7 +364,92 @@ def flat_4x3():
     return f.text(lines)
 
 
+def house(schema, scale, share, by_room):
+    """The same two rooms with floors, ceilings and a roof: room by room, where each ends at the
+    walls or half way under them, or as one slab that goes through. Beams, a column, a lintel,
+    cladding, furniture and a wall upstairs, some of which meet a wall that moves."""
+    f = File(schema, scale, share)
+    f.start()
+    box = lambda x0, y0, x1, y1: f.outline([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    at = lambda: f.placement(f.level)
+    solid = lambda corners, low, high: f.extrusion(box(*corners), f.axes((0, 0, low)), high - low)
+    rooms = [f.space("1", "Living room", box(0, 0, 4000, 3000), f.axes()), f.space("2", "Bedroom", box(4100, 0, 8100, 3000), f.axes())]
+    wall = lambda name, *corners: f.wall(name, at(), f.extrusion(box(*corners), f.axes(), 2700))
+    # Where a slab goes through, the north wall is two, end to end behind the wall between the rooms.
+    north = {"North": (-300, 3000, 8400, 3300)} if by_room else {"North": (-300, 3000, 4050, 3300), "North 2": (4050, 3000, 8400, 3300)}
+    corners = {"South": (-300, -300, 8400, 0), **north, "West": (-300, 0, 0, 3000), "East": (8100, 0, 8400, 3000), "Middle": (4000, 0, 4100, 3000)}
+    walls = {n: wall(n, *c) for n, c in corners.items()}
+
+    def thing(kind, name, solids, *more, shape_kind="SweptSolid"):
+        t = f.rooted(kind, name, None, at(), f.shape(*solids, kind=shape_kind), None, *more)
+        f.things.append(t)
+        return t
+
+    slab = lambda name, of, corners, low, high: thing("IFCSLAB", name, [solid(corners, low, high)], of)
+    covering = lambda name, of, corners, low, high: thing("IFCCOVERING", name, [solid(corners, low, high)], of)
+    nets = ((0, 0, 4000, 3000), (4100, 0, 8100, 3000))
+    # To the middle of the wall between them, and to the outer faces.
+    halves = ((-300, -300, 4050, 3300), (4050, -300, 8400, 3300))
+    if by_room:
+        for i, (name, net, half) in enumerate(zip(("living", "bed"), nets, halves)):
+            floor = slab(f"Floor {name}", ".FLOOR.", half, -200, 0)
+            finish = covering(f"Tiles {name}", ".FLOORING.", net, 0, 15)
+            ceiling = covering(f"Ceiling {name}", ".CEILING.", net, 2500, 2520)
+            roof = slab(f"Roof {name}", ".ROOF.", half, 2700, 2900)
+            width, depth = (half[2] - half[0]) / 1000, 3.6
+            f.quantities(floor, "BaseQuantities", [("GrossArea", 2, width * depth), ("GrossVolume", 3, width * depth * 0.2), ("Perimeter", 1, 2000 * (width + depth)), ("Depth", 1, 200)])
+            f.rooted("IFCRELCOVERSSPACES", None, rooms[i], [finish, ceiling], key=f"covers {name}")
+            if name == "bed":
+                f.properties([roof], "Roof", [("Area", f"IFCAREAMEASURE({real(width * depth)})")])
+        # A strip under the wall itself, a slab upstairs that a wall stands on.
+        covering("Strip under the wall", ".FLOORING.", (4000, 0, 4100, 3000), -10, 0)
+        thing("IFCBEAM", "Beam over the wall", [solid((3950, 0, 4150, 3000), 2700, 2690 + 210)], *f.newer(None))
+    else:
+        through = slab("Slab under all", ".FLOOR.", (-300, -300, 8400, 3300), -200, 0)
+        above = slab("Slab over all", ".FLOOR.", (-300, -300, 8400, 3300), 2700, 2900)
+        # A hole in the upper one, away from every wall.
+        o = f.rooted("IFCOPENINGELEMENT", "Hatch", None, at(), f.shape(solid((1000, 1000, 1600, 1600), 2690, 2910)), None, *f.newer(".OPENING."))
+        f.rooted("IFCRELVOIDSELEMENT", None, above, o, key="voids slab")
+        for s in (through, above):
+            f.quantities(s, "Qto_SlabBaseQuantities", [("GrossArea", 2, 31.32)])
+        beam = f.extrusion(f.rectangle(200, 300), f.axes((-300, 2000, 2550), (1, 0, 0), (0, 1, 0)), 8700)
+        thing("IFCBEAM", "Beam across the walls", [beam], *f.newer(None))
+        thing("IFCWALL", "Wall upstairs", [solid((4000, 0, 4100, 3000), 2900, 5600)], *f.newer(None))
+        # A stair by its faces, against the wall.
+        corners = [f.point(x, y, z) for z in (0, 1000) for x, y in ((3000, 2000), (4000, 2000), (4000, 2900), (3000, 2900))]
+        sides = ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
+        faces = [f.add("IFCFACE", [f.add("IFCFACEOUTERBOUND", f.add("IFCPOLYLOOP", [corners[i] for i in s]), True)]) for s in sides]
+        stair = f.add("IFCFACETEDBREP", f.add("IFCCLOSEDSHELL", faces))
+        thing("IFCSTAIR", "Stair", [stair], ".STRAIGHT_RUN_STAIR.", shape_kind="Brep")
+    pipe = f.add("IFCCIRCLEPROFILEDEF", ".AREA.", None, f.add("IFCAXIS2PLACEMENT2D", f.point(0, 0), None), f.size(50))
+    column = f.extrusion(pipe, f.axes((4050, -50, 0)), 2700)
+    thing("IFCCOLUMN", "Column in the south wall", [column], *f.newer(None))
+    thing("IFCCOLUMN", "Column at the end", [f.extrusion(pipe, f.axes((4300, 50, 0)), 2700)], *f.newer(None))
+    furniture = "IFCFURNISHINGELEMENT" if schema == "IFC2X3" else "IFCFURNITURE"
+    piece = lambda name, corners, high: thing(furniture, name, [solid(corners, 0, high)], *f.newer(None))
+    piece("Wardrobe", (4100, 2000, 4700, 2990), 2200)
+    piece("Bed", (6500, 1000, 8000, 2800), 500)
+    piece("Bookcase", (3700, 200, 4000, 1000), 1800)
+    piece("Chest", (2700, 20, 3300, 400), 1200)
+    # A window in the south wall for each room, a lintel over the first, a door between the rooms.
+    for name, x in (("Window 1", 1400), ("Window 2", 5500)):
+        hole = f.hole(walls["South"], name, at(), solid((x, -300, x + 1200, 0), 900, 2300))
+        f.filled("IFCWINDOW", name, hole, at(), f.shape(solid((x, -200, x + 1200, -100), 900, 2300)), 1200, 1400, *f.newer(".WINDOW.", ".SINGLE_PANEL.", None))
+    hole = f.hole(walls["Middle"], "Door", at(), solid((4000, 1100, 4100, 1900), 0, 2100))
+    f.filled("IFCDOOR", "Door", hole, at(), f.shape(solid((4030, 1100, 4070, 1900), 0, 2100)), 800, 2100, *f.newer(".DOOR.", ".SINGLE_SWING_LEFT.", None))
+    thing("IFCBEAM", "Lintel", [solid((1200, -300, 2800, 0), 2300, 2500)], *f.newer(None))
+    # Cladding before the south wall, with a hole of its own for each window.
+    outer = f.add("IFCPOLYLINE", [f.add("IFCCARTESIANPOINT", [f.size(a), f.size(b)]) for a, b in ((-300, 0), (8400, 0), (8400, 2700), (-300, 2700), (-300, 0))])
+    inner = [f.add("IFCPOLYLINE", [f.add("IFCCARTESIANPOINT", [f.size(a), f.size(b)]) for a, b in ((x, 900), (x + 1200, 900), (x + 1200, 2300), (x, 2300), (x, 900))]) for x in (1400, 5500)]
+    face = f.add("IFCARBITRARYPROFILEDEFWITHVOIDS", ".AREA.", None, outer, inner)
+    thing("IFCCOVERING", "Cladding", [f.extrusion(face, f.axes((0, -300, 0), (0, -1, 0), (1, 0, 0)), 50)], ".CLADDING.")
+    f.finish()
+    return f.text()
+
+
 FILES = {
+    "rooms-2x3.ifc": lambda: house("IFC2X3", 0.001, True, True).encode("ascii"),
+    "slab-4.ifc": lambda: house("IFC4", 1, False, False).encode("ascii"),
     "flat-4.ifc": lambda: flat_4().encode("ascii"),
     "flat-2x3.ifc": lambda: flat_2x3().encode("ascii"),
     "flat-4x3.ifc": lambda: flat_4x3().encode("latin-1").replace(b"\n", b"\r\n"),

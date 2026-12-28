@@ -1,12 +1,38 @@
 //! What depends on a size, in words or in numbers: quantities computed again where
 //! the old ones follow from the old size, and all else told.
 
-use crate::building::{Done, Record, refuse};
+use qed_model::grammar::step_text;
+
+use crate::building::{Building, Done, Record, refuse};
 use crate::draft::Draft;
-use crate::geometry::cross;
+use crate::geometry::{area, cross, dot};
 use crate::number::Decimal;
 use crate::openings::{Hole, Move, UP, length, more, overlap, stretches, sum};
+use crate::reach::arguments;
 use crate::units::Units;
+use crate::walls::{Beside, Straight, open, perimeter, span};
+
+/// How the kinds of boundaries of spaces begin: later versions have three.
+const BOUNDARY: &str = "IFCRELSPACEBOUNDARY";
+
+impl Building {
+    /// The boundaries of a space, or between a space and a thing, that are drawn.
+    fn boundaries(&self, number: &str) -> Vec<String> {
+        let drawn = |r: &Record| match r.class.as_str() {
+            "Boundary" => r.text("geometry").is_some(),
+            _ => {
+                let all = arguments(r.said("content"));
+                all.get(6).is_some_and(|x| x.starts_with('#'))
+            }
+        };
+        (self.referrers(number).into_iter())
+            .map(|r| self.at(r))
+            .filter(|r| self.kind(&r.number).starts_with(BOUNDARY))
+            .filter(drawn)
+            .map(|r| r.number)
+            .collect()
+    }
+}
 
 impl Draft<'_> {
     /// What else says the size of the hole, or was made from it: quantities are
@@ -45,24 +71,13 @@ impl Draft<'_> {
                     };
                     self.quantity(&set, &q, shared, (from, to), exact, units)?;
                 }
-                for p in set.list("properties").iter().filter_map(|n| b.find(n)) {
-                    let value = p.fields.get("value").and_then(|v| v["number"].as_str());
-                    let Some(value) = value.and_then(Decimal::read) else {
-                        continue;
-                    };
-                    let old = before[changed];
-                    if (value.value() - old).abs() <= old.abs() * 1e-6 {
-                        self.uncertain(
-                            &p.number,
-                            format!(
-                                "the property {}.{} is the size of before",
-                                set.said("name"),
-                                p.said("name")
-                            ),
-                        );
-                    }
-                }
             }
+            let sizes = [
+                (before[changed], 1),
+                (before[0] * before[1], 2),
+                (before[0] * before[1] * before[2], 3),
+            ];
+            self.properties_of_before(thing, &sizes, units)?;
             self.told(thing)?;
         }
         for t in b.relations(&hole.element.number, "Typed", "objects") {
@@ -78,39 +93,229 @@ impl Draft<'_> {
         let Some(wall) = &hole.wall else {
             return Ok(());
         };
-        for bound in b.relations(&wall.number, "Boundary", "element") {
-            if bound.text("geometry").is_some() {
+        for bound in b.boundaries(&wall.number) {
+            self.boundary(&bound, "a boundary between a space and the wall, drawn when the hole had its old size".into());
+        }
+        self.wall_quantities(hole, wall, before, after, units)
+    }
+
+    /// A boundary is told once, though it is one of a space and of a wall.
+    fn boundary(&mut self, number: &str, why: String) {
+        if !self.uncertain.iter().any(|u| u.number == number) {
+            self.uncertain(number, why);
+        }
+    }
+
+    /// The properties of a thing that say one of its old sizes: each with its power, a
+    /// length, an area or a volume.
+    pub fn properties_of_before(
+        &mut self,
+        thing: &Record,
+        sizes: &[(f64, i32)],
+        units: &Units,
+    ) -> Done<()> {
+        let b = self.building;
+        for d in b.relations(&thing.number, "Defines", "objects") {
+            let set = b.get(d.said("definition"))?;
+            for p in set.list("properties").iter().filter_map(|n| b.find(n)) {
+                let Some(value) = p.fields.get("value") else {
+                    continue;
+                };
+                let Some(number) = value["number"].as_str().and_then(Decimal::read) else {
+                    continue;
+                };
+                let kind = value["type"].as_str().unwrap_or_default();
+                let (power, of) = match kind {
+                    "IFCAREAMEASURE" => (2, units.square_metres),
+                    "IFCVOLUMEMEASURE" => (3, units.cubic_metres),
+                    "IFCCOUNTMEASURE" | "IFCINTEGER" => continue,
+                    _ => (1, Some(units.metres)),
+                };
+                let number = number.value();
+                let is_old = |(size, n): &(f64, i32)| {
+                    let old = of.map_or(f64::NAN, |of| size * units.metres.powi(*n) / of);
+                    *n == power && old != 0.0 && (number - old).abs() <= old.abs() * 1e-4
+                };
+                if sizes.iter().any(is_old) {
+                    self.uncertain(
+                        &p.number,
+                        format!(
+                            "the property {}.{} is the size of before",
+                            set.said("name"),
+                            p.said("name")
+                        ),
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The quantities of a wall made longer or shorter, and its properties.
+    pub fn made_before(&mut self, wall: &Record, s: &Straight, units: &Units) -> Done<()> {
+        let b = self.building;
+        for d in b.relations(&wall.number, "Defines", "objects") {
+            let set = b.get(d.said("definition"))?;
+            if set.class == "QuantitySet" {
                 self.uncertain(
-                    &bound.number,
-                    "a boundary between a space and the wall, drawn when the hole had its old size",
+                    &set.number,
+                    format!(
+                        "the quantities {} of the {} are those of its old length",
+                        set.said("name"),
+                        wall.called()
+                    ),
                 );
             }
         }
-        for whole in b.relations(&wall.number, "Aggregates", "whole") {
-            self.uncertain(
-                &whole.number,
-                "the wall has parts drawn on their own, which the hole may not cut",
+        if let [prism] = b.prisms(wall)?.as_slice() {
+            let long = s.plan(open(&prism.corners)).across;
+            let (long, high, flat) = (
+                long.1 - long.0,
+                prism.to - prism.from,
+                area(open(&prism.corners)),
             );
+            let sizes = [(long, 1), (long * high, 2), (flat, 2), (flat * high, 3)];
+            self.properties_of_before(wall, &sizes, units)?;
         }
-        self.wall_quantities(hole, wall, before, after, units)
+        self.told(wall)
+    }
+
+    /// The quantities of the storey and the building a wall is in, whose outline changed with it.
+    pub fn outline_changed(&mut self, wall: &Record) -> Done<()> {
+        let b = self.building;
+        let up = |n: &str| -> Option<String> {
+            let inside = b.relations(n, "Contained", "objects");
+            if let Some(r) = inside.first() {
+                return Some(r.said("structure").to_string());
+            }
+            let part = b.relations(n, "Aggregates", "parts");
+            part.first().map(|r| r.said("whole").to_string())
+        };
+        let mut at = up(&wall.number);
+        for _ in 0..50 {
+            let Some(n) = at else { break };
+            for d in b.relations(&n, "Defines", "objects") {
+                let set = b.get(d.said("definition"))?;
+                if set.class == "QuantitySet" {
+                    self.uncertain(
+                        &set.number,
+                        format!(
+                            "the quantities {} are of {n}, whose outline changed with the wall",
+                            set.said("name")
+                        ),
+                    );
+                }
+            }
+            at = up(&n);
+        }
+        Ok(())
+    }
+
+    /// The area, the way round and the volume of a room or a floor, where the old ones are
+    /// what its old outline gives.
+    pub fn outline_quantities(
+        &mut self,
+        beside: &Beside,
+        s: &Straight,
+        by: Decimal,
+        units: &Units,
+    ) -> Done<()> {
+        let b = self.building;
+        let (old, new) = (&beside.prism.corners, beside.moved(s, by.value()));
+        let height = beside.prism.to - beside.prism.from;
+        let wide = span(old.iter().map(|c| dot(*c, s.across)));
+        let wide = wide.1 - wide.0;
+        // What its holes take from it, where all of them are measured.
+        let mut holes = Some(0.0);
+        for v in b.relations(&beside.thing.number, "Voids", "element") {
+            let of = b.prisms(&b.get(v.said("opening"))?);
+            holes = match (holes, of) {
+                (Some(sum), Ok(all)) => Some(sum + all.iter().map(|p| p.area()).sum::<f64>()),
+                _ => None,
+            };
+        }
+        for d in b.relations(&beside.thing.number, "Defines", "objects") {
+            let set = b.get(d.said("definition"))?;
+            let shared = d.list("objects").len() > 1
+                || b.relations(&set.number, "Defines", "definition").len() > 1;
+            for q in set.list("quantities").iter().filter_map(|n| b.find(n)) {
+                let content = q.said("content").to_string();
+                let name = match q.class.as_str() {
+                    "Quantity" => q.said("name").to_string(),
+                    _ => step_text::said(
+                        arguments(&content)
+                            .first()
+                            .map_or("", |n| n.trim_matches('\'')),
+                    ),
+                };
+                let less = match (name.starts_with("Net"), holes) {
+                    (true, Some(holes)) => holes,
+                    _ => 0.0,
+                };
+                let flat = name.ends_with("Area")
+                    && !["Wall", "Side", "Opening", "Window"]
+                        .iter()
+                        .any(|w| name.contains(w));
+                let sizes = if flat && q.class == "Quantity" {
+                    (area(old) - less, area(&new) - less)
+                } else if name.ends_with("Perimeter") {
+                    (perimeter(old), perimeter(&new))
+                } else if name.ends_with("Volume") {
+                    ((area(old) - less) * height, (area(&new) - less) * height)
+                } else if q.said("keyword") == "IFCQUANTITYLENGTH" {
+                    let amount = b.number_of(&q, "amount")?;
+                    if (amount - wide).abs() <= wide * 1e-4 && (wide - height).abs() > wide * 1e-4 {
+                        self.uncertain(
+                            &q.number,
+                            format!(
+                                "the quantity {}.{name} is the size of before",
+                                set.said("name")
+                            ),
+                        );
+                    }
+                    continue;
+                } else {
+                    self.uncertain(
+                        &q.number,
+                        format!(
+                            "the quantity {}.{name} is that of the old outline",
+                            set.said("name")
+                        ),
+                    );
+                    continue;
+                };
+                self.quantity(&set, &q, shared, sizes, None, units)?;
+            }
+        }
+        let sizes = [
+            (wide, 1),
+            (perimeter(old), 1),
+            (area(old), 2),
+            (area(old) * height, 3),
+        ];
+        self.properties_of_before(&beside.thing, &sizes, units)?;
+        self.told(&beside.thing)
     }
 
     /// Relations of a thing that were made from its size, or of which nothing is
     /// known.
     pub fn told(&mut self, thing: &Record) -> Done<()> {
         let b = self.building;
+        let whose = match thing.class.as_str() {
+            "Space" => format!("a boundary of the {}", thing.called()),
+            _ => format!("a boundary between a space and the {}", thing.called()),
+        };
+        for n in b.boundaries(&thing.number) {
+            self.boundary(&n, format!("{whose}, drawn at its old size"));
+        }
         for r in b.referrers(&thing.number) {
             let n = b.document.id(r).unwrap_or_default();
             match b.document.class(r) {
-                "Boundary" if b.at(r).text("geometry").is_some() => self.uncertain(
-                    n,
-                    format!(
-                        "a boundary between a space and the {}, drawn at its old size",
-                        thing.called()
-                    ),
-                ),
                 "Other" => {
                     let kind = b.kind(n);
+                    if kind.starts_with(BOUNDARY) {
+                        continue;
+                    }
                     let no_size = [
                         "IFCRELASSOCIATES",
                         "IFCRELASSIGNS",

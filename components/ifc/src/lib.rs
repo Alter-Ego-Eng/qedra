@@ -30,7 +30,10 @@ mod identity;
 mod look;
 mod number;
 mod openings;
+mod plates;
+mod reach;
 mod spaces;
+mod touching;
 mod units;
 mod walls;
 
@@ -41,7 +44,9 @@ use building::{Done, refuse};
 use draft::{Draft, Uncertain};
 use number::Decimal;
 use openings::{Drawing, Hole, Move};
+use reach::Shared;
 use units::Units;
+use walls::Asked;
 
 /// The working name of the package.
 pub const NAME: &str = "qedra-ifc";
@@ -110,7 +115,8 @@ pub fn edit(data: &[u8], change: &Value) -> Result<Edited, Refused> {
         "uncertain": uncertain.iter().map(|u| json!({
             "number": u.number,
             "type": now.kind(&u.number),
-            "globalId": now.find(&u.number).and_then(|r| r.text("globalId").map(String::from)),
+            "globalId": who(&now, &u.number, "globalId"),
+            "name": who(&now, &u.number, "name"),
             "why": u.why,
         })).collect::<Vec<_>>(),
         "kept": look::kept(&first),
@@ -118,6 +124,16 @@ pub fn edit(data: &[u8], change: &Value) -> Result<Edited, Refused> {
     Ok(Edited {
         building: now,
         report,
+    })
+}
+
+/// What a record is called by, whatever its kind.
+fn who(b: &Building, number: &str, field: &str) -> Option<String> {
+    let r = b.find(number)?;
+    let own = r.text(field).map(String::from);
+    own.or_else(|| {
+        let product = b.product(b.document.find(number)?)?;
+        product.text(field).map(String::from)
     })
 }
 
@@ -206,6 +222,7 @@ fn step(b: &Building, edit: &Value) -> Done<Step> {
             };
             let one = Move { from, to, upwards };
             draft.resize(&hole, one, drawing(fields), &units)?;
+            draft.beside_hole(&hole, one, &units, &Shared::default())?;
             let what = match (kind.as_str(), by > 0) {
                 ("Widen", true) => "wider",
                 ("Widen", false) => "narrower",
@@ -222,9 +239,21 @@ fn step(b: &Building, edit: &Value) -> Done<Step> {
             let room = b.named(text("toward").unwrap_or_default(), &["Space"])?;
             let units = b.units()?;
             let d = units.of_mm(by)?;
-            let (moving, far) = b.moving(&w, &room, d.value(), &units)?;
+            let away_from = text("awayFrom")
+                .map(|n| b.named(n, &["Space"]))
+                .transpose()?;
+            let meant = |name: &str| fields.get(name) == Some(&Value::Bool(true));
+            let asked = Asked {
+                toward: room.clone(),
+                away_from,
+                whole: meant("wholeWall"),
+                outer: meant("outerWall"),
+            };
+            let shared = Shared::default();
+            let (moving, far) = b.moving(&w, &asked, d.value(), &units, &shared)?;
             let d = if far < 0.0 { d.negative() } else { d };
             draft.move_wall(&moving, d, &units)?;
+            draft.beside_wall(&moving, far, &units, &shared)?;
             wall = Some((moving, far, units));
             let said = format!(
                 "the {} moved by {by} mm towards the {}",

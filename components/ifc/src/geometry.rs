@@ -66,10 +66,23 @@ impl Frame {
         [0, 1, 2].map(|i| dot(self.axes[i], d))
     }
 
-    fn within(&self, inner: Frame) -> Frame {
+    pub fn within(&self, inner: Frame) -> Frame {
         Frame {
             origin: self.point(inner.origin),
             axes: inner.axes.map(|a| self.direction(a)),
+        }
+    }
+
+    /// The frame that leads back from this one, whose axes are one long.
+    pub fn inverse(&self) -> Frame {
+        let axes = [0, 1, 2].map(|i| self.axes.map(|a| a[i]));
+        let back = Frame {
+            origin: [0.0; 3],
+            axes,
+        };
+        Frame {
+            origin: back.direction(self.origin).map(|x| -x),
+            axes,
         }
     }
 }
@@ -415,95 +428,6 @@ impl Building {
         Ok(all)
     }
 
-    /// The corners of an extrusion, clipped or not, at both its ends.
-    fn ends_of(&self, item: &str, frame: Frame) -> Option<Vec<Vector>> {
-        let mut r = self.find(item)?;
-        for _ in 0..100 {
-            if r.class != "Clipped" {
-                break;
-            }
-            // More than the first part, where it is joined to another.
-            if r.said("operator").contains("UNION") {
-                return None;
-            }
-            r = self.find(r.text("first")?)?;
-        }
-        if r.class != "Extrusion" {
-            return None;
-        }
-        let stands = self.stands(&r, frame).ok()?;
-        let way = stands.direction(self.direction(r.text("direction")?).ok()?);
-        let depth = self.number_of(&r, "depth").ok()?;
-        let mut profile = self.find(r.text("profile")?)?;
-        if self.kind(&profile.number) == "IFCARBITRARYPROFILEDEFWITHVOIDS" {
-            // Its outer curve, which it names first, goes around all of it.
-            let place = self.document.find(&profile.number)?;
-            let outer = self.document.refers_to(place).next()?;
-            profile.class = "Outline".to_string();
-            profile.fields.insert("curve".to_string(), outer.into());
-        }
-        let flat = self.corners(&profile).ok()?;
-        let near: Vec<Vector> = flat.into_iter().map(|c| stands.point(c)).collect();
-        let far: Vec<Vector> = near.iter().map(|c| along(*c, way, depth)).collect();
-        Some([near, far].concat())
-    }
-
-    /// Points that a thing drawn by its faces, or by extrusions, lies between: how far
-    /// it reaches at most, where its sizes are not measured.
-    pub fn points_of(&self, thing: &Record) -> Option<Vec<Vector>> {
-        const FACES: [&str; 5] = [
-            "IFCFACETEDBREP",
-            "IFCFACEBASEDSURFACEMODEL",
-            "IFCSHELLBASEDSURFACEMODEL",
-            "IFCTRIANGULATEDFACESET",
-            "IFCPOLYGONALFACESET",
-        ];
-        let frame = self.placement(thing.text("placement")).ok()?;
-        let (mut todo, mut out) = (Vec::new(), Vec::new());
-        for r in self
-            .representations(thing)
-            .ok()?
-            .iter()
-            .filter(|r| is_body(r))
-        {
-            for item in r.list("items") {
-                if let Some(ends) = self.ends_of(&item, frame) {
-                    out.extend(ends);
-                    continue;
-                }
-                if !FACES.contains(&self.kind(&item).as_str()) {
-                    return None;
-                }
-                todo.push(item);
-            }
-        }
-        let mut seen = std::collections::BTreeSet::new();
-        while let Some(n) = todo.pop() {
-            if !seen.insert(n.clone()) {
-                continue;
-            }
-            let place = self.document.find(&n)?;
-            match self.document.class(place) {
-                "Point" => out.push(frame.point(self.point(&n).ok()?)),
-                _ if self.kind(&n) == "IFCCARTESIANPOINTLIST3D" => {
-                    let text = &self.document.text()[self.document.span(place)];
-                    let numbers = text.split_once("((")?.1.split_once("))")?.0;
-                    for triple in numbers.split(')') {
-                        let all: Option<Vec<f64>> = triple
-                            .trim_start_matches([',', '(', ' ', '\r', '\n'])
-                            .split(',')
-                            .map(|x| Decimal::read(x.trim()).map(Decimal::value))
-                            .collect();
-                        let [x, y, z] = all?[..] else { return None };
-                        out.push(frame.point([x, y, z]));
-                    }
-                }
-                _ => todo.extend(self.document.refers_to(place).map(String::from)),
-            }
-        }
-        (!out.is_empty()).then_some(out)
-    }
-
     /// The body of a wall or a space as upright prisms.
     pub fn prisms(&self, thing: &Record) -> Done<Vec<Prism>> {
         let frame = self.placement(thing.text("placement"))?;
@@ -520,7 +444,7 @@ impl Building {
     }
 
     /// The corners of a profile of straight lines, a rectangle's too.
-    fn corners(&self, p: &Record) -> Done<Vec<Vector>> {
+    pub fn corners(&self, p: &Record) -> Done<Vec<Vector>> {
         match p.class.as_str() {
             "Rectangle" => {
                 let (_, o, [x, y], [(a, b), (c, d)]) = self.rectangle(p)?;

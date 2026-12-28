@@ -13,6 +13,8 @@ each result is looked at:
 - the hole, the window or door and the wall have the volumes asked for, as
   IfcOpenShell computes them; every other thing measured has the volume and the place
   it had;
+- every thing whose body, as IfcOpenShell meshes it, touches the place that changed and is not the same
+  all along the way it changed, is changed too or in the report, once;
 - the GlobalIds are those of before and the new ones the report names, none twice;
 - the edit undone by its opposite gives back the sizes, and, where the edit
   copied nothing, the file byte for byte.
@@ -87,6 +89,74 @@ def measured(f, things):
     return out
 
 
+# How near is touching, in metres, a little less than the package's own; and what is no touch.
+NEAR, TRACE = 0.004, 5e-5
+
+
+def triangles(shape):
+    v = numpy.array(shape.geometry.verts).reshape(-1, 3)
+    return v[numpy.array(shape.geometry.faces, dtype=int).reshape(-1, 3)] if len(v) else None
+
+
+def meshes(f):
+    """The triangles of everything that is drawn, by GlobalId."""
+    things = [t for t in f.by_type("IfcProduct") if t.Representation and not t.is_a("IfcOpeningElement")]
+    out = {}
+    if things:
+        it = ifcopenshell.geom.iterator(SETTINGS, f, 2, include=things)
+        for shape in it if it.initialize() else ():
+            t = triangles(shape)
+            if t is not None:
+                out[shape.guid] = t
+    return out
+
+
+def clipped(triangle, low, high):
+    """The area of the part of a triangle within a box."""
+    points = list(triangle)
+    for axis in range(3):
+        for limit, sign in ((low[axis], 1), (high[axis], -1)):
+            kept = []
+            for p, q in zip(points, points[1:] + points[:1]):
+                a, b = sign * (p[axis] - limit), sign * (q[axis] - limit)
+                if a >= 0:
+                    kept.append(p)
+                if a * b < 0:
+                    kept.append(p + (q - p) * (a / (a - b)))
+            points = kept
+    if len(points) < 3:
+        return 0.0
+    first = points[0]
+    return float(numpy.linalg.norm(sum(numpy.cross(p - first, q - first) for p, q in zip(points[1:], points[2:])))) / 2
+
+
+def within(mesh, low, high, across=None):
+    """Whether more than a trace of a surface is in a box; with `across`, an axis, only of faces that
+    do not run along it."""
+    low, high = numpy.array(low, float), numpy.array(high, float)
+    if (high <= low).any():
+        return False
+    near = mesh[(mesh.min(axis=1) < high).all(axis=1) & (mesh.max(axis=1) > low).all(axis=1)]
+    if across is not None and len(near):
+        n = numpy.cross(near[:, 1] - near[:, 0], near[:, 2] - near[:, 0])
+        near = near[abs(n[:, across]) > 1e-3 * numpy.maximum(numpy.linalg.norm(n, axis=1), 1e-30)]
+    total = 0.0
+    for t in near:
+        total += clipped(t, low, high)
+        if total > TRACE:
+            return True
+    return False
+
+
+def facing(mesh):
+    """Axes along a wall, across it and upwards: across is where most of its sides look."""
+    n = numpy.cross(mesh[:, 1] - mesh[:, 0], mesh[:, 2] - mesh[:, 0])
+    n = n[abs(n[:, 2]) < 1e-6 * numpy.maximum(numpy.linalg.norm(n, axis=1), 1e-30)]
+    sums = [(numpy.linalg.norm(n[numpy.linalg.norm(numpy.cross(n, m), axis=1) < 1e-4 * numpy.linalg.norm(n, axis=1) * numpy.linalg.norm(m)], axis=1).sum(), i) for i, m in enumerate(n)]
+    across = n[max(sums)[1]] / numpy.linalg.norm(n[max(sums)[1]])
+    return numpy.array([(across[1], -across[0], 0), across, (0, 0, 1)])
+
+
 def around(f, fill):
     """A window or door, its hole, its wall, and the other things of that wall."""
     hole = fill.FillsVoids[0].RelatingOpeningElement
@@ -111,7 +181,9 @@ class Judge:
         self.counts = collections.Counter()
         self.refusals = collections.Counter()
         self.uncertain = collections.Counter()
+        self.listed = collections.Counter()
         self.metres = ifcopenshell.util.unit.calculate_unit_scale(self.file)
+        self.mesh, self.moves = meshes(self.file), []
 
     def run(self, *args):
         done = subprocess.run([self.program, *map(str, args)], capture_output=True, check=False)
@@ -189,10 +261,93 @@ class Judge:
             self.counts["walls that lose what the hole gains"] += near(less_now, less)
             self.counts["walls that lose less"] += not near(less_now, less)
 
+    def told(self, report, touched, what):
+        """Whether everything touched is in the report, and each thing at most once."""
+        said = collections.Counter(u["globalId"] for u in report["uncertain"] if u["globalId"] in self.mesh)
+        check(not said or max(said.values()) == 1 or what != "MoveWall", f"told twice: {said.most_common(2)}")
+        name = lambda g: f"{self.file.by_guid(g).is_a()} {self.file.by_guid(g).Name!r}"
+        silent = sorted(name(g) for g in touched - set(said))
+        self.counts[f"{what}: things touched and not changed"] += len(touched)
+        self.counts[f"{what}: things told"] += len(said)
+        self.counts[f"{what}: things touched and not told"] += len(silent)
+        for g in said:
+            self.listed[f"{what}: {self.file.by_guid(g).is_a()}"] += 1
+        if what == "MoveWall":
+            self.moves.append(f"{report['done'][0]['said']}: {len(said)} told, {len(silent)} of {len(touched)} touched left in silence")
+        check(not silent, f"{len(silent)} things touch the place that changed and are neither changed nor told: {silent[:12]}")
+
+    def hole_is_told(self, new, report, gid):
+        """What touches the part by which a hole became larger or smaller, or is in front of it."""
+        fill = self.file.by_guid(gid)
+        hole, wall, _ = around(self.file, fill)
+        a, b = (triangles(ifcopenshell.geom.create_shape(SETTINGS, x.by_guid(hole.GlobalId))) for x in (self.file, new))
+        body = self.mesh.get(wall.GlobalId)
+        frame = facing(a if body is None else body)
+        turn = lambda m: m @ frame.T
+        a, b = turn(a).reshape(-1, 3), turn(b).reshape(-1, 3)
+        low, high, low2, high2 = a.min(axis=0), a.max(axis=0), b.min(axis=0), b.max(axis=0)
+        touched = set()
+        for g, mesh in self.mesh.items():
+            if g in (gid, wall.GlobalId) or self.file.by_guid(g).is_a("IfcSpace"):
+                continue
+            mesh = turn(mesh)
+            for axis in (0, 2):
+                for p, q in ((low[axis], low2[axis]), (high[axis], high2[axis])):
+                    if abs(p - q) < 1e-6:
+                        continue
+                    from_, to = numpy.minimum(low, low2), numpy.maximum(high, high2)
+                    from_[axis], to[axis] = min(p, q), max(p, q)
+                    rim = numpy.full(3, min(0.006, abs(p - q) / 3))
+                    rim[1] = -0.09
+                    if within(mesh, from_ - NEAR, to + NEAR, axis) or within(mesh, from_ + rim, to - rim):
+                        touched.add(g)
+        self.told(report, touched, "Hole")
+
+    def move_is_told(self, new, report, w):
+        """What touches the place where the wall was, is now or passed, or where another thing became
+        larger or smaller with it."""
+        after = meshes(new)
+        frame = facing(self.mesh[w])
+        turned = {g: m @ frame.T for g, m in self.mesh.items()}
+        box = lambda m: (m.reshape(-1, 3).min(axis=0), m.reshape(-1, 3).max(axis=0))
+        (low, high), (low2, high2) = box(turned[w]), box(after[w] @ frame.T)
+        by = low2[1] - low[1]
+        zones = [(numpy.minimum(low, low2), numpy.maximum(high, high2))]
+        same = lambda g: g in after and self.mesh[g].shape == after[g].shape and numpy.allclose(self.mesh[g], after[g], atol=1e-6)
+        changed = {g for g in self.mesh if not same(g)}
+        for g in changed - {w}:
+            now = after[g].reshape(-1, 3) @ frame.T
+            for t in turned[g]:
+                # A side across the way that is no longer where it was.
+                if numpy.ptp(t[:, 1]) < 1e-6 and not (abs(now[:, 1] - t[0, 1]) < 1e-5).any():
+                    a, b = t.min(axis=0), t.max(axis=0)
+                    a[1], b[1] = a[1] + min(by, 0), b[1] + max(by, 0)
+                    zones.append((a, b))
+        touched = set()
+        for g in set(self.mesh) - changed:
+            slack = numpy.full(3, NEAR)
+            if self.file.by_guid(g).is_a("IfcSpace"):
+                slack[2] = -0.01
+            if any(within(turned[g], a - slack, b + slack, 1) for a, b in zones):
+                touched.add(g)
+        self.told(report, touched, "MoveWall")
+
+    def reaches_out(self, asked):
+        fill = self.file.by_guid(asked.get("element") or asked["window"])
+        hole, wall, _ = around(self.file, fill)
+        frame = facing(self.mesh[wall.GlobalId])
+        hole = triangles(ifcopenshell.geom.create_shape(SETTINGS, hole)).reshape(-1, 3) @ frame.T
+        wall = self.mesh[wall.GlobalId].reshape(-1, 3) @ frame.T
+        out = numpy.maximum(wall.min(axis=0) - hole.min(axis=0), hole.max(axis=0) - wall.max(axis=0))
+        return max(out[0], out[2]) > 1e-4
+
     def back(self, path, change, report):
         kind, asked = next(iter(change.items()))
         opposite = {kind: {**asked, "byMm": -asked["byMm"]}}
         out, again = self.edit(path, opposite, "back")
+        if out is None and "has no room for it" in again and self.reaches_out(asked):
+            self.counts["not back: the hole reached out of its wall before"] += 1
+            return
         check(out is not None, f"there, and not back: {again}")
         if self.small:
             new = problems(ifcopenshell.open(str(out)), self.rules) - self.before
@@ -226,6 +381,7 @@ class Judge:
         new = self.file_is_sound(out, report, f"{kind} {asked.get('drawing')}")
         if resized:
             self.size_is_as_asked(new, *resized)
+            self.hole_is_told(new, report, resized[0])
             self.back(out, change, report)
         for u in report["uncertain"]:
             self.uncertain[f"{kind}: {u['type']}"] += 1
@@ -235,6 +391,11 @@ class Judge:
         """A wall moved towards a space: volumes and places by IfcOpenShell."""
         change = {"MoveWall": {"wall": w, "toward": s, "byMm": by}}
         out, report = self.edit(self.path, change)
+        if out is None and "say \"" in report:
+            # Other rooms or the outside beside it: here all of the wall is meant.
+            self.counts["MoveWall refused until more is said to be meant"] += 1
+            change["MoveWall"] |= {"wholeWall": True, "outerWall": True}
+            out, report = self.edit(self.path, change)
         if out is None:
             why = re.sub(r"'.*?'|#\d+|\d+(?= mm)", "…", report.split(": ", 2)[-1])
             if "is not beside" not in why:
@@ -242,7 +403,7 @@ class Judge:
             return False
         self.text_is_kept(out.read_bytes(), report)
         new = self.file_is_sound(out, report, "MoveWall")
-        kinds = [*self.file.by_type("IfcSpace"), *self.file.by_type("IfcWall"), *self.file.by_type("IfcDoor"), *self.file.by_type("IfcWindow")]
+        kinds = [t for k in ("Space", "Wall", "Door", "Window", "Slab", "Covering", "Roof") for t in self.file.by_type(f"Ifc{k}")]
         a = measured(self.file, kinds)
         b = measured(new, [new.by_guid(k.GlobalId) for k in kinds])
         near = lambda x, y: bool(abs(x - y) <= 2e-6)
@@ -258,13 +419,16 @@ class Judge:
                 check(near(far, by / 1000), f"{g} went {far} m")
             elif not (near(v, v2) and near(far, 0)):
                 others += 1
-                check(far <= by / 2000 + 2e-6, f"{g} went {far} m, more than one of its ends")
+                # What lies under the wall itself goes as a whole.
+                whole = near(v, v2) and near(far, by / 1000)
+                check(whole or far <= by / 2000 + 2e-6, f"{g} went {far} m, more than one of its ends")
                 kind = self.file.by_guid(g).is_a()
-                check(kind in ("IfcSpace", "IfcWall", "IfcWallStandardCase"), f"a {kind} moved: {g}")
+                check(kind in ("IfcSpace", "IfcWall", "IfcWallStandardCase", "IfcSlab", "IfcCovering", "IfcRoof"), f"a {kind} moved: {g}")
         s_ = lambda x: x[s][0] / (x[s][3] - x[s][2])
         check(s_(b) < s_(a), "the space it goes towards is no smaller")
         self.counts["MoveWall made and sound"] += 1
-        self.counts["walls and spaces that follow"] += others
+        self.counts["walls, spaces and floors that follow"] += others
+        self.move_is_told(new, report, w)
         for u in report["uncertain"]:
             self.uncertain[f"MoveWall: {u['type']}"] += 1
         return True
@@ -279,7 +443,12 @@ class Judge:
                 if made == self.most or tries == 600:
                     return
                 tries += 1
-                if self.wall(w, s, 80):
+                try:
+                    done = self.wall(w, s, 80)
+                except Wrong as e:
+                    self.wrong.append(f"MoveWall {w}: {e}")
+                    done = True
+                if done:
                     made += 1
                     break
 
@@ -302,10 +471,7 @@ class Judge:
         for s in self.some(self.seen["spaces"]):
             self.one({"RenameSpace": {"space": s["globalId"], "longName": "Küche «2», l'altra"}})
             self.one({"UseSpace": {"space": s["globalId"], "use": "Study"}})
-        try:
-            self.walls()
-        except Wrong as e:
-            self.wrong.append(f"MoveWall: {e}")
+        self.walls()
         fills = [s for s in self.seen["fills"] if s["globalId"]]
         for class_ in ("Window", "Door"):
             for s in self.some([s for s in fills if s["kind"] == class_]):
@@ -350,7 +516,7 @@ def main():
                 wrong.append(str(e))
             name = pathlib.Path(path).name
             sizes = {"bytes": len(j.data), "records": len(j.records[0]), "schema": j.seen["version"], "spaces": len(j.seen["spaces"]), "fills": len(j.seen["fills"]), "measured": sum("width" in s for s in j.seen["fills"]), "kept": len(j.seen["kept"])}
-            results[name] = {**sizes, "done": dict(j.counts), "refused": dict(j.refusals), "uncertain": dict(j.uncertain), "wrong": wrong}
+            results[name] = {**sizes, "done": dict(j.counts), "refused": dict(j.refusals), "uncertain": dict(j.uncertain), "told": dict(j.listed), "moves": j.moves, "wrong": wrong}
             failed += len(wrong)
             print(f"{name}: {json.dumps(results[name], indent=1, ensure_ascii=False)}", flush=True)
     if a.out:

@@ -248,5 +248,25 @@ cartridges: lines written, mistakes caught, time to the first file.
     the files show, in our own words.
 
   Open: solids drawn by faces, voids in profiles and arcs, walls of several layers with bodies of their own;
-  taking an edit out again when others came after it (the report undoes the last); walls that meet a widened
-  window from inside; several data sections and signatures of STEP; a name, and a release.
+  taking an edit out again when others came after it (the report undoes the last); several data sections and
+  signatures of STEP; a name, and a release.
+- 2026-12-28, later: **what an edit of a building touches is changed with it or told** (item 7). The first user of
+  `MoveWall` found that floors, ceilings, beams and stairs beside, on or under the wall were neither. Decisions:
+  - **The rule**: whatever touches the place that changed is told, unless it goes on past it and is the same all
+    along the way the change went. It is a rule of form alone, needs no list of kinds of things, and keeps
+    a slab under the whole house out of every report. How far a body reaches is bounded from outside, for
+    twenty more kinds of records than are measured: a thing may be told though nothing is wrong, never
+    the other way.
+  - **Floors, ceilings and roof plates follow** where they are plain and their edge is at the wall. Geometry finds
+    them; the file's relations can only stop them, since they are missing in most files, and wrong in some.
+  - **A wall is moved between two rooms.** The whole element moves; so where it borders other rooms or the outside,
+    the edit is refused until that is said to be meant (`wholeWall`, `outerWall`).
+  - **The judge looks at this from outside**, with IfcOpenShell's meshes and a definition of its own of the same rule (faces
+    that do not run along the way of the change). It fails on the program of before.
+
+  Open: **a part of a wall** moved, with a jog where it leaves the rest. It needs: the wall cut in two or three, each
+  with an identity (which one keeps the GlobalId?), its holes shared out among them, its quantities, properties,
+  type and layers copied or divided; short walls across, to close the jog, made as nobody drew them; the rooms on both
+  sides with two more corners each, so rectangles become outlines; and the same corners in every floor and ceiling. Also open: two walls end
+  to end taken for one that a moved wall ends at; walls that are no boxes; beams and
+  linings that lie along the wall moved with it; whether what rests on something still rests on it.

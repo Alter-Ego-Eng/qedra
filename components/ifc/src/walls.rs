@@ -1,32 +1,34 @@
 //! A wall moved sideways, with its holes and what fills them; the walls that
 //! end at it made longer or shorter, and the outlines of the rooms beside it moved with
 //! its faces. Made only where every wall and room it touches is a plain shape at
-//! right angles to it: anything else is refused.
+//! right angles to it: anything else is refused. The floors and ceilings that end at it follow
+//! in `plates.rs`, and what else is there is told in `touching.rs`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::building::{Building, Done, Record, refuse};
 use crate::draft::Draft;
-use crate::geometry::{Prism, Vector, along, area, cross, dot, is_body, parallel};
+use crate::geometry::{Prism, Vector, along, cross, dot, is_body, parallel};
 use crate::number::Decimal;
 use crate::openings::UP;
+use crate::reach::Shared;
 use crate::units::Units;
 
 /// A room's side this close to a face of the wall goes with it, in
 /// millimetres: plaster and the like.
-const FINISH: f64 = 30.0;
+pub const FINISH: f64 = 30.0;
 /// Walls this close touch.
-const TOUCH: f64 = 5.0;
+pub const TOUCH: f64 = 5.0;
 /// What is left of a room or a wall is at least so long.
-const LEAST: f64 = 100.0;
+pub const LEAST: f64 = 100.0;
 
-type Span = (f64, f64);
+pub type Span = (f64, f64);
 
 /// A thing in plan, along the wall and across it.
 #[derive(Debug, Clone, Copy)]
-struct Plan {
-    along: Span,
-    across: Span,
+pub struct Plan {
+    pub along: Span,
+    pub across: Span,
 }
 
 /// A wall as a box in plan: along which way it runs, and from where to where.
@@ -34,40 +36,70 @@ struct Plan {
 pub struct Straight {
     pub way: Vector,
     pub across: Vector,
-    plan: Plan,
-    height: Span,
+    pub plan: Plan,
+    pub height: Span,
 }
 
-/// A room beside the wall: which corners of its outline go with the wall.
+/// A room beside the wall, or a floor or ceiling that ends at it: which corners of its
+/// outline go with the wall.
 #[derive(Debug, Clone)]
-struct Beside {
-    room: Record,
-    prism: Prism,
-    corners: Vec<usize>,
+pub struct Beside {
+    pub thing: Record,
+    pub prism: Prism,
+    pub corners: Vec<usize>,
+}
+
+/// What is asked for: the rooms on both sides, and what else may change.
+#[derive(Debug, Clone)]
+pub struct Asked {
+    pub toward: Record,
+    pub away_from: Option<Record>,
+    /// All of the wall is meant, with the other rooms it borders.
+    pub whole: bool,
+    /// The outline of the building may change.
+    pub outer: bool,
 }
 
 /// What a wall takes with it.
 #[derive(Debug, Clone)]
 pub struct Moving {
-    wall: Record,
-    straight: Straight,
-    rooms: Vec<Beside>,
+    pub wall: Record,
+    pub straight: Straight,
+    pub rooms: Vec<Beside>,
     /// The walls that end at it, and whether it is at their upper end across.
-    ending: Vec<(Record, bool)>,
+    pub ending: Vec<(Record, bool)>,
+    /// The floors, ceilings and roof plates that end at it.
+    pub plates: Vec<Beside>,
+    /// Those with an edge at it that stay, and why.
+    pub stay: BTreeMap<String, String>,
+    /// The rooms that change besides the two named, and whether each becomes smaller.
+    pub others: Vec<(Record, bool)>,
+    /// Whether the building's outline changes.
+    pub outer: bool,
 }
 
-fn span(values: impl Iterator<Item = f64>) -> Span {
+/// The walls about one that moves.
+#[derive(Debug, Clone, Default)]
+struct Around {
+    ending: Vec<(Record, bool)>,
+    /// Where walls stand along it, those it ends at too.
+    stand: Vec<Span>,
+    /// The walls it ends at.
+    ends_at: Vec<Plan>,
+}
+
+pub fn span(values: impl Iterator<Item = f64>) -> Span {
     values.fold((f64::INFINITY, f64::NEG_INFINITY), |s, v| {
         (s.0.min(v), s.1.max(v))
     })
 }
 
-fn meet(a: Span, b: Span, by: f64) -> bool {
+pub fn meet(a: Span, b: Span, by: f64) -> bool {
     a.0.max(b.0) < a.1.min(b.1) - by
 }
 
 impl Straight {
-    fn plan(&self, corners: &[Vector]) -> Plan {
+    pub fn plan(&self, corners: &[Vector]) -> Plan {
         Plan {
             along: span(corners.iter().map(|c| dot(*c, self.way))),
             across: span(corners.iter().map(|c| dot(*c, self.across))),
@@ -76,7 +108,7 @@ impl Straight {
 
     /// Whether every side of an outline runs along the wall or at a right
     /// angle to it.
-    fn square_to(&self, corners: &[Vector]) -> bool {
+    pub fn square_to(&self, corners: &[Vector]) -> bool {
         let n = corners.len();
         (0..n).all(|i| {
             let side = along(corners[(i + 1) % n], corners[i], -1.0);
@@ -87,7 +119,7 @@ impl Straight {
 }
 
 /// The corners of an outline without a last one that closes it.
-fn open(corners: &[Vector]) -> &[Vector] {
+pub fn open(corners: &[Vector]) -> &[Vector] {
     match corners {
         [first, .., last]
             if dot(along(*first, *last, -1.0), along(*first, *last, -1.0)) < 1e-18 =>
@@ -98,7 +130,7 @@ fn open(corners: &[Vector]) -> &[Vector] {
     }
 }
 
-fn perimeter(corners: &[Vector]) -> f64 {
+pub fn perimeter(corners: &[Vector]) -> f64 {
     let n = corners.len();
     (0..n)
         .map(|i| {
@@ -146,7 +178,7 @@ impl Building {
 
     /// The one extrusion that is the body of a thing, and the representation it is
     /// in.
-    fn one_body(&self, thing: &Record) -> Done<(String, Record)> {
+    pub fn one_body(&self, thing: &Record) -> Done<(String, Record)> {
         let bodies: Vec<Record> = (self.representations(thing)?.into_iter())
             .filter(is_body)
             .collect();
@@ -162,9 +194,10 @@ impl Building {
     pub fn moving(
         &self,
         wall: &Record,
-        toward: &Record,
+        asked: &Asked,
         by: f64,
         units: &Units,
+        shared: &Shared,
     ) -> Done<(Moving, f64)> {
         let who = wall.called();
         let mm = 0.001 / units.metres;
@@ -172,15 +205,18 @@ impl Building {
         let band = straight.plan.across;
         let near = (band.0 - FINISH * mm, band.1 + FINISH * mm);
         let mut rooms = Vec::new();
+        let mut sides = Vec::new();
         let mut sign = None;
+        let toward = &asked.toward;
         for r in self.of_class("Space").map(|r| self.at(r)) {
-            let asked = r.number == toward.number;
+            let named = [Some(toward), asked.away_from.as_ref()];
+            let named = named.iter().flatten().any(|n| n.number == r.number);
             let prisms = match self.prisms(&r) {
                 Ok(p) => p,
-                Err(e) if asked => return Err(e),
+                Err(e) if named => return Err(e),
                 // One without a shape has none that would be wrong.
                 Err(_) if r.text("shape").is_none() => continue,
-                Err(_) if self.is_away(&r, &straight, by.abs(), mm) => continue,
+                Err(_) if self.is_away(&r, &straight, by.abs(), mm, shared) => continue,
                 Err(e) => {
                     return refuse(format!(
                         "whether the {} is beside the {who} cannot be told: {e}",
@@ -202,12 +238,13 @@ impl Building {
                         r.called()
                     ));
                 }
-                if asked {
-                    let side = middle - (band.0 + band.1) / 2.0;
-                    sign = Some(side.signum());
+                let side = (middle - (band.0 + band.1) / 2.0).signum();
+                if r.number == toward.number {
+                    sign = Some(side);
                 }
+                sides.push((r.clone(), side));
                 rooms.push(Beside {
-                    room: r.clone(),
+                    thing: r.clone(),
                     prism: Prism {
                         corners: corners.to_vec(),
                         ..prism.clone()
@@ -219,6 +256,8 @@ impl Building {
         let Some(sign) = sign else {
             return refuse(format!("the {who} is not beside the {}", toward.called()));
         };
+        let (ahead, behind): (Vec<_>, Vec<_>) = sides.iter().partition(|s| s.1 == sign);
+        let others = separates(wall, asked, &ahead, &behind)?;
         let by = by * sign;
         // No side of a room passes the one across from it.
         for b in &rooms {
@@ -226,34 +265,61 @@ impl Building {
             if !b.keeps_its_form(&new, LEAST * mm) {
                 return refuse(format!(
                     "the {} is too small for the {who} to move so far",
-                    b.room.called()
+                    b.thing.called()
                 ));
             }
         }
-        let ending = self.ending(wall, &straight, by, mm)?;
-        Ok((
-            Moving {
-                wall: wall.clone(),
-                straight,
-                rooms,
-                ending,
-            },
-            by,
-        ))
+        let around = self.around(wall, &straight, by, mm, shared)?;
+        let mut bare = 0.0f64;
+        for side in [&ahead, &behind] {
+            let of = |b: &&Beside| side.iter().any(|s| s.0.number == b.thing.number);
+            let mut taken: Vec<Span> = (rooms.iter().filter(of))
+                .map(|b| {
+                    straight.plan(
+                        &b.corners
+                            .iter()
+                            .map(|i| b.prism.corners[*i])
+                            .collect::<Vec<_>>(),
+                    )
+                })
+                .map(|p| p.along)
+                .chain(around.stand.iter().copied())
+                .collect();
+            bare = bare.max(gap(straight.plan.along, &mut taken));
+        }
+        if bare > LEAST * mm && !asked.outer {
+            return refuse(format!(
+                "{} mm of the {who} border no space of the file: the outside, or a room that the file does not describe. If the building's outline there is meant to change, say \"outerWall\": true",
+                units_said(bare, mm)
+            ));
+        }
+        let mut moving = Moving {
+            wall: wall.clone(),
+            straight,
+            rooms,
+            ending: around.ending,
+            plates: Vec::new(),
+            stay: BTreeMap::new(),
+            others,
+            outer: bare > LEAST * mm,
+        };
+        self.plates(&mut moving, &around.ends_at, by, mm, shared);
+        Ok((moving, by))
     }
 
     /// Whether a thing drawn by its faces is surely away from the wall, wherever it
     /// goes.
-    fn is_away(&self, thing: &Record, s: &Straight, by: f64, mm: f64) -> bool {
-        let Some(points) = self.points_of(thing) else {
+    fn is_away(&self, thing: &Record, s: &Straight, by: f64, mm: f64, shared: &Shared) -> bool {
+        let wide = |x: Span| (x.0 - by - FINISH * mm, x.1 + by + FINISH * mm);
+        let Ok(all) = self.drawn(thing, shared) else {
             return false;
         };
-        let plan = s.plan(&points);
-        let height = span(points.iter().map(|p| p[2]));
-        let wide = |x: Span| (x.0 - by - FINISH * mm, x.1 + by + FINISH * mm);
-        !(meet(height, s.height, TOUCH * mm)
-            && meet(plan.along, wide(s.plan.along), 0.0)
-            && meet(plan.across, wide(s.plan.across), 0.0))
+        all.iter().all(|d| {
+            let plan = s.plan(&d.loops[0]);
+            !(meet(d.height, s.height, TOUCH * mm)
+                && meet(plan.along, wide(s.plan.along), 0.0)
+                && meet(plan.across, wide(s.plan.across), 0.0))
+        })
     }
 
     /// The corners of a room on the faces of the wall, and where the room is across
@@ -304,12 +370,21 @@ impl Building {
 
     /// The other walls that end at a wall that moves; refused when one would
     /// be left behind, or run into.
-    fn ending(&self, wall: &Record, s: &Straight, by: f64, mm: f64) -> Done<Vec<(Record, bool)>> {
+    fn around(
+        &self,
+        wall: &Record,
+        s: &Straight,
+        by: f64,
+        mm: f64,
+        shared: &Shared,
+    ) -> Done<Around> {
         let who = wall.called();
         let t = TOUCH * mm;
         let (a, c) = (s.plan.along, s.plan.across);
         let swept = (c.0 + by.min(0.0), c.1 + by.max(0.0));
-        let mut out = Vec::new();
+        let mut out = Around::default();
+        let reach = |x: Span| (x.0 - t, x.1 + t);
+        let mut ends: [Vec<(Span, String)>; 2] = Default::default();
         for w in self.of_class("Wall").map(|r| self.at(r)) {
             if w.number == wall.number {
                 continue;
@@ -317,7 +392,7 @@ impl Building {
             let prisms = match self.prisms(&w) {
                 Ok(p) => p,
                 Err(_) if w.text("shape").is_none() => continue,
-                Err(_) if self.is_away(&w, s, by.abs(), mm) => continue,
+                Err(_) if self.is_away(&w, s, by.abs(), mm, shared) => continue,
                 Err(e) => {
                     return refuse(format!(
                         "whether the {} meets the {who} cannot be told: {e}",
@@ -331,7 +406,6 @@ impl Building {
                 }
                 let corners = open(&prism.corners);
                 let plan = s.plan(corners);
-                let reach = |x: Span| (x.0 - t, x.1 + t);
                 let touches = meet(plan.along, reach(a), 0.0) && meet(plan.across, reach(c), 0.0);
                 let in_the_way =
                     meet(plan.along, reach(a), 0.0) && meet(plan.across, reach(swept), 0.0);
@@ -348,14 +422,21 @@ impl Building {
                 let past = (plan.across.0 < c.0 - t, plan.across.1 > c.1 + t);
                 if covers_an_end {
                     // The wall ends at this one, and has to end at it still.
-                    if plan.across.0 <= swept.0 + t && plan.across.1 >= swept.1 - t {
-                        continue;
+                    let goes_on = plan.across.0 <= swept.0 + t && plan.across.1 >= swept.1 - t;
+                    if !goes_on && meet(plan.along, a, t) {
+                        return refuse(format!("the {who} would run into the {}", w.called()));
                     }
-                    return refuse(format!(
-                        "the {who} ends at the {}, and would no longer: it is too short there",
-                        w.called()
-                    ));
+                    // Another may go on where this one ends.
+                    let lower = plan.along.0 < a.0 - t;
+                    ends[usize::from(lower)].push((plan.across, w.called()));
+                    if meet(plan.across, reach(c), 0.0) {
+                        self.ends_beside_holes(wall, &w, s, by, mm)?;
+                        out.stand.push(plan.along);
+                        out.ends_at.push(plan);
+                    }
+                    continue;
                 }
+                out.stand.push(plan.along);
                 match past {
                     // It crosses the wall, before and after.
                     (true, true)
@@ -370,7 +451,7 @@ impl Building {
                             return refuse(format!("nothing would be left of the {}", w.called()));
                         }
                         self.holes_stay(&w, s, if upper { by } else { -by }, upper, mm)?;
-                        out.push((w.clone(), upper));
+                        out.ending.push((w.clone(), upper));
                     }
                     _ => {
                         return refuse(format!(
@@ -381,7 +462,60 @@ impl Building {
                 }
             }
         }
+        // It has to end at them still.
+        for at in &ends {
+            let mut spans: Vec<Span> = at.iter().map(|e| e.0).collect();
+            let Some((_, name)) = at.iter().find(|e| meet(e.0, reach(c), 0.0)).or(at.first())
+            else {
+                continue;
+            };
+            if gap((swept.0 + t, swept.1 - t), &mut spans) > t {
+                return refuse(format!(
+                    "the {who} ends at the {name}, and would no longer: it is too short there"
+                ));
+            }
+        }
         Ok(out)
+    }
+
+    /// Whether a wall that moves along another, which it ends at, ends in none of its holes
+    /// that it did not end in before.
+    fn ends_beside_holes(
+        &self,
+        wall: &Record,
+        other: &Record,
+        s: &Straight,
+        by: f64,
+        mm: f64,
+    ) -> Done<()> {
+        let t = TOUCH * mm;
+        let (a, c) = (s.plan.along, s.plan.across);
+        for v in self.relations(&other.number, "Voids", "element") {
+            let opening = self.expect(v.said("opening"), "Opening")?;
+            let Ok(prisms) = self.prisms(&opening) else {
+                // Told by `touching.rs`, where it is near.
+                continue;
+            };
+            for p in &prisms {
+                let plan = s.plan(open(&p.corners));
+                let reached =
+                    meet((p.from, p.to), s.height, t) && meet(plan.along, (a.0 - t, a.1 + t), 0.0);
+                let at = |band: Span| meet(plan.across, band, t);
+                if reached && at((c.0 + by, c.1 + by)) && !at(c) {
+                    let fill = self.relations(&opening.number, "Fills", "opening");
+                    let what = match fill.first().and_then(|f| self.find(f.said("element"))) {
+                        Some(f) => f.called(),
+                        None => opening.called(),
+                    };
+                    return refuse(format!(
+                        "the {} would end in the hole of the {what}, in the {}",
+                        wall.called(),
+                        other.called()
+                    ));
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Whether the holes of a wall that becomes shorter stay inside it.
@@ -445,13 +579,77 @@ impl Building {
     }
 }
 
-fn units_said(x: f64, mm: f64) -> String {
+pub fn units_said(x: f64, mm: f64) -> String {
     format!("{:.0}", x / mm)
+}
+
+/// The longest part of `all` that none of `taken` covers.
+fn gap(all: Span, taken: &mut [Span]) -> f64 {
+    taken.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (mut at, mut most) = (all.0, 0.0f64);
+    for t in taken.iter() {
+        most = most.max(t.0.min(all.1) - at);
+        at = at.max(t.1);
+    }
+    most.max(all.1 - at)
+}
+
+/// Whether a wall stands between the two rooms meant, and no others that would change
+/// unasked: those that change too, and whether each becomes smaller.
+fn separates(
+    wall: &Record,
+    asked: &Asked,
+    ahead: &[&(Record, f64)],
+    behind: &[&(Record, f64)],
+) -> Done<Vec<(Record, bool)>> {
+    let (who, toward) = (wall.called(), asked.toward.called());
+    if let Some(from) = &asked.away_from
+        && !behind.iter().any(|s| s.0.number == from.number)
+    {
+        return refuse(format!(
+            "the {who} is not between the {toward} and the {}",
+            from.called()
+        ));
+    }
+    if behind.is_empty() && !asked.outer {
+        return refuse(format!(
+            "the {who} is beside the {toward} and has no space of the file on its other side: it is an outer wall, or the room there is not described. If the building's outline is meant to change with it, say \"outerWall\": true"
+        ));
+    }
+    let from = match (&asked.away_from, behind) {
+        (Some(from), _) => Some(from.number.as_str()),
+        (None, [one]) => Some(one.0.number.as_str()),
+        _ => None,
+    };
+    let rest = |all: &[&(Record, f64)], but: Option<&str>, smaller: bool| -> Vec<(Record, bool)> {
+        (all.iter())
+            .filter(|s| Some(s.0.number.as_str()) != but)
+            .map(|s| (s.0.clone(), smaller))
+            .collect()
+    };
+    let mut others = rest(ahead, Some(&asked.toward.number), true);
+    others.extend(rest(behind, from, false));
+    if !others.is_empty() && !asked.whole {
+        let names: Vec<String> = (others.iter())
+            .map(|o| format!("the {}", o.0.called()))
+            .collect();
+        let name_it = match (from, behind.len()) {
+            (None, 2..) => {
+                ", or name the one it moves away from (\"awayFrom\") to be told which are left"
+            }
+            _ => "",
+        };
+        return refuse(format!(
+            "the {who} goes on past the two rooms: {} would change too. A part of a wall is not moved: if all of it is meant, say \"wholeWall\": true{name_it}",
+            names.join(", ")
+        ));
+    }
+    Ok(others)
 }
 
 impl Beside {
     /// The outline with the wall moved by `by`.
-    fn moved(&self, s: &Straight, by: f64) -> Vec<Vector> {
+    pub fn moved(&self, s: &Straight, by: f64) -> Vec<Vector> {
         let mut new = self.prism.corners.clone();
         for i in &self.corners {
             new[*i] = along(new[*i], s.across, by);
@@ -460,7 +658,7 @@ impl Beside {
     }
 
     /// Whether every side still goes the way it went, and is long enough.
-    fn keeps_its_form(&self, new: &[Vector], least: f64) -> bool {
+    pub fn keeps_its_form(&self, new: &[Vector], least: f64) -> bool {
         let old = &self.prism.corners;
         let n = old.len();
         (0..n).all(|i| {
@@ -541,18 +739,26 @@ impl Draft<'_> {
             };
             self.reshape(w, &r, &body, k, ends)?;
             self.left_as_drawn(w)?;
-            self.made_before(w)?;
+            self.made_before(w, &m.straight, units)?;
         }
 
-        // The rooms.
-        for beside in &m.rooms {
+        // The rooms, and the floors and ceilings that end at the wall.
+        for beside in m.rooms.iter().chain(&m.plates) {
             self.move_sides(beside, &m.straight, by)?;
-            self.left_as_drawn(&beside.room)?;
-            self.room_quantities(beside, &m.straight, by, units)?;
+            self.left_as_drawn(&beside.thing)?;
+            self.outline_quantities(beside, &m.straight, by, units)?;
+        }
+        for (room, smaller) in &m.others {
             self.uncertain(
-                &beside.room.number,
-                "whether something stands in it where the wall is now, or was fixed to the wall, was not looked at",
+                &room.number,
+                format!(
+                    "the wall borders it too, and it became {} with it",
+                    if *smaller { "smaller" } else { "larger" }
+                ),
             );
+        }
+        if m.outer {
+            self.outline_changed(&m.wall)?;
         }
         self.told(&m.wall)?;
         for t in &things {
@@ -580,34 +786,18 @@ impl Draft<'_> {
         Ok(())
     }
 
-    /// The quantities of a wall made longer or shorter.
-    fn made_before(&mut self, wall: &Record) -> Done<()> {
-        let b = self.building;
-        for d in b.relations(&wall.number, "Defines", "objects") {
-            let set = b.get(d.said("definition"))?;
-            if set.class == "QuantitySet" {
-                self.uncertain(
-                    &set.number,
-                    format!(
-                        "the quantities {} of the {} are those of its old length",
-                        set.said("name"),
-                        wall.called()
-                    ),
-                );
-            }
-        }
-        self.told(wall)
-    }
-
     /// Moves the corners of a room's outline that are on the wall.
     fn move_sides(&mut self, beside: &Beside, s: &Straight, by: Decimal) -> Done<()> {
         let b = self.building;
-        let (r, item) = b.one_body(&beside.room)?;
-        let frame = b.placement(beside.room.text("placement"))?;
+        let (r, item) = b.one_body(&beside.thing)?;
+        let frame = b.placement(beside.thing.text("placement"))?;
         let stands = b.stands(&item, frame)?;
         let profile = b.get(item.said("profile"))?;
         if parallel(stands.axes[2], UP).is_none() {
-            return refuse(format!("the {} is not drawn upright", beside.room.called()));
+            return refuse(format!(
+                "the {} is not drawn upright",
+                beside.thing.called()
+            ));
         }
         if profile.class == "Rectangle" {
             let body = b.body(&item.number, frame)?;
@@ -616,74 +806,34 @@ impl Draft<'_> {
             else {
                 return refuse(format!(
                     "the {} is not at a right angle to the wall",
-                    beside.room.called()
+                    beside.thing.called()
                 ));
             };
             let middle = dot(body.solid.middle(), s.across);
             let at = dot(beside.prism.corners[beside.corners[0]], s.across);
             let zero = Decimal::ZERO;
             let ends = match (at > middle, way > 0.0) {
+                // All of it goes, both ends alike.
+                _ if beside.corners.len() == beside.prism.corners.len() => {
+                    let by = if way > 0.0 { by } else { by.negative() };
+                    (by, by)
+                }
                 (true, true) => (zero, by),
                 (true, false) => (by.negative(), zero),
                 (false, true) => (by, zero),
                 (false, false) => (zero, by.negative()),
             };
-            return self.reshape(&beside.room, &r, &body, k, ends);
+            return self.reshape(&beside.thing, &r, &body, k, ends);
         }
         let local = stands.local(s.across);
         self.shift_corners(
-            &beside.room,
+            &beside.thing,
             &r,
             &item,
             &beside.corners,
             &[local[0], local[1]],
             by,
         )
-    }
-
-    /// The area, the way round and the volume of a room, where the old ones are
-    /// what its old outline gives.
-    fn room_quantities(
-        &mut self,
-        beside: &Beside,
-        s: &Straight,
-        by: Decimal,
-        units: &Units,
-    ) -> Done<()> {
-        let b = self.building;
-        let (old, new) = (&beside.prism.corners, beside.moved(s, by.value()));
-        let height = beside.prism.to - beside.prism.from;
-        for d in b.relations(&beside.room.number, "Defines", "objects") {
-            let set = b.get(d.said("definition"))?;
-            let shared = d.list("objects").len() > 1
-                || b.relations(&set.number, "Defines", "definition").len() > 1;
-            for q in set.list("quantities").iter().filter_map(|n| b.find(n)) {
-                let name = q.said("name");
-                let sizes = if name.ends_with("FloorArea")
-                    || name.ends_with("CeilingArea")
-                    || name == "Area"
-                {
-                    (area(old), area(&new))
-                } else if name.ends_with("Perimeter") {
-                    (perimeter(old), perimeter(&new))
-                } else if name.ends_with("Volume") {
-                    (area(old) * height, area(&new) * height)
-                } else if q.said("keyword") == "IFCQUANTITYLENGTH" {
-                    continue;
-                } else {
-                    self.uncertain(
-                        &q.number,
-                        format!(
-                            "the quantity {}.{name} is that of the old outline",
-                            set.said("name")
-                        ),
-                    );
-                    continue;
-                };
-                self.quantity(&set, &q, shared, sizes, None, units)?;
-            }
-        }
-        self.told(&beside.room)
     }
 }
 
@@ -706,8 +856,8 @@ impl Moving {
         };
         let mut right = near(across.0, c.0 + by) && near(across.1, c.1 + by);
         right &= near(now.along.1 - now.along.0, old.along.1 - old.along.0);
-        for beside in &self.rooms {
-            let room = after.prisms(&after.get(&beside.room.number)?)?;
+        for beside in self.rooms.iter().chain(&self.plates) {
+            let room = after.prisms(&after.thing(&beside.thing.number)?)?;
             let asked = beside.moved(&self.straight, by);
             let corners = open(&room[0].corners);
             right &= corners.len() == asked.len()

@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use qed_model::grammar::step_text;
 use qed_records::{Copy, Edits, Greatest};
 use serde_json::{Map, Value};
 
@@ -40,6 +41,25 @@ pub struct Draft<'b> {
     /// What `own` gave for a record and one it refers to.
     owned: BTreeMap<(String, String), String>,
     pub uncertain: Vec<Uncertain>,
+}
+
+/// The attributes of a record as they are written, with the reference `new` for each `old`; none
+/// where there is none. Texts and comments stay.
+fn instead(content: &str, old: &str, new: &str) -> Option<String> {
+    let (mut out, mut rest, mut found) = (String::new(), content, false);
+    while let Some(c) = rest.chars().next() {
+        let size = match c {
+            '\'' => step_text::length(rest).unwrap_or(rest.len()),
+            '/' if rest.starts_with("/*") => rest.find("*/").map_or(rest.len(), |n| n + 2),
+            '#' => 1 + rest[1..].bytes().take_while(u8::is_ascii_digit).count(),
+            _ => c.len_utf8(),
+        };
+        let part = &rest[..size];
+        found |= part == old;
+        out.push_str(if part == old { new } else { part });
+        rest = &rest[size..];
+    }
+    found.then_some(out)
 }
 
 impl<'b> Draft<'b> {
@@ -198,6 +218,15 @@ impl<'b> Draft<'b> {
                 continue;
             }
             let to: Value = new.into();
+            // Of a kind that is not described, only which record it refers to is changed.
+            if record.class == "Other" && name == "content" {
+                let text = value.as_str().unwrap_or_default();
+                if let Some(text) = instead(text, old, new) {
+                    found = true;
+                    self.set(from, name, text.into());
+                }
+                continue;
+            }
             let fresh = match value {
                 Value::String(s) if s == old => to,
                 Value::Array(all) if all.iter().any(|x| x == old) => (all.iter())
@@ -254,5 +283,20 @@ impl<'b> Draft<'b> {
             remove: Vec::new(),
             text: Map::new(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::instead;
+
+    #[test]
+    fn another_reference_in_a_record_of_an_unknown_kind() {
+        let all = "('#12',#12,/* #12 */ (#1,#12),#123)";
+        assert_eq!(
+            instead(all, "#12", "#900").unwrap(),
+            "('#12',#900,/* #12 */ (#1,#900),#123)"
+        );
+        assert!(instead(all, "#2", "#900").is_none());
     }
 }

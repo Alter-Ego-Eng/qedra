@@ -71,11 +71,22 @@ A SwingDoor is a kind of Edit and has:
 
 A MoveWall is a kind of Edit and has:
 > Moves a wall sideways, with its windows and doors: the room it goes towards
-> becomes smaller, the one behind it larger, and the walls that end at it follow.
+> becomes smaller, the one behind it larger, and the walls, floors and ceilings that
+> end at it follow. The whole of the wall moves: where it borders other rooms
+> too, or the outside, that has to be said to be meant.
   - wall: text
   - toward: text
     > The space it goes towards, one the wall is beside.
+  - away from: optional text
+    > The space on its other side, which becomes larger. Refused when the wall is not between the
+    > two.
   - by mm: integer from 1 to 100000
+  - whole wall: boolean
+    > Whether the other rooms it borders are to change too. Refused without it, where there
+    > are some.
+  - outer wall: boolean
+    > Whether the outline of the building is to change. Refused without it, where the wall has no
+    > space on its other side.
 
 A Report has:
 > What the edits did.
@@ -119,6 +130,7 @@ An Uncertain has:
   - type: text
     > As the file writes it.
   - global id: optional text
+  - name: optional text
   - why: text
 
 A Kept has:

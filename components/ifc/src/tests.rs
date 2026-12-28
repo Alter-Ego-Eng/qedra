@@ -8,6 +8,8 @@ const FLAT_4: &[u8] = include_bytes!("../tests/files/flat-4.ifc");
 const FLAT_2X3: &[u8] = include_bytes!("../tests/files/flat-2x3.ifc");
 const FLAT_4X3: &[u8] = include_bytes!("../tests/files/flat-4x3.ifc");
 const ALL: [&[u8]; 3] = [FLAT_4, FLAT_2X3, FLAT_4X3];
+const ROOMS: &[u8] = include_bytes!("../tests/files/rooms-2x3.ifc");
+const SLAB: &[u8] = include_bytes!("../tests/files/slab-4.ifc");
 
 /// The GlobalId of the thing of that kind and name.
 fn id(data: &[u8], class: &str, name: &str) -> String {
@@ -494,7 +496,7 @@ fn a_wall_drawn_by_its_faces_is_not_measured_but_told() {
     let old = written(&b, &body);
     let faces = text.replace(&old, &format!("{body}=IFCFACETEDBREP(#1);"));
     let window = id(FLAT_4, "Window", "Window 1");
-    let one = json!({"Widen": {"element": window, "byMm": 9000}});
+    let one = json!({"Widen": {"element": window, "byMm": 2000}});
     let e = made(faces.as_bytes(), &[one]);
     let told = whys(&e);
     assert!(
@@ -555,6 +557,7 @@ fn an_outer_wall_takes_the_walls_that_end_at_it_along() {
     let north = |to: &str, by: i64| {
         json!({"MoveWall": {
             "wall": id(FLAT_2X3, "Wall", "North"), "toward": id(FLAT_2X3, "Space", to), "byMm": by,
+            "wholeWall": true, "outerWall": true,
         }})
     };
     let e = made(FLAT_2X3, &[north("1", 200)]);
@@ -571,6 +574,7 @@ fn an_outer_wall_takes_the_walls_that_end_at_it_along() {
     // The west wall ends at the south and the north one: they would not reach it.
     let west = json!({"MoveWall": {
         "wall": id(FLAT_2X3, "Wall", "West"), "toward": id(FLAT_2X3, "Space", "1"), "byMm": 100,
+        "wholeWall": true, "outerWall": true,
     }});
     made(FLAT_2X3, &[west]);
     let far = json!({"MoveWall": {
@@ -581,6 +585,7 @@ fn an_outer_wall_takes_the_walls_that_end_at_it_along() {
     // door in a wall that becomes shorter has to stay in it.
     let south = json!({"MoveWall": {
         "wall": id(FLAT_2X3, "Wall", "South"), "toward": id(FLAT_2X3, "Space", "1"), "byMm": 1200,
+        "wholeWall": true, "outerWall": true,
     }});
     let why = refused(FLAT_2X3, south);
     assert!(why.contains("shorter than the place of its hole"), "{why}");
@@ -609,4 +614,304 @@ fn records_that_nobody_described_are_known_by_number_and_reference() {
     );
     assert!(e.building.document.text().contains(own));
     assert_eq!(e.report["kept"], json!([]));
+}
+
+/// What the report says of each thing that has a name: the reasons by the name.
+fn told(e: &Edited) -> BTreeMap<String, Vec<String>> {
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for u in e.report["uncertain"].as_array().unwrap() {
+        if let Some(name) = u["name"].as_str() {
+            let why = u["why"].as_str().unwrap().to_string();
+            out.entry(name.to_string()).or_default().push(why);
+        }
+    }
+    out
+}
+
+/// The GlobalId of a thing of a kind that has no rule.
+fn other(data: &[u8], name: &str) -> String {
+    let b = Building::read(data).unwrap();
+    let all = b.drawn_things();
+    let found = all.iter().find(|r| r.said("name") == name).unwrap();
+    found.said("globalId").to_string()
+}
+
+/// From where to where a thing goes along x, in millimetres, and what it is made of.
+fn reach(b: &Building, name: &str) -> (i64, i64) {
+    let all = b.drawn_things();
+    let r = all.iter().find(|r| r.said("name") == name).unwrap();
+    let parts = b.drawn(r, &Shared::default()).unwrap();
+    let x = parts.iter().flat_map(|d| &d.loops[0]).map(|p| p[0]);
+    let (from, to) = x.fold((f64::MAX, f64::MIN), |s, x| (s.0.min(x), s.1.max(x)));
+    let u = b.units().unwrap();
+    (u.mm(from).round() as i64, u.mm(to).round() as i64)
+}
+
+fn middle(data: &[u8], to: &str, by: i64) -> Value {
+    json!({"MoveWall": {
+        "wall": id(data, "Wall", "Middle"), "toward": id(data, "Space", to), "byMm": by,
+    }})
+}
+
+#[test]
+fn floors_and_ceilings_that_end_at_a_wall_go_with_it() {
+    let e = made(ROOMS, &[middle(ROOMS, "2", 500)]);
+    differing(ROOMS, &e);
+    let b = &e.building;
+    for (name, is) in [
+        ("Tiles living", (0, 4500)),
+        ("Tiles bed", (4600, 8100)),
+        ("Ceiling living", (0, 4500)),
+        ("Floor living", (-300, 4550)),
+        ("Floor bed", (4550, 8400)),
+        ("Roof living", (-300, 4550)),
+        ("Roof bed", (4550, 8400)),
+        ("Strip under the wall", (4500, 4600)),
+        ("Beam over the wall", (3950, 4150)),
+    ] {
+        assert_eq!(reach(b, name), is, "{name}");
+    }
+    // Their quantities go with them: 4.85 by 3.6 metres.
+    let text = b.document.text();
+    assert!(text.contains("IFCQUANTITYAREA('GrossArea',$,$,17.46)"));
+    assert!(text.contains("IFCQUANTITYVOLUME('GrossVolume',$,$,3.492)"));
+    let told = told(&e);
+    let names: Vec<&str> = told.keys().map(String::as_str).collect();
+    assert_eq!(
+        names,
+        [
+            "Area",
+            "Beam over the wall",
+            "Bookcase",
+            "Cladding",
+            "Column at the end",
+            "Column in the south wall",
+            "Wardrobe"
+        ],
+        "{told:?}"
+    );
+    assert!(
+        told["Wardrobe"][0].contains("stands where the wall is now"),
+        "{told:?}"
+    );
+    assert!(
+        told["Bookcase"][0].contains("stood against the wall"),
+        "{told:?}"
+    );
+    assert!(
+        told["Beam over the wall"][0].contains("lies on the wall"),
+        "{told:?}"
+    );
+    assert!(
+        whys(&e)
+            .iter()
+            .any(|w| w.contains("the property Roof.Area is the size of before"))
+    );
+    assert!(told.values().all(|w| w.len() == 1), "{told:?}");
+    // And back.
+    let back = made(&b.bytes(), &[middle(ROOMS, "1", 500)]);
+    for name in ["Tiles living", "Floor bed", "Strip under the wall"] {
+        let first = Building::read(ROOMS).unwrap();
+        assert_eq!(reach(&back.building, name), reach(&first, name));
+    }
+}
+
+#[test]
+fn a_slab_under_both_rooms_is_right_as_it_is() {
+    let e = made(SLAB, &[middle(SLAB, "1", 500)]);
+    differing(SLAB, &e);
+    let told = told(&e);
+    // Neither the slabs that go through nor the beam across, nor the wall upstairs, which stands on
+    // the slab.
+    let names: Vec<&str> = told.keys().map(String::as_str).collect();
+    assert_eq!(
+        names,
+        [
+            "Bookcase",
+            "Column in the south wall",
+            "North",
+            "North 2",
+            "Stair",
+            "Wardrobe"
+        ],
+        "{told:?}"
+    );
+    assert!(
+        told["Stair"][0].contains("only how far it reaches"),
+        "{told:?}"
+    );
+    for u in e.report["uncertain"].as_array().unwrap() {
+        if u["name"] == "Stair" {
+            assert_eq!(u["globalId"], other(SLAB, "Stair"));
+            assert_eq!(u["type"], "IFCSTAIR");
+        }
+    }
+}
+
+#[test]
+fn a_floor_that_follows_is_sure_to_or_is_told() {
+    let text = String::from_utf8(ROOMS.to_vec()).unwrap();
+    let b = Building::read(ROOMS).unwrap();
+    let tiles = (b.drawn_things().into_iter())
+        .find(|r| r.said("name") == "Tiles bed")
+        .unwrap();
+    // The file says that the tiles are those of the other room's: it is not
+    // beside the wall, if there is a third.
+    let space = b.named(&id(ROOMS, "Space", "1"), &["Space"]).unwrap();
+    let line = written(&b, &space.number);
+    let third = line
+        .replace(&format!("{}=", space.number), "#900=")
+        .replace(&id(ROOMS, "Space", "1"), "0000000000000000000900")
+        .replace(space.said("shape"), "$");
+    let covers = "IFCRELCOVERSSPACES('0000000000000000000901',$,$,$,#900,(";
+    let text = text.replace(
+        "ENDSEC;\n\nEND-",
+        &format!("{third}\n#901={covers}{}));\nENDSEC;\n\nEND-", tiles.number),
+    );
+    let e = made(text.as_bytes(), &[middle(ROOMS, "2", 500)]);
+    let told = told(&e);
+    assert!(
+        told["Tiles bed"][0].contains("belongs to the space"),
+        "{told:?}"
+    );
+    assert_eq!(reach(&e.building, "Tiles bed"), (4100, 8100));
+    assert_eq!(reach(&e.building, "Floor bed"), (4550, 8400));
+}
+
+#[test]
+fn a_wall_that_borders_more_than_two_rooms_moves_only_when_that_is_meant() {
+    let of = |wall: &str, more: Value| {
+        let mut one = json!({
+            "wall": id(FLAT_2X3, "Wall", wall), "toward": id(FLAT_2X3, "Space", "1"), "byMm": 100,
+        });
+        for (k, v) in more.as_object().unwrap() {
+            one[k] = v.clone();
+        }
+        json!({"MoveWall": one})
+    };
+    let why = refused(FLAT_2X3, of("North", json!({})));
+    assert!(why.contains("\"outerWall\": true"), "{why}");
+    let why = refused(FLAT_2X3, of("North", json!({"outerWall": true})));
+    assert!(
+        why.contains("the space 'Camera'") && why.contains("\"wholeWall\": true"),
+        "{why}"
+    );
+    let e = made(
+        FLAT_2X3,
+        &[of("North", json!({"outerWall": true, "wholeWall": true}))],
+    );
+    assert!(
+        whys(&e)
+            .iter()
+            .any(|w| w.contains("borders it too, and it became smaller"))
+    );
+    let bed = id(FLAT_2X3, "Space", "2");
+    made(FLAT_2X3, &[of("Middle", json!({"awayFrom": bed}))]);
+    let why = refused(
+        FLAT_2X3,
+        of("North", json!({"awayFrom": bed, "wholeWall": true})),
+    );
+    assert!(why.contains("is not between"), "{why}");
+}
+
+#[test]
+fn what_is_in_front_of_a_larger_window_is_told() {
+    for data in [ROOMS, SLAB] {
+        let window = id(data, "Window", "Window 1");
+        let one = |kind: &str, by: i64, more: Value| {
+            let who = if kind == "RaiseSill" {
+                "window"
+            } else {
+                "element"
+            };
+            let mut e = json!({who: window, "byMm": by});
+            for (k, v) in more.as_object().unwrap() {
+                e[k] = v.clone();
+            }
+            made(data, &[json!({kind: e})])
+        };
+        let names = |e: &Edited| {
+            told(e)
+                .into_keys()
+                .filter(|n| n != "1200 x 1400")
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            names(&one("Widen", 200, json!({"about": "Start"}))),
+            ["Chest", "Cladding", "Lintel"]
+        );
+        assert_eq!(
+            names(&one("Widen", 200, json!({"about": "End"}))),
+            ["Cladding", "Lintel"]
+        );
+        assert_eq!(
+            names(&one("RaiseHead", 100, json!({}))),
+            ["Cladding", "Lintel"]
+        );
+        assert_eq!(names(&one("RaiseSill", -100, json!({}))), ["Cladding"]);
+        // The wall between the rooms, and a column in it.
+        let two = id(data, "Window", "Window 2");
+        let wide = json!({"Widen": {"element": two, "byMm": 1500, "about": "End"}});
+        let why = refused(data, wide);
+        assert!(why.contains("would reach the wall 'Middle'"), "{why}");
+    }
+}
+
+#[test]
+fn a_wall_does_not_end_in_a_window() {
+    let why = refused(ROOMS, middle(ROOMS, "1", 2000));
+    assert!(
+        why.contains("would end in the hole of the window 'Window 1'"),
+        "{why}"
+    );
+}
+
+#[test]
+fn a_property_that_says_the_old_use_is_told_with_its_name() {
+    let space = id(FLAT_4, "Space", "2");
+    let one = |use_: &str| json!({"UseSpace": {"space": space, "use": use_}});
+    // The use was in no attribute, and in a property of another name.
+    let text = String::from_utf8(FLAT_4.to_vec()).unwrap();
+    let text = text.replace(
+        "'Room',$,IFCLABEL('Bedroom')",
+        "'Kind',$,IFCLABEL('Dwelling')",
+    );
+    let e = made(text.as_bytes(), &[one("Study")]);
+    let all = whys(&e);
+    let says = |t: &str| all.iter().any(|w| w.contains(t));
+    assert!(
+        says("the property Rooms.Kind still says the old use, 'Dwelling'"),
+        "{all:?}"
+    );
+    assert!(says("\"property\": \"Rooms.Kind\""), "{all:?}");
+    let text = text.replace("'Kind',$,IFCLABEL('Dwelling')", "'Kind',$,IFCLABEL('bed')");
+    let e = made(text.as_bytes(), &[one("Study")]);
+    assert!(
+        whys(&e)
+            .iter()
+            .any(|w| w.contains("says 'bed', which may be a use"))
+    );
+}
+
+#[test]
+fn a_shape_that_two_floors_share_is_copied_first() {
+    // The ceiling is drawn by the tiles' own shape, as later versions allow.
+    let b = Building::read(ROOMS).unwrap();
+    let all = b.drawn_things();
+    let shape = |name: &str| {
+        let r = all.iter().find(|r| r.said("name") == name).unwrap();
+        (r.number.clone(), r.said("shape").to_string())
+    };
+    let ((_, tiles), (ceiling, own)) = (shape("Tiles bed"), shape("Ceiling bed"));
+    let line = written(&b, &ceiling);
+    let text = String::from_utf8(ROOMS.to_vec()).unwrap();
+    let text = text.replace(
+        &line,
+        &line.replace(&format!("{own},"), &format!("{tiles},")),
+    );
+    let e = made(text.as_bytes(), &[middle(ROOMS, "2", 500)]);
+    differing(text.as_bytes(), &e);
+    for name in ["Tiles bed", "Ceiling bed"] {
+        assert_eq!(reach(&e.building, name), (4600, 8100), "{name}");
+    }
 }

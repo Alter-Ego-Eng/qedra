@@ -1,12 +1,15 @@
 # qedra-ifc
 
 Edits of a building in its own IFC file: a room renamed or given another use, a window or a door
-made wider, higher or lower, a door's swing, a wall moved between two rooms. Only the
+made wider, higher or lower, a door's swing, a wall moved between two rooms, with the
+floors and ceilings that end at it. Only the
 records that say so are written anew. Every other byte of the file stays as it was:
 comments, spaces, the order and the numbers of the records, and all the kinds of records this package knows
 nothing of.
 
-What depends on a change and could not be changed with it is listed, with the reason. An edit that cannot
+What depends on a change and could not be changed with it is listed, with the reason: sizes said elsewhere, and
+whatever touches the place that changed. What is not looked for (what a beam still bears, the way a door swings)
+is [said in the guide](../../docs/guide/ifc.md#what-is-beside-under-and-on-it). An edit that cannot
 be made exactly is refused in words, and the file is not touched.
 
 IFC2X3, IFC4 and IFC4X3 in clear text (`.ifc`). The working name is given in `Cargo.toml`,
