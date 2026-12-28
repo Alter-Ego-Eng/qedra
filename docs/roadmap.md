@@ -3,6 +3,22 @@
 Milestone 0, an end-to-end vertical slice. Plan document:
 <https://claude.ai/artifact/TrzN6AcPVjmUCmUP5TMiYp>
 
+## What comes next
+
+State on 2026-12-28, after 0.3.0. No task has been started; the maintainer chooses. Candidates, in the order proposed:
+
+1. **More of the web applications** ([step 51](roadmap/51-design-systems-and-interfaces.md)): search and filters
+   first, then comments, versions compared, and long calculations followed as they run.
+2. **The web service generator as a transformation** ([step 54](roadmap/54-printers-from-grammars.md),
+   [step 56](roadmap/56-self-hosting.md)): `rust-axum`, the largest generator still written in Rust by hand.
+3. **More walls moved in IFC files** ([step 50](roadmap/50-open-customisation.md)): a wall that runs past several rooms split
+   where they end, then walls that end in a step or an L.
+
+Smaller, open: the table of [what qed covers of IFML](reference/ifml.md) compared with the specification; the GitHub recipes
+for owners and for plans run once on GitHub; the first release published by trusted publishing alone.
+
+## Steps
+
 | Step | Content | Status |
 | --- | --- | --- |
 | 1 | Scaffolding, CI, IR seed, Rust/Lean IR agreement | done |

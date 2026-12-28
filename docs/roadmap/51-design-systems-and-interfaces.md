@@ -239,6 +239,7 @@ jobs with progress, histories with reasons.
   - long jobs with progress and cancel (a flow of their own on a screen, once composite states are in);
   - controls for lists, moments and a second element of a command, and fields prefilled from what is
     selected;
+  - search and filters over elements and results;
   - comments pinned to an element, two versions side by side, uploads and downloads;
   - screens in screens, dialogs, landmarks, activation conditions on data;
   - the flow's screens beside the domain diagram, and the IFML diagram, in the review;
@@ -256,7 +257,7 @@ jobs with progress, histories with reasons.
   types (51b). Left: a reader of glTF files (GLB; identifiers from `EXT_mesh_features` and
   `EXT_structural_metadata`, else from the names of nodes; no decoder in WebAssembly); walking and
   flying through; levels of detail; moving the sides of the box by hand; loading in parts with
-  checksums and progress; the frame rate on real graphics cards; the package's final name.
+  checksums and progress; the frame rate on real graphics cards.
 - 2026-12-28: what a first real application asked for (51a to 51e). Services: operations by `GET`, values in
   a path and a query, opaque versions, roles team by team, a change answered by a receipt, what is still being made
   asked for again; `qed lift --openapi` reads parameters and `GET`. Screens: one large view with panels that fold
