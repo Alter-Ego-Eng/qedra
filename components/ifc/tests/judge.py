@@ -452,7 +452,11 @@ class Judge:
             self.refusals[f"SplitWall: {why[:150]}"] += 1
             return False
         self.text_is_kept(out.read_bytes(), report)
-        new = self.file_is_sound(out, report, "SplitWall")
+        try:
+            new = self.file_is_sound(out, report, "SplitWall")
+        except Wrong as e:
+            seen = [f"{c['number']}: {c['newText'][:260]}" for c in report["changed"] if "IFCREL" in c["newText"]]
+            raise Wrong(f"{e} -- records changed: {seen[:8]}") from None
         parts = [f["value"] for f in report["done"][0]["newFacts"] if f["name"] == "second part"]
         check(len(parts) == 1, "the second part is not named")
         first, second = new.by_guid(w), new.by_guid(parts[0])
