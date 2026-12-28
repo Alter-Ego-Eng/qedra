@@ -142,6 +142,21 @@ impl Draft<'_> {
         // The new part first: the drawing it copies is then the old one.
         let made = self.get(&new)?;
         self.reshape(&made, &r, &body, s.k, last)?;
+        // A drawing of the whole belongs to one wall: the other ways it is drawn (its axis, its
+        // box) are copied for the new part, as they were.
+        let shape = self.get(&new)?.said("shape").to_string();
+        for n in self.get(&shape)?.list("representations") {
+            if b.document.find(&n).is_some() {
+                let copy = self.own(&shape, &n)?;
+                self.uncertain(
+                    &copy,
+                    format!(
+                        "it draws the whole {} (its axis or its box), as {n} does: not cut",
+                        w.called()
+                    ),
+                );
+            }
+        }
         // What the new part uses of the drawing is not seen as used by the file: it is copied.
         self.apart = true;
         let done = self.reshape(w, &r, &body, s.k, first);
