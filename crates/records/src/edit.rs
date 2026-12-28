@@ -122,7 +122,46 @@ struct Work {
     named: BTreeMap<String, String>,
 }
 
+/// The greatest number among the identifiers seen, and what stands before it.
+#[derive(Debug, Clone, Default)]
+pub struct Greatest {
+    prefix: Option<String>,
+    number: u64,
+}
+
+impl Greatest {
+    fn look(&mut self, id: &str) {
+        let digits = id.len() - id.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+        let (before, number) = id.split_at(id.len() - digits);
+        if let Ok(n) = number.parse::<u64>()
+            && (self.prefix.is_none() || n > self.number)
+        {
+            (self.prefix, self.number) = (Some(before.to_string()), n);
+        }
+    }
+
+    /// The next free identifier; it is not given again.
+    #[allow(clippy::should_implement_trait)]
+    pub fn next(&mut self) -> Result<String, String> {
+        let prefix = (self.prefix.as_ref()).ok_or("no record has a number to go on from")?;
+        self.number =
+            (self.number.checked_add(1)).ok_or("the numbers of the records are used up")?;
+        Ok(format!("{prefix}{}", self.number))
+    }
+}
+
 impl Document {
+    /// The greatest number of a record, or of a reference to one: a number
+    /// that nothing takes may still be referred to.
+    pub fn greatest(&self) -> Greatest {
+        let mut last = Greatest::default();
+        (0..self.len())
+            .filter_map(|r| self.id(r))
+            .for_each(|id| last.look(id));
+        (0..self.references.len()).for_each(|r| last.look(self.reference_text(r)));
+        last
+    }
+
     /// This text with `edits`; or every reason why not.
     pub fn edit(&self, edits: &Edits) -> Result<Edited, Vec<String>> {
         let mut work = Work::default();
@@ -238,42 +277,22 @@ impl Document {
             }
         }
         let mut out = BTreeMap::new();
-        let (mut prefix, mut greatest) = (None, 0u64);
-        let mut look = |id: &str| {
-            let digits = id.len() - id.trim_end_matches(|c: char| c.is_ascii_digit()).len();
-            let (before, number) = id.split_at(id.len() - digits);
-            if let Ok(n) = number.parse::<u64>()
-                && (prefix.is_none() || n > greatest)
-            {
-                (prefix, greatest) = (Some(before.to_string()), n);
-            }
-        };
+        let mut last = Greatest::default();
         if asked.iter().any(|a| a.starts_with('?')) {
-            (0..self.len())
-                .filter_map(|r| self.id(r))
-                .for_each(&mut look);
-            // A number that nothing takes may still be referred to.
-            (0..self.references.len()).for_each(|r| look(self.reference_text(r)));
+            last = self.greatest();
             asked
                 .iter()
                 .filter(|a| !a.starts_with('?'))
-                .for_each(|a| look(a));
+                .for_each(|a| last.look(a));
         }
         for a in asked {
             let id = if a.starts_with('?') {
-                let Some(prefix) = &prefix else {
-                    return Err(format!(
-                        "no record has a number to go on from: give {a} an identifier of its own"
-                    ));
-                };
-                greatest = greatest
-                    .checked_add(1)
-                    .ok_or("the numbers of the records are used up")?;
-                format!("{prefix}{greatest}")
+                last.next()
+                    .map_err(|e| format!("{e}: give {a} an identifier of its own"))?
             } else {
                 a.clone()
             };
-            if self.find(&id).is_some() || out.values().any(|x| *x == id) {
+            if self.find(&id).is_some() || self.is_doubled(&id) || out.values().any(|x| *x == id) {
                 return Err(format!("{id} is the identifier of another record"));
             }
             if let Some(c) = self.reader.identifiers
@@ -299,8 +318,31 @@ impl Document {
     }
 
     fn known(&self, id: &str) -> Fails<usize> {
-        self.find(id)
-            .ok_or_else(|| format!("no record is called {id}"))
+        self.find(id).ok_or_else(|| match self.is_doubled(id) {
+            true => format!("two records are called {id}: which one is meant is not guessed"),
+            false => format!("no record is called {id}"),
+        })
+    }
+
+    /// The record `id`, when it can be edited: one that does not fit the
+    /// rule of its kind is kept as it is written.
+    fn editable(&self, id: &str) -> Fails<usize> {
+        let record = self.known(id)?;
+        match self.misfit(record) {
+            None => Ok(record),
+            Some(p) => Err(format!(
+                "{id} is kept as it is written and not edited, since it is not as its kind is written: line {}, column {}: {}",
+                p.line, p.column, p.message
+            )),
+        }
+    }
+
+    /// Why a reference to `id` leads nowhere.
+    fn nowhere(&self, id: &str) -> &'static str {
+        match self.is_doubled(id) {
+            true => "by which two records are called",
+            false => "which is no record",
+        }
     }
 
     fn list_of(&self, name: &str) -> Fails<u16> {
@@ -356,7 +398,7 @@ impl Document {
     }
 
     fn copy(&self, c: &Copy, work: &mut Work) -> Fails<()> {
-        let of = self.known(&c.of)?;
+        let of = self.editable(&c.of)?;
         let list = self.entries[of].list;
         self.alone_in(list)?;
         let id = work.named[&c.name].clone();
@@ -381,7 +423,7 @@ impl Document {
             known: self.referred(of),
         });
         for r in &c.referrers {
-            let record = self.known(r)?;
+            let record = self.editable(r)?;
             let list = self.entries[record].list;
             let text = self.now(record, work).to_string();
             let read = self.alone(list, &text)?;
@@ -405,7 +447,7 @@ impl Document {
     }
 
     fn set(&self, id: &str, fields: &Map<String, Value>, work: &mut Work) -> Fails<()> {
-        let record = self.known(id)?;
+        let record = self.editable(id)?;
         let list = self.entries[record].list;
         let old = self.now(record, work).to_string();
         let new = self
@@ -613,7 +655,7 @@ impl Document {
                     None => new.get(to.as_str()).copied(),
                 };
                 let Some(class) = class else {
-                    out.push(format!("{who} refers to {to}, which is no record"));
+                    out.push(format!("{who} refers to {to}, {}", self.nowhere(to)));
                     continue;
                 };
                 let may = |k| self.may_refer(*attribute, k);

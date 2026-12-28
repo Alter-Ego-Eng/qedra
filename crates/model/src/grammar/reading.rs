@@ -195,6 +195,11 @@ pub fn items(t: &Term) -> Vec<&Term> {
 }
 
 impl<'g> Reading<'g> {
+    /// What a rule reads.
+    pub fn body(&self, rule: &str) -> Option<&'g Term> {
+        self.rules.get(rule).copied()
+    }
+
     pub fn new(g: &'g PrintingGrammar) -> Self {
         let reader = reader(g);
         Reading {

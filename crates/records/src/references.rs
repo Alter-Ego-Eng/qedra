@@ -1,7 +1,8 @@
 //! Which record refers to which: found by identifier in a table of four
 //! bytes for each, and the other way round once asked.
 
-use super::read::Failed;
+use std::collections::BTreeSet;
+
 use super::{Document, Entry, OPAQUE, Reference};
 
 /// The records by their identifiers: a table with open addressing, half
@@ -9,6 +10,10 @@ use super::{Document, Entry, OPAQUE, Reference};
 #[derive(Debug, Clone, Default)]
 pub(super) struct Ids {
     table: Vec<u32>,
+    /// The records whose identifier another before them has, and those
+    /// identifiers.
+    pub doubled: Vec<u32>,
+    names: BTreeSet<String>,
 }
 
 const EMPTY: u32 = u32::MAX;
@@ -26,14 +31,14 @@ fn hash(id: &str) -> usize {
 }
 
 impl Ids {
-    /// The table; or the records that take the identifier of another.
-    pub fn new(text: &str, entries: &[Entry]) -> Result<Ids, Vec<Failed>> {
+    /// The table, and the records that take the identifier of another.
+    pub fn new(text: &str, entries: &[Entry]) -> Ids {
         let named = entries.iter().filter(|e| e.id_size > 0).count();
         if named == 0 {
-            return Ok(Ids::default());
+            return Ids::default();
         }
         let mut table = vec![EMPTY; (named * 2).next_power_of_two()];
-        let mut twice = Vec::new();
+        let (mut doubled, mut names) = (Vec::new(), BTreeSet::new());
         for (i, e) in entries.iter().enumerate().filter(|(_, e)| e.id_size > 0) {
             let id = id_of(text, e);
             let mut at = hash(id) & (table.len() - 1);
@@ -44,24 +49,27 @@ impl Ids {
                         break;
                     }
                     other if id_of(text, &entries[other as usize]) == id => {
-                        twice.push(Failed {
-                            at: e.id as usize,
-                            message: format!("two records are called {id}"),
-                        });
+                        doubled.push(i as u32);
+                        names.insert(id.to_string());
                         break;
                     }
                     _ => at = (at + 1) & (table.len() - 1),
                 }
             }
         }
-        match twice.is_empty() {
-            true => Ok(Ids { table }),
-            false => Err(twice),
+        Ids {
+            table,
+            doubled,
+            names,
         }
     }
 
+    pub fn is_doubled(&self, id: &str) -> bool {
+        self.names.contains(id)
+    }
+
     pub fn find(&self, text: &str, entries: &[Entry], id: &str) -> Option<usize> {
-        if self.table.is_empty() {
+        if self.table.is_empty() || self.is_doubled(id) {
             return None;
         }
         let mut at = hash(id) & (self.table.len() - 1);
@@ -113,6 +121,12 @@ impl Document {
             .get(record + 1)
             .map_or(self.references.len(), |e| e.references as usize);
         self.entries[record].references as usize..end
+    }
+
+    /// The identifiers a record refers to, in the order it is written, those
+    /// in a part the metamodel does not describe too.
+    pub fn refers_to(&self, record: usize) -> impl Iterator<Item = &str> {
+        self.of_record(record).map(|r| self.reference_text(r))
     }
 
     pub(super) fn reference_text(&self, reference: usize) -> &str {

@@ -122,6 +122,13 @@ impl Checker<'_> {
             .collect()
     }
 
+    /// Whether `kind` is a kind of the class `owner`, through others too, or a
+    /// value of the enumeration.
+    fn is_case(&self, owner: &str, kind: &str) -> bool {
+        self.cases(owner).iter().any(|c| c == kind)
+            || (kind != owner && self.ancestors(kind).iter().any(|a| a == owner))
+    }
+
     fn body(&self, rule: &str) -> Option<&Term> {
         self.g
             .rules
@@ -155,7 +162,7 @@ impl Checker<'_> {
             | Term::Layout { .. }
             | Term::Expectation { .. } => {}
             Term::Case { kind } => {
-                if !self.cases(class).contains(kind) {
+                if !self.is_case(class, kind) {
                     out.push(self.error(rule, &format!("#{kind} is no kind or value of {class}")));
                 }
             }
@@ -183,7 +190,7 @@ impl Checker<'_> {
                     self.walk(rule, x, &current, out);
                     if let Term::Case { kind } = x
                         && self.is_class(kind)
-                        && self.cases(class).contains(kind)
+                        && self.is_case(class, kind)
                     {
                         current = kind.clone();
                     }
@@ -258,7 +265,7 @@ impl Checker<'_> {
             (Term::Lexeme { .. }, Some(_)) if a.kind == crate::ir::AttrKind::Ref => true,
             // A word class that reads a whole object (step 56a).
             (Term::Lexeme { class }, Some(_)) if OBJECT_WORDS.contains(&class.as_str()) => true,
-            (Term::Case { kind }, Some(t)) => self.cases(t).contains(kind),
+            (Term::Case { kind }, Some(t)) => self.is_case(t, kind),
             // A rule that prints the type, or one of its kinds (`activity
             // returns Operation` for a list of Member).
             (Term::RuleRef { rule: r }, Some(t)) => self

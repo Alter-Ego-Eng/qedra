@@ -791,6 +791,8 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
         // inside is doubled.
         "SQL_NAME" => format!("\"{}\"", text.replace('"', "\"\"")),
         "SQL_STRING" => format!("'{}'", text.replace('\'', "''")),
+        // A text of a STEP file (step 50): ASCII, the rest by escapes.
+        "STEP_STRING" => super::step_text::written(&text),
         "SQL_COMMENT" => text
             .lines()
             .map(|l| format!("-- {l}").trim_end().to_string())

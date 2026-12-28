@@ -31,7 +31,7 @@ mod read;
 mod references;
 
 pub use compile::{Reader, check};
-pub use edit::{Copy, Edited, Edits, Reached};
+pub use edit::{Copy, Edited, Edits, Greatest, Reached};
 pub use references::{Dangling, Referrer};
 
 use read::{Run, Slot};
@@ -95,6 +95,9 @@ pub struct Document {
     /// Those outside the records.
     own_references: Vec<Reference>,
     ids: Ids,
+    /// The records kept as they are written because they do not fit the
+    /// rule of their kind, in their order.
+    misfits: Vec<u32>,
     referrers: std::sync::OnceLock<Referrers>,
 }
 
@@ -136,24 +139,19 @@ impl Reader {
             // They are kept as long as the text is.
             entries.shrink_to_fit();
             references.shrink_to_fit();
-            let ids = Ids::new(&text, &entries);
-            match ids {
-                Ok(ids) => {
-                    return Ok(Document {
-                        reader: self.clone(),
-                        root: made,
-                        slots: run.slots,
-                        lists: run.lists,
-                        entries,
-                        references,
-                        own_references: run.own_references,
-                        ids,
-                        referrers: std::sync::OnceLock::new(),
-                        text,
-                    });
-                }
-                Err(twice) => failed.extend(twice),
-            }
+            return Ok(Document {
+                reader: self.clone(),
+                root: made,
+                slots: run.slots,
+                lists: run.lists,
+                ids: Ids::new(&text, &entries),
+                misfits: run.misfits,
+                entries,
+                references,
+                own_references: run.own_references,
+                referrers: std::sync::OnceLock::new(),
+                text,
+            });
         }
         failed.sort_by_key(|f| f.at);
         failed.truncate(PROBLEMS);
@@ -193,7 +191,7 @@ impl Document {
         self.entries.is_empty()
     }
 
-    /// The record of that identifier.
+    /// The record of that identifier; none when two have it.
     pub fn find(&self, id: &str) -> Option<usize> {
         self.ids.find(&self.text, &self.entries, id)
     }
@@ -202,6 +200,40 @@ impl Document {
     pub fn id(&self, record: usize) -> Option<&str> {
         let e = &self.entries[record];
         (e.id_size > 0).then(|| &self.text[e.id as usize..e.id as usize + usize::from(e.id_size)])
+    }
+
+    /// The records that take an identifier another has already: neither is
+    /// found by it, and a reference to it leads to neither.
+    pub fn doubled(&self) -> &[u32] {
+        &self.ids.doubled
+    }
+
+    /// Whether two records have that identifier.
+    pub fn is_doubled(&self, id: &str) -> bool {
+        self.ids.is_doubled(id)
+    }
+
+    /// The records of a kind the grammar describes that do not fit their rule:
+    /// they are kept as they are written, and nothing in them is changed.
+    pub fn misfits(&self) -> &[u32] {
+        &self.misfits
+    }
+
+    /// Why a record of [`Self::misfits`] does not fit its rule, and where.
+    pub fn misfit(&self, record: usize) -> Option<Problem> {
+        self.misfits
+            .binary_search(&u32::try_from(record).ok()?)
+            .ok()?;
+        let e = &self.entries[record];
+        let nodes = self.reader.elements.iter().filter(|x| x.0 == e.list);
+        for (_, node, _) in nodes {
+            let mut run = Run::new(&self.reader, &self.text);
+            run.at = e.from as usize;
+            if let Err(why) = run.element(*node, e.list) {
+                return Some(problem(&self.text, &why));
+            }
+        }
+        None
     }
 
     /// The class of a record.

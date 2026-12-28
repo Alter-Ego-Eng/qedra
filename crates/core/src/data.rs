@@ -67,26 +67,73 @@ pub fn document(reader: &Arc<Reader>, file: &str, text: String) -> Result<Docume
     })
 }
 
-/// What a text that reads should be looked at for, as warnings: references
+/// What a text that reads should be looked at for, as warnings: records that
+/// are not as their kind is written, or take the number of another, and references
 /// that find no record they may refer to.
 pub fn warnings(file: &str, d: &Document) -> Vec<Value> {
+    let warning = |element: Option<&str>, message: String, at: Option<(u32, u32)>| {
+        let mut one = json!({"rule": "Read", "severity": "warning", "message": message});
+        if let Some(e) = element {
+            one["element"] = e.into();
+        }
+        if let Some((line, column)) = at {
+            one["location"] = json!({"file": file, "line": line, "column": column});
+        }
+        one
+    };
+    let mut out: Vec<Value> = Vec::new();
+    for r in d.misfits().iter().take(TOLD) {
+        if let Some(p) = d.misfit(*r as usize) {
+            let who = d.id(*r as usize);
+            let message = format!(
+                "{} is kept as it is written, since it is not as its kind is written: {}",
+                who.unwrap_or("a record"),
+                p.message
+            );
+            out.push(warning(who, message, Some((p.line, p.column))));
+        }
+    }
+    if d.misfits().len() > TOLD {
+        let more = d.misfits().len() - TOLD;
+        out.push(warning(
+            None,
+            format!("{more} more records are kept as they are written"),
+            None,
+        ));
+    }
+    for r in d.doubled().iter().take(TOLD) {
+        let who = d.id(*r as usize);
+        let message = format!(
+            "two records are called {}: none is found by it",
+            who.unwrap_or_default()
+        );
+        out.push(warning(who, message, Some(d.place(*r as usize))));
+    }
+    if d.doubled().len() > TOLD {
+        let more = d.doubled().len() - TOLD;
+        out.push(warning(
+            None,
+            format!("{more} more records take the identifier of another"),
+            None,
+        ));
+    }
     let (told, all) = d.dangling(TOLD);
-    let mut out: Vec<Value> = told
-        .iter()
-        .map(|x| {
-            let who = d.id(x.record).unwrap_or("a record");
-            json!({
-                "rule": "Read",
-                "severity": "warning",
-                "element": who,
-                "message": match &x.found {
-                    None => format!("{who} refers to {}, which is no record", x.id),
-                    Some(c) => format!("{who} refers to {}, a {c}, which it may not", x.id),
-                },
-                "location": {"file": file, "line": x.line, "column": x.column},
-            })
+    out.extend(told.iter().map(|x| {
+        let who = d.id(x.record).unwrap_or("a record");
+        json!({
+            "rule": "Read",
+            "severity": "warning",
+            "element": who,
+            "message": match &x.found {
+                None if d.is_doubled(&x.id) => {
+                    format!("{who} refers to {}, by which two records are called", x.id)
+                }
+                None => format!("{who} refers to {}, which is no record", x.id),
+                Some(c) => format!("{who} refers to {}, a {c}, which it may not", x.id),
+            },
+            "location": {"file": file, "line": x.line, "column": x.column},
         })
-        .collect();
+    }));
     if all > told.len() {
         out.push(json!({
             "rule": "Read",

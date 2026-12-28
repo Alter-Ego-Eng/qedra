@@ -304,26 +304,83 @@ fn the_same_edits_give_the_same_text() {
 }
 
 #[test]
-fn every_problem_is_told_where_it_is() {
-    let text = "EXCHANGE 1;\nTITLE 'x';\n#1=PART('a',1,$,$);\n#2=PART('b',one,$,$);\n#3=PART('é', 1 $,$);\n#1=PART('c',1,$,$);\nEND;\n";
+fn a_record_that_does_not_fit_its_kind_is_kept_as_it_is_written() {
+    let text = "EXCHANGE 1;\nTITLE 'x';\n#1=PART('a',1,$,$);\n#2=PART('b',one,$,$);\n#3=PART('é', 1 $,$);\n#4=PRODUCT('k','n',1,$,(#1,#2),());\nEND;\n";
+    let d = reader().read(text).unwrap();
+    assert_eq!(d.len(), 4);
+    let told: Vec<(&str, u32, u32, String)> = d
+        .misfits()
+        .iter()
+        .map(|r| {
+            let p = d.misfit(*r as usize).unwrap();
+            (d.id(*r as usize).unwrap(), p.line, p.column, p.message)
+        })
+        .collect();
+    assert_eq!(
+        told,
+        [
+            (
+                "#2",
+                4,
+                13,
+                "expected a word of INTEGER, found \"one\"".into()
+            ),
+            ("#3", 5, 16, "expected \",\", found \"$\"".into()),
+        ]
+    );
+    assert_eq!(d.misfit(0), None);
+    assert_eq!(
+        d.record(1),
+        json!({"Other": {"number": "#2", "type": "PART", "content": "('b',one,$,$)"}})
+    );
+    // The rest is edited, and it is not.
+    let e = d
+        .edit(&edits(json!({"set": {"#1": {"quantity": 2}}})))
+        .unwrap();
+    assert_eq!(**e.document.text(), *text.replace("'a',1", "'a',2"));
+    for change in [
+        json!({"set": {"#2": {"content": "('b',1,$,$)"}}}),
+        json!({"copy": [{"of": "#2", "as": "?x"}]}),
+    ] {
+        let why = d.edit(&edits(change)).unwrap_err();
+        assert!(
+            why[0].starts_with("#2 is kept as it is written and not edited"),
+            "{why:?}"
+        );
+    }
+}
+
+#[test]
+fn two_records_with_one_number_are_told_and_not_chosen_between() {
+    let text = "EXCHANGE 1;\nTITLE 'x';\n#1=PART('a',1,$,$);\n#2=PRODUCT('k','n',1,$,(#1,#3),());\n#1=PART('c',1,$,$);\n#3=PART('d',1,$,$);\nEND;\n";
+    let d = reader().read(text).unwrap();
+    assert_eq!((d.doubled(), d.find("#1")), (&[2][..], None));
+    assert_eq!(d.dangling(5).1, 1);
+    let e = d.edit(&edits(
+        json!({"set": {"#3": {"quantity": 2}, "#2": {"price": 9}}}),
+    ));
+    assert_eq!(
+        **e.unwrap().document.text(),
+        *text.replace("'d',1", "'d',2").replace("'n',1", "'n',9")
+    );
+    let why = |v: Value| d.edit(&edits(v)).unwrap_err().remove(0);
+    let two = "two records are called #1: which one is meant is not guessed";
+    assert_eq!(why(json!({"set": {"#1": {"quantity": 2}}})), two);
+    assert_eq!(why(json!({"remove": ["#1"]})), two);
+    let new = json!({"add": {"records": [{"Part": {"number": "#1", "name": "e", "quantity": 1}}]}});
+    assert_eq!(why(new), "#1 is the identifier of another record");
+}
+
+#[test]
+fn a_text_that_is_no_record_is_told_where_it_is() {
+    let text =
+        "EXCHANGE 1;\nTITLE 'x';\n#1=PART('a',(1,$,$);\n#2=PART('b',1,$,$);\nPART();\nEND;\n";
     let all = reader().read(text).unwrap_err();
     let told: Vec<(u32, u32, &str)> = all
         .iter()
         .map(|p| (p.line, p.column, p.message.as_str()))
         .collect();
-    assert_eq!(
-        told,
-        [
-            (4, 13, "expected a word of INTEGER, found \"one\""),
-            (5, 16, "expected \",\", found \"$\""),
-        ]
-    );
-    let twice = text.replace("one", "1").replace("1 $", "1,$");
-    let all = reader().read(twice).unwrap_err();
-    assert_eq!(
-        (all[0].line, all[0].message.as_str()),
-        (6, "two records are called #1")
-    );
+    assert_eq!(told[0], (3, 13, "expected a word of INTEGER, found \"(1\""));
     let open = reader().read("EXCHANGE 1; /* never").unwrap_err();
     assert_eq!(
         (open[0].column, open[0].message.as_str()),

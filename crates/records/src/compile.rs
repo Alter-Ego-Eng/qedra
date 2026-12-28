@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use super::classes::{Class, Kind};
+use super::classes::{Class, Kind, Quotes};
 use super::follow::{Follows, add};
 use qed_model::conform::Metamodel;
 use qed_model::grammar::reading::{Atom, Decision, Reading, items};
@@ -138,7 +138,8 @@ pub struct Reader {
     /// The class of words that names a record and refers to one.
     pub(super) identifiers: Option<u16>,
     /// Which texts in quotes the format has: `"…"`, `'…'`.
-    pub(super) quotes: (bool, bool),
+    pub(super) double_quotes: bool,
+    pub(super) single_quotes: Option<Quotes>,
     pub(super) classes: Vec<ClassInfo>,
     pub(super) fields: Vec<Field>,
     class_of: HashMap<String, u16>,
@@ -148,6 +149,9 @@ pub struct Reader {
     pub(super) ends: HashMap<u32, String>,
     /// For each list of records, the terms that read and write an element.
     pub(super) elements: Vec<(u16, u32, Term)>,
+    /// For the term that reads a record, the one that keeps it as it is
+    /// written: the last alternative, when it holds a part in brackets.
+    pub(super) keeps: HashMap<u32, u32>,
     /// The lists of records whose elements stand alone, with no word between
     /// them: only there can one be added or removed.
     pub(super) plain: Vec<u16>,
@@ -204,13 +208,15 @@ pub(super) fn compile(g: &PrintingGrammar, m: &Model) -> Result<Reader, Problems
         words: Vec::new(),
         comments: g.comments.clone(),
         identifiers: None,
-        quotes: (false, false),
+        double_quotes: false,
+        single_quotes: None,
         classes: Vec::new(),
         fields: Vec::new(),
         class_of: HashMap::new(),
         field_of: HashMap::new(),
         ends: HashMap::new(),
         elements: Vec::new(),
+        keeps: HashMap::new(),
         plain: Vec::new(),
         carriers: Vec::new(),
     };
@@ -360,7 +366,9 @@ fn header(reader: &mut Reader, g: &PrintingGrammar, problems: &mut Problems) {
         }
     }
     let number = |name: &str| reader.words.iter().position(|c| c.name == name);
-    reader.quotes = (number("STRING").is_some(), number("SQL_STRING").is_some());
+    reader.double_quotes = number("STRING").is_some();
+    reader.single_quotes = (number("STEP_STRING").map(|_| Quotes::Step))
+        .or_else(|| number("SQL_STRING").map(|_| Quotes::Doubled));
     reader.identifiers = g.identifiers.as_deref().and_then(number).map(|n| n as u16);
     for c in &g.carriers {
         let found = reader
@@ -557,12 +565,41 @@ impl<'g> Compiling<'_, 'g> {
                         && let Some(list) = self.reader.field(c, attribute)
                     {
                         self.reader.elements.push((list, node, term.clone()));
+                        if let Some(kept) = self.keeping(term) {
+                            let kept = self.node(kept, after);
+                            self.reader.keeps.insert(node, kept);
+                        }
                     }
                 }
                 Node::Add { field, node }
             }
         };
         self.put(node)
+    }
+
+    /// The last alternative of what reads a record, when it takes a part in
+    /// brackets as it is written: it reads a record of any kind.
+    fn keeping(&self, t: &'g Term) -> Option<&'g Term> {
+        let rules = &self.readings[0];
+        let mut t = t;
+        for _ in 0..16 {
+            match t {
+                Term::RuleRef { rule } => t = rules.body(rule)?,
+                Term::Alternatives { options } => {
+                    let last = options.last()?;
+                    let mut classes = Vec::new();
+                    for part in items(last) {
+                        match part {
+                            Term::RuleRef { rule } => lexemes(rules.body(rule)?, &mut classes),
+                            part => lexemes(part, &mut classes),
+                        }
+                    }
+                    return classes.contains(&"ENCLOSED").then_some(last);
+                }
+                _ => return None,
+            }
+        }
+        None
     }
 
     /// The word everything `t` writes ends with, when there is one.
@@ -736,7 +773,7 @@ impl Reader {
         let c = &self.words[usize::from(c)];
         match &c.kind {
             Kind::Quoted => "a text in double quotes".into(),
-            Kind::Doubled => "a text in single quotes".into(),
+            Kind::Doubled | Kind::Step => "a text in single quotes".into(),
             Kind::Enclosed => "a part in brackets".into(),
             Kind::Pattern(_) => format!("a word of {}", c.name),
         }

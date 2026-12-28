@@ -1,6 +1,7 @@
 //! The classes of words a text is read by: those every grammar has, and
 //! those it defines.
 
+use qed_model::grammar::step_text;
 use qed_model::grammar::words::{Words, pattern};
 use qed_model::grammars::PrintingGrammar;
 
@@ -13,6 +14,8 @@ pub(super) enum Kind {
     Quoted,
     /// `'…'`, a quote inside doubled (`SQL_STRING`).
     Doubled,
+    /// `'…'` of a STEP file, with its escapes (`STEP_STRING`).
+    Step,
     /// From a bracket to the one that closes it, as it is written
     /// (`ENCLOSED`): a part the metamodel does not describe.
     Enclosed,
@@ -44,6 +47,7 @@ impl Class {
         let kind = match name {
             "STRING" => Kind::Quoted,
             "SQL_STRING" => Kind::Doubled,
+            "STEP_STRING" => Kind::Step,
             "ENCLOSED" => Kind::Enclosed,
             _ => {
                 let own = g.classes.iter().find(|c| c.name == name);
@@ -73,7 +77,7 @@ impl Class {
         match &self.kind {
             Kind::Pattern(w) => w.begins(c),
             Kind::Quoted => c == '"',
-            Kind::Doubled => c == '\'',
+            Kind::Doubled | Kind::Step => c == '\'',
             Kind::Enclosed => "([{".contains(c),
         }
     }
@@ -92,14 +96,27 @@ impl Class {
             (Kind::Pattern(a), Kind::Pattern(b)) => a.shared(b).is_some(),
             (Kind::Pattern(_), _) => "\"'([{".chars().any(|c| self.begins(c) && other.begins(c)),
             (_, Kind::Pattern(_)) => other.overlaps(self),
+            (Kind::Doubled | Kind::Step, Kind::Doubled | Kind::Step) => true,
             _ => self.name == other.name,
         }
     }
 }
 
+/// How a text in quotes writes what cannot stand in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Quotes {
+    Backslash,
+    Doubled,
+    Step,
+}
+
 /// How long a text in quotes is, from its first quote; none when it is not
 /// closed.
-pub(super) fn quoted(text: &str, doubled: bool) -> Option<usize> {
+pub(super) fn quoted(text: &str, quotes: Quotes) -> Option<usize> {
+    let doubled = match quotes {
+        Quotes::Step => return step_text::length(text),
+        q => q == Quotes::Doubled,
+    };
     let bytes = text.as_bytes();
     let quote = *bytes.first()?;
     let mut i = 1;
@@ -120,10 +137,12 @@ pub(super) fn quoted(text: &str, doubled: bool) -> Option<usize> {
 }
 
 /// What a text in quotes says.
-pub(super) fn unquoted(text: &str, doubled: bool) -> String {
+pub(super) fn unquoted(text: &str, quotes: Quotes) -> String {
     let inner = &text[1..text.len() - 1];
-    if doubled {
-        return inner.replace("''", "'");
+    match quotes {
+        Quotes::Doubled => return inner.replace("''", "'"),
+        Quotes::Step => return step_text::said(inner),
+        Quotes::Backslash => {}
     }
     let mut out = String::with_capacity(inner.len());
     let mut chars = inner.chars();

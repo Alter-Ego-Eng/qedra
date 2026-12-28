@@ -398,6 +398,11 @@ same marks, with these differences:
   pattern, or the value is refused;
 - `ENCLOSED` reads from a bracket to the one that closes it, past texts in
   quotes and comments, as it is written;
+- `STEP_STRING` is a text of a STEP file (ISO 10303-21): `''` is a quote, `\\` a backslash,
+  `\X2\…\X0\`, `\X4\…\X0\`, `\X\…` and `\S\…` other characters; an escape that is not well formed, or of
+  a page of characters other than Latin 1, is kept as it is written;
+- a record of the first rule's lists that its alternative does not read is read by the last one, when that
+  holds a part `ENCLOSED`: it is kept as it is written, and told;
 - a choice looks at up to six words, a list at one; what they do not decide,
   what two classes could both read, a word read and not kept, and a rule that
   begins with itself are refused before any text is read.

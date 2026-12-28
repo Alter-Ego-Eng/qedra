@@ -33,6 +33,7 @@ pub mod python;
 pub mod reading;
 pub mod recognize;
 mod schema;
+pub mod step_text;
 pub mod typescript;
 pub mod unparse;
 pub mod words;

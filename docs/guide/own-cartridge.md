@@ -163,7 +163,7 @@ machine.
 
 What qed does not do yet: a transformation cannot use the mappings of another, a
 class of words that needs an escape of its own cannot be defined (qed has
-`STRING`, `SQL_STRING` and those of its languages), and files are UTF-8
+`STRING`, `SQL_STRING`, `STEP_STRING` and those of its languages), and files are UTF-8
 texts.
 
 ## Reading a file
@@ -197,8 +197,9 @@ To be read, a grammar says before its first rule what its texts are made of:
 
 Classes every grammar has: `WORD` (letters, digits and `_`), `NATURAL`,
 `INTEGER`, `DECIMAL` (a text, exact), `STRING` (`"…"` with backslashes),
-`SQL_STRING` (`'…'`, a quote doubled) and `ENCLOSED`, a part in brackets
-taken as it is written.
+`SQL_STRING` (`'…'`, a quote doubled), `STEP_STRING` (`'…'` of a STEP file, whose
+escapes such as `\X2\00E9\X0\` are read as the characters they stand for, and written
+for what is not ASCII) and `ENCLOSED`, a part in brackets taken as it is written.
 
 Read, layout marks mean nothing: spaces and line breaks may be anywhere
 between words. A choice is made by the next words, six at most; a list goes on
@@ -223,6 +224,23 @@ qed still knows that this is record `#31` and that it refers to `#20`, `#21` and
 `#32`: a word of the class of `identifiers` within an `ENCLOSED` part is a
 reference (one in a text in quotes is not). So `#32` cannot be removed while the
 plan stands.
+
+### Files of others
+
+A file nobody checked is read all the same. What is wrong in it is told, as warnings, and never
+guessed at:
+
+- a record of a kind that has a rule, but which its rule does not read (an attribute too many, a
+  value of another sort), is read by the last alternative, as those nobody described: kept as it is
+  written, found by its number, known by its references. It is not edited: a change of it is
+  refused, with the reason and the place. The rest of the file is edited as ever;
+- when two records have one number, neither is found by it. References to it lead nowhere, and an
+  edit that names it is refused;
+- a reference to a number that no record has stays as it is.
+
+Where the text is no record at all (a bracket or a quote never closed), the file is
+refused, with the places of the first twenty problems. So it is with a record that does not fit in a
+grammar without such an alternative.
 
 ### Large files
 
@@ -353,6 +371,8 @@ END
 """
 assert json.loads(edited.json)["named"] == {"?new": "#3"}
 ```
+
+The package for IFC files, [`components/ifc`](ifc.md), is made of such parts.
 
 In Rust, the crate `qedra-records` (`qed_records::Reader`, `Document`) is the same, a
 record at a time. It stands on qed's grammars and models alone, and nothing of

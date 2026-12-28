@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value};
 
-use super::classes::{Kind, quoted, unquoted};
+use super::classes::{Kind, Quotes, quoted, unquoted};
 use super::compile::{Choose, Holds, Node, Reader, Returns, Tests, is_word};
 use super::{Entry, OPAQUE, Reference};
 
@@ -66,6 +66,9 @@ pub(super) struct Run<'r> {
     /// The identifier of the outermost object, or of the record being read.
     pub id: Option<(usize, usize)>,
     pub failed: Vec<Failed>,
+    /// The records kept as they are written because they do not fit the rule
+    /// of their kind, by position among the records.
+    pub misfits: Vec<u32>,
 }
 
 impl<'r> Run<'r> {
@@ -87,6 +90,7 @@ impl<'r> Run<'r> {
             in_record: false,
             id: None,
             failed: Vec::new(),
+            misfits: Vec::new(),
         }
     }
 
@@ -194,14 +198,34 @@ impl<'r> Run<'r> {
         let class = &self.reader.words[usize::from(c)];
         match &class.kind {
             Kind::Pattern(w) => w.longest(rest),
-            Kind::Quoted => rest.starts_with('"').then(|| quoted(rest, false)).flatten(),
-            Kind::Doubled => rest.starts_with('\'').then(|| quoted(rest, true)).flatten(),
+            Kind::Quoted => rest
+                .starts_with('"')
+                .then(|| quoted(rest, Quotes::Backslash))
+                .flatten(),
+            Kind::Doubled => rest
+                .starts_with('\'')
+                .then(|| quoted(rest, Quotes::Doubled))
+                .flatten(),
+            Kind::Step => rest
+                .starts_with('\'')
+                .then(|| quoted(rest, Quotes::Step))
+                .flatten(),
             Kind::Enclosed => rest
                 .starts_with(['(', '[', '{'])
                 .then(|| self.enclosed(rest, &mut |_, _| {}))
                 .flatten(),
         }
         .map(|n| at + n)
+    }
+
+    /// How the texts in quotes that `b` begins are written, when the format
+    /// has them.
+    fn quotes(&self, b: u8) -> Option<Quotes> {
+        match b {
+            b'"' => self.reader.double_quotes.then_some(Quotes::Backslash),
+            b'\'' => self.reader.single_quotes,
+            _ => None,
+        }
     }
 
     /// How long the part in brackets that `text` begins with is; `each` is
@@ -242,13 +266,8 @@ impl<'r> Run<'r> {
                         return Some(i + 1);
                     }
                 }
-                b'"' if self.reader.quotes.0 => {
-                    i += quoted(&text[i..], false)?;
-                    inside_word = false;
-                    continue;
-                }
-                b'\'' if self.reader.quotes.1 => {
-                    i += quoted(&text[i..], true)?;
+                b'"' | b'\'' if self.quotes(b).is_some() => {
+                    i += quoted(&text[i..], self.quotes(b)?)?;
                     inside_word = false;
                     continue;
                 }
@@ -512,8 +531,10 @@ impl<'r> Run<'r> {
         }
     }
 
-    /// A record: passed over, and noted. One that is wrong is left at the
-    /// word that ends it, and the next is read.
+    /// A record: passed over, and noted. One that its rule does not read is
+    /// kept as it is written, where the grammar has an alternative for that; one
+    /// that is no record at all is left at the word that ends it, and the
+    /// next is read.
     fn record(&mut self, node: u32, list: u16) -> Read<()> {
         let from = self.at;
         let mark = self.references.len();
@@ -524,7 +545,20 @@ impl<'r> Run<'r> {
         self.build = false;
         self.in_record = true;
         self.id = None;
-        let read = self.value(node, Some(list));
+        let mut node = node;
+        let mut read = self.value(node, Some(list));
+        if read.is_err()
+            && let Some(kept) = self.reader.keeps.get(&node)
+        {
+            self.references.truncate(mark);
+            self.slots.truncate(slots);
+            (self.objects, self.depth) = (1, depth);
+            (self.at, self.id) = (from, None);
+            if let Ok(v) = self.value(*kept, Some(list)) {
+                self.misfits.push(self.entries.len() as u32);
+                (node, read) = (*kept, Ok(v));
+            }
+        }
         self.in_record = false;
         self.build = build;
         self.slots.truncate(slots);
@@ -584,11 +618,10 @@ impl<'r> Run<'r> {
             if bytes[i..].starts_with(end.as_bytes()) {
                 return Some(i + end.len());
             }
-            let doubled = bytes[i] == b'\'' && self.reader.quotes.1;
-            i += match doubled || bytes[i] == b'"' && self.reader.quotes.0 {
+            i += match self.quotes(bytes[i]) {
                 // A text that is not closed is one character long here.
-                true => quoted(&self.text[i..], doubled).unwrap_or(1),
-                false => 1,
+                Some(q) => quoted(&self.text[i..], q).unwrap_or(1),
+                None => 1,
             };
             while !self.text.is_char_boundary(i) {
                 i += 1;
@@ -623,7 +656,7 @@ impl<'r> Run<'r> {
                     .next()
                     .is_some_and(|x| class.begins(x));
                 match class.kind {
-                    Kind::Quoted | Kind::Doubled if begins => {
+                    Kind::Quoted | Kind::Doubled | Kind::Step if begins => {
                         self.fail(from, "a text in quotes is not closed")
                     }
                     Kind::Enclosed if begins => {
@@ -670,8 +703,9 @@ impl<'r> Run<'r> {
                     return Ok(Value::Null);
                 }
                 Ok(match (kind, holds) {
-                    (Kind::Quoted, _) => unquoted(text, false).into(),
-                    (Kind::Doubled, _) => unquoted(text, true).into(),
+                    (Kind::Quoted, _) => unquoted(text, Quotes::Backslash).into(),
+                    (Kind::Doubled, _) => unquoted(text, Quotes::Doubled).into(),
+                    (Kind::Step, _) => unquoted(text, Quotes::Step).into(),
                     (_, Some(Holds::Whole)) => text.parse::<i64>().unwrap_or_default().into(),
                     (_, Some(Holds::Truth)) => (text == "true").into(),
                     _ => text.into(),
