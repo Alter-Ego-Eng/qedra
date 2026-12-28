@@ -94,7 +94,11 @@ impl Draft<'_> {
             return Ok(());
         };
         for bound in b.boundaries(&wall.number) {
-            self.boundary(&bound, "a boundary between a space and the wall, drawn when the hole had its old size".into());
+            self.boundary(
+                &bound,
+                "a boundary between a space and the wall, drawn when the hole had its old size"
+                    .into(),
+            );
         }
         self.wall_quantities(hole, wall, before, after, units)
     }
@@ -309,30 +313,26 @@ impl Draft<'_> {
             self.boundary(&n, format!("{whose}, drawn at its old size"));
         }
         for r in b.referrers(&thing.number) {
+            if b.document.class(r) != "Other" {
+                continue;
+            }
             let n = b.document.id(r).unwrap_or_default();
-            match b.document.class(r) {
-                "Other" => {
-                    let kind = b.kind(n);
-                    if kind.starts_with(BOUNDARY) {
-                        continue;
-                    }
-                    let no_size = [
-                        "IFCRELASSOCIATES",
-                        "IFCRELASSIGNS",
-                        "IFCRELDECLARES",
-                        "IFCRELREFERENCED",
-                    ];
-                    if !no_size.iter().any(|k| kind.starts_with(k)) {
-                        self.uncertain(
-                            n,
-                            format!(
-                                "it refers to the {}, and its kind is not looked into",
-                                thing.called()
-                            ),
-                        );
-                    }
-                }
-                _ => {}
+            let kind = b.kind(n);
+            let no_size = [
+                BOUNDARY,
+                "IFCRELASSOCIATES",
+                "IFCRELASSIGNS",
+                "IFCRELDECLARES",
+                "IFCRELREFERENCED",
+            ];
+            if !no_size.iter().any(|k| kind.starts_with(k)) {
+                self.uncertain(
+                    n,
+                    format!(
+                        "it refers to the {}, and its kind is not looked into",
+                        thing.called()
+                    ),
+                );
             }
         }
         Ok(())

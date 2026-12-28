@@ -1747,3 +1747,17 @@ hand-made test file as well. A record that was written back with two attributes 
 reason in the opposite direction: the judge looked at the files after the edits, not at those after their
 undoing. Lessons: a check of the result by the code that made it finds wrong sizes, not wrong forms; and what
 the judge does not look at is where the next fault is.
+
+## 2026-12-28, later: a report that is true and leaves things out
+
+The judge of the edits of IFC files (previous note) found nothing wrong with a wall that moved away from its floors and its
+beams. All it was told was true; it never asked what it was not told. The first user saw it in the first drawing.
+The promise "what an edit makes wrong is changed or listed" has two halves, and a check of the list
+tests one. The other needs a definition of *what could be wrong* that comes from outside the list: here, a body
+with a face in the place that changed which does not run along the way of the change. It is short, needs no kinds of
+things, and written twice, over the numbers of the file in the package and over triangles in the judge, it can be compared: the program of
+before left out every thing that was touched; now, in 170 edits of holes and 29 moves of walls, none of 195 is, and 233 are
+told: bounds that are too wide, and rooms that changed besides those named.
+
+To carry over to qed's own reports (the review of a patch, the lift of an edit): for each, say what would make a
+report incomplete, and compute that by another way than the report.

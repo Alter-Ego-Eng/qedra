@@ -64,7 +64,7 @@ A thing is named by its GlobalId, or by its number in the file (`#148`).
 | `UseSpace` | the space's `ObjectType`; its property `OccupancyType`, if it has one, and the one you name | other properties that still say the old use, or may, each with [how to name it](#the-use-of-a-space); its classification |
 | `Widen`, `RaiseSill`, `RaiseHead` | the body of the opening; `OverallWidth` or `OverallHeight`; the body of the window or door; the quantities named Width, Height, Area, Perimeter and Volume; the wall's NetSideArea and NetVolume | the type, whose name often says a size; properties equal to the old size; space boundaries; drawings in plan; quantities that were not what the old size gives; [what stands at the part of the hole](#what-is-beside-under-and-on-it) that is new or closed now |
 | `SwingDoor` | `OperationType`, where the file says it: of the door's type (`IfcDoorStyle` in IFC2X3), else of the door | drawings that show the leaf |
-| `MoveWall` | the wall's placement, and through it its openings, windows and doors; the length of the walls that end at it; the outlines of the spaces beside it; [the floors, ceilings and roof plates that end at it](#floors-ceilings-and-roof-plates); the areas, perimeters and volumes of these and of the spaces | [everything else that touches the place](#what-is-beside-under-and-on-it) where the wall was, is or passed: beams, columns, stairs, furniture, slabs that did not follow, walls that ended level with it; space boundaries; the quantities and axes of the walls made longer or shorter |
+| `MoveWall` | the wall's placement, and through it its openings, windows and doors; the length of the walls that end at it; the outlines of the spaces beside it; [the floors, ceilings and roof plates that end at it](#floors-ceilings-and-roof-plates); the areas, perimeters and volumes of these and of the spaces | [everything else that touches the place](#what-is-beside-under-and-on-it) where the wall was, is or passed: beams, columns, stairs, furniture, slabs that did not follow, walls that ended level with it; space boundaries; the quantities and axes of the walls made longer or shorter; properties equal to an old length, area or volume; for an outer wall, the quantities of the storey and the building |
 
 **What others share is copied first.** Programs write a number once and use it for many things: one
 profile for twenty windows, one property set for a floor of rooms, one door type for a
@@ -246,8 +246,8 @@ names.
 
 ## Large files
 
-A file is read whole, once for each edit and once after it. 13 MB take half a second and some
-100 MB of memory. The figures are in [the results](../benchmarks/ifc.md).
+A file is read whole, once for each edit and once after it. 13 MB take half a second to a
+second and some 100 MB of memory. The figures are in [the results](../benchmarks/ifc.md).
 
 A file in another encoding than UTF-8 (IFC asks for ASCII; some programs write Latin 1) is kept byte for byte
 too. New texts are written in IFC's own escapes (`Caff\X2\00E8\X0\`).

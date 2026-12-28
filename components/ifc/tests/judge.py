@@ -261,7 +261,7 @@ class Judge:
             self.counts["walls that lose what the hole gains"] += near(less_now, less)
             self.counts["walls that lose less"] += not near(less_now, less)
 
-    def told(self, report, touched, what):
+    def told(self, report, touched, what, changed=()):
         """Whether everything touched is in the report, and each thing at most once."""
         said = collections.Counter(u["globalId"] for u in report["uncertain"] if u["globalId"] in self.mesh)
         check(not said or max(said.values()) == 1 or what != "MoveWall", f"told twice: {said.most_common(2)}")
@@ -273,7 +273,8 @@ class Judge:
         for g in said:
             self.listed[f"{what}: {self.file.by_guid(g).is_a()}"] += 1
         if what == "MoveWall":
-            self.moves.append(f"{report['done'][0]['said']}: {len(said)} told, {len(silent)} of {len(touched)} touched left in silence")
+            floors = sum(self.file.by_guid(g).is_a() in ("IfcSlab", "IfcCovering", "IfcRoof") for g in changed)
+            self.moves.append(f"{report['done'][0]['said']}: {floors} floors and ceilings follow, {len(said)} told, {len(silent)} of {len(touched)} touched left in silence")
         check(not silent, f"{len(silent)} things touch the place that changed and are neither changed nor told: {silent[:12]}")
 
     def hole_is_told(self, new, report, gid):
@@ -330,7 +331,7 @@ class Judge:
                 slack[2] = -0.01
             if any(within(turned[g], a - slack, b + slack, 1) for a, b in zones):
                 touched.add(g)
-        self.told(report, touched, "MoveWall")
+        self.told(report, touched, "MoveWall", changed)
 
     def reaches_out(self, asked):
         fill = self.file.by_guid(asked.get("element") or asked["window"])
