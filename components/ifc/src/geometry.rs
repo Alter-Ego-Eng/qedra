@@ -434,7 +434,15 @@ impl Building {
         let stands = self.stands(&r, frame).ok()?;
         let way = stands.direction(self.direction(r.text("direction")?).ok()?);
         let depth = self.number_of(&r, "depth").ok()?;
-        let flat = self.corners(&self.find(r.text("profile")?)?).ok()?;
+        let mut profile = self.find(r.text("profile")?)?;
+        if self.kind(&profile.number) == "IFCARBITRARYPROFILEDEFWITHVOIDS" {
+            // Its outer curve, which it names first, goes around all of it.
+            let place = self.document.find(&profile.number)?;
+            let outer = self.document.refers_to(place).next()?;
+            profile.class = "Outline".to_string();
+            profile.fields.insert("curve".to_string(), outer.into());
+        }
+        let flat = self.corners(&profile).ok()?;
         let near: Vec<Vector> = flat.into_iter().map(|c| stands.point(c)).collect();
         let far: Vec<Vector> = near.iter().map(|c| along(*c, way, depth)).collect();
         Some([near, far].concat())

@@ -1734,3 +1734,16 @@ to say that nothing is known of what a change does to them.
 
 Experiment to do: on exchange files of several programs, the share of edits that move
 values alone, a choice, or the whole record.
+
+## 2026-12-28: what a second program says of an edit
+
+The edits of buildings in IFC files (step 50) copy what is shared before they change it, by a rule that
+knows nothing of the kinds of records: whatever else refers to a record makes it shared. The rule is short and right in every
+file tried, and yet a first version was wrong in one kind: a placement copied once for a wall, its hole
+and its door satisfied it, and broke a rule of the older version of the format that is stated as
+an inverse (a placement places one thing), which no record shows. The package measured its own result
+and found it as asked. Only a validator that shares no code objected, and it objected to our
+hand-made test file as well. A record that was written back with two attributes too many passed for the same
+reason in the opposite direction: the judge looked at the files after the edits, not at those after their
+undoing. Lessons: a check of the result by the code that made it finds wrong sizes, not wrong forms; and what
+the judge does not look at is where the next fault is.

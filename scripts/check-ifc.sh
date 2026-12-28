@@ -3,7 +3,8 @@
 # are what their script writes, and nothing of qed depends on it. With `python`, its
 # Python package too; with `outside`, its edits judged by IfcOpenShell, on the test files
 # and on published ones (fetched by commit and digest into $SAMPLES, never committed);
-# MOST says how many things of each kind are edited in each file.
+# MOST says how many things of each kind are edited in each file, LARGE=1 takes the largest file
+# too, which adds a quarter of an hour.
 # Needs qed and qed-check (QED, QED_CHECK).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -56,12 +57,15 @@ for what in "$@"; do
     "$bin/pip" install --quiet "ifcopenshell==0.9.0.post1" "numpy==2.5.5"
     samples=${SAMPLES:-$work/samples}
     mkdir -p "$samples"
-    grep -v '^#' $ifc/tests/samples.txt | while read -r name sum url; do
+    files=()
+    while read -r name sum url; do
+      [ "$name" != clinic.ifc ] || [ "${LARGE:-0}" = 1 ] || continue
       [ -e "$samples/$name" ] || curl -sSfL --retry 5 --retry-all-errors -o "$samples/$name" "$url"
       echo "$sum  $samples/$name" | sha256sum --check --quiet
-    done
+      files+=("$samples/$name")
+    done < <(grep -v '^#' $ifc/tests/samples.txt)
     "$bin/python" -I $ifc/tests/judge.py "$program" $flats/*.ifc --most 8
-    "$bin/python" -I $ifc/tests/judge.py "$program" "$samples"/*.ifc --most "${MOST:-2}"
+    "$bin/python" -I $ifc/tests/judge.py "$program" "${files[@]}" --most "${MOST:-2}"
     ;;
   *) echo "check-ifc.sh [python] [outside]" >&2; exit 2 ;;
   esac

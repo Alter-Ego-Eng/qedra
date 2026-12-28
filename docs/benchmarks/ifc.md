@@ -24,18 +24,39 @@ validator finds nothing it did not find before; the hole, the window or door, th
 have the volume and the place asked for, and their neighbours those of before; the GlobalIds are those of before and the ones
 reported; the opposite edit gives the old sizes back.
 
-RESULTS
+| Edit | On our files | On published files | Not as asked |
+| --- | --- | --- | --- |
+| rename a space | 6 | 25 | 0 |
+| say its use | 6 | 25 | 0 |
+| widen or narrow a window or a door | 30 | 69 | 0 |
+| raise or lower its head | 10 | 23 | 0 |
+| raise a window's sill | 6 | 13 | 0 |
+| change a door's swing | 4 | 11 | 0 |
+| move a wall | 13 | 6 | 0 |
+| **together** | **75** | **172** | **0** |
+
+- In the large files, where the validator takes a minute, it looked at the first result of each kind of
+  edit: 114 of the 247 in all. Every result was opened, measured and compared.
+- Of 151 edits of a size, the wall lost exactly what the hole gained in 148; in three it lost
+  less, since a part of the new hole lies outside the wall's body.
+- Undone by the opposite edit, 72 files were the first file again byte for byte, and one the same but for how its numbers
+  are written. The other 78, whose edit had copied something shared, had the old sizes, with
+  the copies still there.
+- Refused in the clinic: every size of one door, which is as wide as the short piece of wall it is
+  in, so that the wall does not tell the width of the hole from its depth.
 
 Of the walls of the apartment, few can be moved: a
 room whose side goes on past the end of the wall, a stair or a hallway drawn by its faces beside it, a
-lining along it. Each is refused by its reason; none is moved in part.
+lining along it. In the clinic none could be: one room somewhere has a curved side,
+and which walls it is beside is not measured. Each is refused by its reason; none is moved in part.
 
-`scripts/check-ifc.sh outside` repeats all of it but the clinic's larger numbers, in CI too.
+`scripts/check-ifc.sh outside` repeats it, in CI too with fewer things of each file; the clinic only
+with `LARGE=1`.
 
 ## What the files taught
 
-- **Shared numbers are the rule.** In the clinic one number `0.0` serves 5,324 placements and one placing of a
-  drawing 1,656 windows, doors and pieces of furniture. An editor that changes a record where it
+- **Shared numbers are the rule.** In the clinic 5,324 records refer to one set of axes, and one record puts
+  1,656 shared drawings in their places. An editor that changes a record where it
   finds it changes the house.
 - **Nobody's window is a box.** All 350 windows and doors of the two Revit files are drawn by a shape
   that their type shares. Their holes are boxes, but for the skylights in the roof. So the question what to do with the drawing is asked of
