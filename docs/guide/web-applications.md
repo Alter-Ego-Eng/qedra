@@ -152,6 +152,7 @@ The names of the parts are those of OMG's IFML: [what is covered](../reference/i
 | `SignInForm` | asks for an address; the service sends a link |
 | `ResultList` | a table of what an operation answers; choosing a row can `open` a document |
 | `ElementTable` | elements of the document in a table, selected there |
+| `ElementSearch` | a box of words; the elements that lack one are left out of every list and drawing of the [screen](#search) |
 | `OutlineList` | the elements by [group](#groups), and by groups within them; each group shown or hidden |
 | `DetailsView` | the values of what is selected, or those named under `values`; what an element does not have is left out |
 | `VersionView` | values of the version itself: what holds for all of it, what is not in it |
@@ -192,6 +193,26 @@ The ElementList Rooms has:
   - list: "rooms"
   - label: "name"
   - differences: "width" and "use"
+```
+
+### Search
+
+An `ElementSearch` is a box where somebody types words. An element is shown only if it has every
+one of them, in its name or in the values the list says are `searched`; capitals and accents are not told
+apart. A value that is a group is looked for by the name of the group, one of a choice by the words the page
+has for it. What is left out is left out everywhere: in the tables, in the outlines, and in a drawing that takes
+the elements hidden (`hidden` of an outside view), so what somebody sees in one is what they see in the others. The
+box says how many are shown, or that none has the words; nothing selected is unselected by it.
+
+```text
+The ElementList Rooms has:
+  - list: "rooms"
+  - label: "name"
+  - searched: "use" and "floor"
+
+The ElementSearch Find has:
+  - title: "Find a room"
+  - elements: Rooms
 ```
 
 ### Commands that fit

@@ -40,6 +40,7 @@ import {
   Waiting,
 } from "./lists.tsx";
 import { OutlineListPart, levelsOf } from "./outline.tsx";
+import { ElementSearchPart } from "./search.tsx";
 import { OutsideViewPart } from "./outside.tsx";
 import { type Client, client } from "./service.ts";
 import {
@@ -213,6 +214,8 @@ function body(part: ViewComponent): ReactNode {
       return <ResultListPart part={part} />;
     case "ElementTable":
       return <ElementTablePart part={part} />;
+    case "ElementSearch":
+      return <ElementSearchPart part={part} />;
     case "OutlineList":
       return <OutlineListPart part={part} />;
     case "DetailsView":

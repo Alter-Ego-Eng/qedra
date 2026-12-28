@@ -152,6 +152,9 @@ An ElementList has:
   - differences: list of text
     > Values that tell apart elements with one name. They are added to it, in
     > this order, until the names differ; where nothing does, a number.
+  - searched: list of text
+    > Values, besides the label, that words typed in a search are looked for in;
+    > a value that is a group is looked for by the name of the group.
 
 An OutsideComponent has:
 > Something drawn by code written elsewhere: a plan, a map, a scene. Three
@@ -366,3 +369,12 @@ A VersionView is a kind of ViewComponent and has:
 > Values of the version itself: what holds for all of it. It is not there
 > while the version has none of them.
   - values: one or more text
+
+An ElementSearch is a kind of ViewComponent and has:
+> A box where somebody types words. Only the elements of the list that have
+> every one of them are shown, in the tables and outlines of the screen and in
+> the drawings that take the elements hidden: where an element is not, it is
+> not in the others either. Capitals and accents are not told apart.
+  - elements: reference to ElementList
+  - empty: text, initially "No element has all these words."
+    > What the page says when none has.

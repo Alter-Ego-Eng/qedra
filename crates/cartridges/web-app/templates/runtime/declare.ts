@@ -45,6 +45,8 @@ export interface ElementList {
   readonly groupings: readonly ElementGrouping[];
   /** Values that tell apart elements with one name. */
   readonly differences: readonly string[];
+  /** Values, besides the label, that a search looks in. */
+  readonly searched: readonly string[];
   readonly kind: string | null;
 }
 
@@ -117,6 +119,12 @@ export interface OutlineList extends Part {
   readonly naming: boolean;
 }
 
+/** A box of words that leaves out the elements that lack them. */
+export interface ElementSearch extends Part {
+  readonly is: "ElementSearch";
+  readonly elements: ElementList;
+}
+
 export interface DetailsView extends Part {
   readonly is: "DetailsView";
   /** None: all. */
@@ -172,6 +180,7 @@ export type ViewComponent =
   | SignInForm
   | ResultList
   | ElementTable
+  | ElementSearch
   | OutlineList
   | DetailsView
   | VersionView
@@ -281,6 +290,7 @@ export interface PageWords {
   readonly show: string;
   readonly touched: string;
   readonly changedNow: string;
+  readonly found: string;
   readonly version: string;
   readonly saved: string;
   readonly removed: string;

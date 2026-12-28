@@ -1,0 +1,34 @@
+Patch for Application, version 1.
+
+Replace:
+  An ElementList has:
+  > A list of a version whose objects somebody selects. The selection is one
+  > for the whole screen, whoever makes it.
+    - id: optional identifier
+    - inside: optional text
+      > The value of the version that holds the list; none: the version.
+    - list: text
+    - key: text, initially "id"
+      > The value that identifies an element, unlike any other of the document.
+    - label: text
+      > The value that names it to a person.
+    - kind: optional text
+      > What a component calls these elements, when it names an element by its
+      > kind and its identifier.
+    - groupings: list of ElementGrouping
+    - differences: list of text
+      > Values that tell apart elements with one name. They are added to it, in
+      > this order, until the names differ; where nothing does, a number.
+    - searched: list of text
+      > Values, besides the label, that words typed in a search are looked for in;
+      > a value that is a group is looked for by the name of the group.
+
+Add:
+  An ElementSearch is a kind of ViewComponent and has:
+  > A box where somebody types words. Only the elements of the list that have
+  > every one of them are shown, in the tables and outlines of the screen and in
+  > the drawings that take the elements hidden: where an element is not, it is
+  > not in the others either. Capitals and accents are not told apart.
+    - elements: reference to ElementList
+    - empty: text, initially "No element has all these words."
+      > What the page says when none has.

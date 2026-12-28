@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-application-search/before.tuml",
+  "change": "An interactive web application can have a search over the elements of a list: words typed in a box leave out the elements that do not have them, in tables, outlines and drawings alike (step 51).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Application, version 1.\n\nReplace:\n  An ElementList has:\n  > A list of a version whose objects somebody selects. The selection is one\n  > for the whole screen, whoever makes it.\n    - id: optional identifier\n    - inside: optional text\n      > The value of the version that holds the list; none: the version.\n    - list: text\n    - key: text, initially \"id\"\n      > The value that identifies an element, unlike any other of the document.\n    - label: text\n      > The value that names it to a person.\n    - kind: optional text\n      > What a component calls these elements, when it names an element by its\n      > kind and its identifier.\n    - groupings: list of ElementGrouping\n    - differences: list of text\n      > Values that tell apart elements with one name. They are added to it, in\n      > this order, until the names differ; where nothing does, a number.\n    - searched: list of text\n      > Values, besides the label, that words typed in a search are looked for in;\n      > a value that is a group is looked for by the name of the group.\n\nAdd:\n  An ElementSearch is a kind of ViewComponent and has:\n  > A box where somebody types words. Only the elements of the list that have\n  > every one of them are shown, in the tables and outlines of the screen and in\n  > the drawings that take the elements hidden: where an element is not, it is\n  > not in the others either. Capitals and accents are not told apart.\n    - elements: reference to ElementList\n    - empty: text, initially \"No element has all these words.\"\n      > What the page says when none has.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

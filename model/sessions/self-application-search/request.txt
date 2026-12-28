@@ -1,0 +1,1 @@
+An interactive web application can have a search over the elements of a list: words typed in a box leave out the elements that do not have them, in tables, outlines and drawings alike (step 51).

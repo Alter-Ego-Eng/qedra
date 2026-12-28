@@ -220,6 +220,9 @@ structure ElementList where
   /-- Values that tell apart elements with one name. They are added to it, in
     this order, until the names differ; where nothing does, a number. -/
   differences : Array String
+  /-- Values, besides the label, that words typed in a search are looked for in;
+    a value that is a group is looked for by the name of the group. -/
+  searched : Array String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ElementList where
@@ -231,7 +234,8 @@ instance : ToJson ElementList where
     ("label", toJson x.label),
     ("kind", (Json.ofOption toJson) x.kind),
     ("groupings", (Json.ofArray toJson) x.groupings),
-    ("differences", (Json.ofArray toJson) x.differences)]
+    ("differences", (Json.ofArray toJson) x.differences),
+    ("searched", (Json.ofArray toJson) x.searched)]
 
 instance : FromJson ElementList where
   fromJson? j := do
@@ -243,7 +247,8 @@ instance : FromJson ElementList where
       label := (← j.getWith fromJson? "label"),
       kind := (← j.getWith (Json.toOption fromJson?) "kind"),
       groupings := (← j.getWith (Json.toArray fromJson?) "groupings"),
-      differences := (← j.getWith (Json.toArray fromJson?) "differences") }
+      differences := (← j.getWith (Json.toArray fromJson?) "differences"),
+      searched := (← j.getWith (Json.toArray fromJson?) "searched") }
 
 /-- Something to say of a version as long as a value of it is one of some:
   its drawing is still being made, or could not be. -/
@@ -429,6 +434,11 @@ inductive ViewComponent where
   /-- Values of the version itself: what holds for all of it. It is not there
     while the version has none of them. -/
   | VersionView (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (values : Array String)
+  /-- A box where somebody types words. Only the elements of the list that have
+    every one of them are shown, in the tables and outlines of the screen and in
+    the drawings that take the elements hidden: where an element is not, it is
+    not in the others either. Capitals and accents are not told apart. -/
+  | ElementSearch (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (elements : Id) (empty : String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 def ViewComponent.toJsonImpl : ViewComponent → Json
@@ -442,6 +452,7 @@ def ViewComponent.toJsonImpl : ViewComponent → Json
   | .HistoryList id title seenBy folded loads list columns undo more => .obj #[("HistoryList", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("list", toJson list), ("columns", (Json.ofArray toJson) columns), ("undo", (Json.ofOption toJson) undo), ("more", (Json.ofOption toJson) more)])]
   | .OutsideView id title seenBy folded component shows selection hidden selects follows ignores offers instead => .obj #[("OutsideView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("component", toJson component), ("shows", (Json.ofArray toJson) shows), ("selection", (Json.ofOption toJson) selection), ("hidden", (Json.ofOption toJson) hidden), ("selects", (Json.ofArray toJson) selects), ("follows", (Json.ofArray toJson) follows), ("ignores", (Json.ofArray toJson) ignores), ("offers", (Json.ofArray toJson) offers), ("instead", toJson instead)])]
   | .VersionView id title seenBy folded values => .obj #[("VersionView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("values", (Json.ofArray toJson) values)])]
+  | .ElementSearch id title seenBy folded elements empty => .obj #[("ElementSearch", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("elements", toJson elements), ("empty", toJson empty)])]
 
 instance : ToJson ViewComponent := ⟨ViewComponent.toJsonImpl⟩
 
@@ -458,6 +469,7 @@ partial def ViewComponent.fromJsonImpl (j : Json) : Except String ViewComponent 
   | "HistoryList" => return .HistoryList (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "list") (← body.getWith (Json.toArray fromJson?) "columns") (← body.getWith (Json.toOption fromJson?) "undo") (← body.getWith (Json.toOption fromJson?) "more")
   | "OutsideView" => return .OutsideView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "component") (← body.getWith (Json.toArray fromJson?) "shows") (← body.getWith (Json.toOption fromJson?) "selection") (← body.getWith (Json.toOption fromJson?) "hidden") (← body.getWith (Json.toArray fromJson?) "selects") (← body.getWith (Json.toArray fromJson?) "follows") (← body.getWith (Json.toArray fromJson?) "ignores") (← body.getWith (Json.toArray fromJson?) "offers") (← body.getWith fromJson? "instead")
   | "VersionView" => return .VersionView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith (Json.toArray fromJson?) "values")
+  | "ElementSearch" => return .ElementSearch (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "elements") (← body.getWith fromJson? "empty")
   | t => throw s!"unknown ViewComponent variant {t}"
 
 instance : FromJson ViewComponent := ⟨ViewComponent.fromJsonImpl⟩
@@ -605,6 +617,7 @@ def ViewComponent.id : ViewComponent → Option Id
   | .HistoryList id .. => id
   | .OutsideView id .. => id
   | .VersionView id .. => id
+  | .ElementSearch id .. => id
 
 /-- The title of every kind. -/
 def ViewComponent.title : ViewComponent → String
@@ -618,6 +631,7 @@ def ViewComponent.title : ViewComponent → String
   | .HistoryList _ title .. => title
   | .OutsideView _ title .. => title
   | .VersionView _ title .. => title
+  | .ElementSearch _ title .. => title
 
 /-- The seen by of every kind. -/
 def ViewComponent.seenBy : ViewComponent → Array String
@@ -631,6 +645,7 @@ def ViewComponent.seenBy : ViewComponent → Array String
   | .HistoryList _ _ seenBy .. => seenBy
   | .OutsideView _ _ seenBy .. => seenBy
   | .VersionView _ _ seenBy .. => seenBy
+  | .ElementSearch _ _ seenBy .. => seenBy
 
 /-- The folded of every kind. -/
 def ViewComponent.folded : ViewComponent → Bool
@@ -644,5 +659,6 @@ def ViewComponent.folded : ViewComponent → Bool
   | .HistoryList _ _ _ folded .. => folded
   | .OutsideView _ _ _ folded .. => folded
   | .VersionView _ _ _ folded .. => folded
+  | .ElementSearch _ _ _ folded .. => folded
 
 end Qed.Application

@@ -21,7 +21,6 @@ import type { Outcome } from "./service.ts";
 import {
   type Selected,
   elementsOf,
-  isHidden,
   useAnswer,
   usePage,
   useSheet,
@@ -39,6 +38,7 @@ import {
   valueOf,
 } from "./values.ts";
 import { useNames } from "./names.ts";
+import { useLeftOut } from "./search.tsx";
 
 /** What to show while, or instead of, an answer; null when there is one. */
 export function Waiting({
@@ -310,7 +310,8 @@ export function ElementTablePart({
   readonly part: ElementTable;
 }): ReactNode {
   const { speech } = usePage();
-  const { version, hidden } = useSheet();
+  const { version } = useSheet();
+  const out = useLeftOut(part.elements);
   const { picked } = usePick(part.elements);
   const record = useElementRecord(part.elements);
   const list = part.elements;
@@ -319,9 +320,7 @@ export function ElementTablePart({
     <Table
       title={speech.named(part.id)}
       record={record}
-      rows={elementsOf(list, version).filter(
-        (one) => !isHidden(list, one, hidden),
-      )}
+      rows={elementsOf(list, version).filter((one) => !out(one))}
       columns={part.columns}
       id={(row) => textOf(row, list.key)}
       lead={{

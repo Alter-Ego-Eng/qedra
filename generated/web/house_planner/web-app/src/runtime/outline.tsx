@@ -12,6 +12,7 @@ import type { ElementGrouping, ElementList, OutlineList } from "./declare.ts";
 import { Touched, useElementRecord, usePick } from "./lists.tsx";
 import { useNames } from "./names.ts";
 import { elementsOf, groupOf, placeOf, usePage, useSheet } from "./state.ts";
+import { useLeftOut } from "./search.tsx";
 import { listOf, shape, textOf } from "./values.ts";
 import type { Speech } from "./words.ts";
 
@@ -220,7 +221,9 @@ export function OutlineListPart({
   const { version, selection } = useSheet();
   const list = part.elements;
   const record = useElementRecord(list);
-  const elements = elementsOf(list, version);
+  const everything = elementsOf(list, version);
+  const out = useLeftOut(list);
+  const elements = everything.filter((one) => !out(one));
   const levels = levelsOf(part, version);
   const place = useRef<HTMLDivElement>(null);
   const pathsOf = (element: unknown): readonly string[] => {
@@ -231,7 +234,9 @@ export function OutlineListPart({
     });
   };
   const [open, setOpen] = useState<ReadonlySet<string>>(() => {
-    if (elements.length <= SMALL) return new Set(elements.flatMap(pathsOf));
+    if (everything.length <= SMALL) {
+      return new Set(everything.flatMap(pathsOf));
+    }
     return new Set();
   });
 
@@ -240,7 +245,7 @@ export function OutlineListPart({
   const chosen =
     key === undefined
       ? undefined
-      : elements.find((one) => textOf(one, list.key) === key);
+      : everything.find((one) => textOf(one, list.key) === key);
   // It is followed to another group too, when a change puts it there.
   const trail = chosen === undefined ? key : [...pathsOf(chosen), key].join();
   const [followed, follow] = useState(trail);
@@ -264,7 +269,7 @@ export function OutlineListPart({
     }
   }, [key]);
 
-  if (elements.length === 0) {
+  if (everything.length === 0) {
     return <p className="quiet">{speech.named(`${part.id}.empty`)}</p>;
   }
   return (

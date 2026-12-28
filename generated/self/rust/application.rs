@@ -196,6 +196,9 @@ pub struct ElementList {
     /// Values that tell apart elements with one name. They are added to it, in
     /// this order, until the names differ; where nothing does, a number.
     pub differences: Vec<String>,
+    /// Values, besides the label, that words typed in a search are looked for in;
+    /// a value that is a group is looked for by the name of the group.
+    pub searched: Vec<String>,
 }
 
 /// Something drawn by code written elsewhere: a plan, a map, a scene. Three
@@ -372,6 +375,18 @@ pub enum ViewComponent {
         folded: bool,
         values: Vec<String>,
     },
+    /// A box where somebody types words. Only the elements of the list that have
+    /// every one of them are shown, in the tables and outlines of the screen and in
+    /// the drawings that take the elements hidden: where an element is not, it is
+    /// not in the others either. Capitals and accents are not told apart.
+    ElementSearch {
+        id: Option<Id>,
+        title: String,
+        seen_by: Vec<String>,
+        folded: bool,
+        elements: Id,
+        empty: String,
+    },
 }
 
 /// What the page says for something of the model, instead of its name:
@@ -433,7 +448,7 @@ pub struct ElementGrouping {
 impl ViewComponent {
     /// The id of every kind.
     pub fn id(&self) -> &Option<Id> {
-        match self { ViewComponent::SignInForm { id, .. } | ViewComponent::ResultList { id, .. } | ViewComponent::ElementTable { id, .. } | ViewComponent::OutlineList { id, .. } | ViewComponent::DetailsView { id, .. } | ViewComponent::CommandForm { id, .. } | ViewComponent::WordsForm { id, .. } | ViewComponent::HistoryList { id, .. } | ViewComponent::OutsideView { id, .. } | ViewComponent::VersionView { id, .. } => id }
+        match self { ViewComponent::SignInForm { id, .. } | ViewComponent::ResultList { id, .. } | ViewComponent::ElementTable { id, .. } | ViewComponent::OutlineList { id, .. } | ViewComponent::DetailsView { id, .. } | ViewComponent::CommandForm { id, .. } | ViewComponent::WordsForm { id, .. } | ViewComponent::HistoryList { id, .. } | ViewComponent::OutsideView { id, .. } | ViewComponent::VersionView { id, .. } | ViewComponent::ElementSearch { id, .. } => id }
     }
 }
 
@@ -441,7 +456,7 @@ impl ViewComponent {
 impl ViewComponent {
     /// The title of every kind.
     pub fn title(&self) -> &String {
-        match self { ViewComponent::SignInForm { title, .. } | ViewComponent::ResultList { title, .. } | ViewComponent::ElementTable { title, .. } | ViewComponent::OutlineList { title, .. } | ViewComponent::DetailsView { title, .. } | ViewComponent::CommandForm { title, .. } | ViewComponent::WordsForm { title, .. } | ViewComponent::HistoryList { title, .. } | ViewComponent::OutsideView { title, .. } | ViewComponent::VersionView { title, .. } => title }
+        match self { ViewComponent::SignInForm { title, .. } | ViewComponent::ResultList { title, .. } | ViewComponent::ElementTable { title, .. } | ViewComponent::OutlineList { title, .. } | ViewComponent::DetailsView { title, .. } | ViewComponent::CommandForm { title, .. } | ViewComponent::WordsForm { title, .. } | ViewComponent::HistoryList { title, .. } | ViewComponent::OutsideView { title, .. } | ViewComponent::VersionView { title, .. } | ViewComponent::ElementSearch { title, .. } => title }
     }
 }
 
@@ -449,7 +464,7 @@ impl ViewComponent {
 impl ViewComponent {
     /// The seen by of every kind.
     pub fn seen_by(&self) -> &Vec<String> {
-        match self { ViewComponent::SignInForm { seen_by, .. } | ViewComponent::ResultList { seen_by, .. } | ViewComponent::ElementTable { seen_by, .. } | ViewComponent::OutlineList { seen_by, .. } | ViewComponent::DetailsView { seen_by, .. } | ViewComponent::CommandForm { seen_by, .. } | ViewComponent::WordsForm { seen_by, .. } | ViewComponent::HistoryList { seen_by, .. } | ViewComponent::OutsideView { seen_by, .. } | ViewComponent::VersionView { seen_by, .. } => seen_by }
+        match self { ViewComponent::SignInForm { seen_by, .. } | ViewComponent::ResultList { seen_by, .. } | ViewComponent::ElementTable { seen_by, .. } | ViewComponent::OutlineList { seen_by, .. } | ViewComponent::DetailsView { seen_by, .. } | ViewComponent::CommandForm { seen_by, .. } | ViewComponent::WordsForm { seen_by, .. } | ViewComponent::HistoryList { seen_by, .. } | ViewComponent::OutsideView { seen_by, .. } | ViewComponent::VersionView { seen_by, .. } | ViewComponent::ElementSearch { seen_by, .. } => seen_by }
     }
 }
 
@@ -457,6 +472,6 @@ impl ViewComponent {
 impl ViewComponent {
     /// The folded of every kind.
     pub fn folded(&self) -> &bool {
-        match self { ViewComponent::SignInForm { folded, .. } | ViewComponent::ResultList { folded, .. } | ViewComponent::ElementTable { folded, .. } | ViewComponent::OutlineList { folded, .. } | ViewComponent::DetailsView { folded, .. } | ViewComponent::CommandForm { folded, .. } | ViewComponent::WordsForm { folded, .. } | ViewComponent::HistoryList { folded, .. } | ViewComponent::OutsideView { folded, .. } | ViewComponent::VersionView { folded, .. } => folded }
+        match self { ViewComponent::SignInForm { folded, .. } | ViewComponent::ResultList { folded, .. } | ViewComponent::ElementTable { folded, .. } | ViewComponent::OutlineList { folded, .. } | ViewComponent::DetailsView { folded, .. } | ViewComponent::CommandForm { folded, .. } | ViewComponent::WordsForm { folded, .. } | ViewComponent::HistoryList { folded, .. } | ViewComponent::OutsideView { folded, .. } | ViewComponent::VersionView { folded, .. } | ViewComponent::ElementSearch { folded, .. } => folded }
     }
 }

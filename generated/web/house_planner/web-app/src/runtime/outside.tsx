@@ -26,10 +26,10 @@ import {
   type Selected,
   type Sheet,
   elementsOf,
-  isHidden,
   usePage,
   useSheet,
 } from "./state.ts";
+import { leftOut } from "./search.tsx";
 import { recordOf, shape, textOf, valueOf } from "./values.ts";
 
 /**
@@ -99,7 +99,7 @@ export function OutsideViewPart({
       } else if (field.name === part.hidden) {
         const away = document.elements.flatMap((list) =>
           elementsOf(list, version)
-            .filter((one) => isHidden(list, one, hidden))
+            .filter((one) => leftOut(sheet, page, list, one))
             .map((one) => ({ list: list.id, key: textOf(one, list.key) })),
         );
         given = { ...given, ...named(field, sheet, away) };
@@ -107,7 +107,7 @@ export function OutsideViewPart({
     }
     return record.make(given, "name");
     // `sheet` changes with what is read of it here.
-  }, [contract, part, version, selection, hidden, document, sheet]);
+  }, [contract, part, version, selection, hidden, document, sheet, page]);
 
   function follow(event: unknown): void {
     if (typeof event !== "object" || event === null) return;

@@ -190,6 +190,57 @@ test("one selection, whoever makes it", async ({ page, house, url }) => {
   }
 });
 
+test("a search leaves out what lacks a word, wherever it is shown", async ({
+  page,
+  house,
+  url,
+}) => {
+  await open(page, house, url);
+  const find = part(page, "Find a room").getByLabel("Find a room");
+  const table = part(page, "Rooms");
+  const status = part(page, "Find a room").getByRole("status");
+  await expect(table.getByLabel(/^Select /)).toHaveCount(4);
+  // A word of the name, whatever its capitals and accents.
+  await find.fill("KITCHÉN");
+  await expect(table.getByLabel(/^Select /)).toHaveCount(1);
+  await expect(table.getByLabel("Select Kitchen")).toBeVisible();
+  await expect(status).toHaveText("1 of 4 shown");
+  // The outline leaves out what the table does.
+  await expect(outline(page, "Kitchen")).toBeVisible();
+  await expect(outline(page, "Bedroom")).toHaveCount(0);
+  // Every word counts, and values besides the name: the use, in its words,
+  // and the floor, by the name of the group.
+  await find.fill("wc first");
+  await expect(table.getByLabel(/^Select /)).toHaveCount(1);
+  await expect(status).toHaveText("1 of 4 shown");
+  await find.fill("first");
+  await expect(table.getByLabel(/^Select /)).toHaveCount(2);
+  // Nobody has them all.
+  await find.fill("kitchen first");
+  await expect(table.getByLabel(/^Select /)).toHaveCount(0);
+  await expect(status).toHaveText("No element has all these words.");
+  await fine(page, "search");
+  // Empty, everything is back.
+  await find.fill("");
+  await expect(table.getByLabel(/^Select /)).toHaveCount(4);
+  await expect(status).toHaveText("");
+});
+
+test("what a search leaves out is left out of the drawing in three dimensions", async ({
+  page,
+  house,
+  url,
+}) => {
+  await open(page, house, url);
+  const canvas = part(page, "House").locator("canvas");
+  await expect(part(page, "House").locator("[aria-busy=false]")).toBeVisible();
+  const picture = async (): Promise<string> =>
+    (await canvas.screenshot()).toString("base64");
+  const before = await picture();
+  await part(page, "Find a room").getByLabel("Find a room").fill("kitchen");
+  await expect.poll(picture).not.toBe(before);
+});
+
 test("a command, its reason, what it touched and the history", async ({
   page,
   house,

@@ -142,6 +142,7 @@ The ElementList Rooms has:
   - label: "name"
   - groupings: Floors and Uses
   - differences: "width" and "use"
+  - searched: "use" and "floor"
 
 The ElementGrouping Floors has:
   - value: "floor"
@@ -195,7 +196,7 @@ The ViewContainer PlanScreen has:
   - state: "Editing"
   - title: "Plan"
   - document: Plan
-  - components: Outline, ByUse, HouseModel, Drawing, RoomTable, About, Inspector, Rename, Widen, ChangeUse, InWords and Versions
+  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Inspector, Rename, Widen, ChangeUse, InWords and Versions
   - flows: BackToPlans and LeaveFromPlan
   - middle: HouseModel, Drawing, RoomTable and About
 
@@ -229,6 +230,10 @@ The OutsideView Drawing has:
   - ignores: "RoomPointed"
   - offers: "ShowEverything"
   - instead: "The outline and the table list the same rooms, and select them too."
+
+The ElementSearch Find has:
+  - title: "Find a room"
+  - elements: Rooms
 
 The OutlineList Outline has:
   - title: "Floors"

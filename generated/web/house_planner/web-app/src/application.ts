@@ -149,6 +149,7 @@ export const Rooms: page.ElementList = {
   key: "id",
   label: "name",
   differences: ["width", "use"],
+  searched: ["use", "floor"],
   groupings: [Floors, Uses],
   kind: null,
 };
@@ -231,6 +232,14 @@ export const PlansScreen: page.ViewContainer = {
   components: [PlanTable],
   middle: [],
   flows: [LeaveFromPlans],
+};
+
+export const Find: page.ElementSearch = {
+  id: "Find",
+  is: "ElementSearch",
+  folded: false,
+  seenBy: [],
+  elements: Rooms,
 };
 
 export const Outline: page.OutlineList = {
@@ -383,6 +392,7 @@ export const PlanScreen: page.ViewContainer = {
   state: "Editing",
   document: Plan,
   components: [
+    Find,
     Outline,
     ByUse,
     HouseModel,
@@ -501,6 +511,8 @@ export const words = {
   PlanScreen: "Plan",
   BackToPlans: "All plans",
   LeaveFromPlan: "Sign out",
+  Find: "Find a room",
+  "Find.empty": "No element has all these words.",
   Outline: "Floors",
   "Outline.empty": "There is nothing here yet.",
   ByUse: "Uses",

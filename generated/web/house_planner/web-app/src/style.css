@@ -704,3 +704,12 @@ button.pick[aria-pressed="true"] {
     color: var(--color-quiet);
   }
 }
+
+.search {
+  display: grid;
+  gap: var(--space-small);
+}
+.search p {
+  margin: 0;
+  min-height: 1.5em;
+}

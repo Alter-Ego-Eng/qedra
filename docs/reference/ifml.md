@@ -30,6 +30,7 @@ Each row says one of:
 | List | covered | `ResultList` (what an operation answers), `ElementTable` and `OutlineList` (elements of the document, by the groups of an `ElementGrouping`), `HistoryList` (its versions) |
 | Details | covered | `DetailsView`: the values of what is selected; `VersionView`: those of the version itself |
 | Form, field, selection field | covered | `CommandForm`: its fields are the values of the command's class, with their ranges, lengths, choices and units; `SignInForm`, `WordsForm` |
+| Filter, search field | partly | `ElementSearch`: words typed leave out the elements that lack one, in every list and drawing of the screen; a filter by a value of its own (a range, a choice) and a search in what an operation answers are planned |
 | Slot, prefilled field | partly | a field starts with the initial value of the model; prefilling it from the element selected is planned |
 | View component part | partly | the columns of a list, the fields of a form; each a value of a class, not an element of its own |
 | Data binding, visualization attributes | covered | the operation a list `loads`, its `list` and its `columns` |

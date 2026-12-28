@@ -239,7 +239,8 @@ jobs with progress, histories with reasons.
   - long jobs with progress and cancel (a flow of their own on a screen, once composite states are in);
   - controls for lists, moments and a second element of a command, and fields prefilled from what is
     selected;
-  - search and filters over elements and results;
+  - filters by a value of their own (a range, a choice) and a search in what an operation answers (words over the elements of a list are done:
+    `ElementSearch`, 2026-12-28);
   - comments pinned to an element, two versions side by side, uploads and downloads;
   - screens in screens, dialogs, landmarks, activation conditions on data;
   - the flow's screens beside the domain diagram, and the IFML diagram, in the review;

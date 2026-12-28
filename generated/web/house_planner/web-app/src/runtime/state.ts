@@ -75,6 +75,9 @@ export interface Sheet {
   /** The groups hidden, `list/grouping/group`. */
   readonly hidden: ReadonlySet<string>;
   readonly hide: (group: string, hidden: boolean) => void;
+  /** What was typed in the search of each list, by the list's id. */
+  readonly looked: ReadonlyMap<string, string>;
+  readonly look: (list: string, typed: string) => void;
   /** The keys the last command touched. */
   readonly touched: ReadonlySet<string>;
   /** Changes when the history may have. */
@@ -208,6 +211,7 @@ export function useDocument(
   const [version, setVersion] = useState<object | null>(null);
   const [selection, select] = useState<readonly Selected[]>([]);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [looked, setLooked] = useState<ReadonlyMap<string, string>>(new Map());
   const [latest, setLatest] = useState<unknown>(null);
   const [touched, setTouched] = useState<readonly unknown[]>([]);
   const [did, setDid] = useState("");
@@ -395,6 +399,10 @@ export function useDocument(
     });
   }, []);
 
+  const look = useCallback((list: string, typed: string) => {
+    setLooked((before) => new Map(before).set(list, typed));
+  }, []);
+
   const overtaken = useCallback(() => {
     setStale(true);
   }, []);
@@ -414,6 +422,8 @@ export function useDocument(
             select,
             hidden,
             hide,
+            looked,
+            look,
             touched: new Set(touched.map(String)),
             stamp,
             did,
@@ -430,6 +440,8 @@ export function useDocument(
       selection,
       hidden,
       hide,
+      looked,
+      look,
       touched,
       stamp,
       did,
