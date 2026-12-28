@@ -455,7 +455,7 @@ class Judge:
         try:
             new = self.file_is_sound(out, report, "SplitWall")
         except Wrong as e:
-            seen = [f"{c['number']}: {c['newText'][:260]}" for c in report["changed"] if "IFCREL" in c["newText"]]
+            seen = [f"{c['number']}: {c['newText'][:260]}" for c in report["changed"] if "IFCREL" in c["newText"] and not re.search(r"IFCREL(DEFINESBYPROP|CONTAINEDIN|ASSOCIATESMAT)", c["newText"])]
             raise Wrong(f"{e} -- records changed: {seen[:8]}") from None
         parts = [f["value"] for f in report["done"][0]["newFacts"] if f["name"] == "second part"]
         check(len(parts) == 1, "the second part is not named")
