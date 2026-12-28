@@ -382,57 +382,6 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// Every object contained in a value, at any depth, the value included,
-    /// in document order.
-    fn within(&self, v: &V<'a>, out: &mut Vec<V<'a>>) -> Result<(), String> {
-        match v {
-            V::List(items) => {
-                for i in items {
-                    self.within(i, out)?;
-                }
-            }
-            V::Obj(m, class, fields) => {
-                out.push(v.clone());
-                let c = self.class(*m, class).expect("an object's class exists");
-                for a in self.attrs(*m, c) {
-                    if a.kind == AttrKind::Value
-                        && matches!(a.r#type, TypeRef::ClassTypeRef { .. })
-                        && let Some(x) = fields.get(&a.name)
-                    {
-                        self.within(&self.field(*m, a, x)?, out)?;
-                    }
-                }
-            }
-            _ => {}
-        }
-        Ok(())
-    }
-
-    /// Index every object that has an id; every object within `root`,
-    /// which the refusals then look through.
-    fn index(&mut self, root: &V<'a>) -> Result<Vec<V<'a>>, String> {
-        let mut all = Vec::new();
-        self.within(root, &mut all)?;
-        for o in &all {
-            let &V::Obj(m, class, fields) = o else {
-                continue;
-            };
-            let Some(Value::String(id)) = fields.get("id") else {
-                continue;
-            };
-            let mut c = self.class(m, class);
-            while let Some(x) = c {
-                self.ids
-                    .entry((m, x.name.as_str()))
-                    .or_default()
-                    .entry(id.clone())
-                    .or_insert(o.clone());
-                c = self.superclass(m, x);
-            }
-        }
-        Ok(all)
-    }
-
     /// An attribute of an object, or a derived attribute of its class.
     fn nav(&self, name: &str, obj: &V<'a>) -> Result<V<'a>, String> {
         match obj {

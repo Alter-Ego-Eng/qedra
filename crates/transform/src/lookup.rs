@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
-use qed_model::ir::{Attribute, Class, Model};
+use qed_model::ir::{AttrKind, Attribute, Class, Model, TypeRef};
 use qed_model::transformation::Naming;
 use serde_json::Value;
 
@@ -156,6 +156,57 @@ pub(crate) struct Inside<'a>(RefCell<HashMap<Object<'a>, All<'a>, BuildHasherDef
 type All<'a> = Rc<Vec<V<'a>>>;
 
 impl<'a> Run<'a> {
+    /// Every object contained in a value, at any depth, the value included,
+    /// in document order.
+    pub(crate) fn within(&self, v: &V<'a>, out: &mut Vec<V<'a>>) -> Result<(), String> {
+        match v {
+            V::List(items) => {
+                for i in items {
+                    self.within(i, out)?;
+                }
+            }
+            V::Obj(m, class, fields) => {
+                out.push(v.clone());
+                let c = self.class(*m, class).expect("an object's class exists");
+                for a in self.attrs(*m, c) {
+                    if a.kind == AttrKind::Value
+                        && matches!(a.r#type, TypeRef::ClassTypeRef { .. })
+                        && let Some(x) = fields.get(&a.name)
+                    {
+                        self.within(&self.field(*m, a, x)?, out)?;
+                    }
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// Index every object that has an id; every object within `root`,
+    /// which the refusals then look through.
+    pub(crate) fn index(&mut self, root: &V<'a>) -> Result<Vec<V<'a>>, String> {
+        let mut all = Vec::new();
+        self.within(root, &mut all)?;
+        for o in &all {
+            let &V::Obj(m, class, fields) = o else {
+                continue;
+            };
+            let Some(Value::String(id)) = fields.get("id") else {
+                continue;
+            };
+            let mut c = self.class(m, class);
+            while let Some(x) = c {
+                self.ids
+                    .entry((m, x.name.as_str()))
+                    .or_default()
+                    .entry(id.clone())
+                    .or_insert(o.clone());
+                c = self.superclass(m, x);
+            }
+        }
+        Ok(all)
+    }
+
     /// The objects within a value that are of a class, in document order.
     pub(crate) fn inside(&self, v: &V<'a>, class: &str) -> Result<Vec<V<'a>>, String> {
         let roots = match v {
