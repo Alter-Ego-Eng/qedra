@@ -1,0 +1,16 @@
+name: qed reviewed
+
+# Does nothing but end: `qed-may.yml` runs again when it has. A review runs the
+# workflow of the pull request, which its author can write, so nothing is
+# decided here, and it has no rights.
+on:
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+
+permissions: {}
+
+jobs:
+  reviewed:
+    runs-on: ubuntu-latest
+    steps:
+      - run: "true"

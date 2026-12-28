@@ -1,0 +1,27 @@
+Model Owners, version 1, uses Ownership.
+> A policy to try the recipes of qed once on GitHub; it is on a scratch branch only.
+
+The Person First has:
+  - account: "recipe-reviewer-one"
+
+The Person Second has:
+  - account: "recipe-reviewer-two"
+
+The Team Reviewers has:
+  - members: First and Second
+
+The Area Pump has:
+> The pump.
+  - model: "Pump"
+  - teams: Reviewers
+
+The Need OneForPump has:
+> One reviewer reads a change of the pump.
+  - areas: Pump
+  - matters: AnyMeaning
+  - approvals: 1
+  - persons only: true
+
+The Policy Trial has:
+  - teams: Reviewers
+  - enforcement: Refuses
