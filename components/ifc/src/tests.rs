@@ -351,6 +351,13 @@ fn a_drawing_shared_by_a_type_is_stretched_or_left_only_when_asked() {
         assert!(text.contains("3DNONUNIFORM($,$,"), "{text}");
         assert!(text.contains(",1.125,$,1.,1.)"), "{text}");
         assert_eq!(fill(&e.building.bytes(), "Door")["width"], 900.0);
+        let undo = json!({"Widen": {"element": door, "byMm": -100, "drawing": "Stretch"}});
+        let back = made(&e.building.bytes(), &[undo]).building;
+        if data == FLAT_4 {
+            assert_eq!(back.bytes(), data);
+        }
+        assert!(!back.document.text().contains("NONUNIFORM"));
+        assert!(back.document.misfits().is_empty());
     }
 }
 

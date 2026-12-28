@@ -10,6 +10,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use super::classes::Kind;
+use super::places::{Changed, replaced, replacements, splice};
 use super::read::{Run, Slot};
 use super::{Document, OPAQUE, Reference};
 use qed_model::conform::Metamodel;
@@ -484,7 +485,7 @@ impl Document {
             let mut v = model.attribute_value(a, v)?;
             rename_in(&model, a, &mut v, &work.named);
             if inner.get(name) != Some(&v) {
-                changed.push(name.clone());
+                changed.push(Changed::of(name, inner.get(name), &v));
                 inner.insert(name.clone(), v);
             }
         }
@@ -581,8 +582,8 @@ impl Document {
             let mut v = model.attribute_value(a, v)?;
             rename_in(&model, a, &mut v, &work.named);
             if value.get(name) != Some(&v) {
+                changed.push(Changed::of(name, value.get(name), &v));
                 value.insert(name.clone(), v);
-                changed.push(name.clone());
             }
         }
         if changed.is_empty() {
@@ -610,9 +611,10 @@ impl Document {
                 }
             }
         }
+        let names: Vec<&str> = changed.iter().map(|c| c.name.as_str()).collect();
         Err(format!(
             "{} cannot be changed alone in this text",
-            changed.join(", ")
+            names.join(", ")
         ))
     }
 
@@ -773,81 +775,6 @@ impl Document {
             false => span,
         }
     }
-}
-
-/// `text` with each place replaced, in their order.
-fn splice(text: &str, places: &[(usize, usize, String)]) -> String {
-    let added: usize = places.iter().map(|p| p.2.len()).sum();
-    let mut out = String::with_capacity(text.len() + added);
-    let mut at = 0;
-    for (from, to, new) in places {
-        out += &text[at..*from];
-        out += new;
-        at = *to;
-    }
-    out + &text[at..]
-}
-
-/// The places of `changed` in the slots of a text, replaced by what stands
-/// at theirs in a text written anew: each value alone where it has a place in
-/// both, or else, and always with `choice`, the smallest choice of the grammar
-/// it is in.
-fn replacements(
-    old: &[Slot],
-    fresh: &str,
-    new: &[Slot],
-    changed: &[String],
-    choice: bool,
-) -> Option<Vec<(usize, usize, String)>> {
-    let place = |slots: &[Slot], name: &String, choice: bool| -> Option<(usize, usize)> {
-        let mut of = slots
-            .iter()
-            .filter(|s| s.choice == choice && s.fields.contains(name) && s.to > s.from);
-        if choice {
-            return of.min_by_key(|s| s.to - s.from).map(|s| (s.from, s.to));
-        }
-        let first = of.next()?;
-        Some(of.fold((first.from, first.to), |(from, to), s| {
-            (from.min(s.from), to.max(s.to))
-        }))
-    };
-    let mut out: Vec<(usize, usize, String)> = Vec::new();
-    for name in changed {
-        let value = match choice {
-            true => None,
-            false => place(old, name, false).zip(place(new, name, false)),
-        };
-        // One of several in one choice (a value, or the sign that it is
-        // computed) may have no place of its own: the text is read back.
-        let Some(((from, to), (a, b))) =
-            value.or_else(|| place(old, name, true).zip(place(new, name, true)))
-        else {
-            continue;
-        };
-        let one = (from, to, fresh[a..b].to_string());
-        if !out.contains(&one) {
-            out.push(one);
-        }
-    }
-    if out.is_empty() {
-        return None;
-    }
-    out.sort();
-    out.windows(2).all(|w| w[0].1 <= w[1].0).then_some(out)
-}
-
-fn replaced(
-    text: &str,
-    old: &[Slot],
-    fresh: &str,
-    new: &[Slot],
-    changed: &[String],
-    choice: bool,
-) -> Option<String> {
-    Some(splice(
-        text,
-        &replacements(old, fresh, new, changed, choice)?,
-    ))
 }
 
 fn is_id(a: &Attribute) -> bool {

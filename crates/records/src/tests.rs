@@ -498,3 +498,16 @@ fn a_reference_that_found_nothing_before_hinders_no_edit() {
             .contains("#1=PRODUCT('k','n',2,#9,(),());\n#10=PRODUCT('k','n',1,#9")
     );
 }
+
+#[test]
+fn of_a_list_only_the_items_that_differ_are_written_again() {
+    let text =
+        "EXCHANGE 1; TITLE 'x';\n#1=PRODUCT('k','n',1,$,(),( 'a' ,  'b',/* last */'c'));\nEND;\n";
+    let d = reader().read(text).unwrap();
+    let to = |labels: &[&str]| {
+        let e = d.edit(&edits(json!({"set": {"#1": {"labels": labels}}})));
+        e.unwrap().document.text().to_string()
+    };
+    assert_eq!(to(&["a", "bee", "c"]), text.replace("'b'", "'bee'"));
+    assert_eq!(to(&["a"]), text.replace("'a' ,  'b',/* last */'c'", "'a'"));
+}

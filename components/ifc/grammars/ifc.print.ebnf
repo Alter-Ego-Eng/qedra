@@ -140,9 +140,14 @@ map returns Map =
     number=TAG is "IFCREPRESENTATIONMAP" open axes=TAG next representation=TAG close ;
 
 transform returns Transform =
-    number=TAG is ( keyword="IFCCARTESIANTRANSFORMATIONOPERATOR3D" | keyword="IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM" ) open ( xAxis=TAG | xAxis=ABSENT "$" )
-    next ( yAxis=TAG | yAxis=ABSENT "$" ) next origin=TAG next ( scale=NUMBER | scale=ABSENT "$" )
-    next ( zAxis=TAG | zAxis=ABSENT "$" ) [ next ( yScale=NUMBER | yScale=ABSENT "$" ) next ( zScale=NUMBER | zScale=ABSENT "$" ) ] close ;
+    number=TAG is
+    ( keyword="IFCCARTESIANTRANSFORMATIONOPERATOR3D" open transformed
+    | keyword="IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM" open transformed
+      next ( yScale=NUMBER | yScale=ABSENT "$" ) next ( zScale=NUMBER | zScale=ABSENT "$" ) ) close ;
+
+transformed returns Transform =
+    ( xAxis=TAG | xAxis=ABSENT "$" ) next ( yAxis=TAG | yAxis=ABSENT "$" ) next origin=TAG
+    next ( scale=NUMBER | scale=ABSENT "$" ) next ( zAxis=TAG | zAxis=ABSENT "$" ) ;
 
 (* What stands between the attributes, the same in every record. *)
 is returns Record = ? glue ? "=" ? glue ? ;

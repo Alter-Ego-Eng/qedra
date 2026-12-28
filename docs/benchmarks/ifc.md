@@ -53,7 +53,16 @@ lining along it. Each is refused by its reason; none is moved in part.
 Instructions counted by valgrind on the release build, the most memory held, and the CPU time on a shared
 machine, to read as a size only.
 
-COST
+| File | MB | Records | Work | Million instructions | Most memory (MB) | CPU (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Duplex, architecture | 2.4 | 38,898 | look | 645 | 12 | 0.05 |
+| | | | rename a space | 1,024 | 23 | 0.10 |
+| | | | widen a window | 1,061 | 23 | 0.10 |
+| Duplex, rooms | 8.8 | 155,212 | look | 1,834 | 34 | 0.17 |
+| | | | rename a space | 3,820 | 71 | 0.36 |
+| Clinic | 13.0 | 209,259 | look | 4,524 | 44 | 0.47 |
+| | | | rename a space | 5,540 | 98 | 0.54 |
+| | | | widen a window | 5,659 | 99 | 0.56 |
 
 The file is read before the edit and again after it, which is most of the work. Every further edit in the same call
 costs one more reading.

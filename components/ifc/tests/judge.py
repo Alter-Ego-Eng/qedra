@@ -194,6 +194,9 @@ class Judge:
         opposite = {kind: {**asked, "byMm": -asked["byMm"]}}
         out, again = self.edit(path, opposite, "back")
         check(out is not None, f"there, and not back: {again}")
+        if self.small:
+            new = problems(ifcopenshell.open(str(out)), self.rules) - self.before
+            check(not new, f"back, the validator finds more: {list(new)[:3]}")
         if not report["added"]:
             data = out.read_bytes()
             if data == self.data:

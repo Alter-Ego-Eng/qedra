@@ -27,6 +27,7 @@ mod classes;
 mod compile;
 mod edit;
 mod follow;
+mod places;
 mod read;
 mod references;
 
