@@ -6,7 +6,8 @@ the front end of an application shows, what a person can do there and what follo
 of [`model/self/application.tuml`](../../model/self/application.tuml) rather than drawn. This page says
 construct by construct how far that goes (roadmap step 51f). The words here are ours; the specification
 is OMG's, free to read at the link. The table was written from knowledge of IFML and has not been compared with the
-specification line by line yet: tell us where it is wrong.
+specification line by line yet (OMG's site refuses automated readers, so that needs a person with the
+document): tell us where it is wrong.
 
 Each row says one of:
 
