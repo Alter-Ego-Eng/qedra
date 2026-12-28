@@ -223,6 +223,10 @@ of the pull request, compares it with the branch as it is now, reads the reviews
 and reports the status `qed may`. An approval of an earlier commit does not count. Who opened the
 pull request, and the accounts GitHub links to its commits, count as proposers.
 
+On a public repository GitHub refuses `pull_request_target` unless the repository's Actions policy allows it
+(Settings, Actions, General); without it the run ends at once as a *startup failure*, with that said in its
+annotation. The workflow must also be on the default branch: one on another branch is not run.
+
 GitHub keeps a status for a commit, not for a pull request. The same commit can be offered to
 several branches at once, one of them without a policy, so the workflow judges every open pull
 request of the commit and reports the worst answer.

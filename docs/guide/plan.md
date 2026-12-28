@@ -219,6 +219,10 @@ profiles, their programs and the generated files are those of the branch the cha
 pull request is run, and a change of a profile is not in the plan. In Markdown, what people wrote is
 shown without mark-up, links or mentions.
 
+On a public repository GitHub refuses `pull_request_target` unless the repository's Actions policy allows it
+(Settings, Actions, General); without it the run ends at once as a *startup failure*, with that said in its
+annotation. The workflow must also be on the default branch: one on another branch is not run.
+
 ## Compared with Terraform
 
 | Terraform | Here |
