@@ -82,6 +82,26 @@ Parts, after 65a to 65f:
 - **65i, the fixed point of tests.** As for the code: regenerating the tests of qed from its models
   reproduces the committed ones byte for byte, and a test said in a model cannot be edited as text.
 
+- **65j, code coverage, measured and kept under control** (asked 2026-12-28). Coverage says where the tests do
+  not look, and so whether more tests are needed, or whether the code is not needed. Two levels:
+  - *qed itself*: line and branch coverage of the Rust workspace (source-based, `llvm-cov`), of the Lean
+    checkers that can be measured, and of the scripts and the web runtime (Python, TypeScript), run on GitHub
+    Actions or `aec`, never locally at full size. Reported per crate and per module with the lines and
+    branches that no test reaches, beside the measure of code by origin (step 56): code that is generated
+    should be reached by the tests of its model, and what is hand-written and not reached is either missing a
+    test (a requirement of 65a not yet written) or dead.
+  - *the generated code of a model*: the coverage that the generated tests reach in the generated C
+    (gcov), Rust, Python, TypeScript, and in the circuit (the coverage of the simulator), per target; a
+    generated line that no generated test reaches means the model says something that no requirement
+    covers, or a test is missing. It is reported with the model coverage of 65d (transitions, guards,
+    ranges).
+  - *kept under control*: a floor per crate and per target, written down in the repository and **never
+    lowered by a change**: CI refuses a change that makes a covered line or branch uncovered without
+    saying why (a ratchet, as the fixed point of the generated files is), and the report of `qed plan`
+    (step 64) says what a change does to coverage. A coverage number is never the aim: it is read with the
+    list of what is not reached, and a line that is covered by a test that checks nothing counts for
+    nothing, which is what the mutation check of 65d is for.
+
 What stays out, for good reasons that each entry says: tests of the engines that are ports (they check
 the oracle's contract, not the oracle's own code), of Lean's kernel, and of the platforms that run the
 checks.

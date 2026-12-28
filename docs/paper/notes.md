@@ -1772,3 +1772,8 @@ where intent and check can drift apart, and the models are already the one place
 Experiment to run: count qed's tests as the code is counted, by kind (generated, said in a model, by hand), and
 see whether the hand-written part shrinks as the language of tests grows (65g to 65i).
 
+Added the same day: code coverage is measured and kept from falling (65j), for qed's own code and for the code it
+generates. Reason: coverage shows where tests do not look, which tells whether tests are missing or code is not needed;
+a floor that only goes up keeps the answer true as qed changes. It is a signal read with the list of unreached code, not a
+target, and it is paired with a check that tests can fail (mutation), since a test that checks nothing covers a line for nothing.
+
