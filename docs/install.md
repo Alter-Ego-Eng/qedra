@@ -25,8 +25,8 @@ Each release has an archive per platform with `qed` and the Lean gate
 it with the `.sha256` file next to the archive.
 
 ```sh
-tar -xzf qedra-0.3.0-x86_64-unknown-linux-gnu.tar.gz
-qedra-0.3.0-x86_64-unknown-linux-gnu/qed language --check
+tar -xzf qedra-0.3.1-x86_64-unknown-linux-gnu.tar.gz
+qedra-0.3.1-x86_64-unknown-linux-gnu/qed language --check
 ```
 
 ## Container image

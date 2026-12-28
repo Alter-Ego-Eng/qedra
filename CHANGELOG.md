@@ -9,6 +9,15 @@ New entries are fragments, one file each in `changes/unreleased/<section>/`
 (`scripts/changelog.py --print` shows this section with them; they are
 joined here at release).
 
+## [0.3.1] - 2026-12-28
+
+### Added
+- Web applications have a **search** over the elements of a list: `ElementSearch`, with `searched` values on the `ElementList`. Words typed in a box leave out the elements that lack one, with capitals and accents not told apart, in tables, outlines and the drawings that take the elements hidden alike; the box says how many match. The example house planner has one, followed in a browser ([guide](docs/guide/web-applications.md#search)).
+- IFC: `SplitWall` cuts a wall in two across its length: the part at the start keeps the wall's identity, the rest is a new wall of the same type, material, properties and place, and each window and door goes with its hole to the part it stands in; refused where a hole is cut or a part would be shorter than 100 mm (`components/ifc`).
+
+### Fixed
+- Docs: the GitHub recipes (`qed-plan`, `qed-may`) need the Actions policy of the repository to allow `pull_request_target`, and run only from the default branch; tried once on GitHub, where they stopped at startup for lack of that policy.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

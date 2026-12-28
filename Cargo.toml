@@ -37,7 +37,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 license = "Apache-2.0"
 # Let-chains (`if let … && let …`) need 1.88; CI checks with exactly that.
@@ -53,37 +53,37 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 schemars = "1"
 toml = "0.9"
-qed-model = { package = "tuml", path = "crates/model", version = "0.3.0" }
-qed-core = { package = "qedra-core", path = "crates/core", version = "0.3.0" }
-qed-codegen = { package = "qedra-codegen", path = "crates/codegen", version = "0.3.0" }
-qed-cartridge-api = { package = "qedra-cartridge-api", path = "crates/cartridge-api", version = "0.3.0" }
-qed-cartridge-self = { package = "qedra-cartridge-self", path = "crates/cartridges/self", version = "0.3.0" }
-qed-cartridge-sql-postgres = { package = "qedra-cartridge-sql-postgres", path = "crates/cartridges/sql-postgres", version = "0.3.0" }
-qed-cartridge-rust-axum = { package = "qedra-cartridge-rust-axum", path = "crates/cartridges/rust-axum", version = "0.3.0" }
-qed-cartridge-deploy-compose = { package = "qedra-cartridge-deploy-compose", path = "crates/cartridges/deploy-compose", version = "0.3.0" }
-qed-cartridge-deploy-k8s = { package = "qedra-cartridge-deploy-k8s", path = "crates/cartridges/deploy-k8s", version = "0.3.0" }
-qed-cartridge-c-embedded = { package = "qedra-cartridge-c-embedded", path = "crates/cartridges/c-embedded", version = "0.3.0" }
-qed-cartridge-verilog = { package = "qedra-cartridge-verilog", path = "crates/cartridges/verilog", version = "0.3.0" }
-qed-cartridge-rust-no-std = { package = "qedra-cartridge-rust-no-std", path = "crates/cartridges/rust-no-std", version = "0.3.0" }
-qed-cartridge-wasm-component = { package = "qedra-cartridge-wasm-component", path = "crates/cartridges/wasm-component", version = "0.3.0" }
-qed-cartridge-python-mcp = { package = "qedra-cartridge-python-mcp", path = "crates/cartridges/python-mcp", version = "0.3.0" }
-qed-cartridge-python-firestore = { package = "qedra-cartridge-python-firestore", path = "crates/cartridges/python-firestore", version = "0.3.0" }
-qed-cartridge-typescript-types = { package = "qedra-cartridge-typescript-types", path = "crates/cartridges/typescript-types", version = "0.3.0" }
-qed-cartridge-web-app = { package = "qedra-cartridge-web-app", path = "crates/cartridges/web-app", version = "0.3.0" }
-qed-cartridge-python-types = { package = "qedra-cartridge-python-types", path = "crates/cartridges/python-types", version = "0.3.0" }
-qed-review = { package = "tuml-review", path = "crates/review", version = "0.3.0" }
-qed-mda = { package = "qedra-mda", path = "crates/mda", version = "0.3.0" }
-qed-lift = { package = "qedra-lift", path = "crates/lift", version = "0.3.0" }
+qed-model = { package = "tuml", path = "crates/model", version = "0.3.1" }
+qed-core = { package = "qedra-core", path = "crates/core", version = "0.3.1" }
+qed-codegen = { package = "qedra-codegen", path = "crates/codegen", version = "0.3.1" }
+qed-cartridge-api = { package = "qedra-cartridge-api", path = "crates/cartridge-api", version = "0.3.1" }
+qed-cartridge-self = { package = "qedra-cartridge-self", path = "crates/cartridges/self", version = "0.3.1" }
+qed-cartridge-sql-postgres = { package = "qedra-cartridge-sql-postgres", path = "crates/cartridges/sql-postgres", version = "0.3.1" }
+qed-cartridge-rust-axum = { package = "qedra-cartridge-rust-axum", path = "crates/cartridges/rust-axum", version = "0.3.1" }
+qed-cartridge-deploy-compose = { package = "qedra-cartridge-deploy-compose", path = "crates/cartridges/deploy-compose", version = "0.3.1" }
+qed-cartridge-deploy-k8s = { package = "qedra-cartridge-deploy-k8s", path = "crates/cartridges/deploy-k8s", version = "0.3.1" }
+qed-cartridge-c-embedded = { package = "qedra-cartridge-c-embedded", path = "crates/cartridges/c-embedded", version = "0.3.1" }
+qed-cartridge-verilog = { package = "qedra-cartridge-verilog", path = "crates/cartridges/verilog", version = "0.3.1" }
+qed-cartridge-rust-no-std = { package = "qedra-cartridge-rust-no-std", path = "crates/cartridges/rust-no-std", version = "0.3.1" }
+qed-cartridge-wasm-component = { package = "qedra-cartridge-wasm-component", path = "crates/cartridges/wasm-component", version = "0.3.1" }
+qed-cartridge-python-mcp = { package = "qedra-cartridge-python-mcp", path = "crates/cartridges/python-mcp", version = "0.3.1" }
+qed-cartridge-python-firestore = { package = "qedra-cartridge-python-firestore", path = "crates/cartridges/python-firestore", version = "0.3.1" }
+qed-cartridge-typescript-types = { package = "qedra-cartridge-typescript-types", path = "crates/cartridges/typescript-types", version = "0.3.1" }
+qed-cartridge-web-app = { package = "qedra-cartridge-web-app", path = "crates/cartridges/web-app", version = "0.3.1" }
+qed-cartridge-python-types = { package = "qedra-cartridge-python-types", path = "crates/cartridges/python-types", version = "0.3.1" }
+qed-review = { package = "tuml-review", path = "crates/review", version = "0.3.1" }
+qed-mda = { package = "qedra-mda", path = "crates/mda", version = "0.3.1" }
+qed-lift = { package = "qedra-lift", path = "crates/lift", version = "0.3.1" }
 # Working name, given here alone and in crates/records/Cargo.toml.
-qed-records = { package = "qedra-records", path = "crates/records", version = "0.3.0" }
-qed-ask = { package = "qedra-ask", path = "crates/ask", version = "0.3.0" }
-qed-roundtrip = { package = "qedra-roundtrip", path = "crates/roundtrip", version = "0.3.0" }
-qed-evaluate = { package = "qedra-evaluate", path = "crates/evaluate", version = "0.3.0" }
-qed-sim = { package = "qedra-sim", path = "crates/sim", version = "0.3.0" }
-qed-transform = { package = "qedra-transform", path = "crates/transform", version = "0.3.0" }
-qed-ocl = { package = "tuml-ocl", path = "crates/ocl", version = "0.3.0" }
-qed-translate = { package = "qedra-translate", path = "crates/translate", version = "0.3.0" }
-qed-adapters = { package = "qedra-adapters", path = "crates/adapters", version = "0.3.0", default-features = false }
+qed-records = { package = "qedra-records", path = "crates/records", version = "0.3.1" }
+qed-ask = { package = "qedra-ask", path = "crates/ask", version = "0.3.1" }
+qed-roundtrip = { package = "qedra-roundtrip", path = "crates/roundtrip", version = "0.3.1" }
+qed-evaluate = { package = "qedra-evaluate", path = "crates/evaluate", version = "0.3.1" }
+qed-sim = { package = "qedra-sim", path = "crates/sim", version = "0.3.1" }
+qed-transform = { package = "qedra-transform", path = "crates/transform", version = "0.3.1" }
+qed-ocl = { package = "tuml-ocl", path = "crates/ocl", version = "0.3.1" }
+qed-translate = { package = "qedra-translate", path = "crates/translate", version = "0.3.1" }
+qed-adapters = { package = "qedra-adapters", path = "crates/adapters", version = "0.3.1", default-features = false }
 
 # Line numbers in backtraces, and no more: full debug information made
 # `target/` grow to 64 GB in two weeks.
