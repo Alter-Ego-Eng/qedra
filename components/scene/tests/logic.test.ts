@@ -133,11 +133,14 @@ for (const projection of ["Perspective", "Orthographic"] as const) {
       ];
       const fit = fitted(c, size, { low: low!, high: high! });
       let most = 0;
+      const [across, down]: number[][] = [[], []];
       for (const x of [low![0], high![0]]) {
         for (const y of [low![1], high![1]]) {
           for (const z of [low![2], high![2]]) {
             const p = seenAt(fit, size, [x, y, z]);
             assert.ok(p.depth > 0 || projection === "Orthographic");
+            across!.push(p.across);
+            down!.push(p.down);
             most = Math.max(
               most,
               Math.abs(p.across / 400 - 1),
@@ -147,6 +150,14 @@ for (const projection of ["Perspective", "Orthographic"] as const) {
         }
       }
       assert.ok(most < 1 && most > 0.8, String(most));
+      // As much is left on each side.
+      for (const [seen, whole] of [
+        [across!, 800],
+        [down!, 600],
+      ] as const) {
+        const off = Math.min(...seen) + Math.max(...seen) - whole;
+        assert.ok(Math.abs(off) < 0.02 * whole, `${off} of ${whole}`);
+      }
     });
   }
 }

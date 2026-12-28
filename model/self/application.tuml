@@ -1,11 +1,6 @@
 Model Application, version 1.
-> An interactive web application over a versioned document that a closed set of
-> typed commands changes (roadmap steps 51a and 51b), with the names of OMG's
-> IFML where they fit. A team writes its application as a model of instances
-> that uses this one, which qed brings, and the model of its data. The flow
-> between the screens is a state machine of that model, so the gate checks it as
-> any other. Nothing here is of a framework: the transformation
-> `model/transformations/web-app.tuml` writes the application in TypeScript.
+> Operations that read, values in a path, opaque versions, roles by team,
+> receipts; one large view with panels, groupings, commands that fit, words.
 
 A WebApplication has:
 > An application in a browser over the operations of a service. There is
@@ -22,11 +17,13 @@ A WebApplication has:
   - documents: list of VersionedDocument
   - outside components: list of OutsideComponent
   - screens: one or more ViewContainer
+  - wordings: list of Wording
+    > Words for what the names of the model do not say well.
 
 An OutsideService has:
 > A service that something else implements, behind the page's own domain:
-> each operation is a `POST` of one object that answers one object. Who is
-> signed in is the service's to know, by a cookie that the page cannot read.
+> each operation takes one object and answers one object. Who is signed in is
+> the service's to know, by a cookie that the page cannot read.
   - path: text
     > What the paths of its operations start with (`/api`).
   - operations: one or more ServiceOperation
@@ -38,10 +35,20 @@ An OutsideService has:
   - person name: text
     > The value of the session that names the person.
   - roles: optional text
-    > The value of the session that lists the actors the person is.
+    > The value of the session that lists the actors the person is; with
+    > `roles inside`, the value of each object of that list.
+  - roles inside: optional text
+    > The value of the session that lists objects, one for each team, or
+    > other place, in which somebody has roles of their own.
+  - roles for: optional text
+    > The value of such an object that says which team: on the screen of a
+    > document, only the roles for its `owner` count.
+  - actors: list of ActorName
+    > What the service calls the actors, when not as the model does.
   - token: optional text
     > The value of the session sent back in a header with each operation,
-    > against forged requests. The page keeps it in memory only.
+    > that is no reading, against forged requests. The page keeps it in memory
+    > only.
   - token header: text, initially "X-CSRF-Token"
   - refusal: text
     > The class of the answer to what the service refuses.
@@ -69,6 +76,12 @@ A ServiceOperation has:
   - id: optional identifier
     > The name of the instance, unless it says another.
   - path: text
+    > After the path of the service. `{name}` stands for a value of what it
+    > takes, by its name in JSON, which is then sent there and nowhere else.
+  - reading: boolean, initially false
+    > Whether it only reads and changes nothing: it is a `GET`, and what it
+    > takes that is not in its path is in the query of its address. Any other
+    > is a `POST` of one object.
   - accepts: optional text
   - answers: optional text
 
@@ -106,6 +119,20 @@ A VersionedDocument has:
   - elements: one or more ElementList
   - outdated status: integer from 400 to 499, initially 409
     > How the service refuses a command for a version that is not the latest.
+  - numbered: optional text
+    > The value that numbers a version for people, where `version` is only
+    > to be compared.
+  - owner: optional text
+    > The value of a version that says whose it is (`roles for`).
+  - locked: optional text
+    > The value of a version that says, in a sentence, why nobody can change
+    > it: the page says so where the commands would be. None in it: it can be
+    > changed.
+  - done: optional text
+    > The value of what a change answers that says what was done, in words.
+    > When a change answers something else than a version, the page opens the
+    > document again.
+  - notes: list of VersionNote
 
 An ElementList has:
 > A list of a version whose objects somebody selects. The selection is one
@@ -118,11 +145,13 @@ An ElementList has:
     > The value that identifies an element, unlike any other of the document.
   - label: text
     > The value that names it to a person.
-  - group: optional text
-    > The value by which elements are listed together, shown and hidden.
   - kind: optional text
     > What a component calls these elements, when it names an element by its
     > kind and its identifier.
+  - groupings: list of ElementGrouping
+  - differences: list of text
+    > Values that tell apart elements with one name. They are added to it, in
+    > this order, until the names differ; where nothing does, a number.
 
 An OutsideComponent has:
 > Something drawn by code written elsewhere: a plan, a map, a scene. Three
@@ -152,6 +181,11 @@ A ViewContainer has:
     > The document the screen is of.
   - components: one or more ViewComponent
   - flows: list of NavigationFlow
+  - middle: list of references to ViewComponent
+    > Those of its components that get the room of the window, the first the
+    > most of it, as a drawing does. The components before them stand at the
+    > start, as panels, those after them at the end; where the window is
+    > narrow, all are below, folded. None: they stand side by side.
 
 A NavigationFlow has:
 > A way to another screen: an event of the person, and what it leads to.
@@ -170,6 +204,8 @@ A ViewComponent is abstract and has:
     > An activation condition of IFML on who is signed in.
     > The actors who see it; none: everybody. The service decides what they
     > may do, whatever the page shows.
+  - folded: boolean, initially false
+    > Whether only its title is seen at first.
 
 A SignInForm is a kind of ViewComponent and has:
 > Asks for an address and has the service send a link to it.
@@ -200,11 +236,24 @@ An OutlineList is a kind of ViewComponent and has:
 > The elements by group, each group shown or hidden, each element selected
 > by its name.
   - elements: reference to ElementList
+  - groupings: list of references to ElementGrouping
+    > The groups, those of the second within those of the first. The groups
+    > of the first are shown and hidden. One group alone groups nothing, and
+    > is passed over.
+  - naming: boolean, initially true
+    > Whether the elements are listed too, or only how many there are. A list
+    > without them is left out where another on the screen begins with the
+    > same groups.
+  - empty: text, initially "There is nothing here yet."
+    > What the page says when there are no elements.
 
 A DetailsView is a kind of ViewComponent and has:
 > Every value of what is selected.
   - empty: text, initially "Nothing is selected."
     > What the page says when nothing is.
+  - values: list of text
+    > Which values of an element, in this order; none: all. What an element
+    > does not have is left out.
 
 A CommandForm is a kind of ViewComponent and has:
 > One command of the closed set, given for what is selected: a control for
@@ -216,6 +265,11 @@ A CommandForm is a kind of ViewComponent and has:
   - elements: optional reference to ElementList
     > Those it may be for.
   - button: text of at least 1 and at most 40 characters
+  - telling: optional text
+    > The value of an element that tells whether the command is for it. The form
+    > is there only while what is selected fits.
+  - fits: list of text
+    > The values for which it is.
 
 A WordsForm is a kind of ViewComponent and has:
 > A command in somebody's own words: the service reads it, and answers a
@@ -238,6 +292,8 @@ A HistoryList is a kind of ViewComponent and has:
   - columns: one or more text
   - undo: optional text
     > What the button that undoes the last command says; none: no button.
+  - more: optional text
+    > The value of the answer that says whether there are older versions.
 
 An OutsideView is a kind of ViewComponent and has:
 > A view component on a screen: which values are its inputs, and what
@@ -262,3 +318,51 @@ An OutsideView is a kind of ViewComponent and has:
   - instead: text of at least 1 and at most 300 characters
     > What the page says beside it, for whom the drawing says nothing:
     > where the same is shown and done without it.
+
+A Wording has:
+> What the page says for something of the model, instead of its name:
+> `RPM at most` for `Motor.rpmAtMost`.
+  - element: text
+    > A class's value (`Room.width`), the help of one (`Room.width.help`), a
+    > value of an enumeration (`Use.Living`) or a unit (`unit.centimetres`).
+  - says: text of at least 1 and at most 300 characters
+  - shows: optional text of at least 3 and at most 100 characters
+    > How a value of a class is written, with `{0}` for the value: `{0} mm`,
+    > for a service whose numbers have their unit in their name only.
+
+An ActorName has:
+  - actor: text
+  - name: text
+    > What the service calls it, among the roles of the session: a text, or a
+    > value of an enumeration as the model names it.
+
+A VersionNote has:
+> Something to say of a version as long as a value of it is one of some:
+> its drawing is still being made, or could not be.
+  - value: text
+  - among: one or more text
+  - says: text of at least 1 and at most 300 characters
+  - asks again: boolean, initially false
+    > Whether that will pass by itself: the page then opens the same version
+    > again, after longer and longer pauses, while somebody looks at it.
+
+An ElementGrouping has:
+> A way to list elements together: by floor, by kind, by layer. An element
+> is hidden when one of its groups is.
+  - id: optional identifier
+  - value: text
+    > The value of an element that says its group.
+  - list: optional text
+    > The list of the version that has the groups as objects, in their order;
+    > none: the groups are the values there are.
+  - key: text, initially "id"
+    > The value of such an object that `value` holds.
+  - label: text, initially "name"
+    > The value of such an object that names the group.
+  - shown: optional text
+    > The value of such an object that says whether it is shown at first.
+
+A VersionView is a kind of ViewComponent and has:
+> Values of the version itself: what holds for all of it. It is not there
+> while the version has none of them.
+  - values: one or more text

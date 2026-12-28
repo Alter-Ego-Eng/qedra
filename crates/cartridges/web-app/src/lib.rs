@@ -12,7 +12,8 @@
 //! is in the model, the transformation or the grammar.
 //!
 //! Written in Rust: the classes an application reaches, since classes may hold
-//! each other and a transformation has no way to walk a cycle; and
+//! each other and a transformation has no way to walk a cycle; the names in the
+//! path of an operation, since a transformation does not take a text apart; and
 //! `src/tokens.css`, a list of names and values ([`tokens`]).
 
 mod tokens;
@@ -24,7 +25,7 @@ use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, data_types, t
 use qed_cartridge_typescript_types as types;
 use qed_mda::Profile;
 use qed_mda::profile::{Json, Types};
-use qed_model::ir::{Model, Sensitivity, TypeRef};
+use qed_model::ir::{AttrKind, Attribute, Model, Sensitivity, TypeRef};
 use qed_model::transformation::Transformation;
 use qed_model::{metamodels, naming, objects, tuml};
 use serde_json::Value;
@@ -52,6 +53,14 @@ const FIXED: &[(&str, &str)] = &[
     (
         "src/runtime/lists.tsx",
         include_str!("../templates/runtime/lists.tsx"),
+    ),
+    (
+        "src/runtime/names.ts",
+        include_str!("../templates/runtime/names.ts"),
+    ),
+    (
+        "src/runtime/outline.tsx",
+        include_str!("../templates/runtime/outline.tsx"),
     ),
     (
         "src/runtime/outside.tsx",
@@ -84,10 +93,6 @@ const FIXED: &[(&str, &str)] = &[
     ("src/kit.ts", include_str!("../templates/kit.ts")),
     ("src/style.css", include_str!("../templates/style.css")),
     ("tsconfig.json", include_str!("../templates/tsconfig.json")),
-    (
-        "vite.config.ts",
-        include_str!("../templates/vite.config.ts"),
-    ),
     (".gitignore", "node_modules/\ndist/\n"),
 ];
 
@@ -109,6 +114,8 @@ impl Cartridge for WebApp {
     fn generate(&self, input: &Input<'_>, out: &mut Emitter) -> Result<(), CartridgeError> {
         let model = input.model;
         let application = the_application(model)?;
+        paths_name_values(model, &application)?;
+        wordings_hold_values(&application)?;
         let data = reached(model, &application);
 
         let mut profile = input.settings.cloned().unwrap_or_else(|| {
@@ -169,12 +176,35 @@ impl Cartridge for WebApp {
             "src/main.ts",
             include_str!("../templates/main.ts").replace("\"@COMPONENTS@\"", &json(components)),
         )?;
+        let served_at = served_at(&profile)?;
+        out.emit(
+            "vite.config.ts",
+            include_str!("../templates/vite.config.ts").replace("\"@BASE@\"", &json(served_at)),
+        )?;
         out.emit("src/tokens.css", tokens::css(model)?)?;
         for (path, contents) in FIXED {
             out.emit(*path, *contents)?;
         }
         Ok(())
     }
+}
+
+/// The path of the files, as the build writes it in the page.
+fn served_at(profile: &Profile) -> Result<&str, CartridgeError> {
+    let at = (profile.web.as_ref()).and_then(|w| w.served_at.as_deref());
+    let at = at.unwrap_or("./");
+    let plain = |c: char| c.is_ascii_alphanumeric() || "/-_".contains(c);
+    let good =
+        at.starts_with('/') && at.ends_with('/') && !at.contains("//") && at.chars().all(plain);
+    if at == "./" || good {
+        return Ok(at);
+    }
+    Err(unsupported(
+        "web",
+        format!(
+            "`served_at` is `{at}`: write a path of letters, digits, `-` and `_` between `/` (`/plans/`)"
+        ),
+    ))
 }
 
 fn unsupported(element: &str, reason: impl Into<String>) -> CartridgeError {
@@ -207,6 +237,62 @@ fn the_application(model: &Model) -> Result<Value, CartridgeError> {
             "a model has one WebApplication: write the other in a model of its own",
         )),
     }
+}
+
+/// Every `{name}` in the path of an operation is a value of what it takes,
+/// one value that is always there, by its name in JSON.
+fn paths_name_values(model: &Model, application: &Value) -> Result<(), CartridgeError> {
+    let service = &application["service"];
+    let wire = |element: &str| {
+        let mut all = service["names"].as_array().into_iter().flatten();
+        all.find(|n| n["element"] == element)
+            .map(|n| text(n, "name").to_string())
+    };
+    for operation in service["operations"].as_array().into_iter().flatten() {
+        let (id, path) = (text(operation, "id"), text(operation, "path"));
+        let class = (model.classes.iter()).find(|c| c.id == text(operation, "accepts"));
+        for part in path.split('{').skip(1) {
+            let Some((name, _)) = part.split_once('}') else {
+                return Err(unsupported(
+                    id,
+                    format!("its path `{path}` has a `{{` alone"),
+                ));
+            };
+            let value = class
+                .into_iter()
+                .flat_map(|c| &c.attrs)
+                .find(|a| wire(&a.id).unwrap_or_else(|| naming::snake(&a.name)) == name);
+            let single = |a: &&Attribute| {
+                a.multiplicity.lower == 1
+                    && a.multiplicity.upper == Some(1)
+                    && !(matches!(a.r#type, TypeRef::ClassTypeRef { .. })
+                        && a.kind == AttrKind::Value)
+            };
+            if value.filter(single).is_none() {
+                return Err(unsupported(
+                    id,
+                    format!(
+                        "`{{{name}}}` in its path is no single value of what it takes, by its name in JSON"
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Every way to write a value has a place for it.
+fn wordings_hold_values(application: &Value) -> Result<(), CartridgeError> {
+    for one in application["wordings"].as_array().into_iter().flatten() {
+        let shows = text(one, "shows");
+        if !shows.is_empty() && !shows.contains("{0}") {
+            return Err(unsupported(
+                text(one, "element"),
+                format!("`shows` is `{shows}`: write `{{0}}` where the value goes"),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The model of the data the application sends, receives and gives its
@@ -326,8 +412,13 @@ fn policy(application: &Value) -> String {
         "object-src 'none'",
         "require-trusted-types-for 'script'",
     ];
+    // A worker starts from an address that the page's one policy has let
+    // through (`src/runtime/component.ts`); any other page has none.
     if workers {
         all.insert(6, "worker-src 'self'");
+        all.push("trusted-types application-worker");
+    } else {
+        all.push("trusted-types 'none'");
     }
     all.join("; ")
 }

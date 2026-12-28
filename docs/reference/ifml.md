@@ -26,8 +26,8 @@ Each row says one of:
 | Window, modal and modeless | planned | |
 | Menu | partly | the `flows` of a screen are its navigation; no menu has its own components |
 | View component | covered | `ViewComponent`, one of the kinds below |
-| List | covered | `ResultList` (what an operation answers), `ElementTable` and `OutlineList` (elements of the document), `HistoryList` (its versions) |
-| Details | covered | `DetailsView`: every value of what is selected |
+| List | covered | `ResultList` (what an operation answers), `ElementTable` and `OutlineList` (elements of the document, by the groups of an `ElementGrouping`), `HistoryList` (its versions) |
+| Details | covered | `DetailsView`: the values of what is selected; `VersionView`: those of the version itself |
 | Form, field, selection field | covered | `CommandForm`: its fields are the values of the command's class, with their ranges, lengths, choices and units; `SignInForm`, `WordsForm` |
 | Slot, prefilled field | partly | a field starts with the initial value of the model; prefilling it from the element selected is planned |
 | View component part | partly | the columns of a list, the fields of a form; each a value of a class, not an element of its own |
@@ -42,7 +42,7 @@ Each row says one of:
 | Submit event | covered | sending a form |
 | Event of a container or component | covered | a `NavigationFlow` (`event`), the events of an outside component |
 | System event | partly | somebody else's newer version, asked for now and then (`watches`); a session that ends |
-| Time event | planned | |
+| Time event | partly | what is still being made is asked for again until it is there (`VersionNote`) |
 | Landing event | covered | the address of the page says the screen and the document; it is followed only where the flow leads |
 | Jump event | planned | with landmarks |
 | Navigation flow | covered | a transition of the flow's state machine, and what offers it |
@@ -56,9 +56,9 @@ Each row says one of:
 
 | IFML | | In qed |
 | --- | --- | --- |
-| Activation expression | partly | `seen by`: which actors see a component; conditions on data are planned |
-| Context, user role | covered | the actors of the model and what the session says somebody is |
-| Context, device and position | partly | one layout for wide and narrow windows, by construction and not modelled |
+| Activation expression | partly | `seen by`: which actors see a component; `telling` and `fits`: for which selected elements a command is there; `locked`: a version nobody can change. No free expression |
+| Context, user role | covered | the actors of the model and what the session says somebody is, everywhere or team by team |
+| Context, device and position | partly | one layout for wide and narrow windows, by construction; the model says only which components get the room (`middle`) and which start folded |
 | Module, port | planned | a component used in several screens is written once for each today |
 | Domain model, domain concept | covered | the classes of the model the application uses |
 | Behaviour concept, dynamic behaviour | covered | the operations of the service |

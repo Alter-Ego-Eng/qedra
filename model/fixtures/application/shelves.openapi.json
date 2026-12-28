@@ -47,12 +47,75 @@
         "responses": { "200": { "description": "Done." } }
       }
     },
-    "/shelves/{id}": {
-      "get": { "operationId": "shelves_get", "responses": { "200": { "description": "A shelf." } } }
+    "/shelves/{shelfId}": {
+      "parameters": [
+        { "name": "shelfId", "in": "path", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 40 } }
+      ],
+      "get": {
+        "operationId": "shelves_get",
+        "summary": "One shelf.",
+        "parameters": [
+          { "name": "at_most", "in": "query", "description": "How many boards.", "schema": { "type": "integer", "minimum": 1, "maximum": 50 } },
+          { "name": "sorted", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } }
+        ],
+        "responses": {
+          "200": {
+            "description": "A shelf.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Shelf" } } }
+          }
+        }
+      },
+      "delete": { "operationId": "shelves_remove", "responses": { "200": { "description": "Done." } } }
+    },
+    "/shelves/{shelfId}/move": {
+      "post": {
+        "operationId": "shelves_move",
+        "parameters": [
+          { "$ref": "#/components/parameters/Shelf" },
+          { "name": "x-token", "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Move" } } } },
+        "responses": { "200": { "description": "Done." } }
+      }
+    },
+    "/shelves/{shelf}/find": {
+      "get": { "operationId": "shelves_find", "responses": { "200": { "description": "Done." } } }
+    },
+    "/shelves/twice/{shelf}": {
+      "post": {
+        "operationId": "shelves_twice",
+        "parameters": [{ "name": "shelf", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "type": "object", "properties": { "shelf": { "type": "string" } } } }
+          }
+        },
+        "responses": { "200": { "description": "Done." } }
+      }
+    },
+    "/shelves/among": {
+      "get": {
+        "operationId": "shelves_among",
+        "parameters": [
+          { "name": "ids", "in": "query", "required": true, "schema": { "type": "array", "items": { "type": "string" } } }
+        ],
+        "responses": { "200": { "description": "Done." } }
+      }
     }
   },
   "components": {
+    "parameters": {
+      "Shelf": { "name": "shelfId", "in": "path", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 40 } }
+    },
     "schemas": {
+      "Move": {
+        "type": "object",
+        "required": ["to_room"],
+        "properties": {
+          "to_room": { "type": "string", "maxLength": 40 },
+          "tell": { "type": "string", "format": "email", "maxLength": 254 }
+        }
+      },
       "Change": {
         "description": "What may be done to a shelf.",
         "oneOf": [

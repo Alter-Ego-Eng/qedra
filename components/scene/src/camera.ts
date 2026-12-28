@@ -195,27 +195,56 @@ export function planesThrough(
 }
 
 /** The camera, looking as it does, from where the whole box is seen. */
+/** A little room around what is shown whole. */
+const ROOM = 1.08;
+
+/**
+ * The camera nearest to a box that sees it whole, with what it sees in the
+ * middle of the view: in perspective that is not the centre of the box, whose
+ * near side is seen larger.
+ */
 export function fitted(camera: Camera, size: Size, box: Box): Camera {
-  const target = centreOf(box);
+  let target = centreOf(box);
   const frame = frameOf(camera);
   const tall = halfTangent(camera);
   const wide = (tall * size.width) / size.height;
   const flat = camera.projection === "Orthographic";
-  let distance = 0;
-  for (const corner of cornersOf(box)) {
-    const from = minus(corner, target);
-    const reach = Math.max(
-      Math.abs(dot(from, frame.right)) / wide,
-      Math.abs(dot(from, frame.up)) / tall,
-    );
-    distance = Math.max(distance, reach + (flat ? 0 : dot(from, frame.back)));
+  const corners = cornersOf(box);
+  const nearest = (): number => {
+    let distance = 0;
+    for (const corner of corners) {
+      const from = minus(corner, target);
+      const reach = Math.max(
+        Math.abs(dot(from, frame.right)) / wide,
+        Math.abs(dot(from, frame.up)) / tall,
+      );
+      distance = Math.max(distance, reach + (flat ? 0 : dot(from, frame.back)));
+    }
+    return distance;
+  };
+  let distance = nearest() * ROOM;
+  const rounds = flat ? 0 : 40;
+  for (let round = 0; round < rounds; round += 1) {
+    for (const side of [frame.right, frame.up]) {
+      let [least, most] = [Infinity, -Infinity];
+      for (const corner of corners) {
+        const from = minus(corner, target);
+        const depth = distance - dot(from, frame.back);
+        if (depth <= 0) continue;
+        const seen = dot(from, side) / depth;
+        [least, most] = [Math.min(least, seen), Math.max(most, seen)];
+      }
+      const off = ((least + most) / 2) * distance;
+      if (Number.isFinite(off)) target = add(target, times(side, off));
+    }
+    distance = nearest() * ROOM;
   }
-  // A little room around, and somewhere to stand for a single point.
+  // Somewhere to stand for a single point.
   const least = Math.max(1e-9, length(target) * 1e-9);
   return {
     ...camera,
     target,
-    distance: distance > least ? distance * 1.08 : Math.max(1, least),
+    distance: distance > least ? distance : Math.max(1, least),
   };
 }
 

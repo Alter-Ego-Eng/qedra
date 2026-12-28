@@ -61,6 +61,37 @@ fn an_operation_becomes_classes_and_an_instance() {
     assert_eq!(model, committed, "the fixture shelves.tuml is another");
 }
 
+/// Values in a path and a query, for all of a path or for one operation, are
+/// values of what it takes, with those of the body.
+#[test]
+fn values_in_an_address_are_values_of_what_it_takes() {
+    let out = lift(&[
+        "--operations",
+        "shelves_get",
+        "shelves_move",
+        "--model",
+        "Shelves",
+    ]);
+    let (model, notes) = (text(&out.stdout), text(&out.stderr));
+    assert!(out.status.success(), "{notes}");
+    for said in [
+        "A ShelvesGetRequest has:\n  - at most: optional integer from 1 to 50\n    > How many boards.\n  - shelf id: text of at least 1 and at most 40 characters\n",
+        "The ServiceOperation ShelvesGet has:\n> One shelf.\n  - path: \"/shelves/{shelfId}\"\n  - reading: true\n  - accepts: \"ShelvesGetRequest\"\n  - answers: \"Shelf\"",
+        "A ShelvesMoveRequest has:\n  - shelf id: text of at least 1 and at most 40 characters\n  - tell: optional email address\n  - tox room: text of at most 40 characters\n",
+        "  - path: \"/shelves/{shelfId}/move\"\n  - accepts: \"ShelvesMoveRequest\"\n",
+        "  - element: \"ShelvesGetRequest.shelfId\"\n  - name: \"shelfId\"",
+    ] {
+        assert!(model.contains(said), "{said}\n---\n{model}");
+    }
+    assert!(!model.contains("sorted"), "{model}");
+    for said in [
+        "`x-token` in the header is required",
+        "a list or an object in an address: left out",
+    ] {
+        assert!(notes.contains(said), "{said}\n---\n{notes}");
+    }
+}
+
 #[test]
 fn what_a_model_cannot_say_is_refused() {
     for (args, said) in [
@@ -69,8 +100,20 @@ fn what_a_model_cannot_say_is_refused() {
             "properties/anything: a value of any type",
         ),
         (
-            &["--operations", "shelves_get"],
-            "asks operations by `POST` only",
+            &["--operations", "shelves_remove"],
+            "reads by `GET` and does everything else by `POST`",
+        ),
+        (
+            &["--operations", "shelves_find"],
+            "`{shelf}` is no parameter of its path",
+        ),
+        (
+            &["--operations", "shelves_twice"],
+            "`shelf` is in the address and in the body",
+        ),
+        (
+            &["--operations", "shelves_among"],
+            "a list or an object has no place in an address",
         ),
         (
             &["--operations", "shelves_burn"],

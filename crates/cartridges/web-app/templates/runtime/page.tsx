@@ -8,16 +8,19 @@
 
 import {
   Component,
+  Fragment,
   type ReactNode,
   StrictMode,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { createRoot } from "react-dom/client";
-import { CommandFormPart, WordsFormPart } from "./commands.tsx";
+import { CommandFormPart, WordsFormPart, fitting } from "./commands.tsx";
 import type {
   Move,
   Shown,
@@ -32,20 +35,24 @@ import {
   DetailsViewPart,
   ElementTablePart,
   HistoryListPart,
-  OutlineListPart,
   ResultListPart,
+  VersionViewPart,
   Waiting,
 } from "./lists.tsx";
+import { OutlineListPart, levelsOf } from "./outline.tsx";
 import { OutsideViewPart } from "./outside.tsx";
 import { type Client, client } from "./service.ts";
 import {
   type Page,
   PageContext,
+  type Sheet,
   SheetContext,
+  lockOf,
+  notesOf,
   useDocument,
   usePage,
 } from "./state.ts";
-import { listOf, recordOf, textOf } from "./values.ts";
+import { has, listOf, recordOf, textOf } from "./values.ts";
 import { type Speech, speech } from "./words.ts";
 
 /** Where somebody is in the flow. */
@@ -88,13 +95,24 @@ const screenOf = (
 ): ViewContainer | undefined =>
   application.screens.find((one) => one.state === state);
 
-/** The actors somebody is: those the session names, and what they are kinds
- * of. */
+/** Somebody, with the actors they are: everywhere, or in each team. */
+interface Person {
+  readonly name: string;
+  readonly actors: ReadonlySet<string>;
+  readonly inside: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+/** The actors that the service names, and what they are kinds of. */
 function actorsOf(
   application: WebApplication,
   roles: readonly unknown[],
 ): ReadonlySet<string> {
-  const all = new Set(roles.map(String));
+  const { actors } = application.service;
+  const all = new Set(
+    roles.map(
+      (role) => actors.find((one) => one.name === role)?.actor ?? String(role),
+    ),
+  );
   for (const role of all) {
     const general = application.actors[role];
     if (typeof general === "string") all.add(general);
@@ -102,9 +120,23 @@ function actorsOf(
   return all;
 }
 
-interface Person {
-  readonly name: string;
-  readonly actors: ReadonlySet<string>;
+function personIn(application: WebApplication, answer: unknown): Person {
+  const { personName, roles, rolesInside, rolesFor } = application.service;
+  const inside = new Map<string, ReadonlySet<string>>();
+  if (roles !== null && rolesInside !== null && rolesFor !== null) {
+    for (const one of listOf(answer, rolesInside)) {
+      const actors = actorsOf(application, listOf(one, roles));
+      inside.set(textOf(one, rolesFor), actors);
+    }
+  }
+  return {
+    name: textOf(answer, personName),
+    actors:
+      roles === null || rolesInside !== null
+        ? new Set([...inside.values()].flatMap((one) => [...one]))
+        : actorsOf(application, listOf(answer, roles)),
+    inside,
+  };
 }
 
 type Session =
@@ -185,6 +217,8 @@ function body(part: ViewComponent): ReactNode {
       return <OutlineListPart part={part} />;
     case "DetailsView":
       return <DetailsViewPart part={part} />;
+    case "VersionView":
+      return <VersionViewPart part={part} />;
     case "CommandForm":
       return <CommandFormPart part={part} />;
     case "WordsForm":
@@ -196,25 +230,213 @@ function body(part: ViewComponent): ReactNode {
   }
 }
 
+const isSeen = (
+  { seenBy }: ViewComponent,
+  actors: ReadonlySet<string>,
+): boolean => seenBy.length === 0 || seenBy.some((actor) => actors.has(actor));
+
+const isCommand = ({ is }: ViewComponent): boolean =>
+  is === "CommandForm" || is === "WordsForm";
+
+/** Whether somebody sees a command of a screen, if it has any. */
+function mayCommand(
+  screen: ViewContainer,
+  actors: ReadonlySet<string>,
+): boolean {
+  const commands = screen.components.filter(isCommand);
+  return commands.length === 0 || commands.some((one) => isSeen(one, actors));
+}
+
+function Part({ part }: { readonly part: ViewComponent }): ReactNode {
+  const { speech } = usePage();
+  return (
+    <section
+      className={`part ${part.is}`}
+      aria-labelledby={`part-${part.id}`}
+      // It may be too long for its place, and is then moved with the keyboard.
+      tabIndex={part.is === "VersionView" ? 0 : undefined}
+    >
+      <h2 id={`part-${part.id}`}>{speech.named(part.id)}</h2>
+      <Contained speech={speech}>{body(part)}</Contained>
+    </section>
+  );
+}
+
+/** Where a window is too narrow for panels beside the middle. */
+const NARROW = "(max-width: 64rem)";
+
+function useNarrow(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = window.matchMedia(NARROW);
+      query.addEventListener("change", changed);
+      return () => {
+        query.removeEventListener("change", changed);
+      };
+    },
+    () => window.matchMedia(NARROW).matches,
+  );
+}
+
+/** Whether a part has anything to say now that no other part says. */
+function says(
+  part: ViewComponent,
+  screen: ViewContainer,
+  sheet: Sheet | null,
+): boolean {
+  if (sheet === null) return true;
+  const { version } = sheet;
+  if (part.is === "VersionView") {
+    return part.values.some((name) => has(version, name));
+  }
+  if (part.is !== "OutlineList" || part.naming) return true;
+  const [own] = levelsOf(part, version);
+  return !screen.components.some(
+    (one) =>
+      one.is === "OutlineList" &&
+      one.naming &&
+      one.elements === part.elements &&
+      levelsOf(one, version)[0] === own,
+  );
+}
+
+/** A part beside the middle, which folds to its title. */
+function Panel({ part }: { readonly part: ViewComponent }): ReactNode {
+  const { speech } = usePage();
+  // Where there is little room, only what is selected is open at first.
+  const [open, setOpen] = useState(
+    () =>
+      !part.folded &&
+      (part.is === "DetailsView" || !window.matchMedia(NARROW).matches),
+  );
+  const id = `part-${part.id}`;
+  return (
+    <section className={`panel ${part.is}`} aria-labelledby={id}>
+      <h2>
+        <button
+          type="button"
+          className="turn"
+          id={id}
+          aria-expanded={open}
+          aria-controls={`${id}-body`}
+          onClick={() => {
+            setOpen(!open);
+          }}
+        >
+          {speech.named(part.id)}
+        </button>
+      </h2>
+      <div
+        id={`${id}-body`}
+        className="body"
+        hidden={!open}
+        // It may be too long for its place, and is then moved with the keyboard.
+        tabIndex={part.is === "VersionView" ? 0 : undefined}
+      >
+        <Contained speech={speech}>{body(part)}</Contained>
+      </div>
+    </section>
+  );
+}
+
 function Parts({ screen }: { readonly screen: ViewContainer }): ReactNode {
   const { speech, actors } = usePage();
+  const sheet = useContext(SheetContext);
+  const lock = sheet === null ? null : lockOf(sheet.document, sheet.version);
+  const narrow = useNarrow();
+  const { middle } = screen;
+  const shown = (parts: readonly ViewComponent[]): ReactNode => {
+    const commands = parts.filter(isCommand);
+    // Why there are no commands is said where they would be.
+    const first = commands[0];
+    const may = lock === null && mayCommand(screen, actors);
+    const now = commands.filter(
+      (one) =>
+        may &&
+        isSeen(one, actors) &&
+        (one.is !== "CommandForm" || sheet === null || fitting(one, sheet)),
+    );
+    const waits =
+      may &&
+      !now.some((one) => one.is === "CommandForm") &&
+      commands.some((one) => one.is === "CommandForm" && isSeen(one, actors));
+    const why =
+      lock ??
+      (may ? (waits ? speech.say("fitting") : null) : speech.say("readOnly"));
+    return parts.map((part) => (
+      <Fragment key={part.id}>
+        {part === first && why !== null ? (
+          <p className={waits ? "why-not quiet" : "why-not"}>{why}</p>
+        ) : null}
+        {isCommand(part) ? (
+          now.includes(part) ? (
+            middle.length > 0 ? (
+              <Panel part={part} />
+            ) : (
+              <Part part={part} />
+            )
+          ) : null
+        ) : !isSeen(part, actors) ||
+          !says(part, screen, sheet) ? null : middle.length > 0 &&
+          (!middle.includes(part.id) || part.folded) ? (
+          <Panel part={part} />
+        ) : (
+          <Part part={part} />
+        )}
+      </Fragment>
+    ));
+  };
+  if (middle.length === 0) {
+    return <div className="parts">{shown(screen.components)}</div>;
+  }
+  const at = screen.components.findIndex((one) => middle.includes(one.id));
+  const beside = screen.components.filter((one) => !middle.includes(one.id));
+  const before = screen.components.slice(0, at);
+  const after = beside.filter((one) => !before.includes(one));
+  const [large, ...others] = middle.flatMap(
+    (id) => screen.components.find((one) => one.id === id) ?? [],
+  );
+  const place = (
+    name: string,
+    parts: readonly ViewComponent[],
+    more?: readonly ViewComponent[],
+  ): ReactNode =>
+    parts.length === 0 ? null : (
+      <div key={name} className={name}>
+        {shown(parts)}
+        {more ? shown(more) : null}
+      </div>
+    );
+  // The order is that of reading, and of the keyboard. Where the window is
+  // narrow, what is selected and what can be done with it come right below.
+  const view = large ? [large] : [];
   return (
-    <div className="parts">
-      {screen.components
-        .filter(
-          ({ seenBy }) =>
-            seenBy.length === 0 || seenBy.some((actor) => actors.has(actor)),
-        )
-        .map((part) => (
-          <section
-            key={part.id}
-            className={`part ${part.is}`}
-            aria-labelledby={`part-${part.id}`}
-          >
-            <h2 id={`part-${part.id}`}>{speech.named(part.id)}</h2>
-            <Contained speech={speech}>{body(part)}</Contained>
-          </section>
-        ))}
+    <div className="bench">
+      {narrow
+        ? [
+            place("middle", view),
+            place("side end", after),
+            place("side start", before),
+            place("others", others),
+          ]
+        : [
+            place("middle", view, others),
+            place("side start", before),
+            place("side end", after),
+          ]}
+    </div>
+  );
+}
+
+/** The places of a screen that is not there yet, so that nothing moves when
+ * it is. */
+function Awaited({ screen }: { readonly screen: ViewContainer }): ReactNode {
+  if (screen.middle.length === 0) return null;
+  return (
+    <div className="bench awaited" aria-hidden="true">
+      <div className="middle" />
+      <div className="side start" />
+      <div className="side end" />
     </div>
   );
 }
@@ -245,43 +467,74 @@ function DocumentScreen({
   readonly document: VersionedDocument;
   readonly id: string;
 }): ReactNode {
-  const { speech } = usePage();
-  const { outcome, again, sheet, newer, stale } = useDocument(document, id);
+  const page = usePage();
+  const { speech, inside } = page;
+  const { owner } = document;
+  /** The actors the person is for this document: those of its team. */
+  const actorsFor = (version: object): ReadonlySet<string> =>
+    owner === null
+      ? page.actors
+      : (inside.get(textOf(version, owner)) ?? new Set());
+  const { outcome, again, sheet, newer, stale } = useDocument(
+    document,
+    id,
+    (version) =>
+      lockOf(document, version) === null &&
+      mayCommand(screen, actorsFor(version)),
+  );
   if (sheet === null) {
     return (
       <>
-        <Heading text={speech.named(screen.id)} />
-        <Waiting outcome={outcome} again={again} />
+        <div className="bar">
+          <Heading text={speech.named(screen.id)} />
+          {outcome === null ? <Waiting outcome={null} again={again} /> : null}
+        </div>
+        {outcome === null ? (
+          <Awaited screen={screen} />
+        ) : (
+          <Waiting outcome={outcome} again={again} />
+        )}
       </>
     );
   }
+  const { version } = sheet;
   const name =
     document.called === null
       ? speech.named(screen.id)
-      : textOf(sheet.version, document.called);
+      : textOf(version, document.called);
   return (
-    <SheetContext value={sheet}>
-      <Heading text={name} />
-      <p>
-        {speech.say("version", sheet.number)} ·{" "}
-        {sheet.selection.length === 0
-          ? speech.say("nothingSelected")
-          : speech.say("selected", sheet.selection.length)}
-      </p>
-      {newer === null && !stale ? null : (
-        <div className="notice">
-          <p>
-            {newer === null
-              ? speech.say("outdated")
-              : speech.say("newer", newer, sheet.number)}
+    <PageContext value={{ ...page, actors: actorsFor(version) }}>
+      <SheetContext value={sheet}>
+        <div className="bar">
+          <Heading text={name} />
+          <p className="quiet">
+            {speech.say("version", sheet.number)} ·{" "}
+            {sheet.selection.length === 0
+              ? speech.say("nothingSelected")
+              : speech.say("selected", sheet.selection.length)}
           </p>
-          <button type="button" onClick={again}>
-            {speech.say("showNewer")}
-          </button>
+          {sheet.did === "" ? null : <p className="did">{sheet.did}</p>}
+          {notesOf(document, version).map((note) => (
+            <p key={note.says} className="quiet" role="status">
+              {speech.named(note.says)}
+            </p>
+          ))}
         </div>
-      )}
-      <Parts screen={screen} />
-    </SheetContext>
+        {newer || stale ? (
+          <div className="notice">
+            <p>
+              {newer
+                ? speech.say("newer", sheet.number)
+                : speech.say("outdated")}
+            </p>
+            <button type="button" onClick={again}>
+              {speech.say("showNewer")}
+            </button>
+          </div>
+        ) : null}
+        <Parts screen={screen} />
+      </SheetContext>
+    </PageContext>
   );
 }
 
@@ -329,7 +582,7 @@ function Ways({ screen }: { readonly screen: ViewContainer }): ReactNode {
                     outcome.is === "failed"
                       ? speech.say(outcome.why)
                       : outcome.is === "refused"
-                        ? speech.say("refused", outcome.reason)
+                        ? outcome.reason
                         : null;
                   if (why !== null) {
                     announce(why);
@@ -417,21 +670,12 @@ function Application({
   );
 
   const begin = useCallback(async () => {
-    const { session: asks, personName, roles, signedIn } = application.service;
+    const { session: asks, signedIn } = application.service;
     setSession({ is: "unknown" });
     const outcome = await service.ask(asks, {});
     if (outcome.is === "done") {
-      const { answer } = outcome;
-      setSession({
-        is: "somebody",
-        person: {
-          name: textOf(answer, personName),
-          actors: actorsOf(
-            application,
-            roles === null ? [] : listOf(answer, roles),
-          ),
-        },
-      });
+      const person = personIn(application, outcome.answer);
+      setSession({ is: "somebody", person });
       const move = application.moves.find(
         (one) => one.state === application.start && one.event === signedIn,
       );
@@ -463,17 +707,18 @@ function Application({
     };
   }, [somebody, visit, go, home]);
 
-  const actors = session.is === "somebody" ? session.person.actors : null;
+  const person = session.is === "somebody" ? session.person : null;
   const page = useMemo<Page>(
     () => ({
       shown,
       client: service,
       speech: words,
-      actors: actors ?? new Set(),
+      actors: person?.actors ?? new Set(),
+      inside: person?.inside ?? new Map(),
       happen,
       announce,
     }),
-    [shown, service, words, actors, happen],
+    [shown, service, words, person, happen],
   );
   const screen = screenOf(application, place.state);
   return (
@@ -484,7 +729,9 @@ function Application({
       <header>
         <p className="title">{words.named(application.id)}</p>
         {session.is === "somebody" ? (
-          <p>{words.say("signedInAs", session.person.name)}</p>
+          <p className="quiet">
+            {words.say("signedInAs", session.person.name)}
+          </p>
         ) : null}
         {somebody && screen ? (
           <nav aria-label={words.named(application.id)}>
@@ -492,9 +739,15 @@ function Application({
           </nav>
         ) : null}
       </header>
-      <main id="content" tabIndex={-1}>
+      <main
+        id="content"
+        tabIndex={-1}
+        className={`screen${screen?.middle.length ? " whole-window" : ""}${place.state === application.start ? " first" : ""}`}
+      >
         {session.is === "unknown" ? (
-          <p role="status">{words.say("loading")}</p>
+          <p className="waiting" role="status">
+            {words.say("loading")}
+          </p>
         ) : session.is === "failed" ? (
           <Waiting
             outcome={session}

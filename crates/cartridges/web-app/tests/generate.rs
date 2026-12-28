@@ -133,9 +133,110 @@ fn what_an_application_gets_wrong_is_refused() {
             "`room` is no list of objects of a version",
         ),
         (
-            "group: \"floor\"",
-            "group: \"storey\"",
+            "value: \"floor\"",
+            "value: \"storey\"",
             "`storey`, which is no value of an element",
+        ),
+        (
+            "list: \"floors\"",
+            "list: \"storeys\"",
+            "`storeys` is no list of objects of a version",
+        ),
+        (
+            "shown: \"shown\"",
+            "shown: \"seen\"",
+            "is no value of a group",
+        ),
+        (
+            "groupings: Uses\n  - naming",
+            "groupings: Nothing\n  - naming",
+            "by a grouping that is not one of theirs",
+        ),
+        (
+            "path: \"/plans/{plan}/version\"",
+            "path: \"/plans/{id}/version\"",
+            "`{id}` in its path is no single value of what it takes",
+        ),
+        (
+            "path: \"/plans/{plan}/version\"",
+            "path: \"/plans/{plan/version\"",
+            "has a `{` alone",
+        ),
+        (
+            "  - path: \"/plans/{plan}/changes\"\n",
+            "  - path: \"/plans/{plan}/changes\"\n  - reading: true\n",
+            "an address has no place for a list or an object: `change`",
+        ),
+        (
+            "  - path: \"/plans/undo\"\n",
+            "  - path: \"/plans/undo\"\n  - reading: true\n",
+            "an operation that changes it is said to be only `reading`",
+        ),
+        ("  - roles for: \"team\"\n", "", "write both, or neither"),
+        (
+            "actor: \"Drafter\"",
+            "actor: \"Owner\"",
+            "no actor of the model is called `Owner`",
+        ),
+        (
+            "locked: \"locked\"",
+            "locked: \"shut\"",
+            "`shut`, which is no value of a version",
+        ),
+        (
+            "done: \"done\"",
+            "done: \"what\"",
+            "`what`, which is no value of what a change answers",
+        ),
+        (
+            "  - value: \"stage\"\n  - among: \"Drawing\"",
+            "  - value: \"phase\"\n  - among: \"Drawing\"",
+            "`phase`, which is no value of a version",
+        ),
+        (
+            "element: \"Use.Bath\"",
+            "element: \"Use.Cellar\"",
+            "`Use.Cellar` is nothing the page has a word for",
+        ),
+        (
+            "shows: \"no. {0}\"",
+            "shows: \"no. {1}\"",
+            "write `{0}` where the value goes",
+        ),
+        (
+            "says: \"cm\"",
+            "says: \"cm\"\n  - shows: \"{0} cm\"",
+            "this is none",
+        ),
+        (
+            "differences: \"width\" and \"use\"",
+            "differences: \"width\" and \"colour\"",
+            "`colour`, which is no value of an element",
+        ),
+        (
+            "telling: \"use\"",
+            "telling: \"kind\"",
+            "`kind`, which is no value of an element",
+        ),
+        (
+            "  - telling: \"use\"\n",
+            "",
+            "write both, with `elements`, or neither",
+        ),
+        (
+            "\"left out\" and \"terms\"",
+            "\"left out\" and \"price\"",
+            "`price`, which is no value of a version",
+        ),
+        (
+            "more: \"more\"",
+            "more: \"older\"",
+            "`older`, which is no value of what it loads",
+        ),
+        (
+            "middle: HouseModel, Drawing",
+            "middle: AddressForm, Drawing",
+            "one of its components",
         ),
         (
             "columns: \"name\", \"use\"",
@@ -143,8 +244,8 @@ fn what_an_application_gets_wrong_is_refused() {
             "`height`, which is no value of an element",
         ),
         (
-            "columns: \"name\", \"version\"",
-            "columns: \"title\", \"version\"",
+            "columns: \"name\", \"team\"",
+            "columns: \"title\", \"team\"",
             "`title`, which is no value of a row",
         ),
         (
@@ -164,7 +265,7 @@ fn what_an_application_gets_wrong_is_refused() {
             "its screen has none",
         ),
         (
-            "  - roles: \"roles\"\n",
+            "  - roles: \"may\"\n",
             "",
             "the service does not say what somebody is",
         ),
@@ -232,8 +333,8 @@ fn what_an_application_gets_wrong_is_refused() {
 fn an_input_without_a_value_is_refused() {
     let (planner, plans) = example();
     let plans = plans.replace(
-        "A PlanViewInputs has:\n> What the drawing of a plan is given.\n",
-        "A PlanViewInputs has:\n> What the drawing of a plan is given.\n  - scale: integer from 1 to 100\n",
+        "A PlanViewInputs has:\n> What a view of a plan is given: the drawing, and the model of the house.\n",
+        "A PlanViewInputs has:\n> What a view of a plan is given: the drawing, and the model of the house.\n  - scale: integer from 1 to 100\n",
     );
     let e = run(&composed(&planner, &plans, None))
         .unwrap_err()
@@ -257,17 +358,46 @@ fn the_policy_is_strict() {
         )
     };
     let (html, headers) = page(&planner);
-    for loose in ["unsafe", "*", "http", "blob:", "data:", "worker-src"] {
+    for loose in ["unsafe", "*", "http", "blob:", "data:"] {
         let policy = html.split("content=\"default-src").nth(1).unwrap();
         let policy = policy.split('"').next().unwrap();
         assert!(!policy.contains(loose), "{loose}: {policy}");
     }
     assert!(headers.contains("frame-ancestors 'none'"));
-    let with = planner.replace(
-        "  - commands: \"PlanViewCommand\"\n",
-        "  - commands: \"PlanViewCommand\"\n  - workers: true\n",
-    );
-    assert!(page(&with).0.contains("worker-src 'self'"));
+    // One of its components starts a worker, by the page's one policy.
+    assert!(html.contains("worker-src 'self'"));
+    assert!(headers.contains("trusted-types application-worker"));
+    let without = page(&planner.replace("  - workers: true\n", "")).0;
+    assert!(!without.contains("worker-src"));
+    assert!(without.contains("trusted-types 'none'"));
+}
+
+/// The files may be served under a path, and no other text gets there.
+#[test]
+fn the_files_have_a_path() {
+    let (planner, plans) = example();
+    let model = composed(&planner, &plans, None);
+    let built = |at: &str| {
+        let profile = format!("{}\nserved_at = \"{at}\"\n", read("profiles/web.toml"));
+        let profile = Profile::parse(&profile).unwrap();
+        let mut out = Emitter::default();
+        let input = Input {
+            used: &[],
+            model: &model,
+            profile: "web",
+            platform: None,
+            cartridges: &["web-app".to_string()],
+            settings: Some(&profile),
+        };
+        WebApp
+            .run(&input, &mut out)
+            .map(|()| out.files()["vite.config.ts"].clone())
+    };
+    assert!(built("/plans/").unwrap().contains("base: \"/plans/\","));
+    for wrong in ["plans/", "/plans", "//plans/", "https://a.b/", "/a b/"] {
+        let e = built(wrong).unwrap_err().to_string();
+        assert!(e.contains("write a path of letters"), "{wrong}: {e}");
+    }
 }
 
 /// Tokens of the model replace ours, and a pair the page draws that nobody

@@ -7,6 +7,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   color-scheme: light dark;
 }
@@ -70,9 +74,15 @@ nav ul {
 main {
   display: grid;
   gap: var(--space-medium);
-  max-width: 100rem;
+  max-width: 80rem;
   margin-inline: auto;
   padding: var(--space-medium);
+}
+
+/* The first screen has one thing to do. */
+main.first {
+  max-width: 28rem;
+  padding-block-start: 12vh;
 }
 
 :focus-visible {
@@ -99,13 +109,26 @@ main:focus-visible {
   top: var(--space-small);
 }
 
-.heard {
+.heard,
+.unseen {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-medium);
+  min-width: 0;
+}
+
+.bar h1 {
+  overflow-wrap: anywhere;
 }
 
 .parts {
@@ -132,11 +155,223 @@ main:focus-visible {
   grid-column: 1 / -1;
 }
 
-.outside {
+.frame {
   position: relative;
   height: min(60vh, 32rem);
+}
+
+.outside {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   border: 1px solid var(--color-line);
+}
+
+.over {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 0;
+  color: var(--color-quiet);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* A screen around what is in its middle: on a narrow window one below the
+   other, each panel folded to its title. */
+.bench {
+  display: grid;
+  gap: var(--space-small);
+  min-width: 0;
+}
+
+.middle,
+.others {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-small);
+  min-width: 0;
+}
+
+.side {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.awaited .middle {
+  min-height: 60dvh;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.bench > .middle > .OutsideView:first-child {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+}
+
+.middle > .OutsideView:first-child > h2,
+.middle > .OutsideView:first-child > .instead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.middle > .OutsideView:first-child .frame {
+  height: 60dvh;
+}
+
+.middle > .OutsideView:first-child .outside {
+  border: 0;
+}
+
+.middle > .OutsideView:first-child > [role="alert"] {
+  padding: var(--space-medium);
+}
+
+.middle > .OutsideView:first-child > .offers {
+  position: absolute;
+  inset-block-start: var(--space-small);
+  inset-inline-start: var(--space-small);
+  gap: 0.25rem;
+}
+
+.offers button {
+  min-height: 2rem;
+  padding-inline: var(--space-small);
+  border-color: var(--color-line);
+}
+
+/* What is said of the whole version keeps to a few lines under the view, and
+   is moved by itself. */
+.middle > .VersionView {
+  flex: none;
+  max-height: 8.5rem;
+  overflow-y: auto;
+}
+
+.middle > .VersionView > h2 {
+  font-size: var(--size-text);
+}
+
+/* The one list of a screen has the title of the screen. */
+.parts > .ResultList:only-child > h2 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.panel + .panel,
+.why-not + .panel,
+.panel + .why-not {
+  border-top: 1px solid var(--color-line);
+}
+
+.middle > .panel,
+.others > .panel {
+  flex: none;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.middle > .panel > .body {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.panel h2 {
+  font-size: var(--size-text);
+}
+
+.panel > .body {
+  display: grid;
+  gap: var(--space-small);
+  padding: 0 var(--space-medium) var(--space-medium);
+}
+
+.panel > h2 > .turn {
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: var(--space-medium);
+  font-weight: 600;
+}
+
+.why-not {
+  padding: var(--space-small) var(--space-medium);
+}
+
+.did::before {
+  content: "✓ ";
+  color: var(--color-accent);
+}
+
+@media (min-width: 64.0625rem) {
+  /* The window is filled, and each column moves by itself. */
+  #application:has(> .whole-window) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  .whole-window {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-small);
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    padding: var(--space-small) var(--space-medium) var(--space-medium);
+  }
+
+  .bench {
+    flex: 1;
+    grid-template-areas: "start middle end";
+    grid-template-columns: 18rem minmax(0, 1fr) 21rem;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .bench:not(:has(> .start)) {
+    grid-template-areas: "middle end";
+    grid-template-columns: minmax(0, 1fr) 21rem;
+  }
+
+  .bench:not(:has(> .end)) {
+    grid-template-areas: "start middle";
+    grid-template-columns: 18rem minmax(0, 1fr);
+  }
+
+  .middle {
+    grid-area: middle;
+    overflow-y: auto;
+  }
+
+  .start {
+    grid-area: start;
+  }
+
+  .end {
+    grid-area: end;
+  }
+
+  .side {
+    overflow-y: auto;
+  }
+
+  .bench > .middle > .OutsideView:first-child {
+    flex: 1 0 min(28rem, 70%);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .middle > .OutsideView:first-child .frame {
+    height: 100%;
+  }
 }
 
 .scroll {
@@ -168,19 +403,99 @@ ul {
   padding-inline-start: var(--space-medium);
 }
 
-.outline ul {
+.OutlineList ul {
+  padding-inline-start: 0;
   list-style: none;
 }
 
-.outline {
-  padding: 0;
-  list-style: none;
+.OutlineList li ul {
+  padding-inline-start: 1.25rem;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+}
+
+.group.away .name {
+  color: var(--color-quiet);
+}
+
+.OutlineList li:has(> .pick) {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.OutlineList .note {
+  flex: none;
+}
+
+.group .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.group > .name,
+.group > .turn {
+  flex: 1;
+}
+
+.group input[type="checkbox"] {
+  flex: none;
+  width: 1.125rem;
+  min-height: 1.125rem;
+  margin: 0.1875rem;
+}
+
+.count {
+  color: var(--color-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+dl {
+  display: grid;
+  gap: 0.25rem;
 }
 
 dl > div {
   display: grid;
-  grid-template-columns: 9rem 1fr;
+  grid-template-columns: minmax(6rem, 2fr) 3fr;
   gap: var(--space-small);
+}
+
+.whole-version > div {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.whole-version {
+  gap: var(--space-small);
+}
+
+.facts {
+  padding: 0;
+  list-style: none;
+}
+
+.history {
+  display: grid;
+  gap: var(--space-small);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history > li {
+  padding-inline-start: var(--space-small);
+  overflow-wrap: anywhere;
+}
+
+.history .why {
+  font-style: italic;
 }
 
 dt {
@@ -269,9 +584,47 @@ button.link {
   text-decoration: underline;
 }
 
-button.pick {
-  min-height: 2rem;
-  margin-block: 0.125rem;
+button.pick,
+button.turn {
+  max-width: 100%;
+  min-height: 1.75rem;
+  padding: 0.125rem var(--space-small);
+  border-color: transparent;
+  background: none;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+button.turn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding-inline-start: 0.25rem;
+}
+
+button.turn::before {
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  content: "";
+  rotate: -45deg;
+}
+
+button.turn[aria-expanded="true"]::before {
+  rotate: 45deg;
+}
+
+button.pick:hover,
+button.turn:hover {
+  border-color: var(--color-line);
+}
+
+button.pick[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
 }
 
 .actions {
@@ -281,7 +634,8 @@ button.pick {
 }
 
 .help,
-.note {
+.note,
+.quiet {
   color: var(--color-quiet);
 }
 
@@ -302,4 +656,51 @@ button.pick {
   border: 2px solid var(--color-accent);
   border-radius: var(--radius-card);
   background: var(--color-card);
+}
+
+.stopped {
+  display: grid;
+  gap: var(--space-small);
+  justify-items: start;
+}
+
+.waiting {
+  color: var(--color-quiet);
+}
+
+@media (max-width: 40rem) {
+  /* A row of a list is a card, with the name of each value in it. */
+  .ResultList .scroll thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .ResultList table,
+  .ResultList tbody,
+  .ResultList tr,
+  .ResultList th,
+  .ResultList td {
+    display: block;
+  }
+
+  .ResultList tr {
+    padding-block: var(--space-small);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .ResultList th,
+  .ResultList td {
+    padding: 0.125rem 0;
+    border: 0;
+    text-align: start;
+  }
+
+  .ResultList td:empty {
+    display: none;
+  }
+
+  .ResultList td::before {
+    content: attr(data-label) ": ";
+    color: var(--color-quiet);
+  }
 }

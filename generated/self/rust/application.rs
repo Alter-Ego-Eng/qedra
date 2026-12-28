@@ -23,6 +23,10 @@ pub const DECLARED: &[&str] = &[
     "ViewContainer",
     "NavigationFlow",
     "ViewComponent",
+    "Wording",
+    "ActorName",
+    "VersionNote",
+    "ElementGrouping",
 ];
 
 /// An application in a browser over the operations of a service. There is
@@ -42,11 +46,13 @@ pub struct WebApplication {
     pub documents: Vec<VersionedDocument>,
     pub outside_components: Vec<OutsideComponent>,
     pub screens: Vec<ViewContainer>,
+    /// Words for what the names of the model do not say well.
+    pub wordings: Vec<Wording>,
 }
 
 /// A service that something else implements, behind the page's own domain:
-/// each operation is a `POST` of one object that answers one object. Who is
-/// signed in is the service's to know, by a cookie that the page cannot read.
+/// each operation takes one object and answers one object. Who is signed in is
+/// the service's to know, by a cookie that the page cannot read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct OutsideService {
@@ -60,10 +66,20 @@ pub struct OutsideService {
     pub signed_in: String,
     /// The value of the session that names the person.
     pub person_name: String,
-    /// The value of the session that lists the actors the person is.
+    /// The value of the session that lists the actors the person is; with
+    /// `roles inside`, the value of each object of that list.
     pub roles: Option<String>,
+    /// The value of the session that lists objects, one for each team, or
+    /// other place, in which somebody has roles of their own.
+    pub roles_inside: Option<String>,
+    /// The value of such an object that says which team: on the screen of a
+    /// document, only the roles for its `owner` count.
+    pub roles_for: Option<String>,
+    /// What the service calls the actors, when not as the model does.
+    pub actors: Vec<ActorName>,
     /// The value of the session sent back in a header with each operation,
-    /// against forged requests. The page keeps it in memory only.
+    /// that is no reading, against forged requests. The page keeps it in memory
+    /// only.
     pub token: Option<String>,
     pub token_header: String,
     /// The class of the answer to what the service refuses.
@@ -97,7 +113,13 @@ pub struct WireName {
 pub struct ServiceOperation {
     /// The name of the instance, unless it says another.
     pub id: Option<Id>,
+    /// After the path of the service. `{name}` stands for a value of what it
+    /// takes, by its name in JSON, which is then sent there and nowhere else.
     pub path: String,
+    /// Whether it only reads and changes nothing: it is a `GET`, and what it
+    /// takes that is not in its path is in the query of its address. Any other
+    /// is a `POST` of one object.
+    pub reading: bool,
     pub accepts: Option<String>,
     pub answers: Option<String>,
 }
@@ -138,6 +160,20 @@ pub struct VersionedDocument {
     pub elements: Vec<ElementList>,
     /// How the service refuses a command for a version that is not the latest.
     pub outdated_status: i64,
+    /// The value that numbers a version for people, where `version` is only
+    /// to be compared.
+    pub numbered: Option<String>,
+    /// The value of a version that says whose it is (`roles for`).
+    pub owner: Option<String>,
+    /// The value of a version that says, in a sentence, why nobody can change
+    /// it: the page says so where the commands would be. None in it: it can be
+    /// changed.
+    pub locked: Option<String>,
+    /// The value of what a change answers that says what was done, in words.
+    /// When a change answers something else than a version, the page opens the
+    /// document again.
+    pub done: Option<String>,
+    pub notes: Vec<VersionNote>,
 }
 
 /// A list of a version whose objects somebody selects. The selection is one
@@ -153,11 +189,13 @@ pub struct ElementList {
     pub key: String,
     /// The value that names it to a person.
     pub label: String,
-    /// The value by which elements are listed together, shown and hidden.
-    pub group: Option<String>,
     /// What a component calls these elements, when it names an element by its
     /// kind and its identifier.
     pub kind: Option<String>,
+    pub groupings: Vec<ElementGrouping>,
+    /// Values that tell apart elements with one name. They are added to it, in
+    /// this order, until the names differ; where nothing does, a number.
+    pub differences: Vec<String>,
 }
 
 /// Something drawn by code written elsewhere: a plan, a map, a scene. Three
@@ -193,6 +231,11 @@ pub struct ViewContainer {
     pub document: Option<Id>,
     pub components: Vec<ViewComponent>,
     pub flows: Vec<NavigationFlow>,
+    /// Those of its components that get the room of the window, the first the
+    /// most of it, as a drawing does. The components before them stand at the
+    /// start, as panels, those after them at the end; where the window is
+    /// narrow, all are below, folded. None: they stand side by side.
+    pub middle: Vec<Id>,
 }
 
 /// A way to another screen: an event of the person, and what it leads to.
@@ -216,6 +259,7 @@ pub enum ViewComponent {
         id: Option<Id>,
         title: String,
         seen_by: Vec<String>,
+        folded: bool,
         asks: Id,
         sent: String,
     },
@@ -224,6 +268,7 @@ pub enum ViewComponent {
         id: Option<Id>,
         title: String,
         seen_by: Vec<String>,
+        folded: bool,
         loads: Id,
         list: String,
         columns: Vec<String>,
@@ -236,6 +281,7 @@ pub enum ViewComponent {
         id: Option<Id>,
         title: String,
         seen_by: Vec<String>,
+        folded: bool,
         elements: Id,
         columns: Vec<String>,
     },
@@ -245,14 +291,20 @@ pub enum ViewComponent {
         id: Option<Id>,
         title: String,
         seen_by: Vec<String>,
+        folded: bool,
         elements: Id,
+        groupings: Vec<Id>,
+        naming: bool,
+        empty: String,
     },
     /// Every value of what is selected.
     DetailsView {
         id: Option<Id>,
         title: String,
         seen_by: Vec<String>,
+        folded: bool,
         empty: String,
+        values: Vec<String>,
     },
     /// One command of the closed set, given for what is selected: a control for
     /// each value, with its range, its length, its choices and its unit.
@@ -260,10 +312,13 @@ pub enum ViewComponent {
         id: Option<Id>,
         title: String,
         seen_by: Vec<String>,
+        folded: bool,
         command: String,
         about: Option<String>,
         elements: Option<Id>,
         button: String,
+        telling: Option<String>,
+        fits: Vec<String>,
     },
     /// A command in somebody's own words: the service reads it, and answers a
     /// command of the closed set, which the person confirms, or refuses it.
@@ -271,6 +326,7 @@ pub enum ViewComponent {
         id: Option<Id>,
         title: String,
         seen_by: Vec<String>,
+        folded: bool,
         reads: Id,
         wording: String,
         selected: Option<String>,
@@ -282,10 +338,12 @@ pub enum ViewComponent {
         id: Option<Id>,
         title: String,
         seen_by: Vec<String>,
+        folded: bool,
         loads: Id,
         list: String,
         columns: Vec<String>,
         undo: Option<String>,
+        more: Option<String>,
     },
     /// A view component on a screen: which values are its inputs, and what
     /// follows each of its events. Every input has a value and every event a
@@ -294,6 +352,7 @@ pub enum ViewComponent {
         id: Option<Id>,
         title: String,
         seen_by: Vec<String>,
+        folded: bool,
         component: Id,
         shows: Vec<String>,
         selection: Option<String>,
@@ -304,13 +363,77 @@ pub enum ViewComponent {
         offers: Vec<String>,
         instead: String,
     },
+    /// Values of the version itself: what holds for all of it. It is not there
+    /// while the version has none of them.
+    VersionView {
+        id: Option<Id>,
+        title: String,
+        seen_by: Vec<String>,
+        folded: bool,
+        values: Vec<String>,
+    },
+}
+
+/// What the page says for something of the model, instead of its name:
+/// `RPM at most` for `Motor.rpmAtMost`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Wording {
+    /// A class's value (`Room.width`), the help of one (`Room.width.help`), a
+    /// value of an enumeration (`Use.Living`) or a unit (`unit.centimetres`).
+    pub element: String,
+    pub says: String,
+    /// How a value of a class is written, with `{0}` for the value: `{0} mm`,
+    /// for a service whose numbers have their unit in their name only.
+    pub shows: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ActorName {
+    pub actor: String,
+    /// What the service calls it, among the roles of the session: a text, or a
+    /// value of an enumeration as the model names it.
+    pub name: String,
+}
+
+/// Something to say of a version as long as a value of it is one of some:
+/// its drawing is still being made, or could not be.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct VersionNote {
+    pub value: String,
+    pub among: Vec<String>,
+    pub says: String,
+    /// Whether that will pass by itself: the page then opens the same version
+    /// again, after longer and longer pauses, while somebody looks at it.
+    pub asks_again: bool,
+}
+
+/// A way to list elements together: by floor, by kind, by layer. An element
+/// is hidden when one of its groups is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ElementGrouping {
+    pub id: Option<Id>,
+    /// The value of an element that says its group.
+    pub value: String,
+    /// The list of the version that has the groups as objects, in their order;
+    /// none: the groups are the values there are.
+    pub list: Option<String>,
+    /// The value of such an object that `value` holds.
+    pub key: String,
+    /// The value of such an object that names the group.
+    pub label: String,
+    /// The value of such an object that says whether it is shown at first.
+    pub shown: Option<String>,
 }
 
 #[rustfmt::skip]
 impl ViewComponent {
     /// The id of every kind.
     pub fn id(&self) -> &Option<Id> {
-        match self { ViewComponent::SignInForm { id, .. } | ViewComponent::ResultList { id, .. } | ViewComponent::ElementTable { id, .. } | ViewComponent::OutlineList { id, .. } | ViewComponent::DetailsView { id, .. } | ViewComponent::CommandForm { id, .. } | ViewComponent::WordsForm { id, .. } | ViewComponent::HistoryList { id, .. } | ViewComponent::OutsideView { id, .. } => id }
+        match self { ViewComponent::SignInForm { id, .. } | ViewComponent::ResultList { id, .. } | ViewComponent::ElementTable { id, .. } | ViewComponent::OutlineList { id, .. } | ViewComponent::DetailsView { id, .. } | ViewComponent::CommandForm { id, .. } | ViewComponent::WordsForm { id, .. } | ViewComponent::HistoryList { id, .. } | ViewComponent::OutsideView { id, .. } | ViewComponent::VersionView { id, .. } => id }
     }
 }
 
@@ -318,7 +441,7 @@ impl ViewComponent {
 impl ViewComponent {
     /// The title of every kind.
     pub fn title(&self) -> &String {
-        match self { ViewComponent::SignInForm { title, .. } | ViewComponent::ResultList { title, .. } | ViewComponent::ElementTable { title, .. } | ViewComponent::OutlineList { title, .. } | ViewComponent::DetailsView { title, .. } | ViewComponent::CommandForm { title, .. } | ViewComponent::WordsForm { title, .. } | ViewComponent::HistoryList { title, .. } | ViewComponent::OutsideView { title, .. } => title }
+        match self { ViewComponent::SignInForm { title, .. } | ViewComponent::ResultList { title, .. } | ViewComponent::ElementTable { title, .. } | ViewComponent::OutlineList { title, .. } | ViewComponent::DetailsView { title, .. } | ViewComponent::CommandForm { title, .. } | ViewComponent::WordsForm { title, .. } | ViewComponent::HistoryList { title, .. } | ViewComponent::OutsideView { title, .. } | ViewComponent::VersionView { title, .. } => title }
     }
 }
 
@@ -326,6 +449,14 @@ impl ViewComponent {
 impl ViewComponent {
     /// The seen by of every kind.
     pub fn seen_by(&self) -> &Vec<String> {
-        match self { ViewComponent::SignInForm { seen_by, .. } | ViewComponent::ResultList { seen_by, .. } | ViewComponent::ElementTable { seen_by, .. } | ViewComponent::OutlineList { seen_by, .. } | ViewComponent::DetailsView { seen_by, .. } | ViewComponent::CommandForm { seen_by, .. } | ViewComponent::WordsForm { seen_by, .. } | ViewComponent::HistoryList { seen_by, .. } | ViewComponent::OutsideView { seen_by, .. } => seen_by }
+        match self { ViewComponent::SignInForm { seen_by, .. } | ViewComponent::ResultList { seen_by, .. } | ViewComponent::ElementTable { seen_by, .. } | ViewComponent::OutlineList { seen_by, .. } | ViewComponent::DetailsView { seen_by, .. } | ViewComponent::CommandForm { seen_by, .. } | ViewComponent::WordsForm { seen_by, .. } | ViewComponent::HistoryList { seen_by, .. } | ViewComponent::OutsideView { seen_by, .. } | ViewComponent::VersionView { seen_by, .. } => seen_by }
+    }
+}
+
+#[rustfmt::skip]
+impl ViewComponent {
+    /// The folded of every kind.
+    pub fn folded(&self) -> &bool {
+        match self { ViewComponent::SignInForm { folded, .. } | ViewComponent::ResultList { folded, .. } | ViewComponent::ElementTable { folded, .. } | ViewComponent::OutlineList { folded, .. } | ViewComponent::DetailsView { folded, .. } | ViewComponent::CommandForm { folded, .. } | ViewComponent::WordsForm { folded, .. } | ViewComponent::HistoryList { folded, .. } | ViewComponent::OutsideView { folded, .. } | ViewComponent::VersionView { folded, .. } => folded }
     }
 }

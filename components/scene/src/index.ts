@@ -1,6 +1,8 @@
 /** A view in three dimensions for the browser (docs/guide/scene.md of qed). */
 
 export {
+  type EventData,
+  type Followed,
   type Host,
   type Mounted,
   type SceneSettings,

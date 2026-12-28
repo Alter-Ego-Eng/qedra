@@ -14,33 +14,53 @@ State machine Flow for a Visit:
   - on sign out, Choosing becomes SigningIn
   - on sign out, Editing becomes SigningIn
 
-A Viewer is an actor.
-> Reads the plans.
-
-A Drafter is an actor and a kind of Viewer.
-> Changes them too.
-
 The WebApplication Planner has:
   - title: "House plans"
   - flow: "Visit"
   - service: PlanService
   - documents: Plan
-  - outside components: PlanView
+  - outside components: PlanView and HouseView
   - screens: SignInScreen, PlansScreen and PlanScreen
+  - wordings: AreaOfUse, WithoutNumber and Centimetres
+
+The Wording AreaOfUse has:
+  - element: "Use.Bath"
+  - says: "WC"
+
+The Wording WithoutNumber has:
+  - element: "PlanEntry.version"
+  - says: "Version"
+  - shows: "no. {0}"
+
+The Wording Centimetres has:
+  - element: "unit.centimetres"
+  - says: "cm"
 
 The OutsideService PlanService has:
   - path: "/api"
   - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions and ReadWords
   - session: WhoIsThere
   - person name: "person"
-  - roles: "roles"
+  - roles: "may"
+  - roles inside: "teams"
+  - roles for: "team"
+  - actors: Reads and Draws
   - token: "token"
   - refusal: "Refusal"
   - refusal reason: "reason"
   - refusal field: "field"
 
+The ActorName Reads has:
+  - actor: "Viewer"
+  - name: "read"
+
+The ActorName Draws has:
+  - actor: "Drafter"
+  - name: "change"
+
 The ServiceOperation WhoIsThere has:
   - path: "/session"
+  - reading: true
   - answers: "Session"
 
 The ServiceOperation SendLink has:
@@ -51,18 +71,20 @@ The ServiceOperation SignOut has:
   - path: "/session/end"
 
 The ServiceOperation ListPlans has:
-  - path: "/plans/list"
+  - path: "/plans"
+  - reading: true
   - answers: "PlanList"
 
 The ServiceOperation OpenPlan has:
-  - path: "/plans/open"
-  - accepts: "PlanRequest"
+  - path: "/plans/{plan}"
+  - reading: true
+  - accepts: "OpenRequest"
   - answers: "PlanVersion"
 
 The ServiceOperation ChangePlan has:
-  - path: "/plans/change"
+  - path: "/plans/{plan}/changes"
   - accepts: "ChangeRequest"
-  - answers: "PlanVersion"
+  - answers: "PlanSaved"
 
 The ServiceOperation UndoPlan has:
   - path: "/plans/undo"
@@ -70,12 +92,14 @@ The ServiceOperation UndoPlan has:
   - answers: "PlanVersion"
 
 The ServiceOperation LatestPlan has:
-  - path: "/plans/latest"
+  - path: "/plans/{plan}/version"
+  - reading: true
   - accepts: "PlanRequest"
   - answers: "LatestVersion"
 
 The ServiceOperation ListVersions has:
-  - path: "/plans/history"
+  - path: "/plans/{plan}/history"
+  - reading: true
   - accepts: "PlanRequest"
   - answers: "PlanHistory"
 
@@ -97,16 +121,46 @@ The VersionedDocument Plan has:
   - called: "name"
   - touched: "touched"
   - elements: Rooms
+  - owner: "team"
+  - locked: "locked"
+  - done: "done"
+  - notes: BeingDrawn and NotDrawnYet
+
+The VersionNote BeingDrawn has:
+  - value: "stage"
+  - among: "Drawing"
+  - says: "The picture of this version is still being drawn."
+  - asks again: true
+
+The VersionNote NotDrawnYet has:
+  - value: "stage"
+  - among: "NotDrawn"
+  - says: "The picture of this version could not be drawn."
 
 The ElementList Rooms has:
   - list: "rooms"
   - label: "name"
-  - group: "floor"
+  - groupings: Floors and Uses
+  - differences: "width" and "use"
+
+The ElementGrouping Floors has:
+  - value: "floor"
+  - list: "floors"
+  - shown: "shown"
+
+The ElementGrouping Uses has:
+  - value: "use"
 
 The OutsideComponent PlanView has:
   - inputs: "PlanViewInputs"
   - events: "PlanViewEvent"
   - commands: "PlanViewCommand"
+
+The OutsideComponent HouseView has:
+  - inputs: "PlanViewInputs"
+  - events: "PlanViewEvent"
+  - commands: "PlanViewCommand"
+  - workers: true
 
 The ViewContainer SignInScreen has:
   - state: "SigningIn"
@@ -133,7 +187,7 @@ The ResultList PlanTable has:
   - title: "Plans"
   - loads: ListPlans
   - list: "plans"
-  - columns: "name", "version", "changed" and "by"
+  - columns: "name", "team", "version", "changed" and "by"
   - empty: "No plan is shared with you yet."
   - opens: "open plan"
 
@@ -141,8 +195,9 @@ The ViewContainer PlanScreen has:
   - state: "Editing"
   - title: "Plan"
   - document: Plan
-  - components: Drawing, Outline, RoomTable, Inspector, Rename, Widen, ChangeUse, InWords and Versions
+  - components: Outline, ByUse, HouseModel, Drawing, RoomTable, About, Inspector, Rename, Widen, ChangeUse, InWords and Versions
   - flows: BackToPlans and LeaveFromPlan
+  - middle: HouseModel, Drawing, RoomTable and About
 
 The NavigationFlow BackToPlans has:
   - label: "All plans"
@@ -152,6 +207,17 @@ The NavigationFlow LeaveFromPlan has:
   - label: "Sign out"
   - event: "sign out"
   - asks: SignOut
+
+The OutsideView HouseModel has:
+  - title: "House"
+  - component: HouseView
+  - shows: "rooms"
+  - selection: "selected"
+  - hidden: "hidden"
+  - selects: "RoomsPicked"
+  - ignores: "RoomPointed"
+  - offers: "ShowEverything"
+  - instead: "The outline and the table list the same rooms, and select them too."
 
 The OutsideView Drawing has:
   - title: "Drawing"
@@ -167,6 +233,17 @@ The OutsideView Drawing has:
 The OutlineList Outline has:
   - title: "Floors"
   - elements: Rooms
+  - groupings: Floors and Uses
+
+The OutlineList ByUse has:
+  - title: "Uses"
+  - elements: Rooms
+  - groupings: Uses
+  - naming: false
+
+The VersionView About has:
+  - title: "About this plan"
+  - values: "left out" and "terms"
 
 The ElementTable RoomTable has:
   - title: "Rooms"
@@ -175,6 +252,7 @@ The ElementTable RoomTable has:
 
 The DetailsView Inspector has:
   - title: "Selected"
+  - values: "use", "floor", "width" and "depth"
 
 The CommandForm Rename has:
   - title: "Rename the room"
@@ -191,6 +269,8 @@ The CommandForm Widen has:
   - about: "room"
   - elements: Rooms
   - button: "Widen"
+  - telling: "use"
+  - fits: "Living", "Kitchen", "Bedroom", "Bath" and "Hall"
 
 The CommandForm ChangeUse has:
   - title: "Change what rooms are for"
@@ -215,3 +295,10 @@ The HistoryList Versions has:
   - list: "versions"
   - columns: "version", "at", "by", "what" and "reason"
   - undo: "Undo the last change"
+  - more: "more"
+
+A Viewer is an actor.
+> Reads the plans.
+
+A Drafter is an actor and a kind of Viewer.
+> Changes them too.

@@ -7,28 +7,38 @@
  */
 
 import type { ReactNode } from "react";
-import { type RecordOf, described } from "../model/values.ts";
+import { type Limit, type RecordOf, described } from "../model/values.ts";
 import type {
   DetailsView,
   ElementList,
   ElementTable,
   HistoryList,
-  OutlineList,
   ResultList,
+  VersionView,
 } from "./declare.ts";
-import { Form } from "./form.tsx";
+import { Form, LINE } from "./form.tsx";
 import type { Outcome } from "./service.ts";
 import {
   type Selected,
   elementsOf,
-  groupOf,
   isHidden,
   useAnswer,
   usePage,
   useSheet,
 } from "./state.ts";
 import { useCommand } from "./commands.tsx";
-import { listOf, recordOf, shape, shown, textOf, valueOf } from "./values.ts";
+import {
+  has,
+  listOf,
+  recordIn,
+  recordOf,
+  rowRecord,
+  shape,
+  shown,
+  textOf,
+  valueOf,
+} from "./values.ts";
+import { useNames } from "./names.ts";
 
 /** What to show while, or instead of, an answer; null when there is one. */
 export function Waiting({
@@ -39,29 +49,24 @@ export function Waiting({
   readonly again: () => void;
 }): ReactNode {
   const { speech } = usePage();
-  if (outcome === null) return <p role="status">{speech.say("loading")}</p>;
+  if (outcome === null) {
+    return (
+      <p className="waiting" role="status">
+        {speech.say("loading")}
+      </p>
+    );
+  }
   if (outcome.is !== "failed" && outcome.is !== "refused") return null;
   const why =
-    outcome.is === "refused"
-      ? speech.say("refused", outcome.reason)
-      : speech.say(outcome.why);
+    outcome.is === "refused" ? outcome.reason : speech.say(outcome.why);
   return (
-    <div role="alert">
+    <div className="stopped" role="alert">
       <p className="wrong whole">{why}</p>
       <button type="button" onClick={again}>
         {speech.say("again")}
       </button>
     </div>
   );
-}
-
-/** The record of the rows of a list, found through the schema of what holds
- * it. */
-function rowRecord(holder: RecordOf, list: string): RecordOf {
-  const field = holder.fields().find((one) => one.name === list);
-  const of = field === undefined ? undefined : shape(field.of).of;
-  if (of?.is === "record") return of;
-  throw new TypeError(`${holder.name}.${list} is no list of objects`);
 }
 
 /** A value of an object in its words, a time as a `<time>`. */
@@ -78,6 +83,8 @@ function Value({
   const field = record.fields().find((one) => one.name === name);
   if (field === undefined) return null;
   const value = valueOf(object, name);
+  // What is not there is an empty place, not a word.
+  if (value === null || value === undefined) return null;
   const text = shown(
     value,
     field,
@@ -127,13 +134,18 @@ function Table({
   return (
     // A table wider than its place is moved with the keyboard too.
     <div className="scroll" role="group" aria-label={title} tabIndex={0}>
-      <table>
-        <thead>
-          <tr>
-            {lead ? <th scope="col">{lead.title}</th> : null}
+      <table role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            {lead ? (
+              <th role="columnheader" scope="col">
+                {lead.title}
+              </th>
+            ) : null}
             {columns.map((name) => (
               <th
                 key={name}
+                role="columnheader"
                 scope="col"
                 className={isNumber(record, name) ? "number" : undefined}
               >
@@ -142,10 +154,14 @@ function Table({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((row) => (
-            <tr key={id(row)} className={mark?.(row) ? "marked" : undefined}>
-              {lead ? <td>{lead.cell(row)}</td> : null}
+            <tr
+              key={id(row)}
+              role="row"
+              className={mark?.(row) ? "marked" : undefined}
+            >
+              {lead ? <td role="cell">{lead.cell(row)}</td> : null}
               {columns.map((name, at) => {
                 const value = (
                   <Value object={row} record={record} name={name} />
@@ -153,6 +169,7 @@ function Table({
                 return at === 0 ? (
                   <th
                     key={name}
+                    role="rowheader"
                     scope="row"
                     className={isNumber(record, name) ? "number" : undefined}
                   >
@@ -161,6 +178,8 @@ function Table({
                 ) : (
                   <td
                     key={name}
+                    role="cell"
+                    data-label={speech.named(`${record.name}.${name}`)}
                     className={isNumber(record, name) ? "number" : undefined}
                   >
                     {value}
@@ -215,22 +234,17 @@ export function ResultListPart({
 }
 
 /** The record of a list of elements. */
-function useElementRecord(list: ElementList): RecordOf {
+export function useElementRecord(list: ElementList): RecordOf {
   const { document } = useSheet();
-  const { gives } = document.opens;
-  if (gives === null) throw new TypeError("opening gives nothing");
-  const version = recordOf(gives);
-  if (list.inside === null) return rowRecord(version, list.list);
-  const holder = version.fields().find((one) => one.name === list.inside);
-  const of = holder === undefined ? undefined : shape(holder.of).of;
-  if (of?.is === "record") return rowRecord(of, list.list);
-  throw new TypeError(`${list.id} is inside no object`);
+  return recordIn(document.opens.gives, list);
 }
 
 /** Whether an element is selected, and how to change that. */
-function usePick(list: ElementList): {
+export function usePick(list: ElementList): {
   readonly picked: (key: string) => boolean;
   readonly toggle: (key: string) => void;
+  /** Selects this alone, or nothing when it is so already. */
+  readonly only: (key: string) => void;
 } {
   const { selection, select } = useSheet();
   const same = (one: Selected, key: string): boolean =>
@@ -243,6 +257,11 @@ function usePick(list: ElementList): {
           ? selection.filter((one) => !same(one, key))
           : [...selection, { list: list.id, key }],
       );
+    },
+    only: (key) => {
+      const [first] = selection;
+      const alone = selection.length === 1 && first && same(first, key);
+      select(alone ? [] : [{ list: list.id, key }]);
     },
   };
 }
@@ -257,10 +276,11 @@ function Pick({
   const { speech } = usePage();
   const { picked, toggle } = usePick(list);
   const key = textOf(element, list.key);
+  const named = useNames(list);
   return (
     <input
       type="checkbox"
-      aria-label={speech.say("select", textOf(element, list.label))}
+      aria-label={speech.say("select", named(element))}
       checked={picked(key)}
       onChange={() => {
         toggle(key);
@@ -270,7 +290,7 @@ function Pick({
 }
 
 /** Says of an element that the last command changed it. */
-function Touched({
+export function Touched({
   list,
   element,
 }: {
@@ -294,6 +314,7 @@ export function ElementTablePart({
   const { picked } = usePick(part.elements);
   const record = useElementRecord(part.elements);
   const list = part.elements;
+  const named = useNames(list);
   return (
     <Table
       title={speech.named(part.id)}
@@ -309,7 +330,7 @@ export function ElementTablePart({
       }}
       first={(row, value) => (
         <>
-          {value}
+          {part.columns[0] === list.label ? named(row) : value}
           <Touched list={list} element={row} />
         </>
       )}
@@ -318,101 +339,66 @@ export function ElementTablePart({
   );
 }
 
-export function OutlineListPart({
-  part,
-}: {
-  readonly part: OutlineList;
-}): ReactNode {
-  const page = usePage();
-  const { speech } = page;
-  const { version, hidden, hide } = useSheet();
-  const list = part.elements;
-  const { picked, toggle } = usePick(list);
+/** What a value of an element is called: that of a group by its name. */
+function useNamed(list: ElementList): {
+  readonly record: RecordOf;
+  readonly value: (element: unknown, name: string) => ReactNode;
+} {
+  const { version } = useSheet();
   const record = useElementRecord(list);
-  const elements = elementsOf(list, version);
-  const groups = [...new Set(elements.map((one) => groupOf(list, one)))];
-  const field = record.fields().find((one) => one.name === list.group);
-  const of = field === undefined ? undefined : shape(field.of).of;
-  // The groups of a choice are in the order of the model.
-  if (of?.is === "choice") {
-    groups.sort((a, b) => of.values.indexOf(a) - of.values.indexOf(b));
-  }
-  const named = (group: string): string =>
-    of?.is === "choice" ? speech.named(`${of.name}.${group}`) : group;
-  const items = (group: string): ReactNode => (
-    <ul>
-      {elements
-        .filter((one) => groupOf(list, one) === group)
-        .map((one) => {
-          const key = textOf(one, list.key);
-          return (
-            <li key={key}>
-              <button
-                type="button"
-                className="pick"
-                aria-pressed={picked(key)}
-                onClick={() => {
-                  toggle(key);
-                }}
-              >
-                {textOf(one, list.label)}
-              </button>
-              <Touched list={list} element={one} />
-            </li>
-          );
-        })}
-    </ul>
-  );
-  if (list.group === null) return items("");
-  return (
-    <ul className="outline">
-      {groups.map((group) => {
-        const at = `${list.id}/${group}`;
-        return (
-          <li key={group}>
-            <label>
-              <input
-                type="checkbox"
-                checked={!hidden.has(at)}
-                onChange={(e) => {
-                  hide(at, !e.target.checked);
-                }}
-              />{" "}
-              {speech.say("show", named(group))}
-            </label>
-            {hidden.has(at) ? null : items(group)}
-          </li>
-        );
-      })}
-    </ul>
-  );
+  return {
+    record,
+    value: (element, name) => {
+      const by = list.groupings.find((one) => one.value === name);
+      const group = by?.list
+        ? listOf(version, by.list).find(
+            (one) => textOf(one, by.key) === textOf(element, name),
+          )
+        : undefined;
+      return by && group !== undefined ? (
+        textOf(group, by.label)
+      ) : (
+        <Value object={element} record={record} name={name} />
+      );
+    },
+  };
 }
 
 function Details({
   list,
   element,
+  values,
 }: {
   readonly list: ElementList;
   readonly element: unknown;
+  readonly values: readonly string[];
 }): ReactNode {
   const { speech } = usePage();
-  const record = useElementRecord(list);
+  const { record, value } = useNamed(list);
+  const name = useNames(list)(element);
+  const names = values.length > 0 ? values : record.fields().map((f) => f.name);
   return (
-    <section aria-label={textOf(element, list.label)}>
-      <h3>{textOf(element, list.label)}</h3>
+    <section aria-label={name}>
+      <h3>
+        {name}
+        <Touched list={list} element={element} />
+      </h3>
       <dl>
-        {record.fields().map(({ name }) => (
-          <div key={name}>
-            <dt>{speech.named(`${record.name}.${name}`)}</dt>
-            <dd>
-              <Value object={element} record={record} name={name} />
-            </dd>
-          </div>
-        ))}
+        {names
+          .filter((name) => has(element, name))
+          .map((name) => (
+            <div key={name}>
+              <dt>{speech.named(`${record.name}.${name}`)}</dt>
+              <dd>{value(element, name)}</dd>
+            </div>
+          ))}
       </dl>
     </section>
   );
 }
+
+/** How many elements are told of one by one. */
+const TOLD = 20;
 
 export function DetailsViewPart({
   part,
@@ -422,27 +408,143 @@ export function DetailsViewPart({
   const { speech } = usePage();
   const { document, version, selection, select } = useSheet();
   if (selection.length === 0) {
-    return <p>{speech.named(`${part.id}.empty`)}</p>;
+    return <p className="quiet">{speech.named(`${part.id}.empty`)}</p>;
   }
   return (
     <>
-      {selection.map(({ list: id, key }) => {
+      {selection.length > 1 ? (
+        <p>{speech.say("selected", selection.length)}</p>
+      ) : null}
+      {selection.slice(0, TOLD).map(({ list: id, key }) => {
         const list = document.elements.find((one) => one.id === id);
         const element =
           list &&
           elementsOf(list, version).find((e) => textOf(e, list.key) === key);
         return list && element !== undefined ? (
-          <Details key={`${id}/${key}`} list={list} element={element} />
+          <Details
+            key={`${id}/${key}`}
+            list={list}
+            element={element}
+            values={part.values}
+          />
         ) : null;
       })}
-      <button
-        type="button"
-        onClick={() => {
-          select([]);
-        }}
-      >
-        {speech.say("clear")}
-      </button>
+      {selection.length > TOLD ? <p>…</p> : null}
+      <p className="actions">
+        <button
+          type="button"
+          onClick={() => {
+            select([]);
+          }}
+        >
+          {speech.say("clear")}
+        </button>
+      </p>
+    </>
+  );
+}
+
+/** Values of the version itself. */
+export function VersionViewPart({
+  part,
+}: {
+  readonly part: VersionView;
+}): ReactNode {
+  const { speech } = usePage();
+  const { document, version } = useSheet();
+  const { gives } = document.opens;
+  if (gives === null) return null;
+  const record = recordOf(gives);
+  const rows = (name: string): ReactNode => {
+    const field = record.fields().find((one) => one.name === name);
+    const of = field === undefined ? undefined : shape(field.of).of;
+    if (of?.is !== "record") {
+      return <Value object={version} record={record} name={name} />;
+    }
+    return (
+      <ul className="facts">
+        {listOf(version, name).map((row, at) => (
+          <li key={at}>
+            {of
+              .fields()
+              .filter((one) => has(row, one.name))
+              .map((one, n) => (
+                <span key={one.name}>
+                  {n > 0 ? " · " : ""}
+                  <Value object={row} record={of} name={one.name} />
+                </span>
+              ))}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+  return (
+    <dl className="whole-version">
+      {part.values
+        .filter((name) => has(version, name))
+        .map((name) => (
+          <div key={name}>
+            <dt>{speech.named(`${record.name}.${name}`)}</dt>
+            <dd>{rows(name)}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+/** Whether a value is a text long enough for a line of its own. */
+function long(record: RecordOf, name: string): boolean {
+  const field = record.fields().find((one) => one.name === name);
+  if (field === undefined) return false;
+  const { of, limits } = shape(field.of);
+  const longest = limits.find(
+    (limit): limit is Extract<Limit, { readonly count: number }> =>
+      limit.is === "longest",
+  );
+  return of.is === "text" && (longest?.count ?? Infinity) > LINE;
+}
+
+/** One version of a history: what is short on one line, then the texts. */
+function Entry({
+  row,
+  record,
+  part,
+}: {
+  readonly row: unknown;
+  readonly record: RecordOf;
+  readonly part: HistoryList;
+}): ReactNode {
+  const { speech } = usePage();
+  const { document } = useSheet();
+  const columns = part.columns.filter((name) => has(row, name));
+  const one = (name: string): ReactNode => (
+    <>
+      <span className="unseen">{speech.named(`${record.name}.${name}`)}: </span>
+      <Value object={row} record={record} name={name} />
+    </>
+  );
+  return (
+    <>
+      <p className="quiet">
+        {columns
+          .filter((name) => !long(record, name))
+          .map((name, at) => (
+            <span key={name}>
+              {at > 0 ? " · " : ""}
+              {name === (document.numbered ?? document.version)
+                ? speech.say("version", textOf(row, name))
+                : one(name)}
+            </span>
+          ))}
+      </p>
+      {columns
+        .filter((name) => long(record, name))
+        .map((name) => (
+          <p key={name} className={name === document.reason ? "why" : "what"}>
+            {one(name)}
+          </p>
+        ))}
     </>
   );
 }
@@ -453,42 +555,56 @@ export function HistoryListPart({
   readonly part: HistoryList;
 }): ReactNode {
   const { speech } = usePage();
-  const { document, id, stamp, number } = useSheet();
+  const { document, id, stamp, base } = useSheet();
   const { outcome, again } = useAnswer(
     part.loads,
     { name: document.document, id },
     stamp,
   );
-  const send = useCommand();
-  const undoes = document.undoes;
-  const reason =
-    undoes?.takes === null || undoes?.takes === undefined
-      ? undefined
-      : recordOf(undoes.takes)
-          .fields()
-          .find((one) => one.name === document.reason);
-  const taken = undoes?.takes?.[described];
+  if (outcome?.is !== "done" || part.loads.gives === null) {
+    return <Waiting outcome={outcome} again={again} />;
+  }
+  const { answer } = outcome;
+  const record = rowRecord(recordOf(part.loads.gives), part.list);
+  const rows = listOf(answer, part.list);
+  const older = part.more !== null && valueOf(answer, part.more) === true;
   return (
     <>
-      {outcome?.is === "done" && part.loads.gives !== null ? (
-        <Table
-          title={speech.named(part.id)}
-          record={rowRecord(recordOf(part.loads.gives), part.list)}
-          rows={listOf(outcome.answer, part.list)}
-          columns={part.columns}
-          id={(row) => textOf(row, document.version)}
-          mark={(row) => textOf(row, document.version) === String(number)}
-        />
-      ) : (
-        <Waiting outcome={outcome} again={again} />
-      )}
-      {part.undo && undoes && reason && taken?.is === "record" ? (
-        <Form
-          asks={[{ field: reason, element: `${taken.name}.${reason.name}` }]}
-          button={speech.named(`${part.id}.undo`)}
-          send={(values) => send(undoes, values)}
-        />
-      ) : null}
+      <ol className="history" aria-label={speech.named(part.id)}>
+        {rows.map((row) => {
+          const now = valueOf(row, document.version) === base;
+          return (
+            <li
+              key={textOf(row, document.version)}
+              className={now ? "marked" : undefined}
+              aria-current={now ? "true" : undefined}
+            >
+              <Entry row={row} record={record} part={part} />
+            </li>
+          );
+        })}
+      </ol>
+      {older ? <p className="quiet">{speech.say("older")}</p> : null}
+      {part.undo && (rows.length > 1 || older) ? <Undo part={part} /> : null}
     </>
+  );
+}
+
+function Undo({ part }: { readonly part: HistoryList }): ReactNode {
+  const { speech } = usePage();
+  const { document, mayChange } = useSheet();
+  const send = useCommand();
+  const { undoes } = document;
+  const taken = undoes?.takes?.[described];
+  if (!undoes || taken?.is !== "record" || !mayChange) return null;
+  return (
+    <Form
+      asks={taken
+        .fields()
+        .filter((one) => one.name === document.reason)
+        .map((field) => ({ field, element: `${taken.name}.${field.name}` }))}
+      button={speech.named(`${part.id}.undo`)}
+      send={(values) => send(undoes, values)}
+    />
   );
 }

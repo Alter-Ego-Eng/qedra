@@ -15,13 +15,24 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ElementList, Shown, VersionedDocument } from "./declare.ts";
+import type {
+  ElementGrouping,
+  ElementList,
+  Operation,
+  Shown,
+  VersionNote,
+  VersionedDocument,
+} from "./declare.ts";
 import type { Client, Outcome } from "./service.ts";
-import { listOf, textOf, valueOf } from "./values.ts";
+import { listOf, recordOf, textOf, valueOf } from "./values.ts";
 import type { Speech } from "./words.ts";
 
 /** How often the page asks whether there is another version. */
 const WATCH = 20_000;
+
+/** How long until it asks again for what will be there soon: at first, at
+ * most, and how much longer each time. */
+const SOON = { first: 1500, most: 30_000, longer: 1.5 };
 
 export interface Page {
   readonly shown: Shown;
@@ -29,6 +40,8 @@ export interface Page {
   readonly speech: Speech;
   /** The actors the person is, with those they are kinds of. */
   readonly actors: ReadonlySet<string>;
+  /** The same in each team, when the service says so. */
+  readonly inside: ReadonlyMap<string, ReadonlySet<string>>;
   /** An event of the flow, with the document it is about. */
   readonly happen: (event: string, document?: string) => void;
   /** Says something to who hears the page rather than sees it. */
@@ -53,18 +66,29 @@ export interface Sheet {
   readonly document: VersionedDocument;
   readonly id: string;
   readonly version: object;
-  readonly number: number;
+  /** What a command is for: compared, and no more. */
+  readonly base: unknown;
+  /** What people call the version. */
+  readonly number: string;
   readonly selection: readonly Selected[];
   readonly select: (selection: readonly Selected[]) => void;
-  /** The groups hidden, `list/group`. */
+  /** The groups hidden, `list/grouping/group`. */
   readonly hidden: ReadonlySet<string>;
   readonly hide: (group: string, hidden: boolean) => void;
   /** The keys the last command touched. */
   readonly touched: ReadonlySet<string>;
   /** Changes when the history may have. */
   readonly stamp: number;
-  /** Takes the new version a command answered. */
-  readonly take: (version: object) => void;
+  /** Whether the person may change it, and anybody can. */
+  readonly mayChange: boolean;
+  /** What the last command of somebody here did, in words. */
+  readonly did: string;
+  /** Takes what a command answered: a version, or a receipt for one. */
+  readonly saved: (
+    operation: Operation,
+    answer: object,
+    did: string,
+  ) => Promise<object>;
   /** Somebody else saved another version. */
   readonly overtaken: () => void;
 }
@@ -86,14 +110,77 @@ export function elementsOf(
   return listOf(holder, list.list);
 }
 
-export const groupOf = (list: ElementList, element: unknown): string =>
-  list.group === null ? "" : textOf(element, list.group);
+/** The group of an element, by a grouping. */
+export const groupOf = (by: ElementGrouping, element: unknown): string =>
+  textOf(element, by.value);
 
+export const placeOf = (
+  list: ElementList,
+  by: ElementGrouping,
+  group: string,
+): string => `${list.id}/${by.id}/${group}`;
+
+/** Whether one of the groups of an element is hidden. */
 export const isHidden = (
   list: ElementList,
   element: unknown,
   hidden: ReadonlySet<string>,
-): boolean => hidden.has(`${list.id}/${groupOf(list, element)}`);
+): boolean =>
+  list.groupings.some((by) =>
+    hidden.has(placeOf(list, by, groupOf(by, element))),
+  );
+
+/**
+ * The groups that a version says are not shown at first, but those somebody has
+ * seen already: `seen`, to which it adds all there are.
+ */
+function hiddenAtFirst(
+  document: VersionedDocument,
+  version: object,
+  seen: Set<string>,
+): readonly string[] {
+  const all: string[] = [];
+  for (const list of document.elements) {
+    for (const by of list.groupings) {
+      const { list: groups, shown, key } = by;
+      if (groups === null || shown === null) continue;
+      for (const group of listOf(version, groups)) {
+        const place = placeOf(list, by, textOf(group, key));
+        if (!seen.has(place) && valueOf(group, shown) === false) {
+          all.push(place);
+        }
+        seen.add(place);
+      }
+    }
+  }
+  return all;
+}
+
+/** Why nobody can change a version, in words, or null. */
+export function lockOf(
+  document: VersionedDocument,
+  version: object,
+): string | null {
+  if (document.locked === null) return null;
+  const why = valueOf(version, document.locked);
+  return typeof why === "string" && why !== "" ? why : null;
+}
+
+/** The notes that hold for a version. */
+export const notesOf = (
+  document: VersionedDocument,
+  version: object,
+): readonly VersionNote[] =>
+  document.notes.filter((note) =>
+    note.among.includes(textOf(version, note.value)),
+  );
+
+/** The keys that an answer says a command touched. */
+const touchedOf = (
+  document: VersionedDocument,
+  answer: object,
+): readonly unknown[] =>
+  document.touched === null ? [] : listOf(answer, document.touched);
 
 /** What came of asking an operation, and a way to ask it again. */
 export interface Asked {
@@ -103,27 +190,50 @@ export interface Asked {
 
 export interface Opened extends Asked {
   readonly sheet: Sheet | null;
-  /** The number of a version later than the one shown. */
-  readonly newer: number | null;
+  /** Whether somebody saved a version later than the one shown. */
+  readonly newer: boolean;
   /** The problem of a newer version nobody numbered. */
   readonly stale: boolean;
 }
 
 /** Opens a document and follows it. */
-export function useDocument(document: VersionedDocument, id: string): Opened {
+export function useDocument(
+  document: VersionedDocument,
+  id: string,
+  may: (version: object) => boolean,
+): Opened {
   const { client, happen, speech, announce } = usePage();
   const [round, setRound] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [version, setVersion] = useState<object | null>(null);
   const [selection, select] = useState<readonly Selected[]>([]);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  const [latest, setLatest] = useState(0);
+  const [latest, setLatest] = useState<unknown>(null);
+  const [touched, setTouched] = useState<readonly unknown[]>([]);
+  const [did, setDid] = useState("");
   const [stale, setStale] = useState(false);
   const [stamp, setStamp] = useState(0);
 
-  const take = useCallback(
+  /** The version shown, for answers that come later. */
+  const shown = useRef<object | null>(null);
+
+  const seen = useRef(new Set<string>());
+
+  const show = useCallback(
     (next: object) => {
+      const away = hiddenAtFirst(document, next, seen.current);
+      if (away.length > 0) setHidden((now) => new Set([...now, ...away]));
+      shown.current = next;
       setVersion(next);
+    },
+    [document],
+  );
+
+  const take = useCallback(
+    (next: object, changed: readonly unknown[]) => {
+      show(next);
+      setTouched(changed);
+      setLatest(null);
       setStale(false);
       setStamp((n) => n + 1);
       select((before) =>
@@ -136,7 +246,7 @@ export function useDocument(document: VersionedDocument, id: string): Opened {
         }),
       );
     },
-    [document],
+    [document, show],
   );
 
   useEffect(() => {
@@ -147,15 +257,64 @@ export function useDocument(document: VersionedDocument, id: string): Opened {
         if (found.is === "dropped") return;
         setOutcome(found);
         if (found.is === "signedOut") happen("");
-        if (found.is === "done") take(found.answer as object);
+        if (found.is === "done") {
+          const answer = found.answer as object;
+          take(answer, touchedOf(document, answer));
+          setDid("");
+        }
       });
     return () => {
       life.abort();
     };
   }, [client, document, id, round, happen, take]);
 
+  const base = version === null ? null : valueOf(version, document.version);
   const number =
-    version === null ? 0 : Number(valueOf(version, document.version));
+    version === null
+      ? ""
+      : textOf(version, document.numbered ?? document.version);
+
+  // What is still being made of this version is asked for again, less and
+  // less often, while somebody looks. It is the same version: nothing else of
+  // the screen changes.
+  const waits =
+    version !== null &&
+    notesOf(document, version).some((note) => note.asksAgain);
+  useEffect(() => {
+    if (!waits) return undefined;
+    const life = new AbortController();
+    const { opens } = document;
+    const exact =
+      opens.takes !== null &&
+      recordOf(opens.takes)
+        .fields()
+        .some((one) => one.name === document.version);
+    let pause = SOON.first;
+    let timer = 0;
+    const ask = async (): Promise<void> => {
+      if (window.document.visibilityState === "visible") {
+        const given = {
+          [document.document]: id,
+          ...(exact ? { [document.version]: base } : {}),
+        };
+        const found = await client.ask(opens, given, life.signal);
+        if (life.signal.aborted) return;
+        if (found.is === "done") {
+          const answer = found.answer as object;
+          if (valueOf(answer, document.version) === base) {
+            show(answer);
+          }
+        }
+        pause = Math.min(pause * SOON.longer, SOON.most);
+      }
+      timer = window.setTimeout(() => void ask(), pause);
+    };
+    timer = window.setTimeout(() => void ask(), pause);
+    return () => {
+      life.abort();
+      window.clearTimeout(timer);
+    };
+  }, [client, document, id, base, waits, show]);
 
   useEffect(() => {
     const { watches } = document;
@@ -163,11 +322,18 @@ export function useDocument(document: VersionedDocument, id: string): Opened {
     const life = new AbortController();
     const look = (): void => {
       if (window.document.visibilityState !== "visible") return;
+      const before = shown.current;
       void client
         .ask(watches, { [document.document]: id }, life.signal)
         .then((found) => {
-          if (found.is === "done") {
-            setLatest(Number(valueOf(found.answer, document.version)));
+          // An answer that a command here has overtaken says nothing new.
+          const same =
+            before !== null &&
+            shown.current !== null &&
+            valueOf(before, document.version) ===
+              valueOf(shown.current, document.version);
+          if (found.is === "done" && same) {
+            setLatest(valueOf(found.answer, document.version));
           }
         });
     };
@@ -182,13 +348,43 @@ export function useDocument(document: VersionedDocument, id: string): Opened {
     };
   }, [client, document, id]);
 
-  const newer = version !== null && latest > number ? latest : null;
-  const said = useRef(0);
+  const newer = version !== null && latest !== null && latest !== base;
+  const said = useRef<unknown>(null);
   useEffect(() => {
-    if (newer === null || said.current === newer) return;
-    said.current = newer;
-    announce(speech.say("newer", newer, number));
-  }, [newer, number, announce, speech]);
+    if (!newer || said.current === latest) return;
+    said.current = latest;
+    announce(speech.say("newer", number));
+  }, [newer, latest, number, announce, speech]);
+
+  /**
+   * After a command: its answer is the new version, or names it, and then the
+   * document is opened again. When that fails the change is saved all the
+   * same, and the page says that there is a later version.
+   */
+  const saved = useCallback(
+    async (
+      operation: Operation,
+      answer: object,
+      what: string,
+    ): Promise<object> => {
+      const changed = touchedOf(document, answer);
+      let next = answer;
+      if (operation.gives !== document.opens.gives) {
+        const found = await client.ask(document.opens, {
+          [document.document]: id,
+        });
+        if (found.is !== "done") {
+          setLatest(valueOf(answer, document.version));
+          return answer;
+        }
+        next = found.answer as object;
+      }
+      take(next, changed);
+      setDid(what);
+      return next;
+    },
+    [client, document, id, take],
+  );
 
   const hide = useCallback((group: string, away: boolean) => {
     setHidden((before) => {
@@ -203,6 +399,7 @@ export function useDocument(document: VersionedDocument, id: string): Opened {
     setStale(true);
   }, []);
 
+  const mayChange = version !== null && may(version);
   const sheet = useMemo<Sheet | null>(
     () =>
       version === null
@@ -211,34 +408,38 @@ export function useDocument(document: VersionedDocument, id: string): Opened {
             document,
             id,
             version,
+            base,
             number,
             selection,
             select,
             hidden,
             hide,
-            touched: new Set(
-              document.touched === null
-                ? []
-                : listOf(version, document.touched).map(String),
-            ),
+            touched: new Set(touched.map(String)),
             stamp,
-            take,
+            did,
+            saved,
             overtaken,
+            mayChange,
           },
     [
       document,
       id,
       version,
+      base,
       number,
       selection,
       hidden,
       hide,
+      touched,
       stamp,
-      take,
+      did,
+      saved,
       overtaken,
+      mayChange,
     ],
   );
   const again = useCallback(() => {
+    setOutcome(null);
     setRound((n) => n + 1);
   }, []);
   return { outcome, again, sheet, newer, stale };
@@ -267,6 +468,7 @@ export function useAnswer(
     };
   }, [client, operation, name, id, stamp, round, happen]);
   const again = useCallback(() => {
+    setOutcome(null);
     setRound((n) => n + 1);
   }, []);
   return { outcome, again };

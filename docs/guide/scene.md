@@ -168,6 +168,32 @@ export const plan = sceneComponent<SceneInputs, SceneEvent, SceneCommand>({
 `plan(element, inputs, onEvent, host)` gives `update`, `command` and `dispose`. Numbers of
 the contract are exact decimals there and plain numbers inside the view.
 
+Most applications have a contract of their own, shorter and in their own words: rooms, not elements.
+Three more functions translate, and layers follow the inputs:
+
+```typescript
+import workerAt from "qedra-scene/tree-worker.js?worker&url";
+
+export const house = sceneComponent<PlanViewInputs, PlanViewEvent, PlanViewCommand>({
+  workerAt,
+  inputs: ({ selected, hidden }) => ({ description: "The rooms", unit: "cm", selected, hidden }),
+  event: ({ kind, selected }) =>
+    kind === "SelectionChanged" ? RoomsPicked({ rooms: selected }) : null,
+  command: () => ({ kind: "ShowAll" }),
+  layers: (view, host, { rooms }) => {
+    const layer = view.add(houseOf(rooms));
+    return {
+      update: ({ rooms }) => layer.replace(houseOf(rooms)),
+      dispose: () => layer.dispose(),
+    };
+  },
+});
+```
+
+`workerAt` is the address of `tree-worker.js`, which the page starts by its own policy (`host.worker`).
+A whole one is [`house-view.ts`](../../model/fixtures/application/web/house-view.ts) of the example of
+[web applications](web-applications.md), followed in a browser by `scripts/check-web-app.sh`.
+
 ## Content security
 
 - It asks nothing of any host. With `script-src 'self'` it needs `worker-src 'self'` for one

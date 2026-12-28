@@ -83,6 +83,7 @@ export function OutsideViewPart({
   const [round, setRound] = useState(0);
   const [failed, setFailed] = useState(false);
   const [wrong, setWrong] = useState(false);
+  const [busy, setBusy] = useState(false);
   const contract = part.component;
   const component = shown.outside.components[contract.id];
 
@@ -138,8 +139,10 @@ export function OutsideViewPart({
         console.error(`${contract.id}: an event out of its contract`, cause);
         setWrong(true);
       },
+      busy: setBusy,
       failed: (cause) => {
         console.error(`${contract.id} failed`, cause);
+        setBusy(false);
         setFailed(true);
       },
     });
@@ -156,8 +159,15 @@ export function OutsideViewPart({
 
   return (
     <>
-      <p className="help">{speech.named(`${part.id}.instead`)}</p>
-      <div className="outside" ref={place} hidden={failed} />
+      <p className="help instead">{speech.named(`${part.id}.instead`)}</p>
+      <div className="frame" hidden={failed}>
+        <div className="outside" ref={place} aria-busy={busy} />
+        {busy ? (
+          <p className="over" role="status">
+            {speech.say("loading")}
+          </p>
+        ) : null}
+      </div>
       {failed ? (
         <div role="alert">
           <p className="wrong whole">{speech.say("componentFailed")}</p>
@@ -173,7 +183,7 @@ export function OutsideViewPart({
         </div>
       ) : null}
       {wrong ? <p role="status">{speech.say("wrongEvent")}</p> : null}
-      <p className="actions">
+      <p className="actions offers" hidden={failed}>
         {part.offers.map((command) => (
           <button
             key={command}

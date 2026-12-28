@@ -76,7 +76,8 @@ in code.
    that qed never depends on, checked in CI: the view in 3D (npm, on three.js alone; step 51e); the reader and
    editor of exchange files described by a grammar (a crate, and the libraries for Python and Node.js; STEP
    Part 21 serves mechanical engineering as well as buildings); IFC on top of it, mostly data. Each has its own version
-   and, as `tuml` has, its own name, chosen by the maintainer before anything is published. They stay in this
+   and, as `tuml` has, its own name, chosen by the maintainer before anything is published. A package
+   given to somebody gets a new version at every build, published or not: a lock file elsewhere holds its digest. They stay in this
    repository while their interfaces move, and may leave it when these have held for a release or two.
 
    Loading native libraries into qed at run time is left out: no boundary, no determinism, one build for

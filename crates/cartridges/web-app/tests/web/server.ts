@@ -18,10 +18,11 @@ import {
   type Change,
   ChangeRequest,
   LatestVersion,
+  OpenRequest,
   PlanEntry,
   PlanHistory,
   PlanList,
-  PlanRequest,
+  PlanSaved,
   PlanVersion,
   Refusal,
   Room,
@@ -44,8 +45,24 @@ interface Saved {
 
 interface Plan {
   readonly name: string;
+  readonly team: string;
   readonly versions: Saved[];
 }
+
+/** What each person may do in each team. */
+const TEAMS: {
+  readonly [person: string]: readonly {
+    readonly team: string;
+    readonly may: readonly string[];
+  }[];
+} = {
+  ada: [{ team: "Lake", may: ["read", "change"] }],
+  // Of two teams, and not the same in both.
+  vera: [
+    { team: "Lake", may: ["read"] },
+    { team: "Hill", may: ["read", "change"] },
+  ],
+};
 
 const room = (data: object): Room =>
   fromData(Room, {
@@ -79,6 +96,7 @@ export class House {
       "p1",
       {
         name: "House by the lake",
+        team: "Lake",
         versions: [
           {
             rooms: [
@@ -113,13 +131,71 @@ export class House {
         ],
       },
     ],
+    [
+      // An identifier is any text, in an address too.
+      "p/2 ?&#",
+      {
+        name: "Cabin",
+        team: "Hill",
+        versions: [
+          {
+            rooms: [
+              room({ id: "r1", name: "Hut", use: "Living" }),
+              // One name for several, as in many a file.
+              ...[200, 200, 260].map((width, n) =>
+                room({
+                  id: `b${n}`,
+                  name: "Bunk",
+                  use: "Bedroom",
+                  left: 300 + 300 * n,
+                  width,
+                }),
+              ),
+            ],
+            touched: [],
+            by: "Vera",
+            what: "Drew the plan",
+            reason: "For the summer",
+          },
+        ],
+      },
+    ],
   ]);
+  /** A plan of so many rooms that its view prepares itself in a worker. */
+  tower(): void {
+    const rooms = Array.from({ length: 600 }, (_, n) =>
+      room({
+        id: `t${n}`,
+        name: `Room ${n}`,
+        use: "Living",
+        width: 100,
+        depth: 100,
+        left: 110 * (n % 25),
+        top: 110 * Math.floor(n / 25),
+      }),
+    );
+    const [first] = this.plan("p1").versions;
+    this.plans.set("tower", {
+      name: "Tower",
+      team: "Lake",
+      versions: [{ ...first!, rooms }],
+    });
+  }
+  /** How far the picture of a version is. */
+  stage = "Drawn";
+  /** Why nobody can change a plan. */
+  locked: string | null = null;
   /** The links sent, by address. */
   readonly links = new Map<string, string>();
   /** The next answers instead of the right ones, by path. */
   readonly instead = new Map<string, { status: number; body: string }>();
   /** Every request, for what a test looks for in it. */
-  readonly asked: { path: string; url: string; body: string }[] = [];
+  readonly asked: {
+    method: string;
+    path: string;
+    url: string;
+    body: string;
+  }[] = [];
   readonly sessions = new Map<string, { person: string; token: string }>();
 
   plan(id: string): Plan {
@@ -225,17 +301,48 @@ export class House {
       fromData(PlanVersion, {
         plan: id,
         name: plan.name,
+        team: plan.team,
+        locked: this.locked,
+        stage: this.stage,
         version: plan.versions.length,
+        floors: [
+          { id: "Ground", name: "Ground floor", shown: true },
+          { id: "First", name: "First floor", shown: true },
+        ],
+        left_out: [{ what: "Trees", count: 3 }],
+        terms: "A sketch: measure before you build.",
         rooms: last.rooms.map((one) => toData(Room, one)),
         touched: last.touched,
       }),
     );
   }
 
-  answer(path: string, text: string, person: string): string {
+  saved(id: string): string {
+    const { versions } = this.plan(id);
+    const last = versions.at(-1)!;
+    return encode(
+      PlanSaved,
+      PlanSaved({
+        version: versions.length,
+        done: last.what,
+        touched: last.touched,
+      }),
+    );
+  }
+
+  /** `path` with the plan it names taken out: `/plans/{plan}/changes`. */
+  answer(
+    path: string,
+    plan: string,
+    text: string,
+    query: URLSearchParams,
+    person: string,
+  ): string {
     const taken = <T>(type: Schema<T>): T => decode(type, text);
+    const placed = <T>(type: Schema<T>): T =>
+      fromData(type, { plan, ...(JSON.parse(text) as object) });
     switch (path) {
-      case "/plans/list":
+      case "/plans":
         return encode(
           PlanList,
           PlanList({
@@ -243,6 +350,7 @@ export class House {
               fromData(PlanEntry, {
                 id,
                 name: plan.name,
+                team: plan.team,
                 version: plan.versions.length,
                 changed: STARTS,
                 by: plan.versions.at(-1)!.by,
@@ -250,20 +358,27 @@ export class House {
             ),
           }),
         );
-      case "/plans/open":
-        return this.version(taken(PlanRequest).plan);
-      case "/plans/latest": {
-        const { versions } = this.plan(taken(PlanRequest).plan);
+      case "/plans/{plan}": {
+        const version = query.get("version");
+        const { plan: id } = fromData(OpenRequest, {
+          plan,
+          version: version === null ? null : Number(version),
+        });
+        return this.version(id);
+      }
+      case "/plans/{plan}/version": {
+        const { versions } = this.plan(plan);
         return encode(
           LatestVersion,
           LatestVersion({ version: versions.length }),
         );
       }
-      case "/plans/history":
+      case "/plans/{plan}/history":
         return encode(
           PlanHistory,
           PlanHistory({
-            versions: this.plan(taken(PlanRequest).plan)
+            more: false,
+            versions: this.plan(plan)
               .versions.map((one, at) =>
                 VersionEntry({
                   version: at + 1,
@@ -282,8 +397,8 @@ export class House {
               .reverse(),
           }),
         );
-      case "/plans/change": {
-        const request = taken(ChangeRequest);
+      case "/plans/{plan}/changes": {
+        const request = placed(ChangeRequest);
         this.save(
           request.plan,
           request.base,
@@ -291,7 +406,7 @@ export class House {
           request.reason,
           request.change,
         );
-        return this.version(request.plan);
+        return this.saved(request.plan);
       }
       case "/plans/undo": {
         const request = taken(UndoRequest);
@@ -369,7 +484,7 @@ export async function serve(
     )?.[1];
     const session = house.sessions.get(cookie ?? "");
 
-    if (request.method === "GET") {
+    if (request.method === "GET" && !url.pathname.startsWith("/api/")) {
       const link = /^\/sign-in\/([\w-]+)$/.exec(url.pathname)?.[1];
       if (link !== undefined) {
         const address = [...house.links].find(([, code]) => code === link)?.[0];
@@ -404,7 +519,12 @@ export async function serve(
 
     const text = await bodyOf(request);
     const path = url.pathname.replace(/^\/api/, "");
-    house.asked.push({ path, url: request.url ?? "", body: text });
+    house.asked.push({
+      method: request.method ?? "",
+      path,
+      url: request.url ?? "",
+      body: text,
+    });
     const other = house.instead.get(path);
     if (other) {
       house.instead.delete(path);
@@ -423,21 +543,25 @@ export async function serve(
         return;
       }
       if (path === "/session") {
-        const roles = session.person === "vera" ? ["Viewer"] : ["Drafter"];
         json(
           200,
           encode(
             Session,
             fromData(Session, {
               person: session.person,
-              roles,
+              teams: TEAMS[session.person] ?? [],
               token: session.token,
             }),
           ),
         );
         return;
       }
-      if (request.headers["x-csrf-token"] !== session.token) {
+      const reading = request.method === "GET";
+      if (reading && request.headers["x-csrf-token"] !== undefined) {
+        refuse(400, "What only reads takes no token.");
+        return;
+      }
+      if (!reading && request.headers["x-csrf-token"] !== session.token) {
         refuse(403, "This request is not from the page.");
         return;
       }
@@ -446,11 +570,30 @@ export async function serve(
         json(200, "{}", { "Set-Cookie": "session=; Max-Age=0; Path=/" });
         return;
       }
-      if (/change|undo/.test(path) && session.person === "vera") {
-        refuse(403, "You may only read.");
+      const [, , named, last] = path.split("/");
+      const inside = named !== undefined && !["undo", "words"].includes(named);
+      const plan = inside ? decodeURIComponent(named) : "";
+      const operation = inside
+        ? `/plans/{plan}${last === undefined ? "" : `/${last}`}`
+        : path;
+      if (reading === /changes|undo|words/.test(operation)) {
+        refuse(405, "Asked in another way than the contract says.");
         return;
       }
-      json(200, house.answer(path, text, session.person));
+      if (/changes|undo/.test(operation)) {
+        const { team } = house.plan(
+          plan || (JSON.parse(text) as { plan: string }).plan,
+        );
+        const mine = TEAMS[session.person]?.find((one) => one.team === team);
+        if (!mine?.may.includes("change")) {
+          refuse(403, "You may only read.");
+          return;
+        }
+      }
+      json(
+        200,
+        house.answer(operation, plan, text, url.searchParams, session.person),
+      );
     } catch (e) {
       if (e instanceof Outdated) refuse(409, "There is a later version.");
       else if (e instanceof Refused) refuse(422, e.message, e.field);

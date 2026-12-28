@@ -59,6 +59,10 @@ pub struct Web {
     /// components, its other languages. As the generated `src/main.ts`
     /// names it: relative to that file, or a package.
     pub components: String,
+    /// The path under which the files of the page are served (`/plans/`);
+    /// none: beside the page, whatever its path, which must then end with `/`.
+    #[serde(default)]
+    pub served_at: Option<String>,
 }
 
 /// How the types of a model's data are written (`[types]`).
