@@ -258,7 +258,7 @@ IFC-XML, zipped files (`.ifcZIP`) and files with several data sections are not r
 The format is described, not programmed: a [metamodel](own-cartridge.md) of forty kinds of records, a grammar of STEP
 files, and a grammar of each version's records. qed's reader of such formats
 ([`qedra-records`](own-cartridge.md#reading-a-file)) reads and edits a file by them, one record at a
-time, and keeps every kind nobody described as it is written. What the edits do to a building is code: some two
+time, and keeps every kind nobody described as it is written. What the edits do to a building is code: some four
 thousand lines, the geometry they need included. It is not a general library of
 geometry on purpose: only shapes whose size *is* a number in the file are changed.
 
