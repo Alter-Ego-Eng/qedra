@@ -40,8 +40,8 @@ pub struct Draft<'b> {
     numbers: Greatest,
     /// What `own` gave for a record and one it refers to.
     owned: BTreeMap<(String, String), String>,
-    /// Whether a record is copied before it is changed, though nothing else of the file uses it:
-    /// a new record may use it now.
+    /// Whether a point is copied before it is changed, though nothing else of the file uses it: a
+    /// new record may use it now.
     pub apart: bool,
     pub uncertain: Vec<Uncertain>,
 }
@@ -235,7 +235,10 @@ impl<'b> Draft<'b> {
             .cloned()
             .collect();
         let others = (users.iter()).any(|n| n != parent && !looks.contains(n));
-        if !others && !self.apart && !self.order.iter().any(|n| n == parent) {
+        if !others
+            && !(self.apart && b.kind(child) == "IFCCARTESIANPOINT")
+            && !self.order.iter().any(|n| n == parent)
+        {
             return Ok(child.to_string());
         }
         let new = self.copy(child)?;
