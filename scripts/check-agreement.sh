@@ -26,10 +26,12 @@ trap 'rm -rf "$work"' EXIT
 keep=()
 [ -z "${QED_AGREE_KEEP:-}" ] || keep=(--keep "$QED_AGREE_KEEP")
 
-both=(model/domain/pump.tuml model/fixtures/badge.tuml model/fixtures/governor.tuml)
+# timed-transitions counts milliseconds, in 32 bits without a sign.
+both=(model/domain/pump.tuml model/fixtures/badge.tuml model/fixtures/governor.tuml
+      model/fixtures/gate/timed-transitions.tuml)
 c_only=(model/domain/probe.tuml model/fixtures/pool.tuml)
 if [ "${1:-}" = --all ]; then
-  both+=(model/domain/sampler.tuml)
+  both+=(model/domain/sampler.tuml model/fixtures/infusion.tuml)
   c_only+=(model/fixtures/basket.tuml model/fixtures/ends.tuml model/fixtures/locker.tuml
            model/fixtures/rounds.tuml)
 fi
