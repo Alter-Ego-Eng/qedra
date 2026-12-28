@@ -56,6 +56,10 @@ A thing is named by its GlobalId, or by its number in the file (`#148`).
 
 `Start` is the end met first along the x axis of the wall's placement.
 
+> **`MoveWall` is not ready (2026-12-28).** Floors, ceilings, coverings and roofs beside a moved wall are neither
+> changed nor listed yet, and a wall that runs past two rooms is moved whole. Do not use it on a file that
+> matters. The other edits do not have this fault.
+
 ### Which records change
 
 | Edit | Changed | Told as uncertain |

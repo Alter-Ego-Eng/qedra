@@ -6,6 +6,9 @@ records that say so are written anew. Every other byte of the file stays as it w
 comments, spaces, the order and the numbers of the records, and all the kinds of records this package knows
 nothing of.
 
+**Moving walls is not ready:** floors, ceilings and roofs beside the wall are not followed or listed yet
+(see the guide).
+
 What depends on a change and could not be changed with it is listed, with the reason. An edit that cannot
 be made exactly is refused in words, and the file is not touched.
 
