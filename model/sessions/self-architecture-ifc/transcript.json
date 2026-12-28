@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-ifc/before.tuml",
+  "change": "IFC, a package beside qed: edits of a building in its own file (step 50).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nAdd:\n  The Part Ifc has:\n  > Edits of a building in its own IFC file (step 50): the walk from a\n  > window to its hole and its wall, the geometry they need, and what depends on a\n  > change. A package beside qed, which nothing of qed depends on; the\n  > format is its metamodel and its grammars, read by the package of records.\n    - path: \"components/ifc\"\n    - making: Handwritten\n    - models: \"components/ifc/metamodels/building.tuml\", \"components/ifc/metamodels/edits.tuml\" and \"components/ifc/grammars/step.print.ebnf\"\n    - uses: \"crates/model\" and \"crates/records\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -176,8 +176,8 @@ names.
 
 ## Large files
 
-A file is read whole, once for each edit and once after it. The memory is some four times the
-file. The figures are in [the results](../benchmarks/ifc.md).
+A file is read whole, once for each edit and once after it. 13 MB take half a second and some
+100 MB of memory. The figures are in [the results](../benchmarks/ifc.md).
 
 A file in another encoding than UTF-8 (IFC asks for ASCII; some programs write Latin 1) is kept byte for byte
 too. New texts are written in IFC's own escapes (`Caff\X2\00E8\X0\`).

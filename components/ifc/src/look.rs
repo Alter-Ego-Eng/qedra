@@ -4,7 +4,6 @@
 use serde_json::{Value, json};
 
 use crate::building::{Building, Done, Record};
-use crate::draft::Draft;
 use crate::geometry::is_body;
 use crate::units::Units;
 
@@ -27,7 +26,7 @@ pub fn kept(b: &Building) -> Vec<Value> {
 
 /// How a door opens, as the file says it.
 pub fn swing(b: &Building, door: &Record) -> Option<String> {
-    let of_type = Draft::new(b, "").swinging_type(door);
+    let of_type = b.swinging_type(door);
     let said = of_type.as_ref().unwrap_or(door).text("operation")?;
     Some(said.trim_matches('.').to_string())
 }

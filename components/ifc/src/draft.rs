@@ -28,7 +28,8 @@ pub struct Draft<'b> {
     pub building: &'b Building,
     /// What the identifiers of new things are made from: the file and the
     /// edit.
-    seed: [String; 2],
+    seed: String,
+    digest: std::cell::OnceCell<String>,
     set: BTreeMap<String, Map<String, Value>>,
     /// New records by number: the one each is a copy of, and what differs.
     copies: BTreeMap<String, (String, Map<String, Value>)>,
@@ -45,7 +46,8 @@ impl<'b> Draft<'b> {
     pub fn new(building: &'b Building, edit: &str) -> Draft<'b> {
         Draft {
             building,
-            seed: [building.digest(), edit.to_string()],
+            seed: edit.to_string(),
+            digest: std::cell::OnceCell::new(),
             set: BTreeMap::new(),
             copies: BTreeMap::new(),
             order: Vec::new(),
@@ -132,7 +134,8 @@ impl<'b> Draft<'b> {
     /// A GlobalId for something new, made from the file, the edit, and what
     /// it is for.
     pub fn identity(&self, what: &[&str]) -> String {
-        let mut parts = vec![self.seed[0].as_str(), self.seed[1].as_str()];
+        let digest = self.digest.get_or_init(|| self.building.digest());
+        let mut parts = vec![digest.as_str(), self.seed.as_str()];
         parts.extend(what);
         global_id(&parts)
     }

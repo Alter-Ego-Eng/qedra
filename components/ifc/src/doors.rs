@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::building::{Done, Record, refuse};
+use crate::building::{Building, Done, Record, refuse};
 use crate::draft::Draft;
 use crate::format::Version;
 use crate::geometry::is_body;
@@ -37,24 +37,25 @@ fn is_said(operation: Option<&str>) -> bool {
     !matches!(operation, None | Some(".NOTDEFINED."))
 }
 
-impl Draft<'_> {
+impl Building {
     /// The type of a door, when it says how the door opens.
     pub fn swinging_type(&self, door: &Record) -> Option<Record> {
-        let b = self.building;
-        (b.relations(&door.number, "Typed", "objects").iter())
-            .filter_map(|r| b.find(r.said("type")))
+        (self.relations(&door.number, "Typed", "objects").iter())
+            .filter_map(|r| self.find(r.said("type")))
             .find(|t| {
                 matches!(t.class.as_str(), "DoorType" | "DoorStyle") && is_said(t.text("operation"))
             })
     }
+}
 
+impl Draft<'_> {
     /// Says that a door opens otherwise.
     pub fn swing(&mut self, door: &Record, swing: &str) -> Done<()> {
         let b = self.building;
         let Some(new) = written(swing, b.version) else {
             return refuse(format!("{swing} is no way to open that is known here"));
         };
-        let of_type = self.swinging_type(door);
+        let of_type = b.swinging_type(door);
         match &of_type {
             Some(t) => {
                 if t.text("operation") == Some(new.as_str()) {

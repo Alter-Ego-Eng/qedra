@@ -436,3 +436,13 @@ The Part WebAppCartridge has:
   - making: Handwritten
   - models: "model/self/application.tuml", "model/transformations/web-app.tuml" and "model/grammar/typescript.print.ebnf"
   - uses: "crates/cartridge-api", "crates/cartridges/typescript-types", "crates/mda", "crates/model" and "crates/transform"
+
+The Part Ifc has:
+> Edits of a building in its own IFC file (step 50): the walk from a
+> window to its hole and its wall, the geometry they need, and what depends on a
+> change. A package beside qed, which nothing of qed depends on; the
+> format is its metamodel and its grammars, read by the package of records.
+  - path: "components/ifc"
+  - making: Handwritten
+  - models: "components/ifc/metamodels/building.tuml", "components/ifc/metamodels/edits.tuml" and "components/ifc/grammars/step.print.ebnf"
+  - uses: "crates/model" and "crates/records"
