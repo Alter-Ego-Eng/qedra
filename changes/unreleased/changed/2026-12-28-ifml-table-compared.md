@@ -1,0 +1,1 @@
+- Docs: the table of what qed covers of IFML was compared with the metamodel chapters of the specification: rows for the load event, the set-context event, context variables, viewpoints, positions and BPMN activities added; "time event" is a kind of system event; IFML has no ordering construct.
