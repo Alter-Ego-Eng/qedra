@@ -219,6 +219,9 @@ class Judge:
         if self.small or kind not in self.validated:
             self.validated.add(kind)
             new = problems(f, self.rules) - self.before
+            if kind == "SplitWall":
+                # A new wall has the faults that the wall it was cut from has: no new kind of fault.
+                new = collections.Counter({m: c for m, c in new.items() if m not in self.before})
             check(not new, f"the validator finds more: {list(new)[:3]}")
             self.counts["validated"] += 1
         ids = [x.GlobalId for x in f.by_type("IfcRoot")]

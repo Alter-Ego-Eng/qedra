@@ -343,3 +343,17 @@ mod tests {
         assert!(instead(all, "#2", "#900").is_none());
     }
 }
+
+#[cfg(test)]
+mod in_list_tests {
+    use super::in_list;
+
+    #[test]
+    fn a_reference_in_a_list_gets_a_neighbour() {
+        let said = "'0abc',#5,$,$,(#59),#300";
+        assert_eq!(in_list(said, "#59", "#199").as_deref(), Some("'0abc',#5,$,$,(#59,#199),#300"));
+        let said = "'a#59',#5,'x',$,(#1, #59 ,#2),#59";
+        assert_eq!(in_list(said, "#59", "#9").as_deref(), Some("'a#59',#5,'x',$,(#1, #59,#9 ,#2),#59"));
+        assert_eq!(in_list("#5,$,#59", "#59", "#9"), None);
+    }
+}
