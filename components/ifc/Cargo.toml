@@ -1,8 +1,6 @@
 [package]
-# Working name, given here, in python/pyproject.toml and as `NAME` in src/lib.rs.
 name = "qedra-ifc"
 description = "Edits of a building in its own IFC file, every other byte left as it was"
-publish = false
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,6 +8,9 @@ rust-version.workspace = true
 repository.workspace = true
 homepage.workspace = true
 readme = "README.md"
+keywords = ["ifc", "bim", "step", "building", "editing"]
+categories = ["parser-implementations", "command-line-utilities"]
+exclude = ["tests/judge.py", "tests/make.py", "tests/ruff.toml", "tests/samples.txt"]
 
 [lib]
 name = "qed_ifc"

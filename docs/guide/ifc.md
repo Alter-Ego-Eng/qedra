@@ -4,8 +4,12 @@
 rest of the file alone. It is for programs that let people change a plan and then hand back
 *the same file*, not a new export that has lost what the program did not understand.
 
-It is a package of its own (working name `qedra-ifc`), for Python and for the command line, and is not
-published yet. You need nothing of qed to use it.
+It is a package of its own, `qedra-ifc`, and you need nothing of qed to use it:
+
+```sh
+pip install qedra-ifc      # for Python 3.10 or later
+cargo install qedra-ifc    # the command, and the crate for Rust
+```
 
 ```python
 import qedra_ifc

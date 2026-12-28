@@ -1,6 +1,6 @@
 {
   "name": "qedra-scene",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A view in three dimensions for the browser: layers of meshes, picking, groups, sections, measures and pins",
   "license": "Apache-2.0",
   "homepage": "https://alter-ego-eng.github.io/qedra/guide/scene.html",

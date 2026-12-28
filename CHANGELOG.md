@@ -50,7 +50,7 @@ joined here at release).
   `qed diff` for programs say what may come of them by a word (`consequence`, with `property`, `old` and
   `new`).
 - **A view in three dimensions for web pages** (step 51e): `components/scene`, a package of its own
-  (working name `qedra-scene`, not published) that needs three.js and nothing of qed. It draws layers of
+  (`npm install qedra-scene`) that needs three.js and nothing of qed. It draws layers of
   meshes, segments, points and labels with the elements they belong to, and offers picking, groups shown,
   hidden and faded, sections with filled cuts, scales of colours, measures, pins, viewpoints and
   pictures, by mouse, fingers and keys. Its inputs, events and commands are a model with generated types, and
@@ -91,7 +91,7 @@ joined here at release).
   (`sceneComponent`); what it fits is now in the middle of the view. In a model written before: `group: "floor"` of an `ElementList` is now an `ElementGrouping`
   under `groupings`, which an `OutlineList` names too.
 - **Edits of a building in its own IFC file** (step 50): `components/ifc`, a package beside qed
-  (working name `qedra-ifc`, not published) for Python and the command line, on IFC2X3, IFC4 and IFC4X3. It
+  (`pip install qedra-ifc`, `cargo install qedra-ifc`) for Python and the command line, on IFC2X3, IFC4 and IFC4X3. It
   renames a space or says its use, makes a window or a door wider, higher or lower with
   its hole, changes a door's swing, and moves a wall between two rooms, with the floors and ceilings that end at it; every byte it does not name
   stays, what depends on the change or touches the place that changed and could not follow is listed, and what cannot be made exactly

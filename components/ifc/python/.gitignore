@@ -1,3 +1,6 @@
 /target
 /dist
 *.so
+/LICENSE
+/THIRD-PARTY-NOTICES.txt
+/dist

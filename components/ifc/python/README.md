@@ -18,4 +18,6 @@ else:
     done.report    # what was changed, added, and is no longer certain
 ```
 
-The edits, the report and what is refused: [the guide](../../../docs/guide/ifc.md).
+The edits, the report and what is refused: [the guide](https://alter-ego-eng.github.io/qedra/guide/ifc.html).
+
+*buildingSMART* and *IFC* are trademarks of buildingSMART International, which has no part in this package.

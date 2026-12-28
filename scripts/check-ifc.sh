@@ -49,8 +49,8 @@ for what in "$@"; do
     "$bin/pip" install --quiet "maturin==1.9.6" "pytest==8.4.2" "ruff==0.14.10" "mypy==1.19.1"
     "$bin/ruff" check $ifc/python $ifc/tests
     "$bin/mypy" --strict $ifc/python/python
-    (cd $ifc/python && "$bin/maturin" build --quiet --release --locked --out "$work/dist")
-    "$bin/pip" install --quiet "$work"/dist/*.whl
+    PATH="$bin:$PATH" $ifc/python/build.sh --quiet --locked
+    "$bin/pip" install --quiet $ifc/python/dist/*.whl
     "$bin/python" -I -m pytest -q -p no:cacheprovider $ifc/python/tests
     ;;
   outside)

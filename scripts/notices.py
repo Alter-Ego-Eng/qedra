@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The notices of what a package for Python or Node.js holds compiled: the
-Rust crates it is linked with, the parts of Lean inside the gate, and the word
-table. Printed as one text, which the package carries.
+Rust crates it is linked with, the parts of Lean inside the gate (not
+`--without-gate`), and the word table. Printed as one text, which the package carries.
 
-    scripts/notices.py path/to/Cargo.toml > THIRD-PARTY-NOTICES.txt
+    scripts/notices.py path/to/Cargo.toml [--without-gate] > THIRD-PARTY-NOTICES.txt
 
 Needs cargo with the sources of the crates, and lean (lean/lean-toolchain).
 Fails on a crate that says no licence.
@@ -46,7 +46,16 @@ def texts(package):
     return [f for f in sorted(folder.iterdir()) if f.is_file() and names.match(f.name) and f.suffix != ".rs"]
 
 
+def lean():
+    """What the gate is linked with."""
+    prefix = pathlib.Path(run("lean", "--print-prefix", cwd=ROOT / "lean").strip())
+    out = ["", RULE, "Lean 4, linked into the gate (qed-check), with what it is linked with", ""]
+    return out + [(prefix / name).read_text(encoding="utf-8").strip() + "\n" for name in ("LICENSE", "LICENSES")]
+
+
 def main(args):
+    gate = "--without-gate" not in args
+    args = [a for a in args if a != "--without-gate"]
     if len(args) != 1:
         print(__doc__, file=sys.stderr)
         return 2
@@ -61,9 +70,8 @@ def main(args):
             return 1
         out += ["", RULE, f"{p['name']} {p['version']} ({p['license'] or 'see below'})", p["repository"] or "", ""]
         out += [f.read_text(encoding="utf-8", errors="replace").strip() + "\n" for f in texts(p)]
-    prefix = pathlib.Path(run("lean", "--print-prefix", cwd=ROOT / "lean").strip())
-    out += ["", RULE, "Lean 4, linked into the gate (qed-check), with what it is linked with", ""]
-    out += [(prefix / name).read_text(encoding="utf-8").strip() + "\n" for name in ("LICENSE", "LICENSES")]
+    if gate:
+        out += lean()
     out += ["", RULE, "The word table", ""]
     for line in (ROOT / "crates/model/data/verbs.tsv").read_text(encoding="utf-8").splitlines()[1:]:
         if not line.startswith("#"):

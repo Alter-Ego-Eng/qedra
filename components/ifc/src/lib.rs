@@ -48,7 +48,7 @@ use reach::Shared;
 use units::Units;
 use walls::Asked;
 
-/// The working name of the package.
+/// The name of the package.
 pub const NAME: &str = "qedra-ifc";
 /// The form of a report.
 pub const REPORT: &str = "qedra.ifc.report.v1";

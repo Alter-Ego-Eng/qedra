@@ -247,7 +247,7 @@ jobs with progress, histories with reasons.
     own is not typed by the application's. One published package for the types of a contract, imported by both, or
     brands named after the model instead of a symbol of the package, would do it.
 - 2026-12-27: a view in three dimensions (51e), `components/scene`, a package of its own that is
-  not published ([guide](../guide/scene.md)): layers of meshes, instances, segments, points and
+  published with 0.3.0 ([guide](../guide/scene.md)): layers of meshes, instances, segments, points and
   labels; turning, moving and coming closer with a mouse, fingers and keys; picking by trees
   that a worker builds; groups shown, hidden and faded; planes and a box that cut, with solids
   filled where they are closed; fields in colours; selection by rectangle, distances and

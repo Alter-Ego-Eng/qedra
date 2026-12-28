@@ -8,13 +8,18 @@ description = "Edits of a building in its own IFC file, every other byte left as
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD-PARTY-NOTICES.txt"]
+keywords = ["ifc", "bim", "step", "building"]
 classifiers = [
-  "Private :: Do Not Upload",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Rust",
   "Typing :: Typed",
 ]
 dynamic = ["version"]
+
+[project.urls]
+Documentation = "https://alter-ego-eng.github.io/qedra/guide/ifc.html"
+Source = "https://github.com/Alter-Ego-Eng/qedra"
 
 [tool.maturin]
 python-source = "python"

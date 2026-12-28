@@ -9,11 +9,11 @@ nothing of.
 
 What depends on a change and could not be changed with it is listed, with the reason: sizes said elsewhere, and
 whatever touches the place that changed. What is not looked for (what a beam still bears, the way a door swings)
-is [said in the guide](../../docs/guide/ifc.md#what-is-beside-under-and-on-it). An edit that cannot
+is [said in the guide](https://alter-ego-eng.github.io/qedra/guide/ifc.html#what-is-beside-under-and-on-it). An edit that cannot
 be made exactly is refused in words, and the file is not touched.
 
-IFC2X3, IFC4 and IFC4X3 in clear text (`.ifc`). The working name is given in `Cargo.toml`,
-`python/pyproject.toml` and `src/lib.rs`; nothing is published yet.
+IFC2X3, IFC4 and IFC4X3 in clear text (`.ifc`). For Python: `pip install qedra-ifc`; the command and the crate:
+`cargo install qedra-ifc`.
 
 ```python
 import qedra_ifc
@@ -27,7 +27,7 @@ qedra-ifc look house.ifc
 qedra-ifc edit house.ifc --edits edits.json --out new.ifc --report report.json
 ```
 
-[The guide](../../docs/guide/ifc.md) says what each edit does, refuses and leaves uncertain.
+[The guide](https://alter-ego-eng.github.io/qedra/guide/ifc.html) says what each edit does, refuses and leaves uncertain.
 
 ## What is where
 

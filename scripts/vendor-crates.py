@@ -30,7 +30,7 @@ LITERAL = re.compile(
 
 
 def published_crates():
-    for manifest in sorted(ROOT.glob("crates/**/Cargo.toml")):
+    for manifest in sorted([*ROOT.glob("crates/**/Cargo.toml"), *ROOT.glob("components/*/Cargo.toml")]):
         if "publish = false" in manifest.read_text():
             continue
         yield manifest.parent

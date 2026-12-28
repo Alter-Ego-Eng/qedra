@@ -3,8 +3,8 @@
 `components/scene` is a component for web pages that shows something in three
 dimensions: a building, a machine, the measurements of a site. People turn it, come closer to
 what they point at, select, hide, cut, measure and comment. It is a package of its own
-(working name `qedra-scene`), needs [three.js](https://threejs.org) and nothing of qed at
-run time, and is not published yet.
+(`npm install qedra-scene`), needs [three.js](https://threejs.org) and nothing of qed at
+run time.
 
 It draws what **layers** give it: meshes, segments, points and labels, the elements they
 belong to, groups of elements, numbers over them. What they stand for, only the layer knows.

@@ -188,6 +188,12 @@ the repository `Alter-Ego-Eng/qedra` and the workflow `packages.yml`:
   package add the *Trusted publisher*: GitHub Actions, the same owner and
   repository, `packages.yml`, environment `npm`.
 
+The same workflow publishes two packages that qed does not depend on: `qedra-ifc` on PyPI
+([edits of a building in its IFC file](guide/ifc.md); the crate goes with the others) and `qedra-scene` on npm ([the
+view in 3D](guide/scene.md); its version is its own, in `components/scene/package.json`: raise it for every
+build that somebody gets). PyPI needs a pending publisher for `qedra-ifc` too, with the same owner, repository, workflow and
+environment.
+
 A published version is permanent in both: a number is never used twice.
 
 Publishing to Homebrew, winget, the VS Code Marketplace, and the

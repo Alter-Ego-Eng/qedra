@@ -75,8 +75,9 @@ in code.
    **Packages of their own** (2026-12-27). What is useful without qed, or only to some of its users, is a package
    that qed never depends on, checked in CI: the view in 3D (npm, on three.js alone; step 51e); the reader and
    editor of exchange files described by a grammar (a crate, and the libraries for Python and Node.js; STEP
-   Part 21 serves mechanical engineering as well as buildings); IFC on top of it, mostly data. Each has its own version
-   and, as `tuml` has, its own name, chosen by the maintainer before anything is published. A package
+   Part 21 serves mechanical engineering as well as buildings); IFC on top of it, mostly data. Their names
+   are `qedra-scene`, `qedra-records` and `qedra-ifc` (confirmed by the maintainer on 2026-12-28); the view has its
+   own version, the crates that of the release. A package
    given to somebody gets a new version at every build, published or not: a lock file elsewhere holds its digest. They stay in this
    repository while their interfaces move, and may leave it when these have held for a release or two.
 
@@ -188,7 +189,7 @@ cartridges: lines written, mistakes caught, time to the first file.
   take no context, and these settings in the profile metamodel.
 - 2026-12-27: item 7 done ([guide](../guide/own-cartridge.md)), with the
   reader and editor of exchange files as a package of its own
-  (`crates/records`, working name `qedra-records`). Example:
+  (`crates/records`, `qedra-records`). Example:
   `examples/exchange`, run in CI from a copy away from the repository.
   Decisions:
   - A cartridge is a table of the profile, `[outside.NAME]`, in the metamodel
@@ -224,7 +225,7 @@ cartridges: lines written, mistakes caught, time to the first file.
   format whose line ends matter; views and starter kits (items 3 and 4) for
   this kind; refusals inside the outside parts shown in the editor.
 - 2026-12-28: IFC, the first package of item 7 ([guide](../guide/ifc.md), [results](../benchmarks/ifc.md)):
-  `components/ifc`, working name `qedra-ifc`, a crate with a command and a package for Python, for
+  `components/ifc`, `qedra-ifc`, a crate with a command and a package for Python, for
   IFC2X3, IFC4 and IFC4X3. Seven edits: rename a space, say its use, widen a window or a door, raise a
   window's sill or a head, change a door's swing, move a wall between rooms. Decisions:
   - **What is data and what is code.** The format is data (a metamodel of forty kinds of records, a
