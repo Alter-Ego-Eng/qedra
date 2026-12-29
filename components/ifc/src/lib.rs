@@ -34,6 +34,7 @@ mod number;
 mod openings;
 mod plates;
 mod reach;
+mod rooms;
 mod spaces;
 mod split;
 mod stretch;
@@ -221,12 +222,23 @@ fn steps(b: &Building, edit: &Value) -> Done<Vec<Step>> {
     // end of the wall in line is made wider to reach it.
     let moved = out.last().map_or(b, |s| &s.building);
     let stretch = moved.named(&stretch_id, &["Wall"])?;
+    let across = moved.straight(&stretch)?.across;
     for gap in moved.gaps(&stretch, before, &units)? {
         let now = out.last().map_or(b, |s| &s.building);
         let neighbour = now.get(&gap.neighbour.number)?;
         let s = now.straight(&neighbour)?;
         let from_start = |x: f64| now.from_start(&neighbour, &s, x, &units);
-        let at = from_start(gap.at + gap.away * gap.thick)?;
+        // The piece is as long as the wall is thick, or as long as there is no hole.
+        let mm = 0.001 / units.metres;
+        let free = now.free_run(&neighbour, &s, gap.at, gap.away)?;
+        if free < walls::LEAST * mm {
+            return refuse(format!(
+                "to close the step left by the move, a piece of the {} is needed at the cut, and a window or door of it begins less than {} mm from the cut",
+                neighbour.called(),
+                walls::LEAST
+            ));
+        }
+        let at = from_start(gap.at + gap.away * gap.thick.min(free))?;
         let cut = json!({"SplitWall": {"wall": neighbour.said("globalId"), "atMm": at}});
         let one = step(now, &cut).map_err(|r| {
             Refused(
@@ -255,7 +267,7 @@ fn steps(b: &Building, edit: &Value) -> Done<Vec<Step>> {
             neighbour.said("globalId").to_string()
         };
         let mm = units.mm(gap.moved).round() as i64;
-        let grow = json!({"ExtendWall": {"wall": piece, "byMm": mm}});
+        let grow = json!({"ExtendWall": {"wall": piece, "byMm": mm, "across": across}});
         out.push(step(now, &grow)?);
     }
     Ok(out)
@@ -370,8 +382,16 @@ fn step(b: &Building, edit: &Value) -> Done<Step> {
             let w = b.named(text("wall").unwrap_or_default(), &["Wall"])?;
             let units = b.units()?;
             let d = units.of_mm(by)?;
-            let across = b.straight(&w)?.across;
-            draft.grow_across(&w, across, d)?;
+            // Across the stretch that moved: a short piece is thicker than it is long.
+            let across: Vec<f64> = fields
+                .get("across")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_f64).collect())
+                .unwrap_or_default();
+            let [x, y, z] = across[..] else {
+                return refuse("the way across the stretch is not given");
+            };
+            draft.grow_across(&w, [x, y, z], d)?;
             let said = format!(
                 "the {} made {by} mm wider, to meet the stretch that moved",
                 w.called()

@@ -175,9 +175,15 @@ class File:
             self.rooted("IFCRELAGGREGATES", None, whole, [part], key=f"{whole}{part}")
         self.things, self.spaces = [], []
 
-    def space(self, name, long_name, profile, axes, height=2700):
+    def space(self, name, long_name, profile, axes, height=2700, clip=False):
         inside = ".INTERNAL." if self.schema != "IFC2X3" else ".INTERNAL."
-        s = self.rooted("IFCSPACE", name, None, self.placement(self.level), self.shape(self.extrusion(profile, axes, height)), f"'{long_name}'", ".ELEMENT.", inside, None, key=f"space {name}")
+        solid, kind = self.extrusion(profile, axes, height), "SweptSolid"
+        if clip:
+            # A roof that slopes over the room: what is over a plane is taken from it.
+            plane = self.add("IFCPLANE", self.axes((0, 0, 2500), z=(0, 0.17, 0.985)))
+            solid = self.add("IFCBOOLEANCLIPPINGRESULT", ".DIFFERENCE.", solid, self.add("IFCHALFSPACESOLID", plane, ".F."))
+            kind = "Clipping"
+        s = self.rooted("IFCSPACE", name, None, self.placement(self.level), self.shape(solid, kind=kind), f"'{long_name}'", ".ELEMENT.", inside, None, key=f"space {name}")
         self.spaces.append(s)
         return s
 
@@ -347,23 +353,30 @@ def row_2x3():
     return f.text()
 
 
-def tee_2x3():
+def tee_2x3(window=None, rooms="polyline"):
     """A big room, and across a partition two small ones, side by side: a stretch of the
     partition is the border of the big room and one of the small ones."""
     f = File("IFC2X3", 0.001, share=True)
     f.start()
     box = lambda x0, y0, x1, y1: f.outline([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
-    f.space("Big", "Big room", box(0, 0, 8100, 3000), f.axes())
-    f.space("A", "Room A", box(0, 3200, 4000, 6200), f.axes())
-    f.space("B", "Room B", box(4100, 3200, 8100, 6200), f.axes())
+    # The rooms as polygons, or as rectangles, with or without a roof that slopes over them.
+    shape = lambda x0, y0, x1, y1: f.rectangle(x1 - x0, y1 - y0, ((x0 + x1) / 2, (y0 + y1) / 2)) if "rectangle" in rooms else box(x0, y0, x1, y1)
+    clip = "clipped" in rooms
+    f.space("Big", "Big room", shape(0, 0, 8100, 3000), f.axes(), clip=clip)
+    f.space("A", "Room A", shape(0, 3200, 4000, 6200), f.axes(), clip=clip)
+    f.space("B", "Room B", shape(4100, 3200, 8100, 6200), f.axes(), clip=clip)
     at = lambda: f.placement(f.level)
     wall = lambda name, *corners: f.wall(name, at(), f.extrusion(box(*corners), f.axes(), 2700))
     wall("South", -300, -300, 8400, 0)
     wall("Top", -300, 6200, 8400, 6500)
     wall("West", -300, 0, 0, 6200)
     wall("East", 8100, 0, 8400, 6200)
-    wall("Partition", 0, 3000, 8100, 3200)
+    partition = wall("Partition", 0, 3000, 8100, 3200)
     wall("Cross", 4000, 3200, 4100, 6200)
+    if window is not None:
+        # A window in the part of the partition that is not moved, from `window` along it.
+        hole = f.hole(partition, "Window", at(), f.extrusion(box(window, 3000, window + 1000, 3200), f.axes((0, 0, 900)), 1400))
+        f.filled("IFCWINDOW", "Window", hole, at(), f.shape(f.extrusion(box(window, 3050, window + 1000, 3150), f.axes((0, 0, 900)), 1400)), 1000, 1400)
     f.finish()
     return f.text()
 
@@ -495,6 +508,11 @@ FILES = {
     "flat-2x3.ifc": lambda: flat_2x3().encode("ascii"),
     "row-2x3.ifc": lambda: row_2x3().encode("ascii"),
     "tee-2x3.ifc": lambda: tee_2x3().encode("ascii"),
+    "tee-rectangle-2x3.ifc": lambda: tee_2x3(rooms="rectangle").encode("ascii"),
+    "tee-clipped-2x3.ifc": lambda: tee_2x3(rooms="clipped").encode("ascii"),
+    "tee-clipped-rectangle-2x3.ifc": lambda: tee_2x3(rooms="clipped rectangle").encode("ascii"),
+    "tee-window-2x3.ifc": lambda: tee_2x3(4250).encode("ascii"),
+    "tee-near-2x3.ifc": lambda: tee_2x3(4150).encode("ascii"),
     "flat-4x3.ifc": lambda: flat_4x3().encode("latin-1").replace(b"\n", b"\r\n"),
 }
 

@@ -115,7 +115,7 @@ is copied first.
 `toward`, where the wall runs past other rooms. It is the cut of `SplitWall` and the move of `MoveWall`
 (with `wholeWall` for the stretch) made together, so that nothing is left half done:
 
-1. The stretch is where the room's side begins and ends along the wall; where `awayFrom` is given too, it is the border the two rooms share. A room whose side runs past the stretch (the big room beside two small ones) has corners added to its outline where the stretch begins and ends, so that only the part along the stretch moves; this is made for outlines drawn as a polyline (or an indexed polyline), and refused for a room drawn as a rectangle. Where a wall stands across at
+1. The stretch is where the room's side begins and ends along the wall; where `awayFrom` is given too, it is the border the two rooms share. A room whose side runs past the stretch (the big room beside two small ones) has corners added to its outline where the stretch begins and ends, so that only the part along the stretch moves; this is made for outlines drawn as a polyline (or an indexed polyline), and for a room drawn as a rectangle, which is then drawn as the polygon it is (a profile of its own in the place of the rectangle). A room under a clip, a roof that slopes over it (`IfcBooleanClippingResult` over its extrusion), moves its outline in the extrusion below the clip: the clip stays where it is, and the volumes that were written for the room are told, not changed, since the clip takes from it. Where a wall stands across at
    an end, the room ends at its near face, and the cut is made at its **far** face: that wall goes with
    the stretch, and follows it as in any move (longer, or shorter, by as much). Where the stretch reaches
    an end of the wall there is no cut there.
@@ -125,7 +125,7 @@ is copied first.
    A wall across there closes it where it is made longer by the move (the wall across of step 1, on the side
    the stretch moves away from). Where none does, the wall in line is cut at the thickness of the wall from the
    cut, and that piece is made wider across, on the side of the stretch, to meet it: a short piece of the wall,
-   with the type, material and place of the wall, and a body as wide as the move. It is told in the report as a
+   with the type, material and place of the wall, and a body as wide as the move. It is as long as the wall is thick, or shorter where a window or door of the wall in line begins nearer to the cut (it must be at least 100 mm long: else the move is refused, saying which). It is told in the report as a
    second part of the wall in line, and its body is the box that closes the gap.
 
 Everything else is as for `MoveWall`: the rooms that change besides the two named are refused unless

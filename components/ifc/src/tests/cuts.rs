@@ -163,9 +163,15 @@ fn a_shape_that_two_floors_share_is_copied_first() {
 
 #[test]
 fn the_stretch_is_the_border_the_two_named_rooms_share() {
+    for data in [TEE, TEE_RECTANGLE, TEE_CLIPPED, TEE_CLIPPED_RECTANGLE] {
+        border_of_two_rooms(data);
+    }
+}
+
+fn border_of_two_rooms(data: &[u8]) {
     let ask = |toward: &str, more: Value| {
         let mut one = json!({
-            "wall": id(TEE, "Wall", "Partition"), "toward": id(TEE, "Space", toward),
+            "wall": id(data, "Wall", "Partition"), "toward": id(data, "Space", toward),
             "byMm": 100, "stretchOnly": true,
         });
         for (k, v) in more.as_object().unwrap() {
@@ -173,16 +179,20 @@ fn the_stretch_is_the_border_the_two_named_rooms_share() {
         }
         json!({"MoveWall": one})
     };
-    let (big, a) = (id(TEE, "Space", "Big"), id(TEE, "Space", "A"));
+    let (big, a) = (id(data, "Space", "Big"), id(data, "Space", "A"));
     let area = |b: &Building, name: &str| {
-        let room = b.named(&id(TEE, "Space", name), &["Space"]).unwrap();
+        let room = b.named(&id(data, "Space", name), &["Space"]).unwrap();
         let units = b.units().unwrap();
         let p = &b.prisms(&room).unwrap()[0];
-        (units.mm(units.mm(p.area())), p.corners.len())
+        (
+            units.mm(units.mm(p.area())),
+            // A polyline repeats its first corner at its end.
+            p.corners.len() - usize::from(p.corners.first() == p.corners.last()),
+        )
     };
-    let before = Building::read(TEE).unwrap();
+    let before = Building::read(data).unwrap();
     for (toward, away) in [("A", &big), ("Big", &a)] {
-        let e = made(TEE, &[ask(toward, json!({"awayFrom": away}))]);
+        let e = made(data, &[ask(toward, json!({"awayFrom": away}))]);
         let after = &e.building;
         let mut parts: Vec<[f64; 4]> = called(after, "Partition")
             .iter()
@@ -214,7 +224,7 @@ fn the_stretch_is_the_border_the_two_named_rooms_share() {
         );
     }
     // Where the other room is not named, the others that change are told.
-    let why = refused(TEE, ask("Big", json!({})));
+    let why = refused(data, ask("Big", json!({})));
     assert!(why.contains("would change too"), "{why}");
 }
 
@@ -258,4 +268,39 @@ fn a_move_farther_than_the_wall_is_thick_closes_the_gap_where_no_wall_across_doe
     assert_eq!(all.len(), 2, "{all:?}");
     assert!(is_near(all[0], [0.0, 4100.0, 2700.0, 2900.0]), "{all:?}");
     assert!(is_near(all[1], [4100.0, 8100.0, 3000.0, 3200.0]), "{all:?}");
+}
+
+#[test]
+fn the_closing_piece_is_no_longer_than_the_wall_is_free_of_holes() {
+    let ask = |data: &[u8]| {
+        json!({"MoveWall": {
+            "wall": id(data, "Wall", "Partition"), "toward": id(data, "Space", "A"),
+            "awayFrom": id(data, "Space", "Big"), "byMm": 300, "stretchOnly": true,
+        }})
+    };
+    // A window begins 150 mm from the cut: the piece is 150 mm long, not 200.
+    let e = made(TEE_WINDOW, &[ask(TEE_WINDOW)]);
+    let b = &e.building;
+    let units = b.units().unwrap();
+    let mut x: Vec<(f64, f64)> = called(b, "Partition")
+        .iter()
+        .map(|r| {
+            let c = &b.prisms(r).unwrap()[0].corners;
+            let at =
+                |f: fn(f64, f64) -> f64, init: f64| units.mm(c.iter().map(|v| v[0]).fold(init, f));
+            (at(f64::min, f64::INFINITY), at(f64::max, f64::NEG_INFINITY))
+        })
+        .collect();
+    x.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert_eq!(x.len(), 3, "{x:?}");
+    assert!(
+        (x[1].0 - 4100.0).abs() < 1e-3 && (x[1].1 - 4250.0).abs() < 1e-3,
+        "{x:?}"
+    );
+    // A window begins 50 mm from the cut: no room for a piece: refused, and nothing changed.
+    let why = refused(TEE_NEAR, ask(TEE_NEAR));
+    assert!(
+        why.contains("a window or door of it begins less than 100 mm"),
+        "{why}"
+    );
 }

@@ -6,10 +6,10 @@
 
 use crate::building::{Building, Done, Record};
 use crate::draft::Draft;
-use crate::geometry::Vector;
+use crate::geometry::{Vector, dot};
 use crate::number::Decimal;
 use crate::units::Units;
-use crate::walls::{TOUCH, open};
+use crate::walls::{Straight, TOUCH, open, span};
 
 /// A gap at one end of a moved stretch, and the wall in line that closes it.
 #[derive(Debug, Clone)]
@@ -91,6 +91,29 @@ impl Building {
             }
         }
         Ok(out)
+    }
+}
+
+impl Building {
+    /// How far along a wall, from `at` going `away` (1 or -1), it is free of holes: up to the first
+    /// edge of a hole there, or none (infinite) where there is no hole that way.
+    pub fn free_run(&self, wall: &Record, s: &Straight, at: f64, away: f64) -> Done<f64> {
+        let mut run = f64::INFINITY;
+        for v in self.relations(&wall.number, "Voids", "element") {
+            let opening = self.get(v.said("opening"))?;
+            let (from, to) = span(
+                self.prisms(&opening)?
+                    .iter()
+                    .flat_map(|p| p.corners.iter().map(|c| dot(*c, s.way))),
+            );
+            let (near, far) = if away > 0.0 { (from, to) } else { (-to, -from) };
+            let here = away * at;
+            // Where a hole is across the place itself, nothing is free.
+            if far > here {
+                run = run.min((near - here).max(0.0));
+            }
+        }
+        Ok(run)
     }
 }
 

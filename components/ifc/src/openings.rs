@@ -266,6 +266,8 @@ fn part(way: f64, by: Decimal) -> Done<Decimal> {
 pub struct Notching<'a> {
     /// The corners of the outline that go, by their place in it.
     pub moved: &'a [usize],
+    /// The clips over the extrusion, from the outside in, which edit it in place of the room.
+    pub clips: &'a [String],
     pub notches: &'a [crate::walls::Notch],
     /// The corners of the outline, in the world.
     pub world: &'a [Vector],
@@ -389,7 +391,11 @@ impl Draft<'_> {
         let corners = notching.moved;
         let shape = self.own(&thing.number, thing.said("shape"))?;
         let representation = self.own(&shape, representation)?;
-        let extrusion_ = self.own(&representation, &extrusion.number)?;
+        let mut holder = representation;
+        for c in notching.clips {
+            holder = self.own(&holder, c)?;
+        }
+        let extrusion_ = self.own(&holder, &extrusion.number)?;
         let old = b.get(extrusion.said("profile"))?;
         let (written, all) = b.outline(&old)?;
         let profile = self.own(&extrusion_, &old.number)?;

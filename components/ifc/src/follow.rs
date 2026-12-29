@@ -280,6 +280,15 @@ impl Draft<'_> {
                     (area(old) - less, area(&new) - less)
                 } else if name.ends_with("Perimeter") {
                     (perimeter(old), perimeter(&new))
+                } else if name.ends_with("Volume") && beside.prism.clipped {
+                    self.uncertain(
+                        &q.number,
+                        format!(
+                            "the quantity {}.{name} is that of the old outline: a clip takes from the room",
+                            set.said("name")
+                        ),
+                    );
+                    continue;
                 } else if name.ends_with("Volume") {
                     ((area(old) - less) * height, (area(&new) - less) * height)
                 } else if q.said("keyword") == "IFCQUANTITYLENGTH" {

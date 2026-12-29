@@ -233,7 +233,7 @@ impl Building {
                 else {
                     continue;
                 };
-                if prisms.len() > 1 || prism.clipped {
+                if prisms.len() > 1 {
                     return refuse(format!(
                         "the {} beside the {who} is not one plain body",
                         r.called()
@@ -792,7 +792,7 @@ impl Draft<'_> {
     /// Moves the corners of a room's outline that are on the wall.
     fn move_sides(&mut self, beside: &Beside, s: &Straight, by: Decimal) -> Done<()> {
         let b = self.building;
-        let (r, item) = b.one_body(&beside.thing)?;
+        let (r, clips, item) = b.body_chain(&beside.thing)?;
         let frame = b.placement(beside.thing.text("placement"))?;
         let stands = b.stands(&item, frame)?;
         let profile = b.get(item.said("profile"))?;
@@ -802,11 +802,16 @@ impl Draft<'_> {
                 beside.thing.called()
             ));
         }
-        if !beside.notches.is_empty() && profile.class == "Rectangle" {
-            return refuse(format!(
-                "the {} is drawn as a rectangle that would need corners to be moved along a part of the wall: not done",
-                beside.thing.called()
-            ));
+        if profile.class == "Rectangle" && (!beside.notches.is_empty() || !clips.is_empty()) {
+            // Corners are added, or a clip is over it: drawn as the polygon it is.
+            return self.rectangle_to_polygon(
+                beside,
+                s,
+                by,
+                (&r, &clips, &item),
+                &stands,
+                &profile,
+            );
         }
         if profile.class == "Rectangle" {
             let body = b.body(&item.number, frame)?;
@@ -838,6 +843,7 @@ impl Draft<'_> {
         let along = stands.local(s.way);
         let notching = Notching {
             moved: &beside.corners,
+            clips: &clips,
             notches: &beside.notches,
             world: &beside.prism.corners,
             along: s.way,
