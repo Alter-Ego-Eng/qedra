@@ -137,8 +137,9 @@ impl Building {
                 ..prism.clone()
             },
             corners: moved,
+            notches: Vec::new(),
         };
-        if !beside.keeps_its_form(&beside.moved(s, by), LEAST * mm) {
+        if !beside.keeps_its_form(s, &beside.moved(s, by), LEAST * mm) {
             return Err("too little of it would be left".into());
         }
         for v in self.relations(&t.number, "Voids", "element") {

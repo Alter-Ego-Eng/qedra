@@ -262,6 +262,18 @@ fn part(way: f64, by: Decimal) -> Done<Decimal> {
     })
 }
 
+/// The corners that a move adds to the sides of an outline that run past the wall.
+pub struct Notching<'a> {
+    /// The corners of the outline that go, by their place in it.
+    pub moved: &'a [usize],
+    pub notches: &'a [crate::walls::Notch],
+    /// The corners of the outline, in the world.
+    pub world: &'a [Vector],
+    /// The way along the wall, in the world and in the plane of the outline.
+    pub along: Vector,
+    pub plane_along: &'a [f64],
+}
+
 impl Draft<'_> {
     /// Moves a point by `by` along `way`.
     fn shift(&mut self, point: &str, way: &[f64], by: Decimal) -> Done<()> {
@@ -361,17 +373,20 @@ impl Draft<'_> {
         Ok(())
     }
 
-    /// Moves some corners of an outline by `by` along `way`, in its plane.
+    /// Moves some corners of an outline by `by` along `way`, in its plane; the corners that
+    /// `notching` adds to its sides are put in first, those of them that go moved with the
+    /// others.
     pub fn shift_corners(
         &mut self,
         thing: &Record,
         representation: &str,
         extrusion: &Record,
-        corners: &[usize],
+        notching: &Notching,
         way: &[f64],
         by: Decimal,
     ) -> Done<()> {
         let b = self.building;
+        let corners = notching.moved;
         let shape = self.own(&thing.number, thing.said("shape"))?;
         let representation = self.own(&shape, representation)?;
         let extrusion_ = self.own(&representation, &extrusion.number)?;
@@ -394,16 +409,81 @@ impl Draft<'_> {
                     let point = self.own(&curve, n)?;
                     self.shift(&point, way, by)?;
                 }
+                if !notching.notches.is_empty() {
+                    // The points as they are now, after those shared were copied.
+                    let now = self.get(&curve)?.list("points");
+                    let mut out: Vec<String> = Vec::new();
+                    for (k, name) in now.iter().enumerate() {
+                        out.push(name.clone());
+                        for n in notching.notches.iter().filter(|n| n.edge == k) {
+                            for (u, goes) in &n.points {
+                                let new = self.copy(name)?;
+                                let goes_now = moved.contains(&k);
+                                let dist = u - dot(notching.world[k], notching.along);
+                                let Some(dist) = Decimal::near(dist) else {
+                                    return refuse("a number of the file has too many digits");
+                                };
+                                self.shift(&new, notching.plane_along, dist)?;
+                                if *goes != goes_now {
+                                    let by = if *goes { by } else { by.negative() };
+                                    self.shift(&new, way, by)?;
+                                }
+                                out.push(new);
+                            }
+                        }
+                    }
+                    self.set(&curve, "points", out.into());
+                }
             }
             Profile::List { curve, list } => {
                 let curve = self.own(&profile, curve)?;
                 let list = self.own(&curve, list)?;
-                let mut points = self.get(&list)?.fields["points"].clone();
-                for i in moved {
+                let first = self.get(&list)?.fields["points"].clone();
+                let mut points = first.clone();
+                for i in moved.iter() {
                     for (j, w) in way.iter().enumerate() {
-                        let place = &mut points[i]["coordinates"][j];
+                        let place = &mut points[*i]["coordinates"][j];
                         *place = more(place.as_str().unwrap_or_default(), part(*w, by)?)?.into();
                     }
+                }
+                if !notching.notches.is_empty() {
+                    let mut out: Vec<Value> = Vec::new();
+                    for (k, point) in points
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default()
+                        .iter()
+                        .enumerate()
+                    {
+                        out.push(point.clone());
+                        for n in notching.notches.iter().filter(|n| n.edge == k) {
+                            for (u, goes) in &n.points {
+                                let mut new = first[k].clone();
+                                let dist = u - dot(notching.world[k], notching.along);
+                                let Some(dist) = Decimal::near(dist) else {
+                                    return refuse("a number of the file has too many digits");
+                                };
+                                for (j, w) in notching.plane_along.iter().enumerate() {
+                                    let place = &mut new["coordinates"][j];
+                                    *place =
+                                        more(place.as_str().unwrap_or_default(), part(*w, dist)?)?
+                                            .into();
+                                }
+                                if *goes {
+                                    for (j, w) in way.iter().enumerate() {
+                                        let place = &mut new["coordinates"][j];
+                                        *place = more(
+                                            place.as_str().unwrap_or_default(),
+                                            part(*w, by)?,
+                                        )?
+                                        .into();
+                                    }
+                                }
+                                out.push(new);
+                            }
+                        }
+                    }
+                    points = out.into();
                 }
                 self.set(&list, "points", points);
             }

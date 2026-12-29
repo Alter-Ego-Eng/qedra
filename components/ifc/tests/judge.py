@@ -440,11 +440,13 @@ class Judge:
             self.uncertain[f"MoveWall: {u['type']}"] += 1
         return True
 
-    def stretch(self, w, s, by):
+    def stretch(self, w, s, by, away=None):
         """A stretch of a wall moved by itself: the file is sound, the space it goes towards is
         smaller, and every thing that has a body is as before or is one of the walls and spaces
         beside the stretch."""
         change = {"MoveWall": {"wall": w, "toward": s, "byMm": by, "stretchOnly": True, "outerWall": True}}
+        if away:
+            change["MoveWall"]["awayFrom"] = away
         out, report = self.edit(self.path, change)
         if out is None:
             why = re.sub(r"'.*?'|#\d+|\d+(?= mm)", "…", report.split(": ", 2)[-1])
@@ -469,19 +471,26 @@ class Judge:
     def stretches(self):
         walls = [w["globalId"] for w in self.seen["walls"] if w["length"] and w["globalId"]]
         spaces = [s["globalId"] for s in self.seen["spaces"] if s["area"] and s["globalId"]]
-        made = tries = 0
-        for w in walls:
-            for s in spaces:
-                if made == self.most or tries == 600:
-                    return
-                tries += 1
-                try:
-                    done = self.stretch(w, s, 80)
-                except Wrong as e:
-                    self.wrong.append(f"MoveWall stretch {w}: {e}")
-                    done = True
-                if done:
-                    made += 1
+        # Alone, and then with the room on the other side named: where a room runs along more
+        # than the stretch, its outline gets corners.
+        for pairs in (False, True):
+            made = tries = 0
+            for w in walls:
+                for s in spaces:
+                    for away in [None] if not pairs else [x for x in spaces if x != s]:
+                        if made == self.most or tries == 600:
+                            break
+                        tries += 1
+                        try:
+                            done = self.stretch(w, s, 80, away)
+                        except Wrong as e:
+                            self.wrong.append(f"MoveWall stretch {w}: {e}")
+                            done = True
+                        if done:
+                            made += 1
+                            break
+                    else:
+                        continue
                     break
 
     def split(self, w, length):

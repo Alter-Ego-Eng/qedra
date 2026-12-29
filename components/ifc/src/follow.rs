@@ -241,7 +241,7 @@ impl Draft<'_> {
         units: &Units,
     ) -> Done<()> {
         let b = self.building;
-        let (old, new) = (&beside.prism.corners, beside.moved(s, by.value()));
+        let (old, new) = (&beside.expanded(s).0, beside.moved(s, by.value()));
         let height = beside.prism.to - beside.prism.from;
         let wide = span(old.iter().map(|c| dot(*c, s.across)));
         let wide = wide.1 - wide.0;

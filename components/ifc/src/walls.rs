@@ -10,7 +10,7 @@ use crate::building::{Building, Done, Record, refuse};
 use crate::draft::Draft;
 use crate::geometry::{Prism, Vector, along, cross, dot, is_body, parallel};
 use crate::number::Decimal;
-use crate::openings::UP;
+use crate::openings::{Notching, UP};
 use crate::reach::Shared;
 use crate::units::Units;
 
@@ -47,6 +47,24 @@ pub struct Beside {
     pub thing: Record,
     pub prism: Prism,
     pub corners: Vec<usize>,
+    /// Corners to add to sides that run past the wall, so that only the part along it goes.
+    pub notches: Vec<Notch>,
+}
+
+/// What a room has on the wall: the corners that go, where it is across the wall, and the
+/// corners to add.
+pub struct Side {
+    pub moved: Vec<usize>,
+    pub middle: f64,
+    pub notches: Vec<Notch>,
+}
+
+/// The corners added to the side of an outline that starts at corner `edge`, in the order
+/// from there: where along the wall each is, and whether it goes with the wall.
+#[derive(Debug, Clone)]
+pub struct Notch {
+    pub edge: usize,
+    pub points: Vec<(f64, bool)>,
 }
 
 /// What is asked for: the rooms on both sides, and what else may change.
@@ -232,7 +250,12 @@ impl Building {
                     continue;
                 }
                 let corners = open(&prism.corners);
-                let Some((moved, middle)) = self.sides(&r, corners, &straight, near, mm)? else {
+                let Some(Side {
+                    moved,
+                    middle,
+                    notches,
+                }) = self.sides(&r, corners, &straight, near, mm, asked.stretch)?
+                else {
                     continue;
                 };
                 if prisms.len() > 1 || prism.clipped {
@@ -253,6 +276,7 @@ impl Building {
                         ..prism.clone()
                     },
                     corners: moved,
+                    notches,
                 });
             }
         }
@@ -265,7 +289,7 @@ impl Building {
         // No side of a room passes the one across from it.
         for b in &rooms {
             let new = b.moved(&straight, by);
-            if !b.keeps_its_form(&new, LEAST * mm) {
+            if !b.keeps_its_form(&straight, &new, LEAST * mm) {
                 return refuse(format!(
                     "the {} is too small for the {who} to move so far",
                     b.thing.called()
@@ -277,15 +301,7 @@ impl Building {
         for side in [&ahead, &behind] {
             let of = |b: &&Beside| side.iter().any(|s| s.0.number == b.thing.number);
             let mut taken: Vec<Span> = (rooms.iter().filter(of))
-                .map(|b| {
-                    straight.plan(
-                        &b.corners
-                            .iter()
-                            .map(|i| b.prism.corners[*i])
-                            .collect::<Vec<_>>(),
-                    )
-                })
-                .map(|p| p.along)
+                .map(|b| straight.plan(&b.on_the_wall(&straight)).along)
                 .chain(around.stand.iter().copied())
                 .collect();
             bare = bare.max(gap(straight.plan.along, &mut taken));
@@ -334,7 +350,8 @@ impl Building {
         s: &Straight,
         near: Span,
         mm: f64,
-    ) -> Done<Option<(Vec<usize>, f64)>> {
+        notch: bool,
+    ) -> Done<Option<Side>> {
         let n = corners.len();
         let (u, v) = (
             |i: usize| dot(corners[i], s.way),
@@ -342,6 +359,7 @@ impl Building {
         );
         let within = |x: f64| x >= near.0 && x <= near.1;
         let mut moved = BTreeSet::new();
+        let mut notches = Vec::new();
         for i in 0..n {
             let j = (i + 1) % n;
             let along = span([u(i), u(j)].into_iter());
@@ -349,7 +367,27 @@ impl Building {
                 continue;
             }
             let over = (s.plan.along.0 - along.0).max(along.1 - s.plan.along.1);
-            if over > FINISH * mm && (v(i) - v(j)).abs() < (u(i) - u(j)).abs() {
+            let runs_along = (v(i) - v(j)).abs() < (u(i) - u(j)).abs();
+            if over > FINISH * mm && runs_along && notch {
+                // Only the part of the side along the wall goes: it gets corners where the
+                // wall ends, one that stays and one that goes.
+                let a = s.plan.along;
+                let mut points = Vec::new();
+                if along.0 < a.0 - FINISH * mm {
+                    points.extend([(a.0, false), (a.0, true)]);
+                }
+                if along.1 > a.1 + FINISH * mm {
+                    points.extend([(a.1, true), (a.1, false)]);
+                }
+                if u(i) > u(j) {
+                    points.reverse();
+                }
+                let inside = |x: f64| x >= a.0 - FINISH * mm && x <= a.1 + FINISH * mm;
+                moved.extend([i, j].into_iter().filter(|k| inside(u(*k))));
+                notches.push(Notch { edge: i, points });
+                continue;
+            }
+            if over > FINISH * mm && runs_along {
                 return refuse(format!(
                     "a side of the {} goes {} mm past the end of the wall: something else makes the rest of it",
                     room.called(),
@@ -358,7 +396,7 @@ impl Building {
             }
             moved.extend([i, j]);
         }
-        if moved.is_empty() {
+        if moved.is_empty() && notches.is_empty() {
             return Ok(None);
         }
         if !s.square_to(corners) {
@@ -368,7 +406,11 @@ impl Building {
             ));
         }
         let middle = corners.iter().map(|c| dot(*c, s.across)).sum::<f64>() / n as f64;
-        Ok(Some((moved.into_iter().collect(), middle)))
+        Ok(Some(Side {
+            moved: moved.into_iter().collect(),
+            middle,
+            notches,
+        }))
     }
 
     /// The other walls that end at a wall that moves; refused when one would
@@ -664,25 +706,54 @@ fn separates(
 }
 
 impl Beside {
+    /// The outline with the corners that the notches add, and which of them go with the wall.
+    pub fn expanded(&self, s: &Straight) -> (Vec<Vector>, Vec<bool>) {
+        let (mut out, mut go) = (Vec::new(), Vec::new());
+        for (i, p) in self.prism.corners.iter().enumerate() {
+            out.push(*p);
+            go.push(self.corners.contains(&i));
+            for n in self.notches.iter().filter(|n| n.edge == i) {
+                for (u, goes) in &n.points {
+                    out.push(along(*p, s.way, *u - dot(*p, s.way)));
+                    go.push(*goes);
+                }
+            }
+        }
+        (out, go)
+    }
+
+    /// The corners that go with the wall.
+    pub fn on_the_wall(&self, s: &Straight) -> Vec<Vector> {
+        let (all, go) = self.expanded(s);
+        all.into_iter()
+            .zip(go)
+            .filter(|c| c.1)
+            .map(|c| c.0)
+            .collect()
+    }
+
     /// The outline with the wall moved by `by`.
     pub fn moved(&self, s: &Straight, by: f64) -> Vec<Vector> {
-        let mut new = self.prism.corners.clone();
-        for i in &self.corners {
-            new[*i] = along(new[*i], s.across, by);
+        let (mut new, go) = self.expanded(s);
+        for (c, goes) in new.iter_mut().zip(go) {
+            if goes {
+                *c = along(*c, s.across, by);
+            }
         }
         new
     }
 
     /// Whether every side still goes the way it went, and is long enough.
-    pub fn keeps_its_form(&self, new: &[Vector], least: f64) -> bool {
-        let old = &self.prism.corners;
+    pub fn keeps_its_form(&self, s: &Straight, new: &[Vector], least: f64) -> bool {
+        let old = &self.expanded(s).0;
         let n = old.len();
         (0..n).all(|i| {
             let side = |c: &[Vector]| along(c[(i + 1) % n], c[i], -1.0);
             let (a, b) = (side(old), side(new));
             let (was, is) = (dot(a, a).sqrt(), dot(b, b).sqrt());
             let turned = dot(a, b) <= 0.0;
-            !turned && ((was - is).abs() < 1e-9 * was.max(1.0) || is >= least)
+            // A side that was no length yet (where a corner was added) is a step now.
+            was < 1e-9 || (!turned && ((was - is).abs() < 1e-9 * was.max(1.0) || is >= least))
         })
     }
 }
@@ -815,6 +886,12 @@ impl Draft<'_> {
                 beside.thing.called()
             ));
         }
+        if !beside.notches.is_empty() && profile.class == "Rectangle" {
+            return refuse(format!(
+                "the {} is drawn as a rectangle that would need corners to be moved along a part of the wall: not done",
+                beside.thing.called()
+            ));
+        }
         if profile.class == "Rectangle" {
             let body = b.body(&item.number, frame)?;
             let Some((k, way)) =
@@ -842,11 +919,19 @@ impl Draft<'_> {
             return self.reshape(&beside.thing, &r, &body, k, ends);
         }
         let local = stands.local(s.across);
+        let along = stands.local(s.way);
+        let notching = Notching {
+            moved: &beside.corners,
+            notches: &beside.notches,
+            world: &beside.prism.corners,
+            along: s.way,
+            plane_along: &[along[0], along[1]],
+        };
         self.shift_corners(
             &beside.thing,
             &r,
             &item,
-            &beside.corners,
+            &notching,
             &[local[0], local[1]],
             by,
         )

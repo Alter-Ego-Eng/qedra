@@ -174,12 +174,46 @@ fn the_stretch_is_the_border_the_two_named_rooms_share() {
         json!({"MoveWall": one})
     };
     let (big, a) = (id(TEE, "Space", "Big"), id(TEE, "Space", "A"));
-    // The big room's side runs past the stretch, whichever way: its outline would need corners
-    // that are not made, and nothing is moved. A room that is not named is never changed.
-    let why = refused(TEE, ask("Big", json!({"awayFrom": a})));
-    assert!(why.contains("past the end of the wall"), "{why}");
-    let why = refused(TEE, ask("A", json!({"awayFrom": big})));
-    assert!(why.contains("past the end of the wall"), "{why}");
+    let area = |b: &Building, name: &str| {
+        let room = b.named(&id(TEE, "Space", name), &["Space"]).unwrap();
+        let units = b.units().unwrap();
+        let p = &b.prisms(&room).unwrap()[0];
+        (units.mm(units.mm(p.area())), p.corners.len())
+    };
+    let before = Building::read(TEE).unwrap();
+    for (toward, away) in [("A", &big), ("Big", &a)] {
+        let e = made(TEE, &[ask(toward, json!({"awayFrom": away}))]);
+        let after = &e.building;
+        let mut parts: Vec<[f64; 4]> = called(after, "Partition")
+            .iter()
+            .map(|r| plan_of(after, r))
+            .collect();
+        parts.sort_by(|a, b| a[0].total_cmp(&b[0]));
+        assert_eq!(parts.len(), 2, "{parts:?}");
+        // The stretch goes up to the far face of the wall across, and the rest stays.
+        let sign = if toward == "A" { 1.0 } else { -1.0 };
+        let want = [0.0, 4100.0, 3000.0 + 100.0 * sign, 3200.0 + 100.0 * sign];
+        assert!(is_near(parts[0], want), "{toward}: {parts:?}");
+        assert!(
+            is_near(parts[1], [4100.0, 8100.0, 3000.0, 3200.0]),
+            "{parts:?}"
+        );
+        // The big room, which runs along all of the wall, changes along the stretch only: it has
+        // two corners more at each end of it, and room B does not change.
+        let (was, now) = (area(&before, "Big"), area(after, "Big"));
+        assert!(
+            (now.0 - was.0 - 100.0 * 4100.0 * sign).abs() < 1.0,
+            "{was:?} {now:?}"
+        );
+        assert_eq!(now.1, was.1 + 2, "{was:?} {now:?}");
+        assert_eq!(area(after, "B"), area(&before, "B"));
+        let (was, now) = (area(&before, "A"), area(after, "A"));
+        assert!(
+            (now.0 - was.0 + 100.0 * 4000.0 * sign).abs() < 1.0,
+            "{was:?} {now:?}"
+        );
+    }
+    // Where the other room is not named, the others that change are told.
     let why = refused(TEE, ask("Big", json!({})));
     assert!(why.contains("would change too"), "{why}");
 }

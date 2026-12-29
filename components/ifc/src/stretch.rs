@@ -5,7 +5,7 @@
 use crate::building::{Building, Done, Record, refuse};
 use crate::geometry::dot;
 use crate::units::Units;
-use crate::walls::{FINISH, LEAST, TOUCH, meet, open, span};
+use crate::walls::{FINISH, LEAST, Side, TOUCH, meet, open, span};
 
 /// Where a wall is cut to move the stretch beside a room, in millimetres from its start,
 /// in ascending order; none when the room borders all of it.
@@ -38,7 +38,9 @@ impl Building {
                     continue;
                 }
                 let corners = open(&prism.corners);
-                let Some((moved, _)) = self.sides(room, corners, &straight, near, mm)? else {
+                let Some(Side { moved, .. }) =
+                    self.sides(room, corners, &straight, near, mm, false)?
+                else {
                     continue;
                 };
                 let (lo, hi) = span(moved.iter().map(|i| dot(corners[*i], straight.way)));
