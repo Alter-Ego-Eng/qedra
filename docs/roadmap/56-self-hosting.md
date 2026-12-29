@@ -461,6 +461,15 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   cannot (the regular expression of a format, `rust::string`, widths) is made a term or an operation of the language;
   (3) then the files from the smallest, `error.rs` and `secret.rs`, to `model.rs`, `store.rs` and `api.rs`. `formats.rs` looks
   the smallest and is not: it builds regular expressions with `cartridge-api/src/pattern.rs`, which comes after (2).
+  **Firestore, reading as a transformation, first part (2026-12-29):**
+  the profile's `[firestore]` settings are in the profile metamodel
+  (`model/self/profile.tuml`), and `model/transformations/document-store.tuml`
+  makes the header of the store (package, database, context, who reads,
+  claim, roles, copy limit) from the model, the profile and the target. The
+  cartridge splices what it makes into the store the Rust reading builds,
+  and the recorded Python of every store (1,429) is unchanged. The
+  collections, fields, queries and rights follow, each moved into the same
+  transformation when the record says it writes the same bytes.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and

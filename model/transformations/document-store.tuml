@@ -1,0 +1,36 @@
+Transformation DocumentStores, version 1, from Qed and Profile and Target to DocumentStore.
+> The store of a model's classes as documents (step 56c), whatever the
+> language of the code: what the profile (`[firestore]`) says of it, and,
+> as the reading of the model moves here from the cartridge, the
+> collections, their fields, the queries and the rights. The cartridge
+> `python-firestore` checks what a transformation cannot (that a name is a
+> Python name) and writes the rest from this.
+
+The settings of a Profile is the firestore of the profile.
+
+The readable of a RoleSettings are the read of the role settings followed by the write of the role settings.
+> A role that writes a class also reads it.
+
+Make a DocumentStore from a Model and a Profile and a Target:
+  - model: the name of the model
+  - version: the version of the model
+  - package: (the package of the settings of the profile if the settings of the profile has a package, otherwise the snake case of the name of the model followed by "_firestore")
+  - database: (the database of the settings of the profile if the settings of the profile has a database, otherwise "(default)")
+  - context: (a StoreContext from the context of the settings of the profile if the settings of the profile has a context, otherwise nothing)
+  - readable: whether the clients of the settings of the profile is equal to "ClientsRead"
+  - claim: (the claim of the settings of the profile if the settings of the profile has a claim, otherwise "roles")
+  - collections: nothing
+  - parts: nothing
+  - queries: nothing
+  - roles: a StoreRole from each role of the roles of the settings of the profile
+  - rights: nothing
+  - copy limit: 499
+
+Make a StoreContext from a ContextSettings:
+  - module: the module of the context settings
+  - function: the function of the context settings
+
+Make a StoreRole from a RoleSettings:
+  - name: the name of the role settings
+  - reads: each word of the distinct readable of the role settings sorted by the word
+  - writes: each word of the distinct write of the role settings sorted by the word

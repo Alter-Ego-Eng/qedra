@@ -42,6 +42,7 @@ mod marks;
 mod package;
 mod queries;
 mod rights;
+mod store;
 
 use qed_cartridge_api::python_layout::{WIDTH, lit};
 use std::collections::{BTreeMap, BTreeSet};
@@ -105,7 +106,17 @@ impl Cartridge for PythonFirestore {
         marks::check(&schema)?;
         out.emit("pyproject.toml", pyproject(&schema, width))?;
         out.emit(".gitignore", "__pycache__/\n*.egg-info/\n")?;
-        for (path, text) in package::files(&documents::store(&schema), width)? {
+        let mut store = documents::store(&schema);
+        // What the transformation reads of the profile and the model.
+        let made = store::made(model, input.settings.expect("settings are checked above"))?;
+        store.package = made.package;
+        store.database = made.database;
+        store.context = made.context;
+        store.readable = made.readable;
+        store.claim = made.claim;
+        store.roles = made.roles;
+        store.copy_limit = made.copy_limit;
+        for (path, text) in package::files(&store, width)? {
             out.emit(path, text)?;
         }
         Ok(())

@@ -1,0 +1,1 @@
+- **Self-hosting:** the header and roles of a Firestore store are read from the profile by a transformation (`model/transformations/document-store.tuml`), the first part of moving the reading of the model out of the `python-firestore` cartridge (step 56c); the Python it writes is unchanged.
