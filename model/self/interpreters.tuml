@@ -188,7 +188,9 @@ A Run has:
 > (`scripts/check-mcp.sh`). `python-firestore.tuml` and `firestore.tuml` are
 > checked the same way: by the stores the printers they replaced wrote,
 > recorded, and by the store they give, run against the Firestore emulator
-> (`scripts/check-firestore.sh`). `web-app.tuml` is checked by the
+> (`scripts/check-firestore.sh`). `document-store.tuml`, which makes the
+> store those two write from, is checked by the same recorded stores: the
+> Python of every one is unchanged by what it reads. `web-app.tuml` is checked by the
 > application it gives: compiled, and followed in a browser through every
 > flow of its model (`scripts/check-web-app.sh`). `plan-summary.tuml` is
 > checked by the facts of the plan it reads: every name, number, hazard and

@@ -1,0 +1,1 @@
+Name the oracle of document-store.tuml in the contract of a run: the stores of the Firestore cartridge, as recorded, for the part of the store it reads.
