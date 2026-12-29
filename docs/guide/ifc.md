@@ -109,6 +109,25 @@ wall is not one plain box (as for `MoveWall`). Nothing moves: a wall that runs p
 the rooms end, and then a part can be moved with `MoveWall`. What the wall's drawing shares with others
 is copied first.
 
+### Moving a stretch of a wall
+
+`MoveWall` with `"stretchOnly": true` moves only the stretch of the wall that borders the room it goes
+`toward`, where the wall runs past other rooms. It is the cut of `SplitWall` and the move of `MoveWall`
+(with `wholeWall` for the stretch) made together, so that nothing is left half done:
+
+1. The stretch is where the room's side begins and ends along the wall. Where a wall stands across at
+   an end, the room ends at its near face, and the cut is made at its **far** face: that wall goes with
+   the stretch, and follows it as in any move (longer, or shorter, by as much). Where the stretch reaches
+   an end of the wall there is no cut there.
+2. The wall is cut once or twice, as `SplitWall` does, and the part in the middle of the cuts is moved.
+3. The wall in line with the stretch, where it was cut, stays. The two meet at a step, as long as the
+   step is less than the wall is thick less 100 mm: a farther move is refused, since a piece across
+   would be needed to close it, and none is made.
+
+Everything else is as for `MoveWall`: the rooms that change besides the two named are refused unless
+`awayFrom` or the options say they are meant, and a wall that is not one plain box is refused. A window or
+door goes with the stretch it is in; a cut across one is refused (it is `SplitWall`'s refusal).
+
 ### Floors, ceilings and roof plates
 
 Many files draw them room by room. One that ends at the wall ends at it again, wherever the wall

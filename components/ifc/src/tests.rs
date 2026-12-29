@@ -10,6 +10,7 @@ const FLAT_4: &[u8] = include_bytes!("../tests/files/flat-4.ifc");
 const FLAT_2X3: &[u8] = include_bytes!("../tests/files/flat-2x3.ifc");
 const FLAT_4X3: &[u8] = include_bytes!("../tests/files/flat-4x3.ifc");
 const ALL: [&[u8]; 3] = [FLAT_4, FLAT_2X3, FLAT_4X3];
+const ROW: &[u8] = include_bytes!("../tests/files/row-2x3.ifc");
 const ROOMS: &[u8] = include_bytes!("../tests/files/rooms-2x3.ifc");
 const SLAB: &[u8] = include_bytes!("../tests/files/slab-4.ifc");
 
@@ -814,6 +815,118 @@ fn a_wall_that_borders_more_than_two_rooms_moves_only_when_that_is_meant() {
         of("North", json!({"awayFrom": bed, "wholeWall": true})),
     );
     assert!(why.contains("is not between"), "{why}");
+}
+
+/// Where a wall is in plan, in millimetres: along it and across it.
+fn plan_of(b: &Building, r: &Record) -> [f64; 4] {
+    let units = b.units().unwrap();
+    let s = b.straight(r).unwrap();
+    [
+        s.plan.along.0,
+        s.plan.along.1,
+        s.plan.across.0,
+        s.plan.across.1,
+    ]
+    .map(|x| units.mm(x))
+}
+
+fn is_near(got: [f64; 4], want: [f64; 4]) -> bool {
+    got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-3)
+}
+
+#[test]
+fn a_stretch_of_a_wall_moves_by_itself_when_it_is_cut_at_the_wall_across() {
+    let wall = id(FLAT_2X3, "Wall", "North");
+    let ask = |by: i64| {
+        json!({"MoveWall": {
+            "wall": wall, "toward": id(FLAT_2X3, "Space", "1"), "byMm": by,
+            "outerWall": true, "stretchOnly": true,
+        }})
+    };
+    let e = made(FLAT_2X3, &[ask(100)]);
+    let after = &e.building;
+    let mut parts: Vec<[f64; 4]> = called(after, "North")
+        .iter()
+        .map(|r| plan_of(after, r))
+        .collect();
+    parts.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    // Cut at the far face of the wall across (4100); the stretch is 100 mm nearer the room.
+    assert_eq!(parts.len(), 2, "{parts:?}");
+    assert!(
+        is_near(parts[0], [-300.0, 4100.0, 2900.0, 3200.0]),
+        "{parts:?}"
+    );
+    assert!(
+        is_near(parts[1], [4100.0, 8400.0, 3000.0, 3300.0]),
+        "{parts:?}"
+    );
+    // The walls that end at the stretch are shorter by as much.
+    for name in ["Middle", "West"] {
+        let p = plan_of(after, &called(after, name)[0]);
+        assert!((p[1] - 2900.0).abs() < 1e-3, "{name} {p:?}");
+    }
+    // Farther than the wall is thick, the step could not be closed by the wall in line: refused.
+    let why = refused(FLAT_2X3, ask(250));
+    assert!(why.contains("farther than it is thick"), "{why}");
+    // Windows and the door of the stretch go with it.
+    let south = json!({"MoveWall": {
+        "wall": id(FLAT_2X3, "Wall", "South"), "toward": id(FLAT_2X3, "Space", "1"),
+        "byMm": 100, "outerWall": true, "stretchOnly": true,
+    }});
+    let e = made(FLAT_2X3, &[south]);
+    let stretch = called(&e.building, "South")
+        .into_iter()
+        .map(|r| (plan_of(&e.building, &r), r))
+        .find(|(p, _)| p[0] < 0.0)
+        .unwrap();
+    assert!(
+        stretch.0[1] > 4000.0 && stretch.0[1] < 4200.0,
+        "{:?}",
+        stretch.0
+    );
+    assert_eq!(
+        e.building
+            .relations(&stretch.1.number, "Voids", "element")
+            .len(),
+        2,
+        "the two holes of room 1 go with the stretch: a window and the door of the house"
+    );
+}
+
+#[test]
+fn a_stretch_in_the_middle_of_a_wall_moves_with_two_cuts() {
+    let wall = id(ROW, "Wall", "North");
+    let ask = |by: i64| {
+        json!({"MoveWall": {
+            "wall": wall, "toward": id(ROW, "Space", "2"), "byMm": by,
+            "outerWall": true, "stretchOnly": true,
+        }})
+    };
+    let e = made(ROW, &[ask(100)]);
+    let after = &e.building;
+    let mut parts: Vec<[f64; 4]> = called(after, "North")
+        .iter()
+        .map(|r| plan_of(after, r))
+        .collect();
+    parts.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    // Cut at the far faces of the two walls across: they are in the stretch.
+    assert_eq!(parts.len(), 3, "{parts:?}");
+    assert!(
+        is_near(parts[0], [-300.0, 4000.0, 3000.0, 3300.0]),
+        "{parts:?}"
+    );
+    assert!(
+        is_near(parts[1], [4000.0, 8200.0, 2900.0, 3200.0]),
+        "{parts:?}"
+    );
+    assert!(
+        is_near(parts[2], [8200.0, 12500.0, 3000.0, 3300.0]),
+        "{parts:?}"
+    );
+    for name in ["Left", "Right"] {
+        let p = plan_of(after, &called(after, name)[0]);
+        assert!((p[1] - 2900.0).abs() < 1e-3, "{name} {p:?}");
+    }
 }
 
 /// The walls of a file with this name, by number.

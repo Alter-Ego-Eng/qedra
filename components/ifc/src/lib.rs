@@ -34,6 +34,7 @@ mod plates;
 mod reach;
 mod spaces;
 mod split;
+mod stretch;
 mod touching;
 mod units;
 mod walls;
@@ -80,19 +81,21 @@ pub fn edit(data: &[u8], change: &Value) -> Result<Edited, Refused> {
     let mut added: Vec<(String, Option<String>)> = Vec::new();
     let edits = change["edits"].as_array().cloned().unwrap_or_default();
     for (i, e) in edits.iter().enumerate() {
-        let one = step(&now, e).map_err(|r| match edits.len() {
+        let ones = steps(&now, e).map_err(|r| match edits.len() {
             1 => r,
             _ => Refused(r.0.iter().map(|w| format!("edit {}: {w}", i + 1)).collect()),
         })?;
-        done.push(one.done);
-        for u in one.uncertain {
-            if !uncertain.contains(&u) {
-                uncertain.push(u);
+        for one in ones {
+            done.push(one.done);
+            for u in one.uncertain {
+                if !uncertain.contains(&u) {
+                    uncertain.push(u);
+                }
             }
+            touched.extend(one.changed);
+            added.extend(one.added);
+            now = one.building;
         }
-        touched.extend(one.changed);
-        added.extend(one.added);
-        now = one.building;
     }
     let mut changed: Vec<(usize, Value)> = Vec::new();
     for n in &touched {
@@ -160,6 +163,52 @@ fn drawing(fields: &Map<String, Value>) -> Drawing {
         Some("Leave") => Drawing::Leave,
         _ => Drawing::Refuse,
     }
+}
+
+/// What an edit does, one step or more: a move of a stretch of a wall is the wall cut where the
+/// stretch begins and ends, and the stretch moved as a wall of its own.
+fn steps(b: &Building, edit: &Value) -> Done<Vec<Step>> {
+    let stretch = edit
+        .get("MoveWall")
+        .filter(|f| f.get("stretchOnly") == Some(&Value::Bool(true)));
+    let Some(fields) = stretch else {
+        return Ok(vec![step(b, edit)?]);
+    };
+    let text = |name: &str| fields.get(name).and_then(Value::as_str).unwrap_or_default();
+    let wall = b.named(text("wall"), &["Wall"])?;
+    let room = b.named(text("toward"), &["Space"])?;
+    let units = b.units()?;
+    let cuts = b.stretch_cuts(&wall, &room, &units)?;
+    let mut out: Vec<Step> = Vec::new();
+    let (mut whole, mut at_before) = (wall.said("globalId").to_string(), 0);
+    let mut stretch_id = wall.said("globalId").to_string();
+    for (k, at) in cuts.at.iter().enumerate() {
+        let now = out.last().map_or(b, |s| &s.building);
+        let cut = json!({"SplitWall": {"wall": whole, "atMm": at - at_before}});
+        let one = step(now, &cut)?;
+        let second = one.done["newFacts"]
+            .as_array()
+            .and_then(|f| f.iter().find(|f| f["name"] == "second part"))
+            .and_then(|f| f["value"].as_str())
+            .unwrap_or_default()
+            .to_string();
+        out.push(one);
+        at_before = *at;
+        whole = second.clone();
+        if cuts.part == k + 1 {
+            stretch_id = second;
+        }
+    }
+    let now = out.last().map_or(b, |s| &s.building);
+    let mut one = fields.clone();
+    if let Some(o) = one.as_object_mut() {
+        o.insert("wall".into(), json!(stretch_id));
+        o.insert("wholeWall".into(), json!(true));
+        o.remove("stretchOnly");
+        o.insert("afterCut".into(), json!(true));
+    }
+    out.push(step(now, &json!({"MoveWall": one}))?);
+    Ok(out)
 }
 
 fn step(b: &Building, edit: &Value) -> Done<Step> {
@@ -250,6 +299,7 @@ fn step(b: &Building, edit: &Value) -> Done<Step> {
                 away_from,
                 whole: meant("wholeWall"),
                 outer: meant("outerWall"),
+                stretch: meant("afterCut"),
             };
             let shared = Shared::default();
             let (moving, far) = b.moving(&w, &asked, d.value(), &units, &shared)?;

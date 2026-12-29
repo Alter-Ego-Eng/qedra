@@ -35,6 +35,27 @@ pub struct Splitting {
 }
 
 impl Building {
+    /// How many millimetres from the start of a wall a place along it is, as `splitting`
+    /// counts them.
+    pub fn from_start(
+        &self,
+        wall: &Record,
+        straight: &Straight,
+        x: f64,
+        units: &Units,
+    ) -> Done<i64> {
+        let frame = self.placement(wall.text("placement"))?;
+        let local = frame.local(straight.way);
+        let main = if local[0].abs() > 1e-9 {
+            local[0]
+        } else {
+            local[1]
+        };
+        let (low, high) = straight.plan.along;
+        let far = if main < 0.0 { high - x } else { x - low };
+        Ok(units.mm(far).round() as i64)
+    }
+
     /// A wall cut `at_mm` from its start, or why it is not: the start is the end met
     /// first along the x axis of the placement of the wall, or along its y axis for a
     /// wall that runs across the x axis.

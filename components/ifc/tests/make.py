@@ -327,6 +327,26 @@ def flat_2x3():
     return f.text()
 
 
+def row_2x3():
+    """Three rooms in a row, 4 x 3 m, with no door or window: a stretch of the long walls in the
+    middle, between two walls across."""
+    f = File("IFC2X3", 0.001, share=True)
+    f.start()
+    box = lambda x0, y0, x1, y1: f.outline([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    for name, x in (("1", 0), ("2", 4100), ("3", 8200)):
+        f.space(name, "Room " + name, box(x, 0, x + 4000, 3000), f.axes())
+    at = lambda: f.placement(f.level)
+    wall = lambda name, *corners: f.wall(name, at(), f.extrusion(box(*corners), f.axes(), 2700))
+    wall("South", -300, -300, 12500, 0)
+    wall("North", -300, 3000, 12500, 3300)
+    wall("West", -300, 0, 0, 3000)
+    wall("East", 12200, 0, 12500, 3000)
+    wall("Left", 4000, 0, 4100, 3000)
+    wall("Right", 8100, 0, 8200, 3000)
+    f.finish()
+    return f.text()
+
+
 def flat_4x3():
     f = File("IFC4X3_ADD2", 1 / 304.8, share=False)
     f.start(turn=30)
@@ -452,6 +472,7 @@ FILES = {
     "slab-4.ifc": lambda: house("IFC4", 1, False, False).encode("ascii"),
     "flat-4.ifc": lambda: flat_4().encode("ascii"),
     "flat-2x3.ifc": lambda: flat_2x3().encode("ascii"),
+    "row-2x3.ifc": lambda: row_2x3().encode("ascii"),
     "flat-4x3.ifc": lambda: flat_4x3().encode("latin-1").replace(b"\n", b"\r\n"),
 }
 

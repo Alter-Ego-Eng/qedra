@@ -58,6 +58,9 @@ pub struct Asked {
     pub whole: bool,
     /// The outline of the building may change.
     pub outer: bool,
+    /// The wall is a stretch cut from a longer one: the wall in line with it, where it was cut,
+    /// stays, and the step between them is left as it is when it is less than the wall is thick.
+    pub stretch: bool,
 }
 
 /// What a wall takes with it.
@@ -269,7 +272,7 @@ impl Building {
                 ));
             }
         }
-        let around = self.around(wall, &straight, by, mm, shared)?;
+        let around = self.around(wall, asked, &straight, by, mm, shared)?;
         let mut bare = 0.0f64;
         for side in [&ahead, &behind] {
             let of = |b: &&Beside| side.iter().any(|s| s.0.number == b.thing.number);
@@ -324,7 +327,7 @@ impl Building {
 
     /// The corners of a room on the faces of the wall, and where the room is across
     /// it; none when it is not beside it.
-    fn sides(
+    pub(crate) fn sides(
         &self,
         room: &Record,
         corners: &[Vector],
@@ -373,6 +376,7 @@ impl Building {
     fn around(
         &self,
         wall: &Record,
+        asked: &Asked,
         s: &Straight,
         by: f64,
         mm: f64,
@@ -410,6 +414,18 @@ impl Building {
                 let in_the_way =
                     meet(plan.along, reach(a), 0.0) && meet(plan.across, reach(swept), 0.0);
                 if !in_the_way {
+                    continue;
+                }
+                // The wall in line with a stretch that was cut from it stays where it is.
+                let in_line = (plan.across.0 - c.0).abs() <= t && (plan.across.1 - c.1).abs() <= t;
+                if asked.stretch && in_line && (plan.along.1 <= a.0 + t || plan.along.0 >= a.1 - t)
+                {
+                    if by.abs() > (c.1 - c.0) - LEAST * mm {
+                        return refuse(format!(
+                            "the {who} would move farther than it is thick from the {} in line with it: a piece across would be needed there, and none is made",
+                            w.called()
+                        ));
+                    }
                     continue;
                 }
                 if corners.len() != 4 || !s.square_to(corners) {

@@ -440,6 +440,50 @@ class Judge:
             self.uncertain[f"MoveWall: {u['type']}"] += 1
         return True
 
+    def stretch(self, w, s, by):
+        """A stretch of a wall moved by itself: the file is sound, the space it goes towards is
+        smaller, and every thing that has a body is as before or is one of the walls and spaces
+        beside the stretch."""
+        change = {"MoveWall": {"wall": w, "toward": s, "byMm": by, "stretchOnly": True, "outerWall": True}}
+        out, report = self.edit(self.path, change)
+        if out is None:
+            why = re.sub(r"'.*?'|#\d+|\d+(?= mm)", "…", report.split(": ", 2)[-1])
+            if "is not beside" not in why:
+                self.refusals[f"MoveWall stretch: {why[:150]}"] += 1
+            return False
+        self.text_is_kept(out.read_bytes(), report)
+        new = self.file_is_sound(out, report, "MoveWall stretch")
+        kinds = [t for k in ("Space", "Wall", "Door", "Window", "Slab", "Covering", "Roof") for t in self.file.by_type(f"Ifc{k}")]
+        a = measured(self.file, kinds)
+        b = measured(new, [new.by_guid(k.GlobalId) for k in kinds])
+        s_ = lambda x: x[s][0] / (x[s][3] - x[s][2])
+        check(s_(b) <= s_(a) + 1e-9, "the space it goes towards is larger")
+        near = lambda x, y: bool(abs(x - y) <= 2e-6)
+        changed = sum(1 for g in a if not (near(a[g][0], b[g][0]) and near(a[g][1][0], b[g][1][0]) and near(a[g][1][1], b[g][1][1])))
+        self.counts["MoveWall stretch made and sound"] += 1
+        self.counts["things that change with a stretch"] += changed
+        for u in report["uncertain"]:
+            self.uncertain[f"MoveWall stretch: {u['type']}"] += 1
+        return True
+
+    def stretches(self):
+        walls = [w["globalId"] for w in self.seen["walls"] if w["length"] and w["globalId"]]
+        spaces = [s["globalId"] for s in self.seen["spaces"] if s["area"] and s["globalId"]]
+        made = tries = 0
+        for w in walls:
+            for s in spaces:
+                if made == self.most or tries == 600:
+                    return
+                tries += 1
+                try:
+                    done = self.stretch(w, s, 80)
+                except Wrong as e:
+                    self.wrong.append(f"MoveWall stretch {w}: {e}")
+                    done = True
+                if done:
+                    made += 1
+                    break
+
     def split(self, w, length):
         """A wall cut in two: the volumes add up, and every hole is in one of the parts."""
         mine = self.file.by_guid(w)
@@ -521,6 +565,7 @@ class Judge:
             self.one({"UseSpace": {"space": s["globalId"], "use": "Study"}})
         self.walls()
         self.splits()
+        self.stretches()
         fills = [s for s in self.seen["fills"] if s["globalId"]]
         for class_ in ("Window", "Door"):
             for s in self.some([s for s in fills if s["kind"] == class_]):

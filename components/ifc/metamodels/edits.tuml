@@ -87,6 +87,10 @@ A MoveWall is a kind of Edit and has:
   - outer wall: boolean
     > Whether the outline of the building is to change. Refused without it, where the wall has no
     > space on its other side.
+  - stretch only: boolean
+    > Whether only the stretch of the wall that borders the room it goes towards is to move: the
+    > wall is cut where the stretch begins and ends, at the far face of a wall that stands across
+    > there, and the stretch moves as a wall of its own, with the walls at its ends following.
 
 A SplitWall is a kind of Edit and has:
 > Cuts a wall in two across its length, where two rooms end: the part at its start is
