@@ -1,0 +1,9 @@
+# The self-hosting measure that CI keeps (qed architecture --baseline).
+# A making, its lines, its test lines. Written by `qed architecture --bless`.
+# The trusted base may not grow, and what is generated or written in qed may not
+# fall by more than a point of the whole, until this file is written again.
+Generated	54714	0
+Model	25163	0
+Port	9855	2570
+Trusted	25689	0
+Handwritten	140138	32359

@@ -603,6 +603,13 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   crate whose dependencies differ. Ports count apart (the maintainer's
   choice): first measure, 22% generated or in qed, 1% ports, 10% trusted,
   67% hand-written.
+  **A ratchet (2026-12-29):** the measure is kept in
+  `model/self/architecture.measure` and CI compares each run with it
+  (`qed architecture --check --baseline`, the job summary shows the change
+  of each making): the trusted base may not grow, and what is generated or
+  written in qed may not fall by more than a point of the whole. A change
+  that has to (a feature written by hand, a new trusted check) writes the
+  file again with `--bless`, which says so in the diff for review.
 
 - **56i, qed's tests.** Asked on 2026-12-28: qed generates its own tests as far as it can, ideally all of them: the
   part that comes from its models' requirements, rules and contracts, and the rest said as tests in the

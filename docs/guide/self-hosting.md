@@ -810,6 +810,12 @@ generated. On 2026-12-24, when the interpreters became ports (step 56e):
 hand-written (158,000 lines, the language's own Rust the largest at
 28,300); before them, 26%, 1%, 10% and 63%.
 
+The measure is kept in `model/self/architecture.measure`. CI compares each
+run with it (`qed architecture --check --baseline`): the trusted base may
+not grow, and what is generated or written in qed may not fall by more than
+a point of the whole. A change that has to writes the file again with
+`--bless`, so that the diff shows it to the reviewer.
+
 The grammar of qed's own languages is a model as well: one EBNF module per
 file in [`model/grammar/qed/`](../../model/grammar/qed/README.md), each
 naming its joins with the others (`? uses value, factor ?`), read with the

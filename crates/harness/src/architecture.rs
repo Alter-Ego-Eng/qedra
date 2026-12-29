@@ -12,6 +12,9 @@ use std::path::Path;
 
 const MODEL: &str = "model/self/architecture.tuml";
 
+/// The measure CI keeps: the trusted base may not grow, nor the share made fall.
+const BASELINE: &str = "model/self/architecture.measure";
+
 /// What is qed's own: the roots every source file of which must belong to a
 /// part. Domain models, fixtures, sessions and review pages are not qed.
 const ROOTS: [&str; 11] = [
@@ -347,14 +350,122 @@ pub fn report(parts: &[Part], counts: &[(usize, usize, usize)], markdown: bool) 
     out
 }
 
-/// `qed architecture [--check] [--format text|markdown]`.
+/// The lines (without tests) and the test lines of each making.
+fn by_making(parts: &[Part], counts: &[(usize, usize, usize)]) -> BTreeMap<String, (usize, usize)> {
+    let mut by: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    for (i, n, t) in counts {
+        let e = by.entry(parts[*i].making.clone()).or_default();
+        e.0 += n;
+        e.1 += t;
+    }
+    by
+}
+
+/// The share, in tenths of a percent, of what is generated or written in qed.
+fn made_share(by: &BTreeMap<String, (usize, usize)>) -> usize {
+    let total: usize = by.values().map(|v| v.0).sum();
+    let made = by.get("Generated").map_or(0, |v| v.0) + by.get("Model").map_or(0, |v| v.0);
+    (made * 1000 + total / 2).checked_div(total).unwrap_or(0)
+}
+
+/// How far the generated or written-in-qed share may fall below the baseline
+/// (tenths of a percent) before the check fails.
+const SHARE_SLACK: usize = 10;
+
+/// The baseline as written: a making, its lines, its test lines.
+pub fn baseline_text(by: &BTreeMap<String, (usize, usize)>) -> String {
+    let mut out = String::from(
+        "# The self-hosting measure that CI keeps (qed architecture --baseline).\n\
+         # A making, its lines, its test lines. Written by `qed architecture --bless`.\n\
+         # The trusted base may not grow, and what is generated or written in qed may not\n\
+         # fall by more than a point of the whole, until this file is written again.\n",
+    );
+    for m in MAKINGS {
+        let (n, t) = by.get(m).copied().unwrap_or_default();
+        out += &format!("{m}\t{n}\t{t}\n");
+    }
+    out
+}
+
+fn read_baseline(text: &str) -> Result<BTreeMap<String, (usize, usize)>, String> {
+    let mut by = BTreeMap::new();
+    for line in text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+    {
+        let f: Vec<&str> = line.split('\t').collect();
+        let [m, n, t] = f[..] else {
+            return Err(format!(
+                "the baseline line `{line}` is not a making and two numbers"
+            ));
+        };
+        let n = n.parse().map_err(|_| format!("`{n}` is not a number"))?;
+        let t = t.parse().map_err(|_| format!("`{t}` is not a number"))?;
+        by.insert(m.to_string(), (n, t));
+    }
+    Ok(by)
+}
+
+/// What changed since the baseline, as text, and what the baseline refuses.
+pub fn against_baseline(
+    now: &BTreeMap<String, (usize, usize)>,
+    then: &BTreeMap<String, (usize, usize)>,
+    markdown: bool,
+) -> (String, Vec<String>) {
+    let signed = |a: usize, b: usize| format!("{:+}", a as i64 - b as i64);
+    let mut out = String::new();
+    if markdown {
+        out += "\nSince the baseline (`model/self/architecture.measure`):\n\n| Making | Lines | Tests |\n| --- | ---: | ---: |\n";
+    } else {
+        out += "\nsince the baseline:\n";
+    }
+    for m in MAKINGS {
+        let a = now.get(m).copied().unwrap_or_default();
+        let b = then.get(m).copied().unwrap_or_default();
+        if markdown {
+            out += &format!("| {m} | {} | {} |\n", signed(a.0, b.0), signed(a.1, b.1));
+        } else {
+            out += &format!(
+                "  {m:<12} {:>8}  tests {:>7}\n",
+                signed(a.0, b.0),
+                signed(a.1, b.1)
+            );
+        }
+    }
+    let mut problems = Vec::new();
+    let (trusted, was) = (
+        now.get("Trusted").map_or(0, |v| v.0),
+        then.get("Trusted").map_or(0, |v| v.0),
+    );
+    if trusted > was {
+        problems.push(format!(
+            "the trusted base grew from {was} to {trusted} lines: write the baseline again (qed architecture --bless) only if it has to"
+        ));
+    }
+    let (share, before) = (made_share(now), made_share(then));
+    if share + SHARE_SLACK < before {
+        problems.push(format!(
+            "what is generated or written in qed fell from {}.{}% to {}.{}% of the whole: more than a point",
+            before / 10,
+            before % 10,
+            share / 10,
+            share % 10
+        ));
+    }
+    (out, problems)
+}
+
+/// `qed architecture [--check] [--baseline|--bless] [--format text|markdown]`.
 pub fn run(args: &[&str]) -> Result<(), Box<dyn std::error::Error>> {
     let mut check = false;
     let mut markdown = false;
+    let (mut baseline, mut bless) = (false, false);
     let mut rest = args.iter();
     while let Some(a) = rest.next() {
         match *a {
             "--check" => check = true,
+            "--baseline" => baseline = true,
+            "--bless" => bless = true,
             "--format" => match rest.next() {
                 Some(&"markdown") => markdown = true,
                 Some(&"text") => markdown = false,
@@ -380,7 +491,26 @@ pub fn run(args: &[&str]) -> Result<(), Box<dyn std::error::Error>> {
         }
         eprintln!("qed: the repository is as {MODEL} says");
     }
-    print!("{}", report(&parts, &measure(&parts, root), markdown));
+    let counts = measure(&parts, root);
+    print!("{}", report(&parts, &counts, markdown));
+    let now = by_making(&parts, &counts);
+    if bless {
+        std::fs::write(BASELINE, baseline_text(&now)).map_err(|e| format!("{BASELINE}: {e}"))?;
+        eprintln!("qed: {BASELINE} written");
+    }
+    if baseline {
+        let then = read_baseline(
+            &std::fs::read_to_string(BASELINE).map_err(|e| format!("{BASELINE}: {e}"))?,
+        )?;
+        let (text, problems) = against_baseline(&now, &then, markdown);
+        print!("{text}");
+        if !problems.is_empty() {
+            for p in &problems {
+                eprintln!("error: {p}");
+            }
+            return Err(format!("{} difference(s) from {BASELINE}", problems.len()).into());
+        }
+    }
     Ok(())
 }
 
@@ -400,6 +530,50 @@ mod tests {
     fn the_repository_is_as_the_architecture_says() {
         let problems = problems(&model(), root()).unwrap();
         assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    #[test]
+    fn the_baseline_refuses_a_bigger_trusted_base_and_a_fall_of_what_is_made() {
+        let by = |g: usize, tr: usize, h: usize| {
+            let mut m = BTreeMap::new();
+            m.insert("Generated".to_string(), (g, 0));
+            m.insert("Trusted".to_string(), (tr, 0));
+            m.insert("Handwritten".to_string(), (h, 0));
+            m
+        };
+        let then = by(1000, 100, 1000);
+        assert!(
+            against_baseline(&by(1000, 100, 1000), &then, false)
+                .1
+                .is_empty()
+        );
+        // A trusted base that is one line longer.
+        assert_eq!(
+            against_baseline(&by(1000, 101, 1000), &then, false).1.len(),
+            1
+        );
+        // More that is made is fine; a share that falls by less than a point is too.
+        assert!(
+            against_baseline(&by(2000, 100, 1000), &then, false)
+                .1
+                .is_empty()
+        );
+        assert!(
+            against_baseline(&by(1000, 100, 1020), &then, false)
+                .1
+                .is_empty()
+        );
+        // A hand-written part that doubles takes the share down by more than a point.
+        assert_eq!(
+            against_baseline(&by(1000, 100, 2000), &then, false).1.len(),
+            1
+        );
+        // What is written is read back.
+        let text = baseline_text(&then);
+        assert_eq!(
+            read_baseline(&text).unwrap().get("Trusted"),
+            Some(&(100, 0))
+        );
     }
 
     #[test]

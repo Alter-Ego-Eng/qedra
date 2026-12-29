@@ -136,10 +136,10 @@ jobs:
         run: scripts/check-exchange.sh
       - name: Generated code is up to date (qed's own IR, a fixed point; services, deployments, embedded, hardware, wasm)
         run: scripts/check-generated.sh
-      - name: qed's parts are as its architecture model says; self-hosting measured (job summary)
+      - name: qed's parts are as its architecture model says; self-hosting measured against its baseline (job summary)
         run: |
           set -o pipefail
-          target/debug/qed architecture --check --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+          target/debug/qed architecture --check --baseline --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Embedded C and no_std Rust compile cleanly, behave as modelled; MISRA C checker
         run: |
           sudo apt-get update -q && sudo apt-get install -y --no-install-recommends cppcheck
