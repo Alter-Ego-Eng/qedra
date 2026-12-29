@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-profile-firestore/before.tuml",
+  "change": "Let a profile carry the settings of a Firestore store (the [firestore] section of a profile): the package, the database, the context factory, who reads Firestore directly, the claim of the roles, concurrency, the widest line, the settings of each class (key, key pattern, collection, immutable, concurrency) and the roles with the classes each reads and writes.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Profile, version 1.\n\nAdd:\n  A Profile has:\n    - firestore: optional FirestoreSettings\n\n  A ClientAccess is one of: ServerOnly, ClientsRead.\n  > Who reads Firestore: only a server with a service account, or clients\n  > too, under rules generated from the roles (clients never write).\n\n  A ConcurrencyCheck is one of: UpdateTime, Version, NoCheck.\n  > How an update proves it saw the latest document: the update time it\n  > read, a version number the document holds, or not at all (the last\n  > writer wins).\n\n  A FirestoreSettings has:\n  > How a model's classes are stored in Cloud Firestore (`[firestore]`).\n    - package: optional text\n      > The generated Python package; none: the model's name and\n      > `_firestore`.\n    - database: optional text\n      > The database used when the context names none; none: `(default)`.\n    - context: optional ContextSettings\n      > A function called on every repository call with the request: it\n      > gives the database to use, or a tenant with the database and the\n      > caller's roles.\n    - clients: ClientAccess\n    - claim: optional text\n      > The custom claim of a client's token that lists its roles; `roles`\n      > by default.\n    - concurrency: ConcurrencyCheck\n      > For every class that does not say otherwise.\n    - line length: optional integer\n      > The widest line of the generated Python; 88 by default.\n    - classes: list of StoredClassSettings\n    - roles: list of RoleSettings\n\n  A StoredClassSettings has:\n  > What the profile says of one class of the model (`[firestore.classes.NAME]`).\n    - name: text\n      > The class, by its name in the model.\n    - key: optional text\n      > The attribute whose value is the document's id, or `generated`; none:\n      > the class's one identifier.\n    - key pattern: optional text\n      > A regular expression every key matches.\n    - collection: optional text\n      > The collection's id; none: the class's name in snake case, plural.\n    - immutable: boolean\n      > Documents are created once and never updated.\n    - concurrency: optional ConcurrencyCheck\n      > This class's, when it differs from the profile's.\n\n  A RoleSettings has:\n  > A role (`[firestore.roles.NAME]`): the classes it reads and writes.\n    - name: text\n    - read: list of text\n    - write: list of text\n      > A role that writes a class also reads it.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

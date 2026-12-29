@@ -103,3 +103,53 @@ pub struct FirestoreRole {
     #[serde(default)]
     pub write: Vec<String>,
 }
+
+impl Firestore {
+    /// The section as the metamodel of profiles has it.
+    pub fn to_model(&self) -> qed_model::profile::FirestoreSettings {
+        use qed_model::profile as m;
+        let check = |c: Concurrency| match c {
+            Concurrency::UpdateTime => m::ConcurrencyCheck::UpdateTime,
+            Concurrency::Version => m::ConcurrencyCheck::Version,
+            Concurrency::None => m::ConcurrencyCheck::NoCheck,
+        };
+        m::FirestoreSettings {
+            package: self.package.clone(),
+            database: self.database.clone(),
+            context: self.context.as_deref().and_then(|c| c.split_once(':')).map(
+                |(module, function)| m::ContextSettings {
+                    module: module.into(),
+                    function: function.into(),
+                },
+            ),
+            clients: match self.clients {
+                FirestoreClients::None => m::ClientAccess::ServerOnly,
+                FirestoreClients::Read => m::ClientAccess::ClientsRead,
+            },
+            claim: self.claim.clone(),
+            concurrency: check(self.concurrency),
+            line_length: self.line_length.map(|w| w as i64),
+            classes: self
+                .classes
+                .iter()
+                .map(|(name, c)| m::StoredClassSettings {
+                    name: name.clone(),
+                    key: c.key.clone(),
+                    key_pattern: c.key_pattern.clone(),
+                    collection: c.collection.clone(),
+                    immutable: c.immutable,
+                    concurrency: c.concurrency.map(check),
+                })
+                .collect(),
+            roles: self
+                .roles
+                .iter()
+                .map(|(name, r)| m::RoleSettings {
+                    name: name.clone(),
+                    read: r.read.clone(),
+                    write: r.write.clone(),
+                })
+                .collect(),
+        }
+    }
+}

@@ -1,0 +1,1 @@
+Let a profile carry the settings of a Firestore store (the [firestore] section of a profile): the package, the database, the context factory, who reads Firestore directly, the claim of the roles, concurrency, the widest line, the settings of each class (key, key pattern, collection, immutable, concurrency) and the roles with the classes each reads and writes.

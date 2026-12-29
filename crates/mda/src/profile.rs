@@ -424,6 +424,10 @@ impl Profile {
                 checks: t.checks,
             }),
             tool_server: self.mcp.as_ref().map(Mcp::to_model),
+            firestore: self
+                .firestore
+                .as_ref()
+                .map(crate::firestore::Firestore::to_model),
         }
     }
 }

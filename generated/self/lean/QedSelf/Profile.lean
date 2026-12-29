@@ -361,6 +361,76 @@ def Mark.description : Mark → _root_.String
   | .Personal => ""
   | .Secret => ""
 
+/-- Who reads Firestore: only a server with a service account, or clients
+  too, under rules generated from the roles (clients never write). -/
+inductive ClientAccess where
+  | ServerOnly
+  | ClientsRead
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ClientAccess where
+  toJson
+    | .ServerOnly => .str "ServerOnly"
+    | .ClientsRead => .str "ClientsRead"
+
+instance : FromJson ClientAccess where
+  fromJson?
+    | .str "ServerOnly" => .ok .ServerOnly
+    | .str "ClientsRead" => .ok .ClientsRead
+    | _ => .error "expected a ClientAccess"
+
+/-- Every value, in the order of the model. -/
+def ClientAccess.all : _root_.List ClientAccess :=
+  [.ServerOnly, .ClientsRead]
+
+/-- The value's name in the model. -/
+def ClientAccess.name : ClientAccess → _root_.String
+  | .ServerOnly => "ServerOnly"
+  | .ClientsRead => "ClientsRead"
+
+/-- The value's description in the model (empty if it has none). -/
+def ClientAccess.description : ClientAccess → _root_.String
+  | .ServerOnly => ""
+  | .ClientsRead => ""
+
+/-- How an update proves it saw the latest document: the update time it
+  read, a version number the document holds, or not at all (the last
+  writer wins). -/
+inductive ConcurrencyCheck where
+  | UpdateTime
+  | Version
+  | NoCheck
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ConcurrencyCheck where
+  toJson
+    | .UpdateTime => .str "UpdateTime"
+    | .Version => .str "Version"
+    | .NoCheck => .str "NoCheck"
+
+instance : FromJson ConcurrencyCheck where
+  fromJson?
+    | .str "UpdateTime" => .ok .UpdateTime
+    | .str "Version" => .ok .Version
+    | .str "NoCheck" => .ok .NoCheck
+    | _ => .error "expected a ConcurrencyCheck"
+
+/-- Every value, in the order of the model. -/
+def ConcurrencyCheck.all : _root_.List ConcurrencyCheck :=
+  [.UpdateTime, .Version, .NoCheck]
+
+/-- The value's name in the model. -/
+def ConcurrencyCheck.name : ConcurrencyCheck → _root_.String
+  | .UpdateTime => "UpdateTime"
+  | .Version => "Version"
+  | .NoCheck => "NoCheck"
+
+/-- The value's description in the model (empty if it has none). -/
+def ConcurrencyCheck.description : ConcurrencyCheck → _root_.String
+  | .UpdateTime => ""
+  | .Version => ""
+  | .NoCheck => ""
+
 /-- Where and how the service is deployed. -/
 structure DeploymentSettings where
   target : DeploymentTarget
@@ -849,6 +919,111 @@ instance : FromJson OutsideSettings where
       files := (← j.getWith (Json.toArray fromJson?) "files"),
       copies := (← j.getWith (Json.toArray fromJson?) "copies") }
 
+/-- What the profile says of one class of the model (`[firestore.classes.NAME]`). -/
+structure StoredClassSettings where
+  /-- The class, by its name in the model. -/
+  name : String
+  /-- The attribute whose value is the document's id, or `generated`; none:
+    the class's one identifier. -/
+  key : Option String
+  /-- A regular expression every key matches. -/
+  keyPattern : Option String
+  /-- The collection's id; none: the class's name in snake case, plural. -/
+  collection : Option String
+  /-- Documents are created once and never updated. -/
+  immutable : Bool
+  /-- This class's, when it differs from the profile's. -/
+  concurrency : Option ConcurrencyCheck
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson StoredClassSettings where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("key", (Json.ofOption toJson) x.key),
+    ("keyPattern", (Json.ofOption toJson) x.keyPattern),
+    ("collection", (Json.ofOption toJson) x.collection),
+    ("immutable", toJson x.immutable),
+    ("concurrency", (Json.ofOption toJson) x.concurrency)]
+
+instance : FromJson StoredClassSettings where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      key := (← j.getWith (Json.toOption fromJson?) "key"),
+      keyPattern := (← j.getWith (Json.toOption fromJson?) "keyPattern"),
+      collection := (← j.getWith (Json.toOption fromJson?) "collection"),
+      immutable := (← j.getWith fromJson? "immutable"),
+      concurrency := (← j.getWith (Json.toOption fromJson?) "concurrency") }
+
+/-- A role (`[firestore.roles.NAME]`): the classes it reads and writes. -/
+structure RoleSettings where
+  name : String
+  read : Array String
+  /-- A role that writes a class also reads it. -/
+  write : Array String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson RoleSettings where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("read", (Json.ofArray toJson) x.read),
+    ("write", (Json.ofArray toJson) x.write)]
+
+instance : FromJson RoleSettings where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      read := (← j.getWith (Json.toArray fromJson?) "read"),
+      write := (← j.getWith (Json.toArray fromJson?) "write") }
+
+/-- How a model's classes are stored in Cloud Firestore (`[firestore]`). -/
+structure FirestoreSettings where
+  /-- The generated Python package; none: the model's name and
+    `_firestore`. -/
+  package : Option String
+  /-- The database used when the context names none; none: `(default)`. -/
+  database : Option String
+  /-- A function called on every repository call with the request: it
+    gives the database to use, or a tenant with the database and the
+    caller's roles. -/
+  context : Option ContextSettings
+  clients : ClientAccess
+  /-- The custom claim of a client's token that lists its roles; `roles`
+    by default. -/
+  claim : Option String
+  /-- For every class that does not say otherwise. -/
+  concurrency : ConcurrencyCheck
+  /-- The widest line of the generated Python; 88 by default. -/
+  lineLength : Option Int
+  classes : Array StoredClassSettings
+  roles : Array RoleSettings
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson FirestoreSettings where
+  toJson x := .obj #[
+    ("package", (Json.ofOption toJson) x.package),
+    ("database", (Json.ofOption toJson) x.database),
+    ("context", (Json.ofOption toJson) x.context),
+    ("clients", toJson x.clients),
+    ("claim", (Json.ofOption toJson) x.claim),
+    ("concurrency", toJson x.concurrency),
+    ("lineLength", (Json.ofOption toJson) x.lineLength),
+    ("classes", (Json.ofArray toJson) x.classes),
+    ("roles", (Json.ofArray toJson) x.roles)]
+
+instance : FromJson FirestoreSettings where
+  fromJson? j := do
+    return {
+      package := (← j.getWith (Json.toOption fromJson?) "package"),
+      database := (← j.getWith (Json.toOption fromJson?) "database"),
+      context := (← j.getWith (Json.toOption fromJson?) "context"),
+      clients := (← j.getWith fromJson? "clients"),
+      claim := (← j.getWith (Json.toOption fromJson?) "claim"),
+      concurrency := (← j.getWith fromJson? "concurrency"),
+      lineLength := (← j.getWith (Json.toOption fromJson?) "lineLength"),
+      classes := (← j.getWith (Json.toArray fromJson?) "classes"),
+      roles := (← j.getWith (Json.toArray fromJson?) "roles") }
+
 /-- One target profile. -/
 structure Profile where
   name : String
@@ -871,6 +1046,7 @@ structure Profile where
   /-- Cartridges written in qed and kept outside it, named in
     `cartridges` like the cartridges built into qed (step 50). -/
   outside : Array OutsideSettings
+  firestore : Option FirestoreSettings
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Profile where
@@ -887,7 +1063,8 @@ instance : ToJson Profile where
     ("commands", (Json.ofArray toJson) x.commands),
     ("types", (Json.ofOption toJson) x.types),
     ("toolServer", (Json.ofOption toJson) x.toolServer),
-    ("outside", (Json.ofArray toJson) x.outside)]
+    ("outside", (Json.ofArray toJson) x.outside),
+    ("firestore", (Json.ofOption toJson) x.firestore)]
 
 instance : FromJson Profile where
   fromJson? j := do
@@ -904,6 +1081,7 @@ instance : FromJson Profile where
       commands := (← j.getWith (Json.toArray fromJson?) "commands"),
       types := (← j.getWith (Json.toOption fromJson?) "types"),
       toolServer := (← j.getWith (Json.toOption fromJson?) "toolServer"),
-      outside := (← j.getWith (Json.toArray fromJson?) "outside") }
+      outside := (← j.getWith (Json.toArray fromJson?) "outside"),
+      firestore := (← j.getWith (Json.toOption fromJson?) "firestore") }
 
 end Qed.Profile

@@ -1,0 +1,59 @@
+Patch for Profile, version 1.
+
+Add:
+  A Profile has:
+    - firestore: optional FirestoreSettings
+
+  A ClientAccess is one of: ServerOnly, ClientsRead.
+  > Who reads Firestore: only a server with a service account, or clients
+  > too, under rules generated from the roles (clients never write).
+
+  A ConcurrencyCheck is one of: UpdateTime, Version, NoCheck.
+  > How an update proves it saw the latest document: the update time it
+  > read, a version number the document holds, or not at all (the last
+  > writer wins).
+
+  A FirestoreSettings has:
+  > How a model's classes are stored in Cloud Firestore (`[firestore]`).
+    - package: optional text
+      > The generated Python package; none: the model's name and
+      > `_firestore`.
+    - database: optional text
+      > The database used when the context names none; none: `(default)`.
+    - context: optional ContextSettings
+      > A function called on every repository call with the request: it
+      > gives the database to use, or a tenant with the database and the
+      > caller's roles.
+    - clients: ClientAccess
+    - claim: optional text
+      > The custom claim of a client's token that lists its roles; `roles`
+      > by default.
+    - concurrency: ConcurrencyCheck
+      > For every class that does not say otherwise.
+    - line length: optional integer
+      > The widest line of the generated Python; 88 by default.
+    - classes: list of StoredClassSettings
+    - roles: list of RoleSettings
+
+  A StoredClassSettings has:
+  > What the profile says of one class of the model (`[firestore.classes.NAME]`).
+    - name: text
+      > The class, by its name in the model.
+    - key: optional text
+      > The attribute whose value is the document's id, or `generated`; none:
+      > the class's one identifier.
+    - key pattern: optional text
+      > A regular expression every key matches.
+    - collection: optional text
+      > The collection's id; none: the class's name in snake case, plural.
+    - immutable: boolean
+      > Documents are created once and never updated.
+    - concurrency: optional ConcurrencyCheck
+      > This class's, when it differs from the profile's.
+
+  A RoleSettings has:
+  > A role (`[firestore.roles.NAME]`): the classes it reads and writes.
+    - name: text
+    - read: list of text
+    - write: list of text
+      > A role that writes a class also reads it.

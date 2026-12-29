@@ -24,6 +24,8 @@ pub const DECLARED: &[&str] = &[
     "JsonShape",
     "ToolEffect",
     "Mark",
+    "ClientAccess",
+    "ConcurrencyCheck",
     "Profile",
     "DeploymentSettings",
     "DatabaseSettings",
@@ -43,6 +45,9 @@ pub const DECLARED: &[&str] = &[
     "StepSettings",
     "PrintedSettings",
     "CopySettings",
+    "FirestoreSettings",
+    "StoredClassSettings",
+    "RoleSettings",
 ];
 
 /// Where the service runs: Docker Compose on one host, or a Kubernetes
@@ -405,6 +410,77 @@ impl Mark {
     }
 }
 
+/// Who reads Firestore: only a server with a service account, or clients
+/// too, under rules generated from the roles (clients never write).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum ClientAccess {
+    ServerOnly,
+    ClientsRead,
+}
+
+impl ClientAccess {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 2] = [
+        Self::ServerOnly,
+        Self::ClientsRead,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::ServerOnly => "ServerOnly",
+            Self::ClientsRead => "ClientsRead",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::ServerOnly => "",
+            Self::ClientsRead => "",
+        }
+    }
+}
+
+/// How an update proves it saw the latest document: the update time it
+/// read, a version number the document holds, or not at all (the last
+/// writer wins).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum ConcurrencyCheck {
+    UpdateTime,
+    Version,
+    NoCheck,
+}
+
+impl ConcurrencyCheck {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 3] = [
+        Self::UpdateTime,
+        Self::Version,
+        Self::NoCheck,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::UpdateTime => "UpdateTime",
+            Self::Version => "Version",
+            Self::NoCheck => "NoCheck",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::UpdateTime => "",
+            Self::Version => "",
+            Self::NoCheck => "",
+        }
+    }
+}
+
 /// One target profile.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -429,6 +505,7 @@ pub struct Profile {
     /// Cartridges written in qed and kept outside it, named in
     /// `cartridges` like the cartridges built into qed (step 50).
     pub outside: Vec<OutsideSettings>,
+    pub firestore: Option<FirestoreSettings>,
 }
 
 /// Where and how the service is deployed.
@@ -675,4 +752,58 @@ pub struct CopySettings {
     pub path: String,
     /// What is copied, by its path beside the profile.
     pub file: String,
+}
+
+/// How a model's classes are stored in Cloud Firestore (`[firestore]`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FirestoreSettings {
+    /// The generated Python package; none: the model's name and
+    /// `_firestore`.
+    pub package: Option<String>,
+    /// The database used when the context names none; none: `(default)`.
+    pub database: Option<String>,
+    /// A function called on every repository call with the request: it
+    /// gives the database to use, or a tenant with the database and the
+    /// caller's roles.
+    pub context: Option<ContextSettings>,
+    pub clients: ClientAccess,
+    /// The custom claim of a client's token that lists its roles; `roles`
+    /// by default.
+    pub claim: Option<String>,
+    /// For every class that does not say otherwise.
+    pub concurrency: ConcurrencyCheck,
+    /// The widest line of the generated Python; 88 by default.
+    pub line_length: Option<i64>,
+    pub classes: Vec<StoredClassSettings>,
+    pub roles: Vec<RoleSettings>,
+}
+
+/// What the profile says of one class of the model (`[firestore.classes.NAME]`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StoredClassSettings {
+    /// The class, by its name in the model.
+    pub name: String,
+    /// The attribute whose value is the document's id, or `generated`; none:
+    /// the class's one identifier.
+    pub key: Option<String>,
+    /// A regular expression every key matches.
+    pub key_pattern: Option<String>,
+    /// The collection's id; none: the class's name in snake case, plural.
+    pub collection: Option<String>,
+    /// Documents are created once and never updated.
+    pub immutable: bool,
+    /// This class's, when it differs from the profile's.
+    pub concurrency: Option<ConcurrencyCheck>,
+}
+
+/// A role (`[firestore.roles.NAME]`): the classes it reads and writes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RoleSettings {
+    pub name: String,
+    pub read: Vec<String>,
+    /// A role that writes a class also reads it.
+    pub write: Vec<String>,
 }
