@@ -18,28 +18,53 @@ pub struct Cuts {
 }
 
 impl Building {
-    pub fn stretch_cuts(&self, wall: &Record, toward: &Record, units: &Units) -> Done<Cuts> {
+    pub fn stretch_cuts(
+        &self,
+        wall: &Record,
+        toward: &Record,
+        away_from: Option<&Record>,
+        units: &Units,
+    ) -> Done<Cuts> {
         let who = wall.called();
         let mm = 0.001 / units.metres;
         let straight = self.straight(wall)?;
         let band = straight.plan.across;
         let near = (band.0 - FINISH * mm, band.1 + FINISH * mm);
-        let mut stretch: Option<(f64, f64)> = None;
-        for prism in self.prisms(toward)? {
-            if !meet((prism.from, prism.to), straight.height, TOUCH * mm) {
-                continue;
+        // Where a room's side lies along the wall.
+        let side = |room: &Record| -> Done<Option<(f64, f64)>> {
+            let mut found: Option<(f64, f64)> = None;
+            for prism in self.prisms(room)? {
+                if !meet((prism.from, prism.to), straight.height, TOUCH * mm) {
+                    continue;
+                }
+                let corners = open(&prism.corners);
+                let Some((moved, _)) = self.sides(room, corners, &straight, near, mm)? else {
+                    continue;
+                };
+                let (lo, hi) = span(moved.iter().map(|i| dot(corners[*i], straight.way)));
+                let (a, b) = found.unwrap_or((lo, hi));
+                found = Some((a.min(lo), b.max(hi)));
             }
-            let corners = open(&prism.corners);
-            let Some((moved, _)) = self.sides(toward, corners, &straight, near, mm)? else {
-                continue;
-            };
-            let (lo, hi) = span(moved.iter().map(|i| dot(corners[*i], straight.way)));
-            let (a, b) = stretch.unwrap_or((lo, hi));
-            stretch = Some((a.min(lo), b.max(hi)));
-        }
-        let Some((lo, hi)) = stretch else {
+            Ok(found)
+        };
+        let Some(mut stretch) = side(toward)? else {
             return refuse(format!("the {who} is not beside the {}", toward.called()));
         };
+        // Where two rooms are named, the stretch is the border they share.
+        if let Some(from) = away_from {
+            let Some(other) = side(from)? else {
+                return refuse(format!("the {who} is not beside the {}", from.called()));
+            };
+            stretch = (stretch.0.max(other.0), stretch.1.min(other.1));
+            if stretch.1 - stretch.0 < LEAST * mm {
+                return refuse(format!(
+                    "the {} and the {} have no border along the {who}",
+                    toward.called(),
+                    from.called()
+                ));
+            }
+        }
+        let (lo, hi) = stretch;
         let (start, end) = straight.plan.along;
         // Walls across it, with where they stand along it.
         let mut across: Vec<(f64, f64)> = Vec::new();

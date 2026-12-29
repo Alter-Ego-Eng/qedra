@@ -160,3 +160,37 @@ fn a_shape_that_two_floors_share_is_copied_first() {
         assert_eq!(reach(&e.building, name), (4600, 8100), "{name}");
     }
 }
+
+#[test]
+fn the_stretch_is_the_border_the_two_named_rooms_share() {
+    let ask = |toward: &str, more: Value| {
+        let mut one = json!({
+            "wall": id(TEE, "Wall", "Partition"), "toward": id(TEE, "Space", toward),
+            "byMm": 100, "stretchOnly": true,
+        });
+        for (k, v) in more.as_object().unwrap() {
+            one[k] = v.clone();
+        }
+        json!({"MoveWall": one})
+    };
+    let (big, a) = (id(TEE, "Space", "Big"), id(TEE, "Space", "A"));
+    // Towards a small room, from the big one that runs along all of the wall: the stretch is
+    // the border of the two, and room B, beside the rest of the wall, stays.
+    let e = made(TEE, &[ask("A", json!({"awayFrom": big}))]);
+    let mut parts: Vec<[f64; 4]> = called(&e.building, "Partition")
+        .iter()
+        .map(|r| plan_of(&e.building, r))
+        .collect();
+    parts.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    assert_eq!(parts.len(), 2, "{parts:?}");
+    // The wall is thick enough to keep the step in its line: up to the far face of the
+    // wall across, and room B's border is where it was.
+    assert!(is_near(parts[0], [0.0, 4100.0, 3100.0, 3300.0]), "{parts:?}");
+    assert!(is_near(parts[1], [4100.0, 8100.0, 3000.0, 3200.0]), "{parts:?}");
+    // Towards the big room, whose side runs past the stretch: its outline would need corners
+    // that are not made, and nothing is moved. The other rooms are never changed unasked.
+    let why = refused(TEE, ask("Big", json!({"awayFrom": a})));
+    assert!(why.contains("past the end of the wall"), "{why}");
+    let why = refused(TEE, ask("Big", json!({})));
+    assert!(why.contains("past the end of the wall"), "{why}");
+}

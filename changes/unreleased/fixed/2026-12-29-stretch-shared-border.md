@@ -1,0 +1,1 @@
+- **IFC (`qedra-ifc`):** `MoveWall` with `stretchOnly` takes as the stretch the border that `toward` and `awayFrom` share when both are named, and no longer changes a room that is not named when a room runs along the whole wall: such a move is refused where a room's side runs past the stretch.

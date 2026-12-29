@@ -178,7 +178,11 @@ fn steps(b: &Building, edit: &Value) -> Done<Vec<Step>> {
     let wall = b.named(text("wall"), &["Wall"])?;
     let room = b.named(text("toward"), &["Space"])?;
     let units = b.units()?;
-    let cuts = b.stretch_cuts(&wall, &room, &units)?;
+    let from = match fields.get("awayFrom").and_then(Value::as_str) {
+        Some(n) => Some(b.named(n, &["Space"])?),
+        None => None,
+    };
+    let cuts = b.stretch_cuts(&wall, &room, from.as_ref(), &units)?;
     let mut out: Vec<Step> = Vec::new();
     let (mut whole, mut at_before) = (wall.said("globalId").to_string(), 0);
     let mut stretch_id = wall.said("globalId").to_string();
@@ -203,7 +207,6 @@ fn steps(b: &Building, edit: &Value) -> Done<Vec<Step>> {
     let mut one = fields.clone();
     if let Some(o) = one.as_object_mut() {
         o.insert("wall".into(), json!(stretch_id));
-        o.insert("wholeWall".into(), json!(true));
         o.remove("stretchOnly");
         o.insert("afterCut".into(), json!(true));
     }

@@ -347,6 +347,27 @@ def row_2x3():
     return f.text()
 
 
+def tee_2x3():
+    """A big room, and across a partition two small ones, side by side: a stretch of the
+    partition is the border of the big room and one of the small ones."""
+    f = File("IFC2X3", 0.001, share=True)
+    f.start()
+    box = lambda x0, y0, x1, y1: f.outline([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    f.space("Big", "Big room", box(0, 0, 8100, 3000), f.axes())
+    f.space("A", "Room A", box(0, 3200, 4000, 6200), f.axes())
+    f.space("B", "Room B", box(4100, 3200, 8100, 6200), f.axes())
+    at = lambda: f.placement(f.level)
+    wall = lambda name, *corners: f.wall(name, at(), f.extrusion(box(*corners), f.axes(), 2700))
+    wall("South", -300, -300, 8400, 0)
+    wall("Top", -300, 6200, 8400, 6500)
+    wall("West", -300, 0, 0, 6200)
+    wall("East", 8100, 0, 8400, 6200)
+    wall("Partition", 0, 3000, 8100, 3200)
+    wall("Cross", 4000, 3200, 4100, 6200)
+    f.finish()
+    return f.text()
+
+
 def flat_4x3():
     f = File("IFC4X3_ADD2", 1 / 304.8, share=False)
     f.start(turn=30)
@@ -473,6 +494,7 @@ FILES = {
     "flat-4.ifc": lambda: flat_4().encode("ascii"),
     "flat-2x3.ifc": lambda: flat_2x3().encode("ascii"),
     "row-2x3.ifc": lambda: row_2x3().encode("ascii"),
+    "tee-2x3.ifc": lambda: tee_2x3().encode("ascii"),
     "flat-4x3.ifc": lambda: flat_4x3().encode("latin-1").replace(b"\n", b"\r\n"),
 }
 

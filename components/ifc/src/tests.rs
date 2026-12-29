@@ -11,6 +11,7 @@ const FLAT_2X3: &[u8] = include_bytes!("../tests/files/flat-2x3.ifc");
 const FLAT_4X3: &[u8] = include_bytes!("../tests/files/flat-4x3.ifc");
 const ALL: [&[u8]; 3] = [FLAT_4, FLAT_2X3, FLAT_4X3];
 const ROW: &[u8] = include_bytes!("../tests/files/row-2x3.ifc");
+const TEE: &[u8] = include_bytes!("../tests/files/tee-2x3.ifc");
 const ROOMS: &[u8] = include_bytes!("../tests/files/rooms-2x3.ifc");
 const SLAB: &[u8] = include_bytes!("../tests/files/slab-4.ifc");
 
