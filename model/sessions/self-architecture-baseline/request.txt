@@ -1,0 +1,1 @@
+Let qed architecture compare the measure with a baseline kept in the repository, and write that baseline again: the flags --baseline and --bless.

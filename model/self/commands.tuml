@@ -726,11 +726,14 @@ The Command Architecture has:
 > base or hand-written, per kind and per part, from
 > `model/self/architecture.tuml` (step 56). `--check` fails when a
 > source file of qed belongs to no part, a path or model is missing, or
-> a crate's dependencies differ from the model
+> a crate's dependencies differ from the model; `--baseline` compares
+> the measure with `model/self/architecture.measure` and fails when the
+> trusted base has grown or what is generated or written in qed has
+> fallen by more than a point; `--bless` writes that file again
   - words: "architecture"
-  - synopsis: "[--check] [--format text|markdown]"
-  - summary: "measure how much of qed is generated or written in qed, a port, the trusted base or hand-written (model/self/architecture.tuml); --check: fail if a source file belongs to no part, a path or model is missing, or a crate's dependencies differ"
-  - flags: FlagCheck and FlagFormatMeasure
+  - synopsis: "[--check] [--baseline] [--bless] [--format text|markdown]"
+  - summary: "measure how much of qed is generated or written in qed, a port, the trusted base or hand-written (model/self/architecture.tuml); --check: fail if a source file belongs to no part, a path or model is missing, or a crate's dependencies differ; --baseline: fail if the trusted base grew or what is made fell by more than a point of the baseline; --bless: write the baseline again"
+  - flags: FlagCheck, FlagBaseline, FlagBless and FlagFormatMeasure
 
 The Command Lsp has:
 > The [language server](editors.md) for `.tuml` and `.tpatch` files,
@@ -1813,3 +1816,9 @@ The Command LiftOpenApi has:
   - synopsis: "--openapi FILE.json [--operations NAME...] [--types NAME...] [--model NAME] [--out MODEL.tuml]"
   - summary: "the named operations of a service described by OpenAPI 3.1, or types of a JSON Schema, as a model a web application uses; what a model cannot say is refused or listed"
   - flags: FlagOpenApi, FlagOperations, FlagTypes, FlagModelName and FlagOutModel
+
+The Flag FlagBaseline has:
+  - spelling: "--baseline"
+
+The Flag FlagBless has:
+  - spelling: "--bless"
