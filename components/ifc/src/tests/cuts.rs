@@ -217,3 +217,45 @@ fn the_stretch_is_the_border_the_two_named_rooms_share() {
     let why = refused(TEE, ask("Big", json!({})));
     assert!(why.contains("would change too"), "{why}");
 }
+
+#[test]
+fn a_move_farther_than_the_wall_is_thick_closes_the_gap_where_no_wall_across_does() {
+    let ask = |toward: &str, away: &str, by: i64| {
+        json!({"MoveWall": {
+            "wall": id(TEE, "Wall", "Partition"), "toward": id(TEE, "Space", toward),
+            "awayFrom": id(TEE, "Space", away), "byMm": by, "stretchOnly": true,
+        }})
+    };
+    // The walls called Partition, each as a box in the plan of the world: x from, x to, y from,
+    // y to, in millimetres.
+    let parts = |b: &Building| {
+        let units = b.units().unwrap();
+        let mut all: Vec<[f64; 4]> = called(b, "Partition")
+            .iter()
+            .map(|r| {
+                let c = &b.prisms(r).unwrap()[0].corners;
+                let at = |k: usize| units.mm(c.iter().map(|v| v[k]).fold(f64::INFINITY, f64::min));
+                let to =
+                    |k: usize| units.mm(c.iter().map(|v| v[k]).fold(f64::NEG_INFINITY, f64::max));
+                [at(0), to(0), at(1), to(1)]
+            })
+            .collect();
+        all.sort_by(|a, b| a[0].total_cmp(&b[0]));
+        all
+    };
+    // Towards the small room 300 mm, the wall is 200 mm thick: the wall across (4000 to 4100)
+    // is shortened, and does not close the gap of 100 mm that is left. The wall in line is
+    // made wider, over a length of its thickness, to meet the stretch.
+    let e = made(TEE, &[ask("A", "Big", 300)]);
+    let all = parts(&e.building);
+    assert_eq!(all.len(), 3, "{all:?}");
+    assert!(is_near(all[0], [0.0, 4100.0, 3300.0, 3500.0]), "{all:?}");
+    assert!(is_near(all[1], [4100.0, 4300.0, 3000.0, 3500.0]), "{all:?}");
+    assert!(is_near(all[2], [4300.0, 8100.0, 3000.0, 3200.0]), "{all:?}");
+    // Away from it, the wall across is made longer and closes the gap: nothing is added.
+    let e = made(TEE, &[ask("Big", "A", 300)]);
+    let all = parts(&e.building);
+    assert_eq!(all.len(), 2, "{all:?}");
+    assert!(is_near(all[0], [0.0, 4100.0, 2700.0, 2900.0]), "{all:?}");
+    assert!(is_near(all[1], [4100.0, 8100.0, 3000.0, 3200.0]), "{all:?}");
+}

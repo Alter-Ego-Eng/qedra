@@ -22,6 +22,7 @@ use serde_json::{Map, Value, json};
 
 mod beside;
 mod building;
+mod closing;
 mod doors;
 mod draft;
 mod follow;
@@ -211,7 +212,52 @@ fn steps(b: &Building, edit: &Value) -> Done<Vec<Step>> {
         o.remove("stretchOnly");
         o.insert("afterCut".into(), json!(true));
     }
+    let before = now
+        .straight(&now.named(&stretch_id, &["Wall"])?)?
+        .plan
+        .across;
     out.push(step(now, &json!({"MoveWall": one}))?);
+    // Where it moved farther than the wall is thick and no wall across closes the gap, the
+    // end of the wall in line is made wider to reach it.
+    let moved = out.last().map_or(b, |s| &s.building);
+    let stretch = moved.named(&stretch_id, &["Wall"])?;
+    for gap in moved.gaps(&stretch, before, &units)? {
+        let now = out.last().map_or(b, |s| &s.building);
+        let neighbour = now.get(&gap.neighbour.number)?;
+        let s = now.straight(&neighbour)?;
+        let from_start = |x: f64| now.from_start(&neighbour, &s, x, &units);
+        let at = from_start(gap.at + gap.away * gap.thick)?;
+        let cut = json!({"SplitWall": {"wall": neighbour.said("globalId"), "atMm": at}});
+        let one = step(now, &cut).map_err(|r| {
+            Refused(
+                r.0.iter()
+                    .map(|w| format!("to close the step left by the move: {w}"))
+                    .collect(),
+            )
+        })?;
+        let second = one.done["newFacts"]
+            .as_array()
+            .and_then(|f| f.iter().find(|f| f["name"] == "second part"))
+            .and_then(|f| f["value"].as_str())
+            .unwrap_or_default()
+            .to_string();
+        out.push(one);
+        let now = out.last().map_or(b, |s| &s.building);
+        // The piece is the part of the two that lies at the cut.
+        let near = |id: &str| -> Done<bool> {
+            let r = now.named(id, &["Wall"])?;
+            let p = now.straight(&r)?.plan.along;
+            Ok((p.0 - gap.at).abs().min((p.1 - gap.at).abs()) <= gap.thick * 0.01)
+        };
+        let piece = if near(&second)? {
+            second
+        } else {
+            neighbour.said("globalId").to_string()
+        };
+        let mm = units.mm(gap.moved).round() as i64;
+        let grow = json!({"ExtendWall": {"wall": piece, "byMm": mm}});
+        out.push(step(now, &grow)?);
+    }
     Ok(out)
 }
 
@@ -315,6 +361,20 @@ fn step(b: &Building, edit: &Value) -> Done<Step> {
                 "the {} moved by {by} mm towards the {}",
                 w.called(),
                 room.called()
+            );
+            (w, said, None)
+        }
+        "ExtendWall" => {
+            // Made by a move of a stretch, not asked for: the piece of a wall in line that
+            // closes the step the stretch left.
+            let w = b.named(text("wall").unwrap_or_default(), &["Wall"])?;
+            let units = b.units()?;
+            let d = units.of_mm(by)?;
+            let across = b.straight(&w)?.across;
+            draft.grow_across(&w, across, d)?;
+            let said = format!(
+                "the {} made {by} mm wider, to meet the stretch that moved",
+                w.called()
             );
             (w, said, None)
         }

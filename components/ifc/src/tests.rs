@@ -866,9 +866,9 @@ fn a_stretch_of_a_wall_moves_by_itself_when_it_is_cut_at_the_wall_across() {
         let p = plan_of(after, &called(after, name)[0]);
         assert!((p[1] - 2900.0).abs() < 1e-3, "{name} {p:?}");
     }
-    // Farther than the wall is thick, the step could not be closed by the wall in line: refused.
-    let why = refused(FLAT_2X3, ask(250));
-    assert!(why.contains("farther than it is thick"), "{why}");
+    // Farther than the wall is thick, a piece of the wall in line closes the step: three parts.
+    let e = made(FLAT_2X3, &[ask(400)]);
+    assert_eq!(called(&e.building, "North").len(), 3);
     // Windows and the door of the stretch go with it.
     let south = json!({"MoveWall": {
         "wall": id(FLAT_2X3, "Wall", "South"), "toward": id(FLAT_2X3, "Space", "1"),

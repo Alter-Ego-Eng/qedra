@@ -473,7 +473,7 @@ class Judge:
         spaces = [s["globalId"] for s in self.seen["spaces"] if s["area"] and s["globalId"]]
         # Alone, and then with the room on the other side named: where a room runs along more
         # than the stretch, its outline gets corners.
-        for pairs in (False, True):
+        for pairs, by in ((False, 80), (True, 80), (True, 450)):
             made = tries = 0
             for w in walls:
                 for s in spaces:
@@ -482,7 +482,7 @@ class Judge:
                             break
                         tries += 1
                         try:
-                            done = self.stretch(w, s, 80, away)
+                            done = self.stretch(w, s, by, away)
                         except Wrong as e:
                             self.wrong.append(f"MoveWall stretch {w}: {e}")
                             done = True

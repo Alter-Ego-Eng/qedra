@@ -437,12 +437,6 @@ impl Building {
                 let in_line = (plan.across.0 - c.0).abs() <= t && (plan.across.1 - c.1).abs() <= t;
                 if asked.stretch && in_line && (plan.along.1 <= a.0 + t || plan.along.0 >= a.1 - t)
                 {
-                    if by.abs() > (c.1 - c.0) - LEAST * mm {
-                        return refuse(format!(
-                            "the {who} would move farther than it is thick from the {} in line with it: a piece across would be needed there, and none is made",
-                            w.called()
-                        ));
-                    }
                     continue;
                 }
                 if corners.len() != 4 || !s.square_to(corners) {
@@ -779,7 +773,7 @@ impl Draft<'_> {
     }
 
     /// The drawings of a thing beside its body, which keep its old outline.
-    fn left_as_drawn(&mut self, thing: &Record) -> Done<()> {
+    pub(crate) fn left_as_drawn(&mut self, thing: &Record) -> Done<()> {
         for r in self.building.representations(thing)? {
             if !is_body(&r) {
                 self.uncertain(

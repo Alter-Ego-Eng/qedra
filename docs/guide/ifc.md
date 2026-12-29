@@ -120,9 +120,13 @@ is copied first.
    the stretch, and follows it as in any move (longer, or shorter, by as much). Where the stretch reaches
    an end of the wall there is no cut there.
 2. The wall is cut once or twice, as `SplitWall` does, and the part in the middle of the cuts is moved.
-3. The wall in line with the stretch, where it was cut, stays. The two meet at a step, as long as the
-   step is less than the wall is thick less 100 mm: a farther move is refused, since a piece across
-   would be needed to close it, and none is made.
+3. The wall in line with the stretch, where it was cut, stays. The two meet at a step, and still touch as long
+   as the stretch moves by no more than the wall is thick. Farther, there is a gap between them at the cut.
+   A wall across there closes it where it is made longer by the move (the wall across of step 1, on the side
+   the stretch moves away from). Where none does, the wall in line is cut at the thickness of the wall from the
+   cut, and that piece is made wider across, on the side of the stretch, to meet it: a short piece of the wall,
+   with the type, material and place of the wall, and a body as wide as the move. It is told in the report as a
+   second part of the wall in line, and its body is the box that closes the gap.
 
 Everything else is as for `MoveWall`: the rooms that change besides the two named are refused unless
 `awayFrom` or the options say they are meant, and a wall that is not one plain box is refused. A window or
