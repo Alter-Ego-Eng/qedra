@@ -180,7 +180,7 @@ class File:
         solid, kind = self.extrusion(profile, axes, height), "SweptSolid"
         if clip:
             # A roof that slopes over the room: what is over a plane is taken from it.
-            plane = self.add("IFCPLANE", self.axes((0, 0, 2500), z=(0, 0.17, 0.985)))
+            plane = self.add("IFCPLANE", self.axes((0, 0, 2500), z=(0, 0.17, 0.985), x=(1, 0, 0)))
             solid = self.add("IFCBOOLEANCLIPPINGRESULT", ".DIFFERENCE.", solid, self.add("IFCHALFSPACESOLID", plane, ".F."))
             kind = "Clipping"
         s = self.rooted("IFCSPACE", name, None, self.placement(self.level), self.shape(solid, kind=kind), f"'{long_name}'", ".ELEMENT.", inside, None, key=f"space {name}")
