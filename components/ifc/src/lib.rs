@@ -20,6 +20,7 @@ use std::collections::BTreeSet;
 use qed_model::conform::Metamodel;
 use serde_json::{Map, Value, json};
 
+mod beside;
 mod building;
 mod doors;
 mod draft;

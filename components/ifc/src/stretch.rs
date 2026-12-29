@@ -2,10 +2,11 @@
 //! itself: where the room's side begins and ends along the wall, and, where a wall stands
 //! across at that end, the far face of that wall, since the room ends at its near face.
 
+use crate::beside::Side;
 use crate::building::{Building, Done, Record, refuse};
 use crate::geometry::dot;
 use crate::units::Units;
-use crate::walls::{FINISH, LEAST, Side, TOUCH, meet, open, span};
+use crate::walls::{FINISH, LEAST, TOUCH, meet, open, span};
 
 /// Where a wall is cut to move the stretch beside a room, in millimetres from its start,
 /// in ascending order; none when the room borders all of it.
