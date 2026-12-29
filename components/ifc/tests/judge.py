@@ -219,7 +219,7 @@ class Judge:
         if self.small or kind not in self.validated:
             self.validated.add(kind)
             new = problems(f, self.rules) - self.before
-            if kind == "SplitWall":
+            if kind in ("SplitWall", "MoveWall stretch"):
                 # A new wall has the faults that the wall it was cut from has: no new kind of fault.
                 # (its identity is another: a message names the wall by it)
                 bare = lambda m: re.sub(r"'[0-3][\w$]{21}'", "'G'", m)
