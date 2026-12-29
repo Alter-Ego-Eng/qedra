@@ -115,7 +115,7 @@ is copied first.
 `toward`, where the wall runs past other rooms. It is the cut of `SplitWall` and the move of `MoveWall`
 (with `wholeWall` for the stretch) made together, so that nothing is left half done:
 
-1. The stretch is where the room's side begins and ends along the wall; where `awayFrom` is given too, it is the border the two rooms share. A room whose side runs past the stretch (the big room beside two small ones) would need corners added to its outline, which is not made: the move is refused, saying so, and nothing changes. Where a wall stands across at
+1. The stretch is where the room's side begins and ends along the wall; where `awayFrom` is given too, it is the border the two rooms share. A room whose side runs past the stretch (the big room beside two small ones) has corners added to its outline where the stretch begins and ends, so that only the part along the stretch moves; this is made for outlines drawn as a polyline (or an indexed polyline), and refused for a room drawn as a rectangle. Where a wall stands across at
    an end, the room ends at its near face, and the cut is made at its **far** face: that wall goes with
    the stretch, and follows it as in any move (longer, or shorter, by as much). Where the stretch reaches
    an end of the wall there is no cut there.
