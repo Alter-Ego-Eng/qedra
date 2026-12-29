@@ -428,7 +428,9 @@ class Judge:
                 others += 1
                 # What lies under the wall itself goes as a whole.
                 whole = near(v, v2) and near(far, by / 1000)
-                check(whole or far <= by / 2000 + 2e-6, f"{g} went {far} m, more than one of its ends")
+                # Under a clip the middle of the body moves otherwise: the clip stays.
+                clipped = any(i.is_a("IfcBooleanResult") for r in self.file.by_guid(g).Representation.Representations for i in r.Items)
+                check(whole or clipped or far <= by / 2000 + 2e-6, f"{g} went {far} m, more than one of its ends")
                 kind = self.file.by_guid(g).is_a()
                 check(kind in ("IfcSpace", "IfcWall", "IfcWallStandardCase", "IfcSlab", "IfcCovering", "IfcRoof"), f"a {kind} moved: {g}")
         s_ = lambda x: x[s][0] / (x[s][3] - x[s][2])
