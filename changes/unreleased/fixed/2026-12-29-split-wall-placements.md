@@ -1,0 +1,1 @@
+- **IFC (`qedra-ifc`):** `SplitWall` left a hole that moved to the new part with a placement that nothing used, and what stood in the hole (a window or door) still hung from it, in the old part; found in a published file where a wall has a window and a door. The placement now moves with all that is in it.

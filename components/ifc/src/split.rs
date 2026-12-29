@@ -254,8 +254,20 @@ impl Draft<'_> {
             return Ok(());
         };
         if self.building.expect(p, "Placement")?.text("parent") == Some(old) {
-            let own = self.own(&thing.number, p)?;
-            self.set(&own, "parent", new.into());
+            // Where only the thing and the placements within this one stand in it, it is the
+            // placement that moves to the new part, with all that is in it; a copy would
+            // leave those within it in the old part.
+            let b = self.building;
+            let alone = b.referrers(p).iter().all(|&r| {
+                b.document.class(r) == "Placement"
+                    || b.document.id(r) == Some(thing.number.as_str())
+            });
+            if alone {
+                self.set(p, "parent", new.into());
+            } else {
+                let own = self.own(&thing.number, p)?;
+                self.set(&own, "parent", new.into());
+            }
         }
         Ok(())
     }
