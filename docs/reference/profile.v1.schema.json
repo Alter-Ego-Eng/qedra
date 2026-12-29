@@ -25,6 +25,14 @@
       ],
       "type": "string"
     },
+    "ClientAccess": {
+      "description": "Who reads Firestore: only a server with a service account, or clients\ntoo, under rules generated from the roles (clients never write).",
+      "enum": [
+        "ServerOnly",
+        "ClientsRead"
+      ],
+      "type": "string"
+    },
     "CommandSettings": {
       "additionalProperties": false,
       "description": "A command cartridge: a program that reads the model and the profile as\none JSON object on its standard input and writes the files it makes,\nor what it refuses, as one JSON object on its standard output.",
@@ -58,6 +66,15 @@
         "rerun"
       ],
       "type": "object"
+    },
+    "ConcurrencyCheck": {
+      "description": "How an update proves it saw the latest document: the update time it\nread, a version number the document holds, or not at all (the last\nwriter wins).",
+      "enum": [
+        "UpdateTime",
+        "Version",
+        "NoCheck"
+      ],
+      "type": "string"
     },
     "ContextSettings": {
       "additionalProperties": false,
@@ -190,6 +207,78 @@
         "Off"
       ],
       "type": "string"
+    },
+    "FirestoreSettings": {
+      "additionalProperties": false,
+      "description": "How a model's classes are stored in Cloud Firestore (`[firestore]`).",
+      "properties": {
+        "claim": {
+          "description": "The custom claim of a client's token that lists its roles; `roles`\nby default.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "classes": {
+          "items": {
+            "$ref": "#/$defs/StoredClassSettings"
+          },
+          "type": "array"
+        },
+        "clients": {
+          "$ref": "#/$defs/ClientAccess"
+        },
+        "concurrency": {
+          "$ref": "#/$defs/ConcurrencyCheck",
+          "description": "For every class that does not say otherwise."
+        },
+        "context": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContextSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A function called on every repository call with the request: it\ngives the database to use, or a tenant with the database and the\ncaller's roles."
+        },
+        "database": {
+          "description": "The database used when the context names none; none: `(default)`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lineLength": {
+          "description": "The widest line of the generated Python; 88 by default.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "package": {
+          "description": "The generated Python package; none: the model's name and\n`_firestore`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "roles": {
+          "items": {
+            "$ref": "#/$defs/RoleSettings"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "clients",
+        "concurrency",
+        "classes",
+        "roles"
+      ],
+      "type": "object"
     },
     "JsonShape": {
       "description": "How generated types are written in JSON.\n`Tagged` is the shape of qed's services: names in snake case, an object\nof one of several kinds with its kind under `kind`. `Canonical` is the\nshape of qed's own data: names as the model has them (`irVersion`), keys\nsorted, an object of one of several kinds under the name of its kind.",
@@ -368,6 +457,34 @@
       ],
       "type": "string"
     },
+    "RoleSettings": {
+      "additionalProperties": false,
+      "description": "A role (`[firestore.roles.NAME]`): the classes it reads and writes.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "read": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "write": {
+          "description": "A role that writes a class also reads it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "read",
+        "write"
+      ],
+      "type": "object"
+    },
     "ScalingSettings": {
       "additionalProperties": false,
       "description": "How many replicas of the service run, and what each reserves.",
@@ -475,6 +592,57 @@
         "name",
         "transformation",
         "inputs"
+      ],
+      "type": "object"
+    },
+    "StoredClassSettings": {
+      "additionalProperties": false,
+      "description": "What the profile says of one class of the model (`[firestore.classes.NAME]`).",
+      "properties": {
+        "collection": {
+          "description": "The collection's id; none: the class's name in snake case, plural.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "concurrency": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConcurrencyCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "This class's, when it differs from the profile's."
+        },
+        "immutable": {
+          "description": "Documents are created once and never updated.",
+          "type": "boolean"
+        },
+        "key": {
+          "description": "The attribute whose value is the document's id, or `generated`; none:\nthe class's one identifier.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keyPattern": {
+          "description": "A regular expression every key matches.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The class, by its name in the model.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "immutable"
       ],
       "type": "object"
     },
@@ -733,6 +901,16 @@
       "anyOf": [
         {
           "$ref": "#/$defs/DeploymentSettings"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "firestore": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FirestoreSettings"
         },
         {
           "type": "null"
