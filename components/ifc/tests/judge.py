@@ -562,7 +562,9 @@ class Judge:
         for s in self.some([s for s in self.seen["spaces"] if s["area"]]):
             t = self.file.by_guid(s["globalId"])
             m = measured(self.file, [t]).get(s["globalId"])
-            if m:
+            # Under a clip (a sloped roof) the volume is no area times the height.
+            clipped = any(i.is_a("IfcBooleanResult") for r in t.Representation.Representations for i in r.Items)
+            if m and not clipped:
                 area = m[0] / (m[3] - m[2])
                 check(abs(area - s["area"]) <= 1e-3 * area, f"the space {s['number']} has {area} m2, not {s['area']}")
                 self.counts["areas of spaces agree"] += 1
