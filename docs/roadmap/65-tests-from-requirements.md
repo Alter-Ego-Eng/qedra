@@ -3,7 +3,7 @@
 Asked by the maintainer on 2026-12-28: qed should be able to generate tests from the requirements
 and the specifications of a system, not only from its model's behaviour.
 
-**Status: planned. Nothing is written yet.**
+**Status: started (2026-12-30): the code coverage of qed's Rust workspace is measured per crate in CI, with a floor that no change may lower (65j, first part). The rest is planned.**
 
 ## What there is
 

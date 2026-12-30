@@ -10,7 +10,19 @@ Run everything with `cargo test --workspace && (cd lean && lake build) && script
 | Documentation tests | `crates/model/tests/docs.rs` | Every ```` ```tuml ```` example in the docs and README parses and is canonical |
 | Cross-language | `scripts/check-ir-agreement.sh` | Rust and Lean encode the IR identically |
 | Proofs | `lean/`, `lake build` | Checks match their specifications; `sorry` fails the build |
+| Coverage | `scripts/coverage.py`, `model/self/coverage.measure`, the `coverage` job of CI | Lines of the Rust workspace that a test reaches, per crate (tests apart): a crate may not fall below its floor |
 | CI | `.github/workflows/ci.yml` | All of the above, plus format, clippy and schema drift |
+
+## Code coverage (step 65j)
+
+The `coverage` job of CI runs the Rust tests instrumented (`cargo llvm-cov`) and
+`scripts/coverage.py` reads the result: lines and lines reached per crate, the
+files with the most lines no test reaches, and the change since the floor in
+`model/self/coverage.measure`. A crate whose share falls by more than 0.3
+points below its floor fails; a change that has to lower a floor writes it
+again (`scripts/coverage.py COVERAGE.json --bless`), so the diff shows it to the
+reviewer. A number is never the aim: the list of what is not reached says where a
+test is missing or the code is not needed.
 
 Planned:
 - property-based round-trip tests (random IR, then print, then parse)

@@ -185,6 +185,53 @@ jobs:
           target/debug/qed language --format textmate | diff - editors/vscode/syntaxes/tuml.tmLanguage.json
           target/debug/qed language --format editor | diff - editors/vscode/language-configuration.json
 
+  # Code coverage of qed's Rust workspace (step 65j): measured, and kept: a
+  # crate may not fall below the floor in model/self/coverage.measure.
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+          targets: thumbv7em-none-eabihf
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-llvm-cov
+        run: cargo install cargo-llvm-cov --locked --version 0.6.16
+      - name: Install Lean (elan)
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh && sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json') }}
+      - name: Lean build (the tests run the gate)
+        working-directory: lean
+        run: lake build && lake build QedGenerated
+      - name: The tools the tests call are installed
+        run: |
+          python3 -m pip install --quiet -r scripts/python-tools.txt
+          scripts/check-tools.sh
+      - name: Rust tests, instrumented
+        run: >
+          cargo llvm-cov --workspace --json --summary-only
+          --output-path "$RUNNER_TEMP/coverage.json"
+          --ignore-filename-regex '(/tests/|_tests\.rs|/tests\.rs)'
+      - name: Coverage per crate against the floor (job summary)
+        run: |
+          set -o pipefail
+          scripts/coverage.py "$RUNNER_TEMP/coverage.json" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The figures, to write the floor again
+        if: always()
+        run: scripts/coverage.py "$RUNNER_TEMP/coverage.json" --print-floor || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: ${{ runner.temp }}/coverage.json
+
   # The bootstrap (step 56g): qed built from the parent commit generates
   # this commit's IR, qed is built on that, and reproduces every output.
   bootstrap:

@@ -1,0 +1,1 @@
+- **Testing:** the code coverage of qed's Rust workspace is measured per crate in CI (`cargo llvm-cov`, `scripts/coverage.py`), with the files that no test reaches, and kept by a floor in `model/self/coverage.measure` that a crate may not fall below (step 65j, first part).
