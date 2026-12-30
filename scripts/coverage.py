@@ -20,6 +20,7 @@ the most lines no test reaches, which is what says where a test is missing or
 the code is not needed.
 """
 import json
+import posixpath
 import sys
 
 FLOOR = "model/self/coverage.measure"
@@ -28,12 +29,14 @@ SLACK = 0.3  # points of a hundred
 
 def crate_of(name: str) -> str:
     """The part of qed a file belongs to: its crate, or its directory."""
+    name = posixpath.normpath(name)  # `include!` paths climb out of their crate
+    if "/generated/" in name:
+        rest = name.split("/generated/", 1)[1].split("/")
+        return "generated/" + rest[0]
     if "/crates/" in name:
         rest = name.split("/crates/", 1)[1].split("/")
-        return "crates/" + (
-            "/".join(rest[:2]) if rest[0] in ("cartridges", "adapters") else rest[0]
-        )
-    for marker in ("/generated/", "/bindings/", "/components/"):
+        return "crates/" + ("/".join(rest[:2]) if rest[0] == "cartridges" else rest[0])
+    for marker in ("/bindings/", "/components/"):
         if marker in name:
             rest = name.split(marker, 1)[1].split("/")
             return marker.strip("/") + "/" + rest[0]
@@ -51,7 +54,9 @@ def measure(path: str):
         t[0] += lines["count"]
         t[1] += lines["covered"]
         missed = lines["count"] - lines["covered"]
-        files.setdefault(c, []).append((missed, f["filename"].split("/" + c + "/", 1)[-1]))
+        files.setdefault(c, []).append(
+            (missed, posixpath.normpath(f["filename"]).split("/" + c + "/", 1)[-1])
+        )
     return crates, files
 
 

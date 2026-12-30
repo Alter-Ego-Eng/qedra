@@ -1,0 +1,36 @@
+# The code coverage that CI keeps (scripts/coverage.py, step 65j).
+# A crate, its lines and the lines a test reaches. Written by
+# `scripts/coverage.py COVERAGE.json --bless`; a crate may not fall by
+# more than 0.3 points of its lines below it until it is written again.
+crates/adapters	246	183
+crates/ask	2068	1848
+crates/cartridge-api	3283	2786
+crates/cartridges/c-embedded	190	165
+crates/cartridges/deploy-compose	165	140
+crates/cartridges/deploy-k8s	187	154
+crates/cartridges/python-firestore	2182	1944
+crates/cartridges/python-mcp	223	194
+crates/cartridges/python-types	138	126
+crates/cartridges/rust-axum	4111	3685
+crates/cartridges/rust-no-std	149	125
+crates/cartridges/self	5773	5231
+crates/cartridges/sql-postgres	254	140
+crates/cartridges/typescript-types	133	120
+crates/cartridges/verilog	150	138
+crates/cartridges/wasm-component	697	622
+crates/cartridges/web-app	457	414
+crates/codegen	21	21
+crates/core	7705	6301
+crates/evaluate	2853	2352
+crates/harness	7806	5061
+crates/lift	4890	362
+crates/mda	1226	1074
+crates/model	26313	23507
+crates/ocl	2034	1605
+crates/records	2310	1864
+crates/review	3218	2874
+crates/roundtrip	531	509
+crates/sim	5953	3529
+crates/transform	1399	1143
+crates/translate	5270	4035
+generated/self	13122	7182
