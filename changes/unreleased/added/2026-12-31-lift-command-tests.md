@@ -1,0 +1,1 @@
+- **Testing:** `qed lift DIR` is tested in each of its forms (graph, outline, problems as text and JSON, models, ranking, impact, and its refusals) on a small codebase of Python, Rust and C.
