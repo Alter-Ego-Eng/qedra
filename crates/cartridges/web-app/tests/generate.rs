@@ -341,6 +341,11 @@ fn what_an_application_gets_wrong_is_refused() {
             "`before all` is no value of a row",
         ),
         (
+            "value: \"earlier\"",
+            "value: \"earlier\"\n  - decimals: 1",
+            "`earlier` is no decimal",
+        ),
+        (
             "inside: \"warmth\"",
             "inside: \"name\"",
             "`heating` is no value of a row",

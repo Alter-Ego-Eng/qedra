@@ -143,6 +143,7 @@
         "properties": {
           "id": { "type": "string", "pattern": "^s[0-9]+$" },
           "wood": { "enum": ["oak", "scots-pine"], "type": "string" },
+          "deep": { "type": "number", "minimum": 0.1, "maximum": 5 },
           "to": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
           "made": { "type": "string", "format": "date" },
           "boards": { "type": "array", "maxItems": 9, "items": { "$ref": "#/components/schemas/Board" } },

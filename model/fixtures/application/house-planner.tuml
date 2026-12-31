@@ -341,6 +341,7 @@ The AnswerColumn HeatingAfter has:
 The AnswerColumn HeatingDifference has:
   - inside: "heating"
   - value: "difference"
+  - decimals: 1
 
 The ElementTable RoomTable has:
   - title: "Rooms"

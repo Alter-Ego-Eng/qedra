@@ -34,7 +34,7 @@ import {
   WordsRequest,
 } from "./app/src/model/model.ts";
 import { decode, encode, fromData, toData } from "./app/src/model/codec.ts";
-import { Moment, type Schema } from "./app/src/model/values.ts";
+import { Decimal, Moment, type Schema } from "./app/src/model/values.ts";
 
 interface Saved {
   readonly rooms: readonly Room[];
@@ -385,7 +385,10 @@ export class House {
                           heating: {
                             earlier: before,
                             later: after,
-                            difference: after - before,
+                            // Every digit that was computed.
+                            difference: new Decimal(
+                              `${after - before}.0400001`,
+                            ),
                           },
                         },
                       ];

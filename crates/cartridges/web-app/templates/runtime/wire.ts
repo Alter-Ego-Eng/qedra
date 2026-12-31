@@ -28,13 +28,31 @@ function bare(of: Description): Description {
 }
 
 /**
+ * A number without an exponent: `1.5e-7`, as many services write what is near
+ * to nothing, is `0.00000015`. One of more digits than a computed number can
+ * have stays, for the model to refuse.
+ */
+function inDigits(written: string): string {
+  const found = /^(-?)(\d+)(?:\.(\d+))?[eE]([-+]?\d{1,3})$/.exec(written);
+  if (!found) return written;
+  const [, sign = "", whole = "", part = "", power = "0"] = found;
+  const at = whole.length + Number(power);
+  if (Math.abs(at) > 400) return written;
+  const all = (whole + part).padEnd(at, "0");
+  const shown = at > 0 ? all : all.padStart(all.length - at + 1, "0");
+  const point = Math.max(at, 1);
+  const rest = shown.slice(point);
+  return sign + shown.slice(0, point) + (rest && `.${rest}`);
+}
+
+/**
  * The data of a text, each number as it is written: `JSON.parse` rounds some,
  * so a decimal is kept as a text where the browser gives it.
  */
 export function parsed(text: string): unknown {
   const kept = (_: string, value: unknown, from?: { source?: string }) =>
     typeof value === "number" && !Number.isSafeInteger(value)
-      ? (from?.source ?? String(value))
+      ? inDigits(from?.source ?? String(value))
       : value;
   return JSON.parse(text, kept) as unknown;
 }

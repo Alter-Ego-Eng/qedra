@@ -142,6 +142,8 @@ export interface AnswerColumn {
   readonly value: string;
   /** Whose words are its heading; none: those of the value. */
   readonly title: string | null;
+  /** How many a decimal is shown with; none: as many as it has. */
+  readonly decimals: number | null;
 }
 
 export interface AnswerTable {

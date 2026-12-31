@@ -37,6 +37,7 @@ fn an_operation_becomes_classes_and_an_instance() {
         "  - reason: optional text of at least 3 and at most 200 characters",
         "A ShelfWood is one of: Oak, ScotsPine.",
         "  - tox: optional decimal",
+        "  - deep: optional decimal from 0.1 to 5",
         "  - made: optional date",
         "  - boards: list of at most 9 Board",
         "  - thick: integer from 5 to 9007199254740991",

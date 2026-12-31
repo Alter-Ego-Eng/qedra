@@ -20,6 +20,7 @@ A Load is a kind of Change and has:
 
 A Shelf has:
   - boards: list of at most 9 Board
+  - deep: optional decimal from 0.1 to 5
   - id: text
   - made: optional date
   - tox: optional decimal

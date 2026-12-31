@@ -1,0 +1,13 @@
+Patch for Application, version 1.
+
+Replace:
+  An AnswerColumn has:
+    - id: optional identifier
+    - inside: optional text
+      > The value of a row that holds the value; none: the row.
+    - value: text
+    - title: optional text of at least 1 and at most 80 characters
+      > None: the words of the value, which are the same wherever it is.
+    - decimals: optional integer from 0 to 10
+      > How many a decimal is shown with, rounded to the nearest: a service may
+      > send every digit it computed. None: as many as it sent.

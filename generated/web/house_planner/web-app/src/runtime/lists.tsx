@@ -31,6 +31,7 @@ import {
   listOf,
   recordIn,
   recordOf,
+  rounded,
   rowRecord,
   shape,
   shown,
@@ -74,10 +75,13 @@ export function Value({
   object,
   record,
   name,
+  decimals = null,
 }: {
   readonly object: unknown;
   readonly record: RecordOf;
   readonly name: string;
+  /** How many a decimal is shown with; none: as many as it has. */
+  readonly decimals?: number | null;
 }): ReactNode {
   const page = usePage();
   const field = record.fields().find((one) => one.name === name);
@@ -86,7 +90,7 @@ export function Value({
   // What is not there is an empty place, not a word.
   if (value === null || value === undefined) return null;
   const text = shown(
-    value,
+    decimals === null ? value : rounded(value, decimals),
     field,
     `${record.name}.${name}`,
     page.shown.measures,

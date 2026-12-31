@@ -494,6 +494,9 @@ pub struct AnswerColumn {
     pub value: String,
     /// None: the words of the value, which are the same wherever it is.
     pub title: Option<String>,
+    /// How many a decimal is shown with, rounded to the nearest: a service may
+    /// send every digit it computed. None: as many as it sent.
+    pub decimals: Option<i64>,
 }
 
 /// A number of the rows of a table to colour their elements by.

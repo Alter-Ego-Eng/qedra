@@ -138,7 +138,7 @@ A Compared has:
 > None where a side has no figure.
   - earlier: optional integer from 0 to 1000000
   - later: optional integer from 0 to 1000000
-  - difference: optional integer from negative 1000000 to 1000000
+  - difference: optional decimal
 
 A PlanSaved has:
 > What a change did; the plan is then opened again.

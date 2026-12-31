@@ -364,11 +364,13 @@ export const Figures: page.AnswerView = {
         {
           inside: null,
           value: "heating",
+          decimals: null,
           title: "HeatingOfAll",
         },
         {
           inside: null,
           value: "method",
+          decimals: null,
           title: null,
         },
       ],
@@ -384,11 +386,13 @@ export const Figures: page.AnswerView = {
         {
           inside: null,
           value: "name",
+          decimals: null,
           title: null,
         },
         {
           inside: "warmth",
           value: "heating",
+          decimals: null,
           title: null,
         },
       ],
@@ -404,21 +408,25 @@ export const Figures: page.AnswerView = {
         {
           inside: null,
           value: "name",
+          decimals: null,
           title: null,
         },
         {
           inside: "heating",
           value: "earlier",
+          decimals: null,
           title: "HeatingBefore",
         },
         {
           inside: "heating",
           value: "later",
+          decimals: null,
           title: "HeatingAfter",
         },
         {
           inside: "heating",
           value: "difference",
+          decimals: 1,
           title: null,
         },
       ],

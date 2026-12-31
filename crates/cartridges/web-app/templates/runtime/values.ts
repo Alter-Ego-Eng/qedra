@@ -156,6 +156,21 @@ function digits(text: string, speech: Speech): string {
   }).format(text as Intl.StringNumericLiteral);
 }
 
+/** A decimal with so many decimals, the nearest; another value as it is. */
+export function rounded(value: unknown, decimals: number): unknown {
+  if (!(value instanceof Decimal)) return value;
+  const [whole = "", part = ""] = String(value).split(".");
+  const all = part.padEnd(decimals + 1, "0");
+  const kept = BigInt(whole.replace("-", "") + all.slice(0, decimals));
+  const near = kept + (Number(all[decimals]) >= 5 ? 1n : 0n);
+  // What rounds to nothing has no sign.
+  const sign = whole.startsWith("-") && near > 0n ? "-" : "";
+  const text = String(near).padStart(decimals + 1, "0");
+  const at = text.length - decimals;
+  const rest = decimals > 0 ? `.${text.slice(at)}` : "";
+  return new Decimal(sign + text.slice(0, at) + rest);
+}
+
 /** A number that was computed, as briefly as it is told apart. */
 export const brief = (number: number, speech: Speech): string =>
   new Intl.NumberFormat(reader(speech), {

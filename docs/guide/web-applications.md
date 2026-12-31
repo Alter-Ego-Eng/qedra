@@ -270,6 +270,7 @@ The AnswerColumn HeatingBefore has:
 - `inside` is a value that holds an object: that of a table is in the answer, that of a column in the row. A
   table without a `list` has one row, that object. Where the object is absent, the table is not
   there, or the cell is empty: no result is never shown as zero.
+- A column's `decimals` are how many a decimal is shown with, since a service may send every digit it computed.
 - With `elements`, each row is about an element of the document, found by the `key` of the row. The first
   column is a button that selects it, in every list and drawing of the screen.
 

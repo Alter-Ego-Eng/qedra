@@ -1,0 +1,1 @@
+A column of a table of results says how many decimals its numbers are shown with, since a service may send every digit it computed (step 51).

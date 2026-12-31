@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-application-decimals/before.tuml",
+  "change": "A column of a table of results says how many decimals its numbers are shown with, since a service may send every digit it computed (step 51).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Application, version 1.\n\nReplace:\n  An AnswerColumn has:\n    - id: optional identifier\n    - inside: optional text\n      > The value of a row that holds the value; none: the row.\n    - value: text\n    - title: optional text of at least 1 and at most 80 characters\n      > None: the words of the value, which are the same wherever it is.\n    - decimals: optional integer from 0 to 10\n      > How many a decimal is shown with, rounded to the nearest: a service may\n      > send every digit it computed. None: as many as it sent.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

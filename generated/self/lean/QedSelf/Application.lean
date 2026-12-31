@@ -412,6 +412,9 @@ structure AnswerColumn where
   value : String
   /-- None: the words of the value, which are the same wherever it is. -/
   title : Option String
+  /-- How many a decimal is shown with, rounded to the nearest: a service may
+    send every digit it computed. None: as many as it sent. -/
+  decimals : Option Int
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson AnswerColumn where
@@ -419,7 +422,8 @@ instance : ToJson AnswerColumn where
     ("id", (Json.ofOption toJson) x.id),
     ("inside", (Json.ofOption toJson) x.inside),
     ("value", toJson x.value),
-    ("title", (Json.ofOption toJson) x.title)]
+    ("title", (Json.ofOption toJson) x.title),
+    ("decimals", (Json.ofOption toJson) x.decimals)]
 
 instance : FromJson AnswerColumn where
   fromJson? j := do
@@ -427,7 +431,8 @@ instance : FromJson AnswerColumn where
       id := (← j.getWith (Json.toOption fromJson?) "id"),
       inside := (← j.getWith (Json.toOption fromJson?) "inside"),
       value := (← j.getWith fromJson? "value"),
-      title := (← j.getWith (Json.toOption fromJson?) "title") }
+      title := (← j.getWith (Json.toOption fromJson?) "title"),
+      decimals := (← j.getWith (Json.toOption fromJson?) "decimals") }
 
 /-- A table of an answer: of the objects of a list, or of one object alone.
   It is not there while the answer does not have what holds it. -/

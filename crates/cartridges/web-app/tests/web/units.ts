@@ -21,7 +21,7 @@ import {
 } from "./app/src/model/values.ts";
 import type { Operation, Service } from "./app/src/runtime/declare.ts";
 import { client } from "./app/src/runtime/service.ts";
-import { read, recordOf, shape } from "./app/src/runtime/values.ts";
+import { read, recordOf, rounded, shape } from "./app/src/runtime/values.ts";
 import { parsed, received, sent } from "./app/src/runtime/wire.ts";
 import { speech } from "./app/src/runtime/words.ts";
 
@@ -85,6 +85,24 @@ const Load = record<
   most: limited(decimal, atLeast(0)),
   least: optional(decimal),
 }));
+// Numbers with an exponent, as Python writes a difference that is nearly none.
+const written = (text: string): unknown => parsed(`[${text}]`);
+assert.deepEqual(written("1.1368e-13"), ["0.00000000000011368"]);
+assert.deepEqual(written("-2.5E-1"), ["-0.25"]);
+assert.deepEqual(written("12.5e-1"), ["1.25"]);
+assert.deepEqual(written("1.5e+20"), ["150000000000000000000"]);
+assert.deepEqual(written("1e3"), [1000]);
+// As many decimals as asked, the nearest, and nothing has no sign.
+const near = (text: string, decimals: number): string =>
+  String(rounded(new Decimal(text), decimals));
+assert.equal(near("1234.5678", 1), "1234.6");
+assert.equal(near("1234.5", 0), "1235");
+assert.equal(near("0.995", 2), "1.00");
+assert.equal(near("-0.04", 1), "0.0");
+assert.equal(near("-0.06", 1), "-0.1");
+assert.equal(near("7", 2), "7.00");
+assert.equal(rounded("text", 1), "text");
+
 const load = fromData(Load, received(Load, parsed('{"most": 0.1}'), {}));
 assert.equal(load.most.toString(), "0.1");
 assert.deepEqual(sent(Load, toData(Load, load), {}), { most: 0.1 });

@@ -557,7 +557,7 @@ test("figures come after the version, and say what a change did", async ({
   });
   await expect(
     change.getByRole("row", { name: /Living room/ }).getByRole("cell"),
-  ).toHaveText(["250", "260", "10"]);
+  ).toHaveText(["250", "260", "10.0"]);
   await fine(page, "figures-changed");
   house.reckoning = "NotReckoned";
   await page.reload();

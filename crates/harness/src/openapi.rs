@@ -724,6 +724,16 @@ impl<'v> Lift<'v> {
                 "a bound of its range is not said: the service checks it",
             );
         }
+        let closed = |key: &str, open: &str| {
+            let known = bound(&schema[key]);
+            known.filter(|_| !schema[open].is_number())
+        };
+        if let (Some(from), Some(to)) = (
+            closed("minimum", "exclusiveMinimum"),
+            closed("maximum", "exclusiveMaximum"),
+        ) {
+            return format!("decimal from {from} to {to}");
+        }
         let all: Vec<String> = [least, most].into_iter().flatten().collect();
         format!("decimal {}", all.join(" and "))
             .trim_end()

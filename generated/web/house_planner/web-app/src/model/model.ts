@@ -14,6 +14,7 @@
 import {
   type Branded,
   type CheckedObject,
+  Decimal,
   type Maker,
   Moment,
   type Named,
@@ -23,6 +24,7 @@ import {
   atLeast,
   atMost,
   choice,
+  decimal,
   integer,
   keyed,
   limited,
@@ -427,14 +429,14 @@ export const RoomChange: Maker<RoomChange> = record("RoomChange", () => ({
 export interface Compared extends CheckedObject<"Compared"> {
   readonly earlier: number | null;
   readonly later: number | null;
-  readonly difference: number | null;
+  readonly difference: Decimal | null;
 }
 
 export const Compared: Maker<Compared, "earlier" | "later" | "difference"> =
   record("Compared", () => ({
     earlier: optional(limited(integer, atLeast(0), atMost(1000000))),
     later: optional(limited(integer, atLeast(0), atMost(1000000))),
-    difference: optional(limited(integer, atLeast(-1000000), atMost(1000000))),
+    difference: optional(decimal),
   }));
 
 /** What a change did; the plan is then opened again. */

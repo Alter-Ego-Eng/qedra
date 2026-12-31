@@ -1,0 +1,1 @@
+- **Lifting OpenAPI, web applications:** a decimal with a least and a greatest value is lifted as `from 0.1 to 5` (it was refused as a fault of the lift), and a page reads numbers that a service writes with an exponent (`1.1e-13`).

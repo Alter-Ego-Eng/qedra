@@ -167,7 +167,12 @@ function AnswerTablePart({
       cell: (row) => {
         const object = within(row, column.inside);
         return object === null || object === undefined ? null : (
-          <Value object={object} record={place} name={column.value} />
+          <Value
+            object={object}
+            record={place}
+            name={column.value}
+            decimals={column.decimals}
+          />
         );
       },
     };
