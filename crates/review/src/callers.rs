@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 use qed_model::ir::{Attribute, Class, Id, Model, Parameter, Range, TypeRef};
 use qed_model::naming::snake;
 use qed_model::plan::{CalledRoute, Difficulty, Meeting, Standing};
-use qed_model::psm::{Column, Operation, OperationKind, Platform, SqlType, Table};
-use qed_model::tuml::{ElementKind, names::words};
+use qed_model::psm::{Column, HashedSecret, Operation, OperationKind, Platform, SqlType, Table};
+use qed_model::tuml::{ElementKind, names, names::words};
 
 use crate::changes::{Comparison, Kind, name};
 use crate::platform::{method, sql};
@@ -137,9 +137,15 @@ fn names_before(
             .map(|c| c.name.clone());
         let secrets = p.database.secrets.iter();
         let own = secrets.filter(|s| table.is_some_and(|t| t.name == s.owner || t.id == s.owner));
-        columns.chain(own.map(|s| s.name.clone())).collect()
+        columns.chain(own.map(secret_field)).collect()
     };
     of(followed, f).into_iter().zip(of(was, o)).collect()
+}
+
+/// What a request calls a secret: its attribute. Its own name is that of the
+/// table of its hashes, which no client sees.
+fn secret_field(s: &HashedSecret) -> String {
+    snake(names::last_segment(&s.source))
 }
 
 fn table_of<'a>(p: &'a Platform, op: &Operation) -> Option<&'a Table> {
@@ -239,7 +245,7 @@ impl<'a> Side<'a> {
         for s in &self.platform.database.secrets {
             if s.owner == t.name || s.owner == t.id {
                 out.push(Field {
-                    name: s.name.clone(),
+                    name: secret_field(s),
                     form: "text".into(),
                     values: Vec::new(),
                     needed: s.required,
@@ -454,7 +460,7 @@ fn reading(
         let query = o.source.as_deref().unwrap_or_default();
         out.push(meet(
             Difficulty::ConditionOther,
-            &words(qed_model::tuml::names::last_segment(query)),
+            &words(names::last_segment(query)),
         ));
     }
     // A query answers with objects of its table, or with one value of them.
@@ -510,10 +516,6 @@ impl Limits<'_> {
                 said(self.range, self.decimals),
                 said(new.range, new.decimals),
             ));
-        }
-        if self.decimals != new.decimals {
-            let d = |x: Option<i64>| format!("{} decimals", x.unwrap_or(0));
-            return Some((d(self.decimals), d(new.decimals)));
         }
         let most = |x: Option<i64>, y: Option<i64>, what: &str| {
             let less = y.is_some_and(|y| x.is_none_or(|x| y < x));
