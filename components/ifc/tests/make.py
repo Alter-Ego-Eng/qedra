@@ -381,6 +381,29 @@ def tee_2x3(window=None, rooms="polyline"):
     return f.text()
 
 
+def fork_2x3():
+    """A long room, and across a partition two small ones, one above the other, with a wall
+    between them that ends at the partition: a stretch of the partition is the border of the
+    long room and one of the small ones, and ends at the wall across (the sides of the walls
+    are 100 thick, the partition and the wall across alike)."""
+    f = File("IFC2X3", 0.001, share=True)
+    f.start()
+    box = lambda x0, y0, x1, y1: f.outline([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    f.space("Long", "Long room", box(0, 0, 5000, 4000), f.axes())
+    f.space("South", "South room", box(5100, 0, 7100, 1600), f.axes())
+    f.space("North", "North room", box(5100, 1700, 7100, 4000), f.axes())
+    at = lambda: f.placement(f.level)
+    wall = lambda name, *corners: f.wall(name, at(), f.extrusion(box(*corners), f.axes(), 2700))
+    wall("South wall", -300, -300, 7400, 0)
+    wall("North wall", -300, 4000, 7400, 4300)
+    wall("West wall", -300, 0, 0, 4000)
+    wall("East wall", 7100, 0, 7400, 4000)
+    wall("Partition", 5000, 0, 5100, 4000)
+    wall("Cross", 5100, 1600, 7100, 1700)
+    f.finish()
+    return f.text()
+
+
 def flat_4x3():
     f = File("IFC4X3_ADD2", 1 / 304.8, share=False)
     f.start(turn=30)
@@ -513,6 +536,7 @@ FILES = {
     "tee-clipped-rectangle-2x3.ifc": lambda: tee_2x3(rooms="clipped rectangle").encode("ascii"),
     "tee-window-2x3.ifc": lambda: tee_2x3(4250).encode("ascii"),
     "tee-near-2x3.ifc": lambda: tee_2x3(4150).encode("ascii"),
+    "fork-2x3.ifc": lambda: fork_2x3().encode("ascii"),
     "flat-4x3.ifc": lambda: flat_4x3().encode("latin-1").replace(b"\n", b"\r\n"),
 }
 

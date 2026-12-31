@@ -17,6 +17,7 @@ const TEE_NEAR: &[u8] = include_bytes!("../tests/files/tee-near-2x3.ifc");
 const TEE_RECTANGLE: &[u8] = include_bytes!("../tests/files/tee-rectangle-2x3.ifc");
 const TEE_CLIPPED: &[u8] = include_bytes!("../tests/files/tee-clipped-2x3.ifc");
 const TEE_CLIPPED_RECTANGLE: &[u8] = include_bytes!("../tests/files/tee-clipped-rectangle-2x3.ifc");
+const FORK: &[u8] = include_bytes!("../tests/files/fork-2x3.ifc");
 const ROOMS: &[u8] = include_bytes!("../tests/files/rooms-2x3.ifc");
 const SLAB: &[u8] = include_bytes!("../tests/files/slab-4.ifc");
 

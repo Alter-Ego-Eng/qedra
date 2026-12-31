@@ -304,3 +304,97 @@ fn the_closing_piece_is_no_longer_than_the_wall_is_free_of_holes() {
         "{why}"
     );
 }
+
+/// The corners of a space in the plan, in millimetres, without the repeated first one.
+fn plan_corners(b: &Building, id: &str) -> Vec<(f64, f64)> {
+    let units = b.units().unwrap();
+    let room = b.named(id, &["Space"]).unwrap();
+    let mut c: Vec<(f64, f64)> = b.prisms(&room).unwrap()[0]
+        .corners
+        .iter()
+        .map(|v| (units.mm(v[0]), units.mm(v[1])))
+        .collect();
+    if c.first() == c.last() {
+        c.pop();
+    }
+    c
+}
+
+/// How far two spaces run along each other on the same line: the length of the
+/// sides of the one that lie on a side of the other.
+fn shared_edge(a: &[(f64, f64)], b: &[(f64, f64)]) -> f64 {
+    let sides = |p: &[(f64, f64)]| -> Vec<((f64, f64), (f64, f64))> {
+        (0..p.len()).map(|i| (p[i], p[(i + 1) % p.len()])).collect()
+    };
+    let mut total = 0.0;
+    for (p, q) in sides(a) {
+        for (r, s) in sides(b) {
+            let (vertical, level) = ((p.0 - q.0).abs() < 1e-3, (p.1 - q.1).abs() < 1e-3);
+            if vertical && (r.0 - s.0).abs() < 1e-3 && (p.0 - r.0).abs() < 1e-3 {
+                let (lo, hi) = (
+                    p.1.min(q.1).max(r.1.min(s.1)),
+                    p.1.max(q.1).min(r.1.max(s.1)),
+                );
+                total += (hi - lo).max(0.0);
+            } else if level && (r.1 - s.1).abs() < 1e-3 && (p.1 - r.1).abs() < 1e-3 {
+                let (lo, hi) = (
+                    p.0.min(q.0).max(r.0.min(s.0)),
+                    p.0.max(q.0).min(r.0.max(s.0)),
+                );
+                total += (hi - lo).max(0.0);
+            }
+        }
+    }
+    total
+}
+
+/// The partition between a long room and two small ones, with a wall across that ends at it,
+/// moved 200 mm (twice its thickness) towards one of the small rooms: the long room gains
+/// the stretch against that room, and the foot of the wall across stays wall; no two spaces
+/// that did not touch before touch after it.
+#[test]
+fn a_stretch_that_ends_at_a_wall_across_leaves_that_wall_standing() {
+    let before = Building::read(FORK).unwrap();
+    let space = |n: &str| id(FORK, "Space", n);
+    let area = |b: &Building, n: &str| {
+        let units = b.units().unwrap();
+        let room = b.named(&space(n), &["Space"]).unwrap();
+        units.mm(units.mm(b.prisms(&room).unwrap()[0].area()))
+    };
+    let touching = |b: &Building| -> Vec<f64> {
+        let names = ["Long", "South", "North"];
+        let mut out = Vec::new();
+        for i in 0..3 {
+            for j in i + 1..3 {
+                let a = plan_corners(b, &space(names[i]));
+                let c = plan_corners(b, &space(names[j]));
+                out.push(shared_edge(&a, &c));
+            }
+        }
+        out
+    };
+    // Long and South, Long and North, South and North: none touches another, but through
+    // the walls between them (their sides are 100 mm apart).
+    assert!(touching(&before).iter().all(|t| *t == 0.0));
+    for (toward, long, small, name) in [
+        ("North", 20.46e6, 4.14e6, "North"),
+        ("South", 20.32e6, 2.88e6, "South"),
+    ] {
+        let e = made(
+            FORK,
+            &[json!({"MoveWall": {
+                "wall": id(FORK, "Wall", "Partition"), "toward": space(toward),
+                "awayFrom": space("Long"), "byMm": 200, "stretchOnly": true,
+            }})],
+        );
+        let after = &e.building;
+        let (a, s) = (area(after, "Long"), area(after, name));
+        assert!((a - long).abs() < 1.0, "{toward}: Long {a} want {long}");
+        assert!((s - small).abs() < 1.0, "{toward}: {name} {s} want {small}");
+        assert!(
+            touching(after).iter().all(|t| *t == 0.0),
+            "{toward}: spaces touch: {:?}",
+            touching(after)
+        );
+    }
+}
