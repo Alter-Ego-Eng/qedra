@@ -1,0 +1,1 @@
+- **Testing:** `qed trace` is tested through the command on the pump and its generated C: a line traced to the model, the coverage of traced lines, findings read from standard input, a folder as canonical JSON, and its refusals.
