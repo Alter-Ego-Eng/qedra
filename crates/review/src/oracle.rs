@@ -216,7 +216,10 @@ pub fn hazards(c: &Comparison<'_>) -> Vec<(Category, String)> {
                 if let Some((category, sentence)) = marks(b, a, &what) {
                     put(category, sentence);
                 }
-                if b.multiplicity != a.multiplicity || b.length != a.length {
+                if b.multiplicity != a.multiplicity
+                    || b.length != a.length
+                    || a.minimum_length > b.minimum_length
+                {
                     put(
                         Category::Data,
                         format!(
@@ -224,7 +227,21 @@ pub fn hazards(c: &Comparison<'_>) -> Vec<(Category, String)> {
                         ),
                     );
                 }
+                if a.format.is_some() && a.format != b.format {
+                    put(
+                        Category::Data,
+                        format!(
+                            "changes the form that {what} is written in: stored values may not fit"
+                        ),
+                    );
+                }
                 match (&b.range, &a.range) {
+                    (None, Some(_)) if b.r#type == a.r#type => put(
+                        Category::Data,
+                        format!(
+                            "narrows the range of {what}: stored values outside it need converting, and events with them are refused"
+                        ),
+                    ),
                     (Some(rb), Some(ra)) if rb != ra => {
                         // Decimal bounds compared at one scale.
                         let ((alo, ahi), (blo, bhi)) = (ra.at_scale(9), rb.at_scale(9));

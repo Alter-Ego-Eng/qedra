@@ -74,6 +74,7 @@ pub fn written(e: &Element) -> Said {
 fn property(h: &HazardTold) -> Option<&'static str> {
     use Consequence as C;
     Some(match (&h.aspect, &h.consequence) {
+        (Some(Aspect::TypeOfValues), C::MayNotFit) => "format",
         (Some(Aspect::TypeOfValues), _) => "type",
         (Some(Aspect::HowMany), _) => "multiplicity",
         (Some(Aspect::Bounds), _) | (None, C::NeedsMemory) => "range",

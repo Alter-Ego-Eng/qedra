@@ -48,6 +48,7 @@ attribute returns HazardTold =
   | consequence=#Exposed aspect=#Secrecy it "is no longer a secret: it is stored as it is and given back"
   | consequence=#Exposed aspect=#Privacy it "is no longer marked as personal data: it may appear in logs and errors"
   | consequence=#MayNotFit aspect=#HowMany "changes how many values or characters" it "holds: stored values may not fit"
+  | consequence=#MayNotFit aspect=#TypeOfValues "changes the form that" it "is written in: stored values may not fit"
   | consequence=#MayNotFit aspect=#Bounds "narrows the range of" it ? glue ? ": stored values outside it need converting, and events with them are refused"
   | consequence=#AcceptsMore "widens the range of" it ? glue ? ": values never seen before are accepted"
   | consequence=#NeedsMemory it "needs" new=WORD "bytes instead of" old=WORD "on fixed-size targets"

@@ -322,8 +322,14 @@ pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
                 if let Some((category, consequence, aspect)) = marks(b, a) {
                     put(category, about(consequence, aspect));
                 }
-                if b.multiplicity != a.multiplicity || b.length != a.length {
+                if b.multiplicity != a.multiplicity
+                    || b.length != a.length
+                    || a.minimum_length > b.minimum_length
+                {
                     put(Category::Data, about(C::MayNotFit, Aspect::HowMany));
+                }
+                if a.format.is_some() && a.format != b.format {
+                    put(Category::Data, about(C::MayNotFit, Aspect::TypeOfValues));
                 }
                 match (&b.range, &a.range) {
                     (Some(rb), Some(ra)) if rb != ra => {
@@ -363,6 +369,14 @@ pub fn every_hazard(c: &Comparison<'_>) -> Vec<Hazard> {
                     (Some(_), None) => {
                         put(Category::Safety, about(C::Unbounded, Aspect::Bounds));
                     }
+                    // Where any value was allowed; a new type says it already.
+                    (None, Some(ra)) if b.r#type == a.r#type => put(
+                        Category::Data,
+                        HazardTold {
+                            new: Some(ra.text(a.decimals)),
+                            ..about(C::MayNotFit, Aspect::Bounds)
+                        },
+                    ),
                     _ => {}
                 }
                 if b.initial != a.initial {

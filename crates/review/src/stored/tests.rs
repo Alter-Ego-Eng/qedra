@@ -241,3 +241,44 @@ fn no_hazard_to_stored_data_is_of_what_is_kept() {
     }
     assert!(seen > 0);
 }
+
+/// And the other way: what may not fit, or must be converted, is warned of.
+#[test]
+fn what_is_told_of_an_attribute_is_a_hazard_too() {
+    let points = "points: integer from 0 to 100, initially 0";
+    let email = "email: text of at most 80 characters";
+    let note = "note: optional text of at most 40 characters";
+    let free = SHOP.replace(points, "points: integer, initially 0");
+    let long = SHOP.replace(email, "email: text of at most 254 characters");
+    for (old, from, to) in [
+        (SHOP, points, "points: integer from 0 to 50, initially 0"),
+        (&free, "points: integer, initially 0", points),
+        (SHOP, points, "points: decimal"),
+        (SHOP, email, "email: text of at most 40 characters"),
+        (
+            SHOP,
+            email,
+            "email: text of at least 3 and at most 80 characters",
+        ),
+        (
+            &long,
+            "email: text of at most 254 characters",
+            "email: email address",
+        ),
+        (SHOP, note, "note: text of at most 40 characters"),
+        (SHOP, &format!("  - {note}\n"), ""),
+    ] {
+        assert!(old.contains(from), "{from}");
+        let new = old.replace(from, to);
+        let (o, n) = (tuml::parse(old).unwrap(), tuml::parse(&new).unwrap());
+        let c = compare(&o, &n).unwrap();
+        let first = stored(&c).unwrap().remove(0);
+        assert!(
+            rank(&first.fate) <= rank(&Fate::Doubtful),
+            "{to}: {first:?}"
+        );
+        let data = crate::risk::Category::Data;
+        let all = crate::risk::every_hazard(&c);
+        assert!(all.iter().any(|h| h.category == data), "{to}: {all:#?}");
+    }
+}
