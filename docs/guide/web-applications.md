@@ -269,7 +269,8 @@ The AnswerColumn HeatingBefore has:
   version.
 - `inside` is a value that holds an object: that of a table is in the answer, that of a column in the row. A
   table without a `list` has one row, that object. Where the object is absent, the table is not
-  there, or the cell is empty: no result is never shown as zero.
+  there, or the cell is empty: no result is never shown as zero. A column without a value in any row is
+  left out, and so is a table that has only names left.
 - A column's `decimals` are how many a decimal is shown with, since a service may send every digit it computed.
 - With `elements`, each row is about an element of the document, found by the `key` of the row. The first
   column is a button that selects it, in every list and drawing of the screen.
@@ -288,7 +289,7 @@ The AnswerColour HeatingPerArea has:
 ```
 
 - With `per`, the number is divided by another of the same object. Where a number is absent, or `per` is zero, the
-  element has no value.
+  element has no value. A number that no element has is not offered.
 - The page has five steps of even lightness between the least and the greatest, told apart without seeing
   hues, and says beside the choice what each stands for, and that an element may have no value.
 - A drawing takes the colours by the input that its `OutsideView` calls `coloured`: a list of objects with an

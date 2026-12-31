@@ -509,7 +509,17 @@ test("figures come after the version, and say what a change did", async ({
   );
   await expect(figures).not.toContainText("still being reckoned");
   // Not heated: no figure, and not a zero.
-  await expect(rooms.getByRole("row").last().getByRole("cell")).toHaveText("");
+  await expect(rooms.getByRole("row").last().getByRole("cell")).toHaveText([
+    "",
+    "",
+  ]);
+  // A column without any value is not there, and one row alone has no name.
+  await expect(rooms.getByRole("columnheader")).toHaveCount(3);
+  await expect(
+    figures
+      .getByRole("region", { name: "The whole house" })
+      .getByRole("rowheader"),
+  ).toHaveCount(0);
   await expect(
     figures.getByRole("region", { name: "What the last change did" }),
   ).toHaveCount(0);
@@ -559,6 +569,14 @@ test("figures come after the version, and say what a change did", async ({
     change.getByRole("row", { name: /Living room/ }).getByRole("cell"),
   ).toHaveText(["250", "260", "10.0"]);
   await fine(page, "figures-changed");
+  // Where no room is heated there is nothing to colour by, and no table of names.
+  house.heated = false;
+  await page.reload();
+  await expect(
+    figures.getByRole("region", { name: "The whole house" }),
+  ).toBeVisible();
+  await expect(figures.getByLabel("Colour by")).toHaveCount(0);
+  await expect(rooms).toHaveCount(0);
   house.reckoning = "NotReckoned";
   await page.reload();
   await unfoldAll(page);

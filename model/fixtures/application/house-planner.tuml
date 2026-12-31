@@ -292,7 +292,7 @@ The AnswerColumn MethodOfAll has:
 The AnswerTable ByRoom has:
   - title: "Heating by room"
   - list: "rooms"
-  - columns: NameOfRoom and HeatingOfRoom
+  - columns: NameOfRoom, HeatingOfRoom, AreaOfRoom and RemarkOfRoom
   - elements: Rooms
 
 The AnswerColumn NameOfRoom has:
@@ -301,6 +301,14 @@ The AnswerColumn NameOfRoom has:
 The AnswerColumn HeatingOfRoom has:
   - inside: "warmth"
   - value: "heating"
+
+The AnswerColumn AreaOfRoom has:
+  - inside: "warmth"
+  - value: "area"
+  - title: "Floor area that was reckoned with"
+
+The AnswerColumn RemarkOfRoom has:
+  - value: "remark"
 
 The AnswerColour HeatingPerArea has:
   - title: "Heating by floor area"

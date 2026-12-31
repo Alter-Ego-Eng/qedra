@@ -378,14 +378,16 @@ export interface RoomFigures extends CheckedObject<"RoomFigures"> {
   readonly name: string;
   /** None: the room is not heated. */
   readonly warmth: Warmth | null;
+  readonly remark: string | null;
 }
 
-export const RoomFigures: Maker<RoomFigures, "warmth"> = record(
+export const RoomFigures: Maker<RoomFigures, "warmth" | "remark"> = record(
   "RoomFigures",
   () => ({
     id: RoomFiguresId,
     name: limited(text, longest(80)),
     warmth: optional(Warmth),
+    remark: optional(limited(text, longest(200))),
   }),
 );
 

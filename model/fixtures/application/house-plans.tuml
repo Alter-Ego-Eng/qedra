@@ -121,6 +121,7 @@ A RoomFigures has:
   - name: text of at most 80 characters
   - warmth: optional Warmth
     > None: the room is not heated.
+  - remark: optional text of at most 200 characters
 
 A Warmth has:
   - heating: integer from 0 to 1000000

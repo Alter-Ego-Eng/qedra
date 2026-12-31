@@ -140,6 +140,8 @@ main:focus-visible {
 
 .part {
   display: grid;
+  /* No wider than its place: a wide table is moved in its own. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-small);
   min-width: 0;
   padding: var(--space-medium);
@@ -290,6 +292,7 @@ main:focus-visible {
 
 .panel > .body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-small);
   padding: 0 var(--space-medium) var(--space-medium);
 }

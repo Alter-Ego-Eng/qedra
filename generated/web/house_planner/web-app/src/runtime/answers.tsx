@@ -158,7 +158,21 @@ function AnswerTablePart({
   const rows = table.list === null ? [holder] : listOf(holder, table.list);
   if (rows.length === 0 && !table.empty) return null;
   const title = speech.named(table.id);
-  const cells = table.columns.map((column, at): Cell => {
+  // A column without a value in any row says nothing, and takes the place.
+  const columns = table.columns.filter(
+    (column, at) =>
+      (at === 0 && table.list !== null) ||
+      rows.some((row) => {
+        const object = within(row, column.inside);
+        if (object === null || object === undefined) return false;
+        const value = valueOf(object, column.value);
+        return value !== null && value !== undefined;
+      }),
+  );
+  // Names alone are in the lists of the document.
+  const least = table.list === null ? 1 : Math.min(table.columns.length, 2);
+  if (rows.length > 0 && columns.length < least) return null;
+  const cells = columns.map((column, at): Cell => {
     const place = column.inside === null ? of : rowRecord(of, column.inside);
     return {
       id: String(at),
@@ -188,6 +202,7 @@ function AnswerTablePart({
           title={title}
           rows={rows}
           cells={cells}
+          named={table.list !== null}
           id={(row) =>
             key === null ? String(rows.indexOf(row)) : textOf(row, key)
           }
@@ -292,7 +307,16 @@ function Colouring({
   const { speech, shown } = usePage();
   const { colour: paint } = useSheet();
   const { measures } = shown;
-  const by = part.colours.find((one) => one.id === chosen);
+  // Only what some element has a value of.
+  const offered = useMemo(
+    () =>
+      part.colours.filter((one) => {
+        const of = part.tables.find((each) => each.id === one.table);
+        return of && numbersBy(one, of, answer, record, measures).size > 0;
+      }),
+    [part, answer, record, measures],
+  );
+  const by = offered.find((one) => one.id === chosen);
   const table = part.tables.find((one) => one.id === by?.table);
   const numbers = useMemo(
     () =>
@@ -317,18 +341,19 @@ function Colouring({
   const id = useId();
   const unit = by === undefined ? "" : speech.named(`${by.id}.unit`);
   const told = (number: number): string => brief(number, speech);
+  if (offered.length === 0) return null;
   return (
     <div className="colouring">
       <label htmlFor={id}>{speech.say("colourBy")}</label>
       <select
         id={id}
-        value={chosen}
+        value={by === undefined ? "" : chosen}
         onChange={(event) => {
           choose(event.target.value);
         }}
       >
         <option value="">{speech.say("noColour")}</option>
-        {part.colours.map((one) => (
+        {offered.map((one) => (
           <option key={one.id} value={one.id}>
             {speech.named(one.id)}
           </option>

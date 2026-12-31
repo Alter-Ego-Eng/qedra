@@ -331,8 +331,8 @@ fn what_an_application_gets_wrong_is_refused() {
             "ByRoom: its `inside` or its `list` is no object",
         ),
         (
-            "HeatingOfRoom\n  - elements: Rooms",
-            "HeatingOfRoom\n  - elements: Rooms\n  - key: \"number\"",
+            "RemarkOfRoom\n  - elements: Rooms",
+            "RemarkOfRoom\n  - elements: Rooms\n  - key: \"number\"",
             "its key, `number`, is no value of a row",
         ),
         (

@@ -332,13 +332,17 @@ export class House {
   }
 
   /** How far the figures are; a bathroom is not heated. */
+  /** Whether any room is. */
+  heated = true;
   reckoning: "Reckoned" | "Reckoning" | "NotReckoned" = "Reckoned";
 
   /** Heating by room, and what the last change did to it. */
   figures(id: string, version: number): string {
     const { versions } = this.plan(id);
     const heating = (room: Room): number | null =>
-      room.use === "Bath" ? null : (room.width * room.depth) / 1000;
+      room.use === "Bath" || !this.heated
+        ? null
+        : (room.width * room.depth) / 1000;
     const now = versions[version - 1]?.rooms ?? [];
     const old = versions[version - 2]?.rooms;
     const done = this.reckoning === "Reckoned";
@@ -358,6 +362,7 @@ export class House {
           ? now.map((one) => ({
               id: one.id,
               name: one.name,
+              remark: null,
               warmth:
                 heating(one) === null
                   ? null

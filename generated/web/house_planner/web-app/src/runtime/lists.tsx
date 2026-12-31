@@ -140,7 +140,12 @@ export function Grid({
   first,
   lead,
   mark,
-}: Rows & { readonly cells: readonly Cell[] }): ReactNode {
+  named = true,
+}: Rows & {
+  readonly cells: readonly Cell[];
+  /** Whether the first column says what its row is about. */
+  readonly named?: boolean;
+}): ReactNode {
   return (
     // A table wider than its place is moved with the keyboard too.
     <div className="scroll" role="group" aria-label={title} tabIndex={0}>
@@ -173,7 +178,7 @@ export function Grid({
             >
               {lead ? <td role="cell">{lead.cell(row)}</td> : null}
               {cells.map((one, at) =>
-                at === 0 ? (
+                at === 0 && named ? (
                   <th
                     key={one.id}
                     role="rowheader"

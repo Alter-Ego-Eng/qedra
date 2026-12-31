@@ -1,0 +1,1 @@
+- **Web applications:** a table wider than its panel is moved in its own place, where it made the whole page wider than a phone. A table of results leaves out columns without any value, and the choice of colours what no element has a value of.
