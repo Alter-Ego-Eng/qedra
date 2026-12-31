@@ -123,8 +123,10 @@ everywhere:
 | 25 | 22 | 0 | 0 | 3 |
 
 Still to do: the other approaches (direct generation, agentic coding,
-spec-driven) need their own runners and LLM runs, so they wait for a
-maintainer's budget; more tasks per domain.
+spec-driven) need their own runners and LLM runs; more tasks per domain.
+Decided by the maintainer on 2026-12-31: the LLM runs wait until self-hosting
+([step 56](../roadmap/56-self-hosting.md)) is complete and Alf, SysML, fUML,
+IFML and OCL are fully integrated.
 
 For qed, one run is one `qed change` session: its transcript
 (`--transcript`) already records rounds, outcomes, the rules broken and the
