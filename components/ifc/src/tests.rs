@@ -351,6 +351,15 @@ fn a_drawing_shared_by_a_type_is_stretched_or_left_only_when_asked() {
         let one = |how: Value| json!({"Widen": {"element": door, "byMm": 100, "drawing": how}});
         let why = refused(data, one(Value::Null));
         assert!(why.contains("say whether to stretch that drawing"), "{why}");
+        // The question has its answers as a list, so that nobody reads them from the sentence.
+        let asked = edit(data, &edits(&[one(Value::Null)])).unwrap_err();
+        assert_eq!(
+            asked.choices,
+            [Choice {
+                field: "drawing".into(),
+                values: vec!["Stretch".into(), "Leave".into()],
+            }]
+        );
         let e = made(data, &[one("Leave".into())]);
         assert!(
             whys(&e)
@@ -952,3 +961,21 @@ fn wall_of(b: &Building, window: &str) -> String {
 }
 
 mod cuts;
+
+#[test]
+fn a_refusal_that_is_no_question_has_no_choices_and_a_second_edit_keeps_them() {
+    // A move of nothing is refused in words only.
+    let door = id(FLAT_2X3, "Door", "Door");
+    let none = edit(
+        FLAT_2X3,
+        &edits(&[json!({"Widen": {"element": door, "byMm": 0}})]),
+    )
+    .unwrap_err();
+    assert!(none.choices.is_empty(), "{none}");
+    // The question of the second edit is told as the second, with its choices.
+    let fine = json!({"Widen": {"element": door, "byMm": 100, "drawing": "Leave"}});
+    let again = json!({"Widen": {"element": door, "byMm": 100}});
+    let asked = edit(FLAT_2X3, &edits(&[fine, again])).unwrap_err();
+    assert!(asked.reasons[0].starts_with("edit 2: "), "{asked}");
+    assert_eq!(asked.choices.len(), 1);
+}

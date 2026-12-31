@@ -42,7 +42,7 @@ mod touching;
 mod units;
 mod walls;
 
-pub use building::{Building, Refused};
+pub use building::{Building, Choice, Refused};
 pub use look::look;
 
 use building::{Done, refuse};
@@ -73,7 +73,7 @@ pub fn edit(data: &[u8], change: &Value) -> Result<Edited, Refused> {
     let change = Metamodel::new(&model)
         .object_at("Change", change, "edits")
         .map_err(|e| {
-            Refused(vec![format!(
+            Refused::of(vec![format!(
                 "the change is not written as it should be: {e}"
             )])
         })?;
@@ -86,7 +86,12 @@ pub fn edit(data: &[u8], change: &Value) -> Result<Edited, Refused> {
     for (i, e) in edits.iter().enumerate() {
         let ones = steps(&now, e).map_err(|r| match edits.len() {
             1 => r,
-            _ => Refused(r.0.iter().map(|w| format!("edit {}: {w}", i + 1)).collect()),
+            _ => Refused {
+                reasons: (r.reasons.iter())
+                    .map(|w| format!("edit {}: {w}", i + 1))
+                    .collect(),
+                choices: r.choices,
+            },
         })?;
         for one in ones {
             done.push(one.done);
@@ -241,8 +246,8 @@ fn steps(b: &Building, edit: &Value) -> Done<Vec<Step>> {
         let at = from_start(gap.at + gap.away * gap.thick.min(free))?;
         let cut = json!({"SplitWall": {"wall": neighbour.said("globalId"), "atMm": at}});
         let one = step(now, &cut).map_err(|r| {
-            Refused(
-                r.0.iter()
+            Refused::of(
+                (r.reasons.iter())
                     .map(|w| format!("to close the step left by the move: {w}"))
                     .collect(),
             )
@@ -415,7 +420,7 @@ fn step(b: &Building, edit: &Value) -> Done<Step> {
     };
     let edits = draft.edits();
     let changed: Vec<String> = edits.set.keys().cloned().collect();
-    let new = b.document.edit(&edits).map_err(Refused)?;
+    let new = b.document.edit(&edits).map_err(Refused::of)?;
     let mut after = b.clone();
     after.document = new.document;
     if let Some((hole, one, units)) = &resized {

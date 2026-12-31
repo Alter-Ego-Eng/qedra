@@ -83,7 +83,7 @@ impl Draft<'_> {
             Decimal::near(x)
                 .map(|d| Value::from(d.text(false)))
                 .ok_or_else(|| {
-                    crate::building::Refused(vec![
+                    crate::building::Refused::of(vec![
                         "a number of the file has too many digits".into(),
                     ])
                 })

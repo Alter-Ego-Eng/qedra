@@ -1,0 +1,1 @@
+- **IFC:** a refusal that is a question (how to treat a drawing that a type shares) carries its answers as data: `choices`, a list of `{field, values}`, in Rust (`Refused::choices`) and in Python (`qedra_ifc.Refused.choices`, a list of `Choice`), so that whoever asks does not read them from the sentence.

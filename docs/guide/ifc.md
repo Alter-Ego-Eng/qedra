@@ -196,6 +196,12 @@ Such an edit is refused, unless `drawing` says what to do:
 - `"Leave"`: the drawing keeps its old size, and the report says so. For programs that
   read `OverallWidth` and draw windows themselves.
 
+That refusal is a question, and says what may answer it as data, so that nobody reads it from the
+words: a refusal has `choices`, a list of `{field, values}` (`{"field": "drawing", "values": ["Stretch",
+"Leave"]}`; only `"Leave"` where the drawing cannot be stretched). In Rust it is `Refused::choices`; in
+Python, `qedra_ifc.Refused.choices`, a list of `Choice(field, values)`. A refusal that is no question has
+none.
+
 ## The report
 
 ```json

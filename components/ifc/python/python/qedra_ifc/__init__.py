@@ -9,15 +9,28 @@ from typing import Any
 
 from . import _core
 
-__all__ = ["Edited", "Refused", "edit", "look"]
+__all__ = ["Choice", "Edited", "Refused", "edit", "look"]
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """What may answer a question: the `field` of the edit that answers it, and its `values`."""
+
+    field: str
+    values: tuple[str, ...]
 
 
 class Refused(ValueError):  # noqa: N818 - what it says, as in the command
-    """Nothing was done, and why: each reason in words for a person."""
+    """Nothing was done, and why: each reason in words for a person.
 
-    def __init__(self, reasons: Sequence[str]) -> None:
+    Where the refusal is a question (how to treat a drawing that a type shares), `choices` says
+    what may be answered, so that nobody reads it from the words.
+    """
+
+    def __init__(self, reasons: Sequence[str], choices: Sequence[Choice] = ()) -> None:
         super().__init__("; ".join(reasons))
         self.reasons = list(reasons)
+        self.choices = list(choices)
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +43,9 @@ class Edited:
 
 def _reasons(e: ValueError) -> Refused:
     first = e.args[0] if e.args else str(e)
-    return Refused(first if isinstance(first, list) else [str(first)])
+    asked = getattr(e, "choices", [])
+    choices = [Choice(c["field"], tuple(c["values"])) for c in asked]
+    return Refused(first if isinstance(first, list) else [str(first)], choices)
 
 
 def look(data: bytes) -> dict[str, Any]:

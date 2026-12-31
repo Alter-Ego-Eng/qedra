@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 
-use crate::building::{Building, Done, Record, refuse};
+use crate::building::{Building, Done, Record, ask, refuse};
 use crate::draft::Draft;
 use crate::geometry::{Body, Frame, Prism, Profile, Solid, Vector, along, dot, is_body, parallel};
 use crate::number::{Decimal, added};
@@ -698,14 +698,22 @@ impl Draft<'_> {
         let mut kinds: Vec<String> = items.iter().map(|i| b.kind(&i.number)).collect();
         kinds.dedup();
         let kinds = kinds.join(", ");
-        refuse(match mapped {
-            true => format!(
-                "the {who} is drawn by a shape that its type shares ({kinds}), no number of which is its size: say whether to stretch that drawing (\"Stretch\") or to leave it as it is (\"Leave\")"
+        match mapped {
+            true => ask(
+                format!(
+                    "the {who} is drawn by a shape that its type shares ({kinds}), no number of which is its size: say whether to stretch that drawing (\"Stretch\") or to leave it as it is (\"Leave\")"
+                ),
+                "drawing",
+                &["Stretch", "Leave"],
             ),
-            false => format!(
-                "the {who} is drawn as {kinds}, no number of which is its size, and which cannot be stretched: say whether to leave that drawing as it is (\"Leave\")"
+            false => ask(
+                format!(
+                    "the {who} is drawn as {kinds}, no number of which is its size, and which cannot be stretched: say whether to leave that drawing as it is (\"Leave\")"
+                ),
+                "drawing",
+                &["Leave"],
             ),
-        })
+        }
     }
 
     /// Whether the wall has room for the hole as it will be.

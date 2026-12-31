@@ -31,3 +31,13 @@ def test_a_refusal_says_why() -> None:
         qedra_ifc.look(b"PK")
     with pytest.raises(qedra_ifc.Refused, match="no kind of Edit"):
         qedra_ifc.edit(FLAT, [{"Demolish": {}}])
+
+
+def test_a_question_has_its_choices_as_data() -> None:
+    door = next(f for f in qedra_ifc.look(FLAT)["fills"] if f["name"] == "Door")
+    with pytest.raises(qedra_ifc.Refused) as e:
+        qedra_ifc.edit(FLAT, [{"Widen": {"element": door["globalId"], "byMm": 100}}])
+    assert e.value.choices == [qedra_ifc.Choice("drawing", ("Stretch", "Leave"))]
+    with pytest.raises(qedra_ifc.Refused) as other:
+        qedra_ifc.edit(FLAT, [{"Widen": {"element": door["globalId"], "byMm": 0}}])
+    assert other.value.choices == []

@@ -7,11 +7,29 @@
 mod core {
     use pyo3::exceptions::PyValueError;
     use pyo3::prelude::*;
+    use pyo3::types::PyDict;
     use qed_ifc::{Building, Refused};
 
     /// A refusal, or a fault, whose reasons are the arguments of the exception.
+    ///
+    /// Where the refusal is a question, the exception has `choices`: a list of dictionaries,
+    /// each with the `field` of the change that answers it and its `values`.
     fn raise(e: Refused) -> PyErr {
-        PyValueError::new_err(e.0)
+        let err = PyValueError::new_err(e.reasons);
+        Python::attach(|py| {
+            let all: Vec<Bound<'_, PyDict>> = e
+                .choices
+                .iter()
+                .filter_map(|c| {
+                    let one = PyDict::new(py);
+                    one.set_item("field", &c.field).ok()?;
+                    one.set_item("values", &c.values).ok()?;
+                    Some(one)
+                })
+                .collect();
+            let _ = err.value(py).setattr("choices", all);
+        });
+        err
     }
 
     fn quietly<T: Send>(
@@ -33,7 +51,7 @@ mod core {
     #[pyfunction]
     fn edit(py: Python<'_>, data: &[u8], change: &str) -> PyResult<(Vec<u8>, String)> {
         quietly(py, || {
-            let change = serde_json::from_str(change).map_err(|e| Refused(vec![e.to_string()]))?;
+            let change = serde_json::from_str(change).map_err(|e| Refused::of(vec![e.to_string()]))?;
             let done = qed_ifc::edit(data, &change)?;
             Ok((done.building.bytes(), done.report.to_string()))
         })

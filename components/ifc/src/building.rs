@@ -7,13 +7,35 @@ use serde_json::{Map, Value};
 use crate::format::{self, Version};
 use crate::identity::{hex, is_global_id, sha256};
 
-/// Why nothing was done, in words: each reason.
+/// What somebody may answer to a refusal that asks a question: the field of the change that
+/// answers it, and the values it may have.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Refused(pub Vec<String>);
+pub struct Choice {
+    pub field: String,
+    pub values: Vec<String>,
+}
+
+/// Why nothing was done, in words: each reason; and, where the refusal is a question, what may
+/// be answered (so that whoever asks does not read the words of the sentence).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refused {
+    pub reasons: Vec<String>,
+    pub choices: Vec<Choice>,
+}
+
+impl Refused {
+    /// A refusal with these reasons and no question.
+    pub fn of(reasons: Vec<String>) -> Refused {
+        Refused {
+            reasons,
+            choices: Vec::new(),
+        }
+    }
+}
 
 impl std::fmt::Display for Refused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0.join("\n"))
+        f.write_str(&self.reasons.join("\n"))
     }
 }
 
@@ -21,14 +43,25 @@ impl std::error::Error for Refused {}
 
 impl From<String> for Refused {
     fn from(why: String) -> Refused {
-        Refused(vec![why])
+        Refused::of(vec![why])
     }
 }
 
 pub type Done<T> = Result<T, Refused>;
 
 pub fn refuse<T>(why: impl Into<String>) -> Done<T> {
-    Err(Refused(vec![why.into()]))
+    Err(Refused::of(vec![why.into()]))
+}
+
+/// A refusal that is a question: `field` of the change may be answered with one of `values`.
+pub fn ask<T>(why: impl Into<String>, field: &str, values: &[&str]) -> Done<T> {
+    Err(Refused {
+        reasons: vec![why.into()],
+        choices: vec![Choice {
+            field: field.into(),
+            values: values.iter().map(|v| (*v).into()).collect(),
+        }],
+    })
 }
 
 /// A record with its attributes.
@@ -126,7 +159,7 @@ impl Building {
             let one = |p: &qed_records::Problem| {
                 format!("line {}, column {}: {}", p.line, p.column, p.message)
             };
-            Refused(all.iter().map(one).collect())
+            Refused::of(all.iter().map(one).collect())
         })?;
         Ok(Building {
             document,
