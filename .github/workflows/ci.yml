@@ -215,8 +215,22 @@ jobs:
           python3 -m pip install --quiet -r scripts/python-tools.txt
           scripts/check-tools.sh
       - name: Rust tests, instrumented
+        run: cargo llvm-cov --workspace --no-report
+      - name: The tools the proofs of agreement call (z3, CBMC, Yosys)
+        run: |
+          sudo apt-get install -y --no-install-recommends yosys
+          scripts/install-z3.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          scripts/install-cbmc.sh
+      - name: The proofs of agreement, run on the instrumented qed
+        run: |
+          source <(cargo llvm-cov show-env --export-prefix)
+          cargo build -p qedra
+          QED="$CARGO_LLVM_COV_TARGET_DIR/debug/qed" scripts/check-agreement.sh
+      - name: The figures of both
         run: >
-          cargo llvm-cov --workspace --json --summary-only
+          cargo llvm-cov report --json --summary-only
           --output-path "$RUNNER_TEMP/coverage.json"
           --ignore-filename-regex '(/tests/|_tests\.rs|/tests\.rs)'
       - name: Coverage per crate against the floor (job summary)

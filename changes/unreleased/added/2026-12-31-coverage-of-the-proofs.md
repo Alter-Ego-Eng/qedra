@@ -1,0 +1,1 @@
+- **Testing:** the `coverage` job also runs the proofs of agreement (CBMC, Yosys, z3) on the instrumented `qed`: the code that compares the generated C and SystemVerilog with the model is counted as reached (`crates/sim/src/agreement` was 0% to the unit tests, 95% with the proofs).

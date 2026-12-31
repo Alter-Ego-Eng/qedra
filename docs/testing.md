@@ -15,8 +15,9 @@ Run everything with `cargo test --workspace && (cd lean && lake build) && script
 
 ## Code coverage (step 65j)
 
-The `coverage` job of CI runs the Rust tests instrumented (`cargo llvm-cov`) and
-`scripts/coverage.py` reads the result: lines and lines reached per crate, the
+The `coverage` job of CI runs the Rust tests instrumented (`cargo llvm-cov`), then the
+proofs of agreement (`scripts/check-agreement.sh`: CBMC, Yosys and z3 run on
+the instrumented `qed`), whose code no unit test reaches, and`scripts/coverage.py` reads the result: lines and lines reached per crate, the
 files with the most lines no test reaches, and the change since the floor in
 `model/self/coverage.measure`. A crate whose share falls by more than 0.3
 points below its floor fails; a change that has to lower a floor writes it
