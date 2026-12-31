@@ -286,9 +286,10 @@ The AnswerColumn HeatingBefore has:
     - tables: LookAt
     - file: "address"
   ```
-- A column or a colour may have a `condition`, a value beside it that is true or false: where it is false, the number
-  says nothing, so the element has no colour and the cell says `instead`, such as "Not heated" for a zero that
-  is not a good result. `closing` names lists of text shown folded, after the tables.
+- A column or a colour may have a `condition`, a value beside it, or else of the row, that is true or false:
+  where it is false, the number says nothing, so the element has no colour and the cell says `instead`, such
+  as "Not heated" for a zero that is not a good result. `closing` names lists of text shown folded, after the
+  tables.
 - A column's `decimals` are how many a decimal is shown with, since a service may send every digit it computed.
 - With `elements`, each row is about an element of the document, found by the `key` of the row. The first
   column is a button that selects it, in every list and drawing of the screen.

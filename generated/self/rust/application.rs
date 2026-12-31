@@ -501,8 +501,9 @@ pub struct AnswerColumn {
     /// How many a decimal is shown with, rounded to the nearest: a service may
     /// send every digit it computed. None: as many as it sent.
     pub decimals: Option<i64>,
-    /// A value beside it that is true or false. Where it is false, the value
-    /// says nothing and is not shown: the heating of a room nobody heats.
+    /// A value beside it, or else of the row, that is true or false. Where it
+    /// is false, the value says nothing and is not shown: the heating of a room
+    /// nobody heats.
     pub condition: Option<String>,
     /// What is shown there; none: an empty place.
     pub instead: Option<String>,
@@ -523,8 +524,8 @@ pub struct AnswerColour {
     /// A value beside it that it is divided by: heating by the area of the
     /// floor. Without one, or where it is zero, the element has no value.
     pub per: Option<String>,
-    /// A value beside it that is true or false. Where it is false, the element
-    /// has no value.
+    /// A value beside it, or else of the row, that is true or false. Where it
+    /// is false, the element has no value.
     pub condition: Option<String>,
 }
 

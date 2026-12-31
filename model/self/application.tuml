@@ -441,8 +441,9 @@ An AnswerColumn has:
     > How many a decimal is shown with, rounded to the nearest: a service may
     > send every digit it computed. None: as many as it sent.
   - condition: optional text
-    > A value beside it that is true or false. Where it is false, the value
-    > says nothing and is not shown: the heating of a room nobody heats.
+    > A value beside it, or else of the row, that is true or false. Where it
+    > is false, the value says nothing and is not shown: the heating of a room
+    > nobody heats.
   - instead: optional text of at least 1 and at most 80 characters
     > What is shown there; none: an empty place.
 
@@ -460,5 +461,5 @@ An AnswerColour has:
     > A value beside it that it is divided by: heating by the area of the
     > floor. Without one, or where it is zero, the element has no value.
   - condition: optional text
-    > A value beside it that is true or false. Where it is false, the element
-    > has no value.
+    > A value beside it, or else of the row, that is true or false. Where it
+    > is false, the element has no value.

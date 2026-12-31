@@ -423,6 +423,7 @@ export class House {
                         {
                           id: one.id,
                           name: one.name,
+                          kept: one.id === this.cold ? false : null,
                           heating: {
                             earlier: before,
                             later: after,

@@ -1,0 +1,37 @@
+Patch for Application, version 1.
+
+Replace:
+  An AnswerColumn has:
+    - id: optional identifier
+    - inside: optional text
+      > The value of a row that holds the value; none: the row.
+    - value: text
+    - title: optional text of at least 1 and at most 80 characters
+      > None: the words of the value, which are the same wherever it is.
+    - decimals: optional integer from 0 to 10
+      > How many a decimal is shown with, rounded to the nearest: a service may
+      > send every digit it computed. None: as many as it sent.
+    - condition: optional text
+      > A value beside it, or else of the row, that is true or false. Where it
+      > is false, the value says nothing and is not shown: the heating of a room
+      > nobody heats.
+    - instead: optional text of at least 1 and at most 80 characters
+      > What is shown there; none: an empty place.
+
+Replace:
+  An AnswerColour has:
+  > A number of the rows of a table to colour their elements by.
+    - id: optional identifier
+    - title: text of at least 1 and at most 80 characters
+    - unit: text of at most 20 characters, initially ""
+    - table: reference to AnswerTable
+      > One with a list and with elements.
+    - inside: optional text
+      > The value of a row that holds the value; none: the row.
+    - value: text
+    - per: optional text
+      > A value beside it that it is divided by: heating by the area of the
+      > floor. Without one, or where it is zero, the element has no value.
+    - condition: optional text
+      > A value beside it, or else of the row, that is true or false. Where it
+      > is false, the element has no value.

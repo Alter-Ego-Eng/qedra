@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-application-conditions/before.tuml",
+  "change": "The condition of a number in a table of results may be a value of the row, not only one beside the number: whether a room is heated is said once for all that a change did to it (step 51).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Application, version 1.\n\nReplace:\n  An AnswerColumn has:\n    - id: optional identifier\n    - inside: optional text\n      > The value of a row that holds the value; none: the row.\n    - value: text\n    - title: optional text of at least 1 and at most 80 characters\n      > None: the words of the value, which are the same wherever it is.\n    - decimals: optional integer from 0 to 10\n      > How many a decimal is shown with, rounded to the nearest: a service may\n      > send every digit it computed. None: as many as it sent.\n    - condition: optional text\n      > A value beside it, or else of the row, that is true or false. Where it\n      > is false, the value says nothing and is not shown: the heating of a room\n      > nobody heats.\n    - instead: optional text of at least 1 and at most 80 characters\n      > What is shown there; none: an empty place.\n\nReplace:\n  An AnswerColour has:\n  > A number of the rows of a table to colour their elements by.\n    - id: optional identifier\n    - title: text of at least 1 and at most 80 characters\n    - unit: text of at most 20 characters, initially \"\"\n    - table: reference to AnswerTable\n      > One with a list and with elements.\n    - inside: optional text\n      > The value of a row that holds the value; none: the row.\n    - value: text\n    - per: optional text\n      > A value beside it that it is divided by: heating by the area of the\n      > floor. Without one, or where it is zero, the element has no value.\n    - condition: optional text\n      > A value beside it, or else of the row, that is true or false. Where it\n      > is false, the element has no value.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

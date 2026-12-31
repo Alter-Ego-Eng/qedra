@@ -480,14 +480,20 @@ export const FiguresChange: Maker<FiguresChange, "rooms"> = record(
 export interface RoomChange extends CheckedObject<"RoomChange"> {
   readonly id: RoomChangeId;
   readonly name: string;
+  /** As that of `Warmth`; none: not said. */
+  readonly kept: boolean | null;
   readonly heating: Compared;
 }
 
-export const RoomChange: Maker<RoomChange> = record("RoomChange", () => ({
-  id: RoomChangeId,
-  name: limited(text, longest(80)),
-  heating: Compared,
-}));
+export const RoomChange: Maker<RoomChange, "kept"> = record(
+  "RoomChange",
+  () => ({
+    id: RoomChangeId,
+    name: limited(text, longest(80)),
+    kept: optional(truth),
+    heating: Compared,
+  }),
+);
 
 /** None where a side has no figure. */
 export interface Compared extends CheckedObject<"Compared"> {

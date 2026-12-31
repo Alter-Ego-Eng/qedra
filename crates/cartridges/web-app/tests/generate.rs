@@ -308,7 +308,7 @@ fn what_an_application_gets_wrong_is_refused() {
         (
             "  - condition: \"kept\"\n  - instead",
             "  - condition: \"heating\"\n  - instead",
-            "`heating`, which is no value beside it that is true or false",
+            "`heating`, which is no value beside it, or of the row, that is true or false",
         ),
         (
             "  - condition: \"kept\"\n  - instead",
@@ -318,7 +318,7 @@ fn what_an_application_gets_wrong_is_refused() {
         (
             "per: \"area\"\n  - condition: \"kept\"",
             "per: \"area\"\n  - condition: \"warm\"",
-            "`warm`, which is no value beside it that is true or false",
+            "`warm`, which is no value beside it, or of the row, that is true or false",
         ),
         (
             "closing: \"assumptions\"",

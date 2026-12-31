@@ -590,6 +590,15 @@ test("figures come after the version, and say what a change did", async ({
     "120 – 148 kWh",
   );
   await expect.poll(fill).toBe(plain);
+  // So in what changed, where the row says it for all its numbers.
+  await expect(
+    change.getByRole("row", { name: /Living room/ }).getByRole("cell"),
+  ).toHaveText(["250", "260", "10.0"]);
+  house.cold = "r2";
+  await page.reload();
+  await expect(
+    change.getByRole("row", { name: /Living room/ }).getByRole("cell"),
+  ).toHaveText(["Not heated", "10.0"]);
   // What is there for whoever looks closer is folded, at the end.
   const closer = figures.getByText("The walls are of brick.");
   await expect(closer).toBeHidden();

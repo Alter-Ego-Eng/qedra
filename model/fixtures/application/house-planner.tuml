@@ -378,10 +378,13 @@ The AnswerColumn HeatingBefore has:
   - inside: "heating"
   - value: "earlier"
   - title: "Before"
+  - condition: "kept"
+  - instead: "Not heated"
 
 The AnswerColumn HeatingAfter has:
   - inside: "heating"
   - value: "later"
+  - condition: "kept"
   - title: "After"
 
 The AnswerColumn HeatingDifference has:

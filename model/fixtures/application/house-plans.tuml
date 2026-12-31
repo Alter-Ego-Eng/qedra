@@ -158,6 +158,8 @@ A FiguresChange has:
 A RoomChange has:
   - id: identifier
   - name: text of at most 80 characters
+  - kept: optional boolean
+    > As that of `Warmth`; none: not said.
   - heating: Compared
 
 A Compared has:

@@ -152,8 +152,16 @@ function Row({
 }
 
 /** Whether a value says nothing, since its condition is false. */
-const isIdle = (object: unknown, condition: string | null): boolean =>
-  condition !== null && valueOf(object, condition) === false;
+function isIdle(
+  row: unknown,
+  object: unknown,
+  condition: string | null,
+): boolean {
+  if (condition === null) return false;
+  // Beside the value, or else of the row.
+  const beside = valueOf(object, condition);
+  return (beside === undefined ? valueOf(row, condition) : beside) === false;
+}
 
 function AnswerTablePart({
   table,
@@ -181,7 +189,8 @@ function AnswerTablePart({
       rows.some((row) => {
         const object = within(row, column.inside);
         if (object === null || object === undefined) return false;
-        if (isIdle(object, column.condition)) return column.instead !== null;
+        if (isIdle(row, object, column.condition))
+          return column.instead !== null;
         const value = valueOf(object, column.value);
         return value !== null && value !== undefined;
       }),
@@ -198,7 +207,7 @@ function AnswerTablePart({
       cell: (row) => {
         const object = within(row, column.inside);
         if (object === null || object === undefined) return null;
-        if (isIdle(object, column.condition)) {
+        if (isIdle(row, object, column.condition)) {
           return column.instead === null ? null : speech.named(column.instead);
         }
         return (
@@ -284,7 +293,7 @@ function numbersBy(
   for (const row of listOf(holder, list)) {
     const object = within(row, colour.inside);
     if (object === null || object === undefined) continue;
-    if (isIdle(object, colour.condition)) continue;
+    if (isIdle(row, object, colour.condition)) continue;
     const number = numberOf(object, place, colour.value, measures);
     const by =
       colour.per === null ? 1 : numberOf(object, place, colour.per, measures);
