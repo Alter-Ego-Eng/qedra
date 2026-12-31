@@ -4,7 +4,7 @@
 # more than 0.3 points of its lines below it until it is written again.
 crates/adapters	246	183
 crates/ask	2068	1848
-crates/cartridge-api	3283	2786
+crates/cartridge-api	3283	2797
 crates/cartridges/c-embedded	190	165
 crates/cartridges/deploy-compose	165	140
 crates/cartridges/deploy-k8s	187	154
@@ -20,17 +20,17 @@ crates/cartridges/verilog	150	138
 crates/cartridges/wasm-component	697	622
 crates/cartridges/web-app	457	414
 crates/codegen	21	21
-crates/core	7705	6301
+crates/core	7705	6323
 crates/evaluate	2853	2352
-crates/harness	7806	5061
-crates/lift	4890	362
+crates/harness	7806	5148
+crates/lift	4890	2741
 crates/mda	1226	1074
-crates/model	26318	23507
+crates/model	26313	23507
 crates/ocl	2034	1605
 crates/records	2310	1864
 crates/review	3218	2874
 crates/roundtrip	531	509
-crates/sim	5953	3388
+crates/sim	5953	5156
 crates/transform	1399	1143
 crates/translate	5270	4035
-generated/self	13116	7182
+generated/self	13122	7184

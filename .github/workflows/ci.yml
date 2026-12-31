@@ -214,8 +214,6 @@ jobs:
         run: |
           python3 -m pip install --quiet -r scripts/python-tools.txt
           scripts/check-tools.sh
-      - name: Rust tests, instrumented
-        run: cargo llvm-cov --workspace --no-report
       - name: The tools the proofs of agreement call (z3, CBMC, Yosys)
         run: |
           sudo apt-get install -y --no-install-recommends yosys
@@ -223,14 +221,15 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           scripts/install-cbmc.sh
+      - name: Rust tests, instrumented
+        run: cargo llvm-cov --workspace --no-report
       - name: The proofs of agreement, run on the instrumented qed
+        # The qed the tests built: another build would change the objects the
+        # profiles of the tests are for, and they would be lost.
         run: |
           source <(cargo llvm-cov show-env --export-prefix)
-          # Where `cargo llvm-cov report` looks for the objects and the profiles.
-          export CARGO_TARGET_DIR="$PWD/target/llvm-cov-target"
-          export LLVM_PROFILE_FILE="$CARGO_TARGET_DIR/qedra-%p-%32m.profraw"
-          cargo build -p qedra
-          QED="$CARGO_TARGET_DIR/debug/qed" scripts/check-agreement.sh
+          export LLVM_PROFILE_FILE="$PWD/target/llvm-cov-target/qedra-%p-%32m.profraw"
+          QED_AGREE_SKIP_MEANING=1 QED="$PWD/target/llvm-cov-target/debug/qed" scripts/check-agreement.sh
       - name: The figures of both
         run: >
           cargo llvm-cov report --json --summary-only

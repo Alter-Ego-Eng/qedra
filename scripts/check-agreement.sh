@@ -36,8 +36,12 @@ if [ "${1:-}" = --all ]; then
            model/fixtures/rounds.tuml)
 fi
 
-QED_NEED_Z3=1 cargo test -q -p qedra-sim --test meaning
-echo "meaning: the same as the interpreter of the model, on every fixed-size model"
+# QED_AGREE_SKIP_MEANING: the coverage job has run this test already, with the
+# other tests, and building it again would change the objects its profiles are for.
+if [ -z "${QED_AGREE_SKIP_MEANING:-}" ]; then
+  QED_NEED_Z3=1 cargo test -q -p qedra-sim --test meaning
+  echo "meaning: the same as the interpreter of the model, on every fixed-size model"
+fi
 
 status=0
 # generate PROFILE MODEL: its code, in $work/PROFILE/NAME.
