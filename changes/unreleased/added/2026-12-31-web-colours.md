@@ -1,0 +1,1 @@
+- **Web applications:** elements can be coloured by a number of the results of a version, or by one divided by another (`AnswerColour`): the page says what each colour stands for and which elements have no value, and gives every drawing the same colours. [Guide](docs/guide/web-applications.md#results-of-a-version).

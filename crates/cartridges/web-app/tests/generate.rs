@@ -345,6 +345,21 @@ fn what_an_application_gets_wrong_is_refused() {
             "inside: \"name\"",
             "`heating` is no value of a row",
         ),
+        (
+            "per: \"area\"",
+            "per: \"floor\"",
+            "`floor` is no number of a row",
+        ),
+        (
+            "table: ByRoom\n  - inside: \"warmth\"\n  - value: \"heating\"\n  - per",
+            "table: WholeHouse\n  - value: \"heating\"\n  - per",
+            "there is nothing to colour",
+        ),
+        (
+            "coloured: \"painted\"",
+            "coloured: \"selected\"",
+            "is no list of objects with an `element` and its `colour`",
+        ),
     ] {
         assert!(planner.contains(from), "the example has no {from}");
         let model = composed(&planner.replace(from, to), &plans, None);

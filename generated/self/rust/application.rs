@@ -29,6 +29,7 @@ pub const DECLARED: &[&str] = &[
     "ElementGrouping",
     "AnswerTable",
     "AnswerColumn",
+    "AnswerColour",
 ];
 
 /// An application in a browser over the operations of a service. There is
@@ -362,6 +363,7 @@ pub enum ViewComponent {
         shows: Vec<String>,
         selection: Option<String>,
         hidden: Option<String>,
+        coloured: Option<String>,
         selects: Vec<String>,
         follows: Vec<String>,
         ignores: Vec<String>,
@@ -401,6 +403,7 @@ pub enum ViewComponent {
         notes: Vec<VersionNote>,
         values: Vec<String>,
         tables: Vec<AnswerTable>,
+        colours: Vec<AnswerColour>,
     },
 }
 
@@ -491,6 +494,23 @@ pub struct AnswerColumn {
     pub value: String,
     /// None: the words of the value, which are the same wherever it is.
     pub title: Option<String>,
+}
+
+/// A number of the rows of a table to colour their elements by.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AnswerColour {
+    pub id: Option<Id>,
+    pub title: String,
+    pub unit: String,
+    /// One with a list and with elements.
+    pub table: Id,
+    /// The value of a row that holds the value; none: the row.
+    pub inside: Option<String>,
+    pub value: String,
+    /// A value beside it that it is divided by: heating by the area of the
+    /// floor. Without one, or where it is zero, the element has no value.
+    pub per: Option<String>,
 }
 
 #[rustfmt::skip]

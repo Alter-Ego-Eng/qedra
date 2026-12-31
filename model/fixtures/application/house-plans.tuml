@@ -124,6 +124,7 @@ A RoomFigures has:
 
 A Warmth has:
   - heating: integer from 0 to 1000000
+  - area: measure in square metres with 2 decimals from 0 to 1000
 
 A FiguresChange has:
   - rooms: list of RoomChange
@@ -210,11 +211,17 @@ A TeamRoles has:
   - team: text of at most 40 characters
   - may: list of text of at most 40 characters
 
+A Paint has:
+> The colour of a room while the rooms are coloured by a value.
+  - element: identifier
+  - colour: text of at most 7 characters
+
 A PlanViewInputs has:
 > What a view of a plan is given: the drawing, and the model of the house.
   - rooms: list of Room
   - selected: list of references to Room
   - hidden: list of references to Room
+  - painted: list of Paint
 
 A PlanViewEvent is abstract.
 > What happens on a view of a plan.

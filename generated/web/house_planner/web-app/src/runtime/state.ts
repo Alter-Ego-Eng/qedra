@@ -62,6 +62,12 @@ export interface Selected {
   readonly key: string;
 }
 
+/** Elements of a list in the colours of a value: `#rrggbb` by their keys. */
+export interface Colours {
+  readonly list: string;
+  readonly by: ReadonlyMap<string, string>;
+}
+
 export interface Sheet {
   readonly document: VersionedDocument;
   readonly id: string;
@@ -75,6 +81,9 @@ export interface Sheet {
   /** The groups hidden, `list/grouping/group`. */
   readonly hidden: ReadonlySet<string>;
   readonly hide: (group: string, hidden: boolean) => void;
+  /** The colours of elements while they are coloured by a value. */
+  readonly colours: Colours | null;
+  readonly colour: (colours: Colours | null) => void;
   /** What was typed in the search of each list, by the list's id. */
   readonly looked: ReadonlyMap<string, string>;
   readonly look: (list: string, typed: string) => void;
@@ -216,6 +225,7 @@ export function useDocument(
   const [selection, select] = useState<readonly Selected[]>([]);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [looked, setLooked] = useState<ReadonlyMap<string, string>>(new Map());
+  const [colours, colour] = useState<Colours | null>(null);
   const [latest, setLatest] = useState<unknown>(null);
   const [touched, setTouched] = useState<readonly unknown[]>([]);
   const [did, setDid] = useState("");
@@ -426,6 +436,8 @@ export function useDocument(
             select,
             hidden,
             hide,
+            colours,
+            colour,
             looked,
             look,
             touched: new Set(touched.map(String)),
@@ -444,6 +456,7 @@ export function useDocument(
       selection,
       hidden,
       hide,
+      colours,
       looked,
       look,
       touched,

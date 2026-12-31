@@ -280,6 +280,7 @@ export const HouseModel: page.OutsideView = {
   shows: ["rooms"],
   selection: "selected",
   hidden: "hidden",
+  coloured: "painted",
   selects: ["RoomsPicked"],
   follows: [],
   offers: ["ShowEverything"],
@@ -294,6 +295,7 @@ export const Drawing: page.OutsideView = {
   shows: ["rooms"],
   selection: "selected",
   hidden: "hidden",
+  coloured: "painted",
   selects: ["RoomsPicked"],
   follows: [],
   offers: ["ShowEverything"],
@@ -337,6 +339,22 @@ export const Figures: page.AnswerView = {
     },
   ],
   values: ["why"],
+  colours: [
+    {
+      id: "HeatingPerArea",
+      table: "ByRoom",
+      inside: "warmth",
+      value: "heating",
+      per: "area",
+    },
+    {
+      id: "HeatingAlone",
+      table: "ByRoom",
+      inside: "warmth",
+      value: "heating",
+      per: null,
+    },
+  ],
   tables: [
     {
       id: "WholeHouse",
@@ -600,6 +618,10 @@ export const measures: { readonly [value: string]: page.Measure } = {
     unit: "unit.centimetres",
     decimals: 0,
   },
+  "Warmth.area": {
+    unit: "unit.square metres",
+    decimals: 2,
+  },
 };
 
 /** Every word of the model that somebody reads, by the element it is of. */
@@ -642,6 +664,10 @@ export const words = {
   "OfTheChange.empty": "It changed no figure.",
   HeatingBefore: "Before",
   HeatingAfter: "After",
+  HeatingPerArea: "Heating by floor area",
+  "HeatingPerArea.unit": "kWh/m²",
+  HeatingAlone: "Heating",
+  "HeatingAlone.unit": "kWh",
   Inspector: "Selected",
   "Inspector.empty": "Nothing is selected.",
   Rename: "Rename the room",
@@ -729,6 +755,7 @@ export const words = {
   "RoomFigures.warmth": "Warmth",
   "RoomFigures.warmth.help": "None: the room is not heated.",
   "Warmth.heating": "Heating",
+  "Warmth.area": "Area",
   "FiguresChange.rooms": "Rooms",
   "RoomChange.id": "Id",
   "RoomChange.name": "Name",
@@ -776,9 +803,12 @@ export const words = {
     "Sent back with each operation, against forged requests.",
   "TeamRoles.team": "Team",
   "TeamRoles.may": "May",
+  "Paint.element": "Element",
+  "Paint.colour": "Colour",
   "PlanViewInputs.rooms": "Rooms",
   "PlanViewInputs.selected": "Selected",
   "PlanViewInputs.hidden": "Hidden",
+  "PlanViewInputs.painted": "Painted",
   "RoomsPicked.rooms": "Rooms",
   "RoomPointed.room": "Room",
   "Use.Living": "Living",
@@ -796,6 +826,7 @@ export const words = {
   "Reckoning.Reckoning": "Reckoning",
   "Reckoning.NotReckoned": "Not reckoned",
   "unit.centimetres": "cm",
+  "unit.square metres": "square metres",
 };
 
 /** The components from outside, each with the types of its contract. */

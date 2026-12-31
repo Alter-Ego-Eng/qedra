@@ -46,6 +46,15 @@ function named(field: Field, sheet: Sheet, chosen: readonly Selected[]): Data {
   return { [field.name]: value };
 }
 
+/** The colours of the elements, as the input that takes them has them. */
+function colouredIn(field: Field, sheet: Sheet): readonly unknown[] {
+  const { of } = shape(field.of);
+  if (of.is !== "record") return [];
+  return [...(sheet.colours?.by ?? [])].map(([element, colour]) =>
+    of.make({ element, colour }, "name"),
+  );
+}
+
 /** The elements an event names, the same two ways. */
 function chosenIn(event: object, of: RecordOf, sheet: Sheet): Selected[] {
   const field = of.fields().find((one) => shape(one.of).many);
@@ -103,6 +112,8 @@ export function OutsideViewPart({
             .map((one) => ({ list: list.id, key: textOf(one, list.key) })),
         );
         given = { ...given, ...named(field, sheet, away) };
+      } else if (field.name === part.coloured) {
+        given = { ...given, [field.name]: colouredIn(field, sheet) };
       }
     }
     return record.make(given, "name");

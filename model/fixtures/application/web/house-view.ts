@@ -102,15 +102,45 @@ export const houseView = sceneComponent<
   // Its one command: ShowEverything.
   command: () => ({ kind: "ShowAll" }),
   layers: (view, host, inputs) => {
-    let { rooms } = inputs;
+    let { rooms, painted } = inputs;
+    const channel = (colour: string, at: number): number =>
+      parseInt(colour.slice(at, at + 2), 16) / 255;
+    // While they are coloured by a value, a room without one is grey.
+    const paint = (): void => {
+      const by = new Map(
+        painted.map((one) => [String(one.element), one.colour]),
+      );
+      layer.paint(
+        new Map(
+          rooms.map(({ id }) => {
+            const colour = by.get(id);
+            if (painted.length === 0) return [id, null];
+            return [
+              id,
+              colour === undefined
+                ? ([0.8, 0.8, 0.8] as const)
+                : ([
+                    channel(colour, 1),
+                    channel(colour, 3),
+                    channel(colour, 5),
+                  ] as const),
+            ];
+          }),
+        ),
+      );
+    };
     const layer = view.add(houseOf(rooms));
+    if (painted.length > 0) paint();
     host?.busy?.(true);
     void layer.ready.then(() => host?.busy?.(false));
     return {
       update: (next) => {
-        if (next.rooms === rooms) return;
-        rooms = next.rooms;
-        layer.replace(houseOf(rooms));
+        if (next.rooms !== rooms) {
+          rooms = next.rooms;
+          layer.replace(houseOf(rooms));
+        } else if (next.painted === painted) return;
+        painted = next.painted;
+        paint();
       },
       dispose: () => {
         layer.dispose();

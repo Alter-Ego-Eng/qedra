@@ -309,6 +309,10 @@ An OutsideView is a kind of ViewComponent and has:
     > The input that is what somebody selected.
   - hidden: optional text
     > The input that is the elements of the groups that somebody hid.
+  - coloured: optional text
+    > The input that lists the colours of the elements while they are
+    > coloured by a value: objects with an `element` and its `colour`, as
+    > `#rrggbb`. What is not in the list has no value.
   - selects: list of text
     > The events after which the elements they list are what is selected.
   - follows: list of text
@@ -392,6 +396,8 @@ An AnswerView is a kind of ViewComponent and has:
   - values: list of text
     > Values of the answer itself.
   - tables: list of AnswerTable
+  - colours: list of AnswerColour
+    > What the elements can be coloured by, one at a time; none at first.
 
 An AnswerTable has:
 > A table of an answer: of the objects of a list, or of one object alone.
@@ -420,3 +426,17 @@ An AnswerColumn has:
   - value: text
   - title: optional text of at least 1 and at most 80 characters
     > None: the words of the value, which are the same wherever it is.
+
+An AnswerColour has:
+> A number of the rows of a table to colour their elements by.
+  - id: optional identifier
+  - title: text of at least 1 and at most 80 characters
+  - unit: text of at most 20 characters, initially ""
+  - table: reference to AnswerTable
+    > One with a list and with elements.
+  - inside: optional text
+    > The value of a row that holds the value; none: the row.
+  - value: text
+  - per: optional text
+    > A value beside it that it is divided by: heating by the area of the
+    > floor. Without one, or where it is zero, the element has no value.

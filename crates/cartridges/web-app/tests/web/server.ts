@@ -358,7 +358,13 @@ export class House {
           ? now.map((one) => ({
               id: one.id,
               name: one.name,
-              warmth: heating(one) === null ? null : { heating: heating(one) },
+              warmth:
+                heating(one) === null
+                  ? null
+                  : {
+                      heating: heating(one),
+                      area: (one.width * one.depth) / 100,
+                    },
             }))
           : [],
         change:

@@ -156,6 +156,17 @@ export interface AnswerTable {
   readonly empty: boolean;
 }
 
+/** A number of the rows of a table to colour their elements by. */
+export interface AnswerColour {
+  readonly id: string;
+  /** The table, by its id. */
+  readonly table: string;
+  readonly inside: string | null;
+  readonly value: string;
+  /** What it is divided by. */
+  readonly per: string | null;
+}
+
 /** What an operation answers about the version shown. */
 export interface AnswerView extends Part {
   readonly is: "AnswerView";
@@ -163,6 +174,7 @@ export interface AnswerView extends Part {
   readonly notes: readonly VersionNote[];
   readonly values: readonly string[];
   readonly tables: readonly AnswerTable[];
+  readonly colours: readonly AnswerColour[];
 }
 
 export interface CommandForm extends Part {
@@ -199,6 +211,7 @@ export interface OutsideView extends Part {
   readonly shows: readonly string[];
   readonly selection: string | null;
   readonly hidden: string | null;
+  readonly coloured: string | null;
   readonly selects: readonly string[];
   readonly follows: readonly string[];
   readonly offers: readonly string[];
@@ -310,6 +323,9 @@ export interface PageWords {
   readonly failed: string;
   readonly unreachable: string;
   readonly unexpected: string;
+  readonly colourBy: string;
+  readonly noColour: string;
+  readonly noValue: string;
   /** Before a line about the fault, to copy; `{0}` is the application. */
   readonly report: string;
   readonly signedInAs: string;

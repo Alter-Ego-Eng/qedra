@@ -221,6 +221,7 @@ The OutsideView HouseModel has:
   - shows: "rooms"
   - selection: "selected"
   - hidden: "hidden"
+  - coloured: "painted"
   - selects: "RoomsPicked"
   - ignores: "RoomPointed"
   - offers: "ShowEverything"
@@ -232,6 +233,7 @@ The OutsideView Drawing has:
   - shows: "rooms"
   - selection: "selected"
   - hidden: "hidden"
+  - coloured: "painted"
   - selects: "RoomsPicked"
   - ignores: "RoomPointed"
   - offers: "ShowEverything"
@@ -262,6 +264,7 @@ The AnswerView Figures has:
   - notes: BeingReckoned and NotReckonedYet
   - values: "why"
   - tables: WholeHouse, ByRoom and OfTheChange
+  - colours: HeatingPerArea and HeatingAlone
 
 The VersionNote BeingReckoned has:
   - value: "state"
@@ -296,6 +299,21 @@ The AnswerColumn NameOfRoom has:
   - value: "name"
 
 The AnswerColumn HeatingOfRoom has:
+  - inside: "warmth"
+  - value: "heating"
+
+The AnswerColour HeatingPerArea has:
+  - title: "Heating by floor area"
+  - unit: "kWh/m²"
+  - table: ByRoom
+  - inside: "warmth"
+  - value: "heating"
+  - per: "area"
+
+The AnswerColour HeatingAlone has:
+  - title: "Heating"
+  - unit: "kWh"
+  - table: ByRoom
   - inside: "warmth"
   - value: "heating"
 

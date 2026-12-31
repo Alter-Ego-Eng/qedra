@@ -273,6 +273,27 @@ The AnswerColumn HeatingBefore has:
 - With `elements`, each row is about an element of the document, found by the `key` of the row. The first
   column is a button that selects it, in every list and drawing of the screen.
 
+Elements can be **coloured by a number** of such a table: an `AnswerColour` under `colours`. Somebody chooses
+one, or none, as at first:
+
+```text
+The AnswerColour HeatingPerArea has:
+  - title: "Heating by floor area"
+  - unit: "kWh/m²"
+  - table: ByRoom
+  - inside: "warmth"
+  - value: "heating"
+  - per: "area"
+```
+
+- With `per`, the number is divided by another of the same object. Where a number is absent, or `per` is zero, the
+  element has no value.
+- The page has five steps of even lightness between the least and the greatest, told apart without seeing
+  hues, and says beside the choice what each stands for, and that an element may have no value.
+- A drawing takes the colours by the input that its `OutsideView` calls `coloured`: a list of objects with an
+  `element` and its `colour` (`#rrggbb`). The list is empty while nothing is chosen, and elements without a value
+  are not in it. So all the drawings of a screen, and the legend, agree.
+
 ### What is checked
 
 The gate checks the flow and the instances as in any model: every screen is reached, no event has two

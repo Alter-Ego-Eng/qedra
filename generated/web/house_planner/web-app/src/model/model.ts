@@ -103,6 +103,17 @@ export const Centimetres: Named<Centimetres, number> = named(
   integer,
 );
 
+/** Whole numbers of square metres, counted with 2 decimals: 100 is 1. */
+export type SquareMetresWith2Decimals = Branded<
+  number,
+  "SquareMetresWith2Decimals"
+>;
+
+export const SquareMetresWith2Decimals: Named<
+  SquareMetresWith2Decimals,
+  number
+> = named("SquareMetresWith2Decimals", integer);
+
 /** What a room is for. */
 export type Use = OneOf<typeof Use>;
 
@@ -379,10 +390,12 @@ export const RoomFigures: Maker<RoomFigures, "warmth"> = record(
 /** A Warmth. */
 export interface Warmth extends CheckedObject<"Warmth"> {
   readonly heating: number;
+  readonly area: SquareMetresWith2Decimals;
 }
 
 export const Warmth: Maker<Warmth> = record("Warmth", () => ({
   heating: limited(integer, atLeast(0), atMost(1000000)),
+  area: limited(SquareMetresWith2Decimals, atLeast(0), atMost(100000)),
 }));
 
 /** A FiguresChange. */
@@ -597,20 +610,33 @@ export const TeamRoles: Maker<TeamRoles, "may"> = record("TeamRoles", () => ({
   may: list(limited(text, longest(40))),
 }));
 
+/** The colour of a room while the rooms are coloured by a value. */
+export interface Paint extends CheckedObject<"Paint"> {
+  readonly element: Identifier;
+  readonly colour: string;
+}
+
+export const Paint: Maker<Paint> = record("Paint", () => ({
+  element: Identifier,
+  colour: limited(text, longest(7)),
+}));
+
 /** What a view of a plan is given: the drawing, and the model of the house. */
 export interface PlanViewInputs extends CheckedObject<"PlanViewInputs"> {
   readonly rooms: readonly Room[];
   readonly selected: readonly RoomId[];
   readonly hidden: readonly RoomId[];
+  readonly painted: readonly Paint[];
 }
 
 export const PlanViewInputs: Maker<
   PlanViewInputs,
-  "rooms" | "selected" | "hidden"
+  "rooms" | "selected" | "hidden" | "painted"
 > = record("PlanViewInputs", () => ({
   rooms: list(Room),
   selected: list(RoomId),
   hidden: list(RoomId),
+  painted: list(Paint),
 }));
 
 /** Somebody chose these rooms, and no other; none: no room. */

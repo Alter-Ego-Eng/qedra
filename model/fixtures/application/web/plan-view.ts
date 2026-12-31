@@ -30,6 +30,14 @@ function svg(
   return element;
 }
 
+/** Whether white is read on a colour, `#rrggbb`, rather than black. */
+const isDark = (colour: string): boolean => {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((at) =>
+    parseInt(colour.slice(at, at + 2), 16),
+  );
+  return 0.3 * red + 0.6 * green + 0.1 * blue < 128;
+};
+
 const right = (room: Room): number => room.left + room.width;
 const bottom = (room: Room): number => room.top + room.depth;
 
@@ -67,12 +75,17 @@ export const planView: OutsideComponent<
       const group = svg("g", { transform: `translate(${from} ${GAP})` });
       for (const room of rooms) {
         const chosen = selected.has(room.id);
+        const colour = inputs.painted.find(
+          (one) => String(one.element) === room.id,
+        )?.colour;
         const box = svg("rect", {
           x: room.left,
           y: room.top,
           width: room.width,
           height: room.depth,
-          fill: chosen ? "var(--color-accent)" : "var(--color-paper)",
+          fill: chosen
+            ? "var(--color-accent)"
+            : (colour ?? "var(--color-paper)"),
           stroke: "var(--color-ink)",
           "stroke-width": chosen ? 12 : 6,
           "data-room": room.id,
@@ -85,7 +98,13 @@ export const planView: OutsideComponent<
           "dominant-baseline": "middle",
           "font-size": 36,
           "pointer-events": "none",
-          fill: chosen ? "var(--color-on-accent)" : "var(--color-ink)",
+          fill: chosen
+            ? "var(--color-on-accent)"
+            : colour === undefined
+              ? "var(--color-ink)"
+              : isDark(colour)
+                ? "#ffffff"
+                : "#000000",
         });
         // A name comes from somebody's file: text, never markup.
         name.textContent = room.name;

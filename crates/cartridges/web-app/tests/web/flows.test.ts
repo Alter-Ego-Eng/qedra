@@ -521,6 +521,31 @@ test("figures come after the version, and say what a change did", async ({
     "true",
   );
   await fine(page, "figures");
+  // Coloured by a value, with what the colours mean in words.
+  const inDrawing = page.locator('[data-room="r3"]');
+  const fill = () => inDrawing.getAttribute("fill");
+  const plain = await fill();
+  await figures.getByLabel("Colour by").selectOption("Heating");
+  const legend = figures.getByRole("list", { name: "Heating", exact: true });
+  await expect(legend.getByRole("listitem")).toHaveCount(6);
+  await expect(legend).toContainText("90 – 122 kWh");
+  await expect(legend).toContainText("No value");
+  await expect.poll(fill).toBe("#feea71");
+  // The room without a value is left as it was, not coloured as the least.
+  await expect(page.locator('[data-room="r4"]')).toHaveAttribute(
+    "fill",
+    plain!,
+  );
+  await fine(page, "coloured");
+  // Divided by the area it is the same for all: one step.
+  await figures.getByLabel("Colour by").selectOption("Heating by floor area");
+  await expect(
+    figures
+      .getByRole("list", { name: "Heating by floor area" })
+      .getByRole("listitem"),
+  ).toHaveText(["10 kWh/m²", "No value"]);
+  await figures.getByLabel("Colour by").selectOption("Nothing");
+  await expect.poll(fill).toBe(plain);
   await rooms.getByRole("button", { name: "Living room" }).click();
   await unfold(page, "Widen the room");
   const widen = part(page, "Widen the room");

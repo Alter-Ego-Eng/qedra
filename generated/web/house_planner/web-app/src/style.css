@@ -658,6 +658,28 @@ button.pick[aria-pressed="true"] {
   background: var(--color-card);
 }
 
+.colouring {
+  display: grid;
+  gap: var(--space-small);
+  justify-items: start;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small) var(--space-medium);
+  padding: 0;
+  list-style: none;
+}
+
+.swatch {
+  width: 1rem;
+  height: 1rem;
+  margin-inline-end: 0.375rem;
+  vertical-align: middle;
+  border: 1px solid var(--color-edge);
+}
+
 .report {
   color: var(--color-quiet);
   font-size: 0.875rem;

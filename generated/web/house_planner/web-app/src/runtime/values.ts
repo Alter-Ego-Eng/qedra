@@ -156,6 +156,12 @@ function digits(text: string, speech: Speech): string {
   }).format(text as Intl.StringNumericLiteral);
 }
 
+/** A number that was computed, as briefly as it is told apart. */
+export const brief = (number: number, speech: Speech): string =>
+  new Intl.NumberFormat(reader(speech), {
+    maximumSignificantDigits: 3,
+  }).format(number);
+
 /** A value as somebody reads it. `element` is its class and name. */
 export function shown(
   value: unknown,

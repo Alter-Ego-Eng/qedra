@@ -236,7 +236,7 @@ jobs with progress, histories with reasons.
   services with a JSON of their own; tokens as CSS, every pair the page draws checked for contrast; the
   example `model/fixtures/application`, followed in a browser by `scripts/check-web-app.sh`.
   Since 2026-12-31 a screen also shows results computed for the version, which may come later than it
-  (`AnswerView`).
+  (`AnswerView`), and colours the elements by one of their numbers.
   Left, in the order the two projects need it:
   - long jobs with progress and cancel (a flow of their own on a screen, once composite states are in);
   - controls for lists, moments and a second element of a command, and fields prefilled from what is
