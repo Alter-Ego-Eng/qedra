@@ -25,12 +25,12 @@ crates/evaluate	2853	2352
 crates/harness	7806	5061
 crates/lift	4890	362
 crates/mda	1226	1074
-crates/model	26313	23507
+crates/model	26318	23507
 crates/ocl	2034	1605
 crates/records	2310	1864
 crates/review	3218	2874
 crates/roundtrip	531	509
-crates/sim	5953	3529
+crates/sim	5953	3388
 crates/transform	1399	1143
 crates/translate	5270	4035
-generated/self	13122	7182
+generated/self	13116	7182
