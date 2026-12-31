@@ -1,6 +1,6 @@
 //! The stretch of a wall that a room borders, found so that it can be cut out and moved by
-//! itself: where the room's side begins and ends along the wall, and, where a wall stands
-//! across at that end, the far face of that wall, since the room ends at its near face.
+//! itself: where the room's side begins and ends along the wall. A wall that stands across at
+//! an end stays where it is, with its foot.
 
 use crate::beside::Side;
 use crate::building::{Building, Done, Record, refuse};
@@ -69,36 +69,14 @@ impl Building {
         }
         let (lo, hi) = stretch;
         let (start, end) = straight.plan.along;
-        // Walls across it, with where they stand along it.
-        let mut across: Vec<(f64, f64)> = Vec::new();
-        for w in self.of_class("Wall").map(|r| self.at(r)) {
-            if w.number == wall.number {
-                continue;
-            }
-            let Ok(prisms) = self.prisms(&w) else {
-                continue;
-            };
-            for prism in &prisms {
-                if !meet((prism.from, prism.to), straight.height, TOUCH * mm) {
-                    continue;
-                }
-                let plan = straight.plan(open(&prism.corners));
-                let beside = meet(plan.across, (band.0 - TOUCH * mm, band.1 + TOUCH * mm), 0.0);
-                let past = plan.across.0 < band.0 - 2.0 * TOUCH * mm
-                    || plan.across.1 > band.1 + 2.0 * TOUCH * mm;
-                if beside && past {
-                    across.push(plan.along);
-                }
-            }
-        }
+        // The stretch is the border itself: a wall across that ends at the wall there stays
+        // where it is, and the foot of it stays wall between the rooms.
         let mut cuts: Vec<f64> = Vec::new();
         if lo - start > LEAST * mm {
-            let far = across.iter().find(|a| (a.1 - lo).abs() <= FINISH * mm);
-            cuts.push(far.map_or(lo, |a| a.0));
+            cuts.push(lo);
         }
         if end - hi > LEAST * mm {
-            let far = across.iter().find(|a| (a.0 - hi).abs() <= FINISH * mm);
-            cuts.push(far.map_or(hi, |a| a.1));
+            cuts.push(hi);
         }
         // A cut at an end of the wall is no cut.
         cuts.retain(|c| *c - start > LEAST * mm && end - *c > LEAST * mm);

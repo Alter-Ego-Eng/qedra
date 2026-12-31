@@ -116,14 +116,15 @@ is copied first.
 (with `wholeWall` for the stretch) made together, so that nothing is left half done:
 
 1. The stretch is where the room's side begins and ends along the wall; where `awayFrom` is given too, it is the border the two rooms share. A room whose side runs past the stretch (the big room beside two small ones) has corners added to its outline where the stretch begins and ends, so that only the part along the stretch moves; this is made for outlines drawn as a polyline (or an indexed polyline), and for a room drawn as a rectangle, which is then drawn as the polygon it is (a profile of its own in the place of the rectangle). A room under a clip, a roof that slopes over it (`IfcBooleanClippingResult` over its extrusion), moves its outline in the extrusion below the clip: the clip stays where it is, and the volumes that were written for the room are told, not changed, since the clip takes from it. Where a wall stands across at
-   an end, the room ends at its near face, and the cut is made at its **far** face: that wall goes with
-   the stretch, and follows it as in any move (longer, or shorter, by as much). Where the stretch reaches
-   an end of the wall there is no cut there.
+   an end, it stays where it is, with its foot: the cut is made where the room's side ends (at the near face of
+   that wall), and a room that takes the stretch does not take the foot of the wall across, so that no two
+   rooms touch after the move that did not touch before. Where the stretch reaches an end of the wall there is
+   no cut there.
 2. The wall is cut once or twice, as `SplitWall` does, and the part in the middle of the cuts is moved.
 3. The wall in line with the stretch, where it was cut, stays. The two meet at a step, and still touch as long
    as the stretch moves by no more than the wall is thick. Farther, there is a gap between them at the cut.
-   A wall across there closes it where it is made longer by the move (the wall across of step 1, on the side
-   the stretch moves away from). Where none does, the wall in line is cut at the thickness of the wall from the
+   A wall across there closes it where it spans the gap (the wall across of step 1, on the side the stretch
+   moves toward, or the foot of one at the end of the stretch). Where none does, the wall in line is cut at the thickness of the wall from the
    cut, and that piece is made wider across, on the side of the stretch, to meet it: a short piece of the wall,
    with the type, material and place of the wall, and a body as wide as the move. It is as long as the wall is thick, or shorter where a window or door of the wall in line begins nearer to the cut (it must be at least 100 mm long: else the move is refused, saying which). It is told in the report as a
    second part of the wall in line, and its body is the box that closes the gap.

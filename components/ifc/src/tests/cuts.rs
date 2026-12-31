@@ -200,19 +200,20 @@ fn border_of_two_rooms(data: &[u8]) {
             .collect();
         parts.sort_by(|a, b| a[0].total_cmp(&b[0]));
         assert_eq!(parts.len(), 2, "{parts:?}");
-        // The stretch goes up to the far face of the wall across, and the rest stays.
+        // The stretch is the border of the two rooms (up to the near face of the wall across), and
+        // the rest stays.
         let sign = if toward == "A" { 1.0 } else { -1.0 };
-        let want = [0.0, 4100.0, 3000.0 + 100.0 * sign, 3200.0 + 100.0 * sign];
+        let want = [0.0, 4000.0, 3000.0 + 100.0 * sign, 3200.0 + 100.0 * sign];
         assert!(is_near(parts[0], want), "{toward}: {parts:?}");
         assert!(
-            is_near(parts[1], [4100.0, 8100.0, 3000.0, 3200.0]),
+            is_near(parts[1], [4000.0, 8100.0, 3000.0, 3200.0]),
             "{parts:?}"
         );
         // The big room, which runs along all of the wall, changes along the stretch only: it has
         // two corners more at each end of it, and room B does not change.
         let (was, now) = (area(&before, "Big"), area(after, "Big"));
         assert!(
-            (now.0 - was.0 - 100.0 * 4100.0 * sign).abs() < 1.0,
+            (now.0 - was.0 - 100.0 * 4000.0 * sign).abs() < 1.0,
             "{was:?} {now:?}"
         );
         assert_eq!(now.1, was.1 + 2, "{was:?} {now:?}");
@@ -254,31 +255,32 @@ fn a_move_farther_than_the_wall_is_thick_closes_the_gap_where_no_wall_across_doe
         all
     };
     // Towards the small room 300 mm, the wall is 200 mm thick: the wall across (4000 to 4100)
-    // is shortened, and does not close the gap of 100 mm that is left. The wall in line is
-    // made wider, over a length of its thickness, to meet the stretch.
+    // closes the gap that is left between the stretch and the wall in line, and nothing is added.
     let e = made(TEE, &[ask("A", "Big", 300)]);
     let all = parts(&e.building);
-    assert_eq!(all.len(), 3, "{all:?}");
-    assert!(is_near(all[0], [0.0, 4100.0, 3300.0, 3500.0]), "{all:?}");
-    assert!(is_near(all[1], [4100.0, 4300.0, 3000.0, 3500.0]), "{all:?}");
-    assert!(is_near(all[2], [4300.0, 8100.0, 3000.0, 3200.0]), "{all:?}");
-    // Away from it, the wall across is made longer and closes the gap: nothing is added.
+    assert_eq!(all.len(), 2, "{all:?}");
+    assert!(is_near(all[0], [0.0, 4000.0, 3300.0, 3500.0]), "{all:?}");
+    assert!(is_near(all[1], [4000.0, 8100.0, 3000.0, 3200.0]), "{all:?}");
+    // Away from it no wall across is on that side: the end of the wall in line, a piece as long
+    // as the wall is thick, is made wider to reach the stretch.
     let e = made(TEE, &[ask("Big", "A", 300)]);
     let all = parts(&e.building);
-    assert_eq!(all.len(), 2, "{all:?}");
-    assert!(is_near(all[0], [0.0, 4100.0, 2700.0, 2900.0]), "{all:?}");
-    assert!(is_near(all[1], [4100.0, 8100.0, 3000.0, 3200.0]), "{all:?}");
+    assert_eq!(all.len(), 3, "{all:?}");
+    assert!(is_near(all[0], [0.0, 4000.0, 2700.0, 2900.0]), "{all:?}");
+    assert!(is_near(all[1], [4000.0, 4200.0, 2700.0, 3200.0]), "{all:?}");
+    assert!(is_near(all[2], [4200.0, 8100.0, 3000.0, 3200.0]), "{all:?}");
 }
 
 #[test]
 fn the_closing_piece_is_no_longer_than_the_wall_is_free_of_holes() {
     let ask = |data: &[u8]| {
         json!({"MoveWall": {
-            "wall": id(data, "Wall", "Partition"), "toward": id(data, "Space", "A"),
-            "awayFrom": id(data, "Space", "Big"), "byMm": 300, "stretchOnly": true,
+            "wall": id(data, "Wall", "Partition"), "toward": id(data, "Space", "Big"),
+            "awayFrom": id(data, "Space", "A"), "byMm": 300, "stretchOnly": true,
         }})
     };
-    // A window begins 150 mm from the cut: the piece is 150 mm long, not 200.
+    // Towards the big room no wall across closes the step. A window begins 150 mm from the cut:
+    // the piece is 150 mm long, not 200.
     let e = made(TEE_WINDOW, &[ask(TEE_WINDOW)]);
     let b = &e.building;
     let units = b.units().unwrap();
@@ -294,7 +296,7 @@ fn the_closing_piece_is_no_longer_than_the_wall_is_free_of_holes() {
     x.sort_by(|a, b| a.0.total_cmp(&b.0));
     assert_eq!(x.len(), 3, "{x:?}");
     assert!(
-        (x[1].0 - 4100.0).abs() < 1e-3 && (x[1].1 - 4250.0).abs() < 1e-3,
+        (x[1].0 - 4000.0).abs() < 1e-3 && (x[1].1 - 4150.0).abs() < 1e-3,
         "{x:?}"
     );
     // A window begins 50 mm from the cut: no room for a piece: refused, and nothing changed.

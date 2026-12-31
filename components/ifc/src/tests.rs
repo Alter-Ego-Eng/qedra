@@ -857,24 +857,26 @@ fn a_stretch_of_a_wall_moves_by_itself_when_it_is_cut_at_the_wall_across() {
         .map(|r| plan_of(after, r))
         .collect();
     parts.sort_by(|a, b| a[0].total_cmp(&b[0]));
-    // Cut at the far face of the wall across (4100); the stretch is 100 mm nearer the room.
-    assert_eq!(parts.len(), 2, "{parts:?}");
+    // The stretch is the border of the room (0 to 4000), 100 mm nearer the room; the corner and
+    // the rest of the wall stay.
+    assert_eq!(parts.len(), 3, "{parts:?}");
     assert!(
-        is_near(parts[0], [-300.0, 4100.0, 2900.0, 3200.0]),
+        is_near(parts[0], [-300.0, 0.0, 3000.0, 3300.0]),
         "{parts:?}"
     );
     assert!(
-        is_near(parts[1], [4100.0, 8400.0, 3000.0, 3300.0]),
+        is_near(parts[1], [0.0, 4000.0, 2900.0, 3200.0]),
         "{parts:?}"
     );
-    // The walls that end at the stretch are shorter by as much.
+    assert!(
+        is_near(parts[2], [4000.0, 8400.0, 3000.0, 3300.0]),
+        "{parts:?}"
+    );
+    // The walls that stand at the ends of the stretch stay as they were: it ends at their sides.
     for name in ["Middle", "West"] {
         let p = plan_of(after, &called(after, name)[0]);
-        assert!((p[1] - 2900.0).abs() < 1e-3, "{name} {p:?}");
+        assert!((p[1] - 3000.0).abs() < 1e-3, "{name} {p:?}");
     }
-    // Farther than the wall is thick, a piece of the wall in line closes the step: three parts.
-    let e = made(FLAT_2X3, &[ask(400)]);
-    assert_eq!(called(&e.building, "North").len(), 3);
     // Windows and the door of the stretch go with it.
     let south = json!({"MoveWall": {
         "wall": id(FLAT_2X3, "Wall", "South"), "toward": id(FLAT_2X3, "Space", "1"),
@@ -884,13 +886,9 @@ fn a_stretch_of_a_wall_moves_by_itself_when_it_is_cut_at_the_wall_across() {
     let stretch = called(&e.building, "South")
         .into_iter()
         .map(|r| (plan_of(&e.building, &r), r))
-        .find(|(p, _)| p[0] < 0.0)
+        .find(|(p, _)| p[0].abs() < 1e-3)
         .unwrap();
-    assert!(
-        stretch.0[1] > 4000.0 && stretch.0[1] < 4200.0,
-        "{:?}",
-        stretch.0
-    );
+    assert!((stretch.0[1] - 4000.0).abs() < 1e-3, "{:?}", stretch.0);
     assert_eq!(
         e.building
             .relations(&stretch.1.number, "Voids", "element")
@@ -916,23 +914,23 @@ fn a_stretch_in_the_middle_of_a_wall_moves_with_two_cuts() {
         .map(|r| plan_of(after, r))
         .collect();
     parts.sort_by(|a, b| a[0].total_cmp(&b[0]));
-    // Cut at the far faces of the two walls across: they are in the stretch.
+    // Cut where the room's side begins and ends (4100 and 8100): the walls across stand beside it.
     assert_eq!(parts.len(), 3, "{parts:?}");
     assert!(
-        is_near(parts[0], [-300.0, 4000.0, 3000.0, 3300.0]),
+        is_near(parts[0], [-300.0, 4100.0, 3000.0, 3300.0]),
         "{parts:?}"
     );
     assert!(
-        is_near(parts[1], [4000.0, 8200.0, 2900.0, 3200.0]),
+        is_near(parts[1], [4100.0, 8100.0, 2900.0, 3200.0]),
         "{parts:?}"
     );
     assert!(
-        is_near(parts[2], [8200.0, 12500.0, 3000.0, 3300.0]),
+        is_near(parts[2], [8100.0, 12500.0, 3000.0, 3300.0]),
         "{parts:?}"
     );
     for name in ["Left", "Right"] {
         let p = plan_of(after, &called(after, name)[0]);
-        assert!((p[1] - 2900.0).abs() < 1e-3, "{name} {p:?}");
+        assert!((p[1] - 3000.0).abs() < 1e-3, "{name} {p:?}");
     }
 }
 

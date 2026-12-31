@@ -534,8 +534,8 @@ FILES = {
     "tee-rectangle-2x3.ifc": lambda: tee_2x3(rooms="rectangle").encode("ascii"),
     "tee-clipped-2x3.ifc": lambda: tee_2x3(rooms="clipped").encode("ascii"),
     "tee-clipped-rectangle-2x3.ifc": lambda: tee_2x3(rooms="clipped rectangle").encode("ascii"),
-    "tee-window-2x3.ifc": lambda: tee_2x3(4250).encode("ascii"),
-    "tee-near-2x3.ifc": lambda: tee_2x3(4150).encode("ascii"),
+    "tee-window-2x3.ifc": lambda: tee_2x3(4150).encode("ascii"),
+    "tee-near-2x3.ifc": lambda: tee_2x3(4050).encode("ascii"),
     "fork-2x3.ifc": lambda: fork_2x3().encode("ascii"),
     "flat-4x3.ifc": lambda: flat_4x3().encode("latin-1").replace(b"\n", b"\r\n"),
 }

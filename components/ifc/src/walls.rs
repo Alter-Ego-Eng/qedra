@@ -428,8 +428,14 @@ impl Building {
                 let corners = open(&prism.corners);
                 let plan = s.plan(corners);
                 let touches = meet(plan.along, reach(a), 0.0) && meet(plan.across, reach(c), 0.0);
-                let in_the_way =
-                    meet(plan.along, reach(a), 0.0) && meet(plan.across, reach(swept), 0.0);
+                // One that touches the wall at a corner only (not along it, and not across the
+                // band the wall is in) is not in the way: a wall across that stands at the end
+                // of a stretch.
+                let along_it = plan.along.1 > a.0 + t && plan.along.0 < a.1 - t;
+                let in_band = plan.across.1 > c.0 + t && plan.across.0 < c.1 - t;
+                let in_the_way = (along_it || in_band)
+                    && meet(plan.along, reach(a), 0.0)
+                    && meet(plan.across, reach(swept), 0.0);
                 if !in_the_way {
                     continue;
                 }
