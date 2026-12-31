@@ -381,7 +381,7 @@ qed lift --openapi service.json --operations plans_open plans_change --model Pla
 writes a class for each object the named operations take and answer, an abstract class for objects
 told apart by `kind`, an enumeration for each closed set of texts, and a `ServiceOperation` for each
 operation, from OpenAPI 3.1. Only what is named, and what it leads to: a service may have
-hundreds. `--types NAME...` lifts types alone, from the schemas of the same file or the `$defs` of a
+hundreds. An `allOf` is one class with the values of each of its parts. `--types NAME...` lifts types alone, from the schemas of the same file or the `$defs` of a
 JSON Schema, for the contract of a component, say.
 
 What a model cannot say is listed with its place in the file (a `pattern`, a list of lists, a

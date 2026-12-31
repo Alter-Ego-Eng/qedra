@@ -136,3 +136,31 @@ fn what_a_model_cannot_say_is_refused() {
         text(&out.stderr)
     );
 }
+
+/// An `allOf` is an object with the values of each of its parts, and a value
+/// that is something or null takes its description from the something.
+#[test]
+fn the_parts_of_an_all_of_are_one_class() {
+    let out = lift(&["--operations", "shelves_finish", "--model", "Shelves"]);
+    let (model, notes) = (text(&out.stdout), text(&out.stderr));
+    assert!(out.status.success(), "{notes}");
+    assert!(
+        model.contains(
+            "A GivenFinish has:\n  - coats: optional integer from 1 to 5\n    > Of varnish.\n  - waxed: optional boolean\n  - by: text of at most 80 characters\n"
+        ),
+        "{model}"
+    );
+    // The part is no class of its own: nothing names it.
+    assert!(!model.contains("A Finish has"), "{model}");
+    assert!(
+        notes.contains("properties/woods: it is no object with named values: left out"),
+        "{notes}"
+    );
+    // A value said in two parts is not chosen between.
+    let out = lift(&["--operations", "shelves_finish_twice"]);
+    let notes = text(&out.stderr);
+    assert!(
+        notes.contains("`coats` is said in two parts of its `allOf`"),
+        "{notes}"
+    );
+}

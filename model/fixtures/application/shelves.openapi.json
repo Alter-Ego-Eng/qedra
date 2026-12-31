@@ -101,6 +101,49 @@
         ],
         "responses": { "200": { "description": "Done." } }
       }
+    },
+    "/shelves/{shelf}/finish": {
+      "get": {
+        "operationId": "shelves_finish",
+        "parameters": [
+          { "name": "shelf", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 40 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its finish.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GivenFinish" } } }
+          }
+        }
+      }
+    },
+    "/shelves/{shelf}/finish/twice": {
+      "get": {
+        "operationId": "shelves_finish_twice",
+        "parameters": [
+          { "name": "shelf", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 40 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its finish.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["finish"],
+                  "properties": {
+                    "finish": {
+                      "allOf": [
+                        { "$ref": "#/components/schemas/Finish" },
+                        { "type": "object", "properties": { "coats": { "type": "integer", "minimum": 1, "maximum": 2 } } }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -154,6 +197,27 @@
         "type": "object",
         "required": ["thick"],
         "properties": { "thick": { "type": "integer", "minimum": 5 } }
+      },
+      "Finish": {
+        "type": "object",
+        "description": "How a shelf is finished; null takes a value back.",
+        "properties": {
+          "coats": { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 5, "description": "Of varnish." }, { "type": "null" }] },
+          "waxed": { "anyOf": [{ "type": "boolean" }, { "type": "null" }] }
+        }
+      },
+      "GivenFinish": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Finish" },
+          {
+            "type": "object",
+            "required": ["by"],
+            "properties": {
+              "by": { "type": "string", "maxLength": 80 },
+              "woods": { "type": "object", "additionalProperties": { "type": "number" } }
+            }
+          }
+        ]
       },
       "Unasked": { "type": "object", "properties": { "a": { "type": "string" } } }
     }

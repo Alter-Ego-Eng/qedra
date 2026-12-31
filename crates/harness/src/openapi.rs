@@ -421,7 +421,14 @@ impl<'v> Lift<'v> {
                     "{place}: `{twice}` is in the address and in the body"
                 ));
             }
-            body += &self.values(&place, schema, &class, Way::Out, false)?;
+            body += &self.values(
+                &place,
+                schema,
+                &class,
+                Way::Out,
+                false,
+                &mut BTreeSet::new(),
+            )?;
         }
         self.blocks
             .push(format!("{} {class} has:\n{body}", article(&class)));
@@ -494,9 +501,10 @@ impl<'v> Lift<'v> {
         if let Some((all, _)) = choice(schema) {
             return self.kinds(place, all, name, way);
         }
-        let none = schema["properties"]
-            .as_object()
-            .is_none_or(|p| p.is_empty());
+        let parts = self.parts(place, schema)?;
+        let none = parts
+            .iter()
+            .all(|(_, part)| part["properties"].as_object().is_none_or(|p| p.is_empty()));
         if none && schema["additionalProperties"] != false {
             return Err(format!("{place}: it is no object with named values"));
         }
@@ -504,7 +512,11 @@ impl<'v> Lift<'v> {
         self.named.insert(place.into(), (name.clone(), way));
         let at = self.blocks.len();
         self.blocks.push(String::new());
-        let body = self.values(place, schema, &name, way, false)?;
+        let mut seen = BTreeSet::new();
+        let mut body = String::new();
+        for (place, part) in parts {
+            body += &self.values(&place, part, &name, way, false, &mut seen)?;
+        }
         let mut out = match body.is_empty() {
             true => format!("{} {name} has no attributes.\n", article(&name)),
             false => format!("{} {name} has:\n", article(&name)),
@@ -512,6 +524,46 @@ impl<'v> Lift<'v> {
         describe(&mut out, "", schema["description"].as_str());
         self.blocks[at] = out + &body;
         Ok(name)
+    }
+
+    /// The object itself, or every part of an `allOf`: an object that has the
+    /// values of each. A part that is a choice, or a value said in two parts,
+    /// is not read.
+    fn parts(&self, place: &str, schema: &'v Value) -> Said<Vec<(String, &'v Value)>> {
+        let Some(all) = schema["allOf"].as_array() else {
+            return Ok(vec![(place.to_string(), schema)]);
+        };
+        let mut parts = Vec::new();
+        for (n, one) in all.iter().enumerate() {
+            let (at_, part) = match one["$ref"].as_str() {
+                Some(to) => (
+                    to.to_string(),
+                    at(self.root, to).ok_or_else(|| format!("{to} is not in the file"))?,
+                ),
+                None => (format!("{place}/allOf/{n}"), one),
+            };
+            if choice(part).is_some() || !part["allOf"].is_null() {
+                return Err(format!(
+                    "{at_}: a part of an `allOf` that is a choice or an `allOf` itself"
+                ));
+            }
+            parts.push((at_, part));
+        }
+        if schema["properties"].is_object() {
+            parts.push((place.to_string(), schema));
+        }
+        let mut keys = BTreeSet::new();
+        for (_, part) in &parts {
+            for key in part["properties"].as_object().into_iter().flatten() {
+                if !keys.insert(key.0) {
+                    return Err(format!(
+                        "{place}: `{}` is said in two parts of its `allOf`",
+                        key.0
+                    ));
+                }
+            }
+        }
+        Ok(parts)
     }
 
     /// One of several objects, told apart by `kind`.
@@ -554,7 +606,7 @@ impl<'v> Lift<'v> {
             }
             let at = self.blocks.len();
             self.blocks.push(String::new());
-            let body = self.values(&place, schema, &class, way, true)?;
+            let body = self.values(&place, schema, &class, way, true, &mut BTreeSet::new())?;
             let mut out = format!("{} {class} is a kind of {name}", article(&class));
             out += if body.is_empty() {
                 ".\n"
@@ -575,9 +627,9 @@ impl<'v> Lift<'v> {
         class: &str,
         way: Way,
         kind: bool,
+        seen: &mut BTreeSet<String>,
     ) -> Said<String> {
         let mut out = String::new();
-        let mut seen: BTreeSet<String> = BTreeSet::new();
         let required = schema["required"].as_array();
         for (key, value) in schema["properties"].as_object().into_iter().flatten() {
             if kind && key == "kind" {
@@ -599,7 +651,7 @@ impl<'v> Lift<'v> {
                     let optional = (optional || !must) && !said.starts_with("list of");
                     let many = if optional { "optional " } else { "" };
                     let _ = writeln!(out, "  - {name}: {many}{said}");
-                    describe(&mut out, "    ", value["description"].as_str());
+                    describe(&mut out, "    ", described(value));
                 }
                 Err(why) if way == Way::Out && must => return Err(why),
                 Err(why) => self.note(&why, "left out"),
@@ -655,7 +707,12 @@ impl<'v> Lift<'v> {
                 }
             }
             Value::String(one) => (one.as_str(), false),
-            _ if choice(schema).is_some() || schema["properties"].is_object() => ("object", false),
+            _ if choice(schema).is_some()
+                || schema["properties"].is_object()
+                || schema["allOf"].is_array() =>
+            {
+                ("object", false)
+            }
             _ => return Err(format!("{place}: a value of any type")),
         };
         let said = match kind {
@@ -793,6 +850,21 @@ impl<'v> Lift<'v> {
 }
 
 /// The objects a schema is one of, with the word that says so.
+/// What a value's description says: its own, or that of the one thing it is
+/// when it is that or null.
+fn described(value: &Value) -> Option<&str> {
+    value["description"].as_str().or_else(|| {
+        let all = ["anyOf", "oneOf"]
+            .iter()
+            .find_map(|key| value[*key].as_array())?;
+        let mut some = all.iter().filter(|one| one["type"] != "null");
+        match (some.next(), some.next()) {
+            (Some(one), None) => one["description"].as_str(),
+            _ => None,
+        }
+    })
+}
+
 fn choice(schema: &Value) -> Option<(&[Value], &'static str)> {
     ["oneOf", "anyOf"]
         .into_iter()
