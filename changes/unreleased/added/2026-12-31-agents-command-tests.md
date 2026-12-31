@@ -1,0 +1,1 @@
+- **Testing:** `qed guard` (generated code, models, exempt folders, the other places an edited file is named) and `qed agent-files` (written, found fresh, found stale) are tested through the command.
