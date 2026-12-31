@@ -168,6 +168,31 @@ A Compared has:
   - later: optional integer from 0 to 1000000
   - difference: optional decimal
 
+An Assumptions has:
+> What the heating is reckoned with, for all versions of a plan.
+  - inside: optional decimal from 5 to 30
+    > Degrees Celsius.
+  - weather: optional text of at most 64 characters
+    > The place whose weather is used.
+  - cooled: optional boolean
+    > Whether the rooms are cooled in summer.
+  - remarks: list of at most 5 text of at most 80 characters
+
+A KeptAssumptions has:
+  - state: text of at most 40 characters
+    > Compared for equality only.
+  - assumptions: Assumptions
+
+An AssumptionsRequest has:
+> A value left out stays, and `null` takes one back.
+  - plan: identifier
+  - base: text of at most 40 characters
+    > The state the values were read in.
+  - assumptions: Assumptions
+
+An AssumptionsSaved has:
+  - done: text of at most 200 characters
+
 A PlanSaved has:
 > What a change did; the plan is then opened again.
   - version: integer from 1 to 100000

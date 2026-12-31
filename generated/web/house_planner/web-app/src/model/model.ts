@@ -509,6 +509,73 @@ export const Compared: Maker<Compared, "earlier" | "later" | "difference"> =
     difference: optional(decimal),
   }));
 
+/** What the heating is reckoned with, for all versions of a plan. */
+export interface Assumptions extends CheckedObject<"Assumptions"> {
+  /** Degrees Celsius. */
+  readonly inside: Decimal | null;
+  /** The place whose weather is used. */
+  readonly weather: string | null;
+  /** Whether the rooms are cooled in summer. */
+  readonly cooled: boolean | null;
+  readonly remarks: readonly string[];
+}
+
+export const Assumptions: Maker<
+  Assumptions,
+  "inside" | "weather" | "cooled" | "remarks"
+> = record("Assumptions", () => ({
+  inside: optional(
+    limited(decimal, atLeast(new Decimal("5")), atMost(new Decimal("30"))),
+  ),
+  weather: optional(limited(text, longest(64))),
+  cooled: optional(truth),
+  remarks: limited(list(limited(text, longest(80))), longest(5)),
+}));
+
+/** A KeptAssumptions. */
+export interface KeptAssumptions extends CheckedObject<"KeptAssumptions"> {
+  /** Compared for equality only. */
+  readonly state: string;
+  readonly assumptions: Assumptions;
+}
+
+export const KeptAssumptions: Maker<KeptAssumptions> = record(
+  "KeptAssumptions",
+  () => ({
+    state: limited(text, longest(40)),
+    assumptions: Assumptions,
+  }),
+);
+
+/** A value left out stays, and `null` takes one back. */
+export interface AssumptionsRequest extends CheckedObject<"AssumptionsRequest"> {
+  readonly plan: Identifier;
+  /** The state the values were read in. */
+  readonly base: string;
+  readonly assumptions: Assumptions;
+}
+
+export const AssumptionsRequest: Maker<AssumptionsRequest> = record(
+  "AssumptionsRequest",
+  () => ({
+    plan: Identifier,
+    base: limited(text, longest(40)),
+    assumptions: Assumptions,
+  }),
+);
+
+/** An AssumptionsSaved. */
+export interface AssumptionsSaved extends CheckedObject<"AssumptionsSaved"> {
+  readonly done: string;
+}
+
+export const AssumptionsSaved: Maker<AssumptionsSaved> = record(
+  "AssumptionsSaved",
+  () => ({
+    done: limited(text, longest(200)),
+  }),
+);
+
 /** What a change did; the plan is then opened again. */
 export interface PlanSaved extends CheckedObject<"PlanSaved"> {
   readonly version: number;

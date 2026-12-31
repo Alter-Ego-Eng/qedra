@@ -38,7 +38,7 @@ The Wording Centimetres has:
 
 The OutsideService PlanService has:
   - path: "/api"
-  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions, ReadWords, ReadFigures and DrawSheet
+  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions, ReadWords, ReadFigures, DrawSheet, ReadAssumptions and SetAssumptions
   - session: WhoIsThere
   - person name: "person"
   - roles: "may"
@@ -119,6 +119,17 @@ The ServiceOperation DrawSheet has:
   - reading: true
   - accepts: "SheetRequest"
   - answers: "SheetAnswer"
+
+The ServiceOperation ReadAssumptions has:
+  - path: "/plans/{plan}/assumptions"
+  - reading: true
+  - accepts: "PlanRequest"
+  - answers: "KeptAssumptions"
+
+The ServiceOperation SetAssumptions has:
+  - path: "/plans/{plan}/assumptions"
+  - accepts: "AssumptionsRequest"
+  - answers: "AssumptionsSaved"
 
 The VersionedDocument Plan has:
   - opens: OpenPlan
@@ -208,7 +219,7 @@ The ViewContainer PlanScreen has:
   - state: "Editing"
   - title: "Plan"
   - document: Plan
-  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Figures, Inspector, Rename, Widen, ChangeUse, InWords, SheetToTake and Versions
+  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Figures, Inspector, Rename, Widen, ChangeUse, InWords, ReckonedWith, SheetToTake and Versions
   - flows: BackToPlans and LeaveFromPlan
   - middle: HouseModel, Drawing, RoomTable, About and Figures
 
@@ -435,6 +446,17 @@ The WordsForm InWords has:
   - selected: "rooms"
   - meaning: "meaning"
   - button: "Read"
+
+The SettingsForm ReckonedWith has:
+  - title: "What the heating is reckoned with"
+  - loads: ReadAssumptions
+  - holds: "assumptions"
+  - state: "state"
+  - saves: SetAssumptions
+  - given: "assumptions"
+  - told: "done"
+  - values: "inside", "weather" and "cooled"
+  - button: "Keep"
 
 The HistoryList Versions has:
   - title: "History"

@@ -159,6 +159,7 @@ The names of the parts are those of OMG's IFML: [what is covered](../reference/i
 | `AnswerView` | what an operation answers about the version shown, which may [come later](#results-of-a-version): notes, values, tables |
 | `CommandForm` | one command for what is selected, with its reason |
 | `WordsForm` | a command in somebody's own words, which the service turns into a typed one to confirm |
+| `SettingsForm` | values kept beside the document for all its versions, [given one by one](#values-kept-for-all-versions) |
 | `HistoryList` | the versions, by whom and why, and undo |
 | `OutsideView` | a [component from outside](#a-component-from-outside) |
 
@@ -314,6 +315,34 @@ The AnswerColour HeatingPerArea has:
 - A drawing takes the colours by the input that its `OutsideView` calls `coloured`: a list of objects with an
   `element` and its `colour` (`#rrggbb`). The list is empty while nothing is chosen, and elements without a value
   are not in it. So all the drawings of a screen, and the legend, agree.
+
+### Values kept for all versions
+
+What a calculation is to assume (the temperature kept inside, the place whose weather is used) belongs to
+the document, not to one version of it. A `SettingsForm` holds such values:
+
+```text
+The SettingsForm ReckonedWith has:
+  - title: "What the heating is reckoned with"
+  - loads: ReadAssumptions
+  - holds: "assumptions"
+  - state: "state"
+  - saves: SetAssumptions
+  - given: "assumptions"
+  - told: "done"
+  - values: "inside", "weather" and "cooled"
+  - button: "Keep"
+```
+
+- `loads` answers an object with the values (`holds`) and which `state` of them it is. `saves` takes an object
+  of the same values (`given`), and the state they were read in under the name that the document gives to `base`.
+- Only what somebody changed is sent. **A value left out of the JSON stays, and `null` takes one back**: a control
+  that is emptied sends `null`. So every value is optional in what `saves` takes.
+- When somebody else was first, the service refuses with the document's `outdated status`. The page then shows what
+  is kept now, keeps what was written over it, and says so.
+- After a change, every `AnswerView` of the screen is asked again: its answer rests on these values.
+- Whoever may not change the document reads the values. An optional true or false is a choice of three: yes, no,
+  or not said.
 
 ### What is checked
 

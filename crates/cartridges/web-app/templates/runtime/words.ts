@@ -18,6 +18,9 @@ const ENGLISH: PageWords = {
   colourBy: "Colour by",
   noColour: "Nothing",
   takeFile: "Download the file",
+  unchanged: "Nothing is different from what is kept.",
+  overtaken:
+    "Somebody changed these values first, so nothing was saved. What you wrote is still here: look at it, then send again.",
   noValue: "No value",
   report: "Please send this line to whoever runs {0}:",
   signedInAs: "Signed in as {0}",

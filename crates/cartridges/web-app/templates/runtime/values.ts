@@ -268,7 +268,9 @@ export function read(
   speech: Speech,
 ): Read {
   const { of } = field;
-  if (of.is === "truth") return { is: "right", data: text === "true" };
+  if (of.is === "truth" && !(field.optional && text === "")) {
+    return { is: "right", data: text === "true" };
+  }
   const written = of.is === "text" ? text : text.trim();
   if (written === "") {
     if (field.optional) return { is: "right", data: null };
@@ -343,11 +345,19 @@ function against(
 
 /** What the control of a value holds at first. */
 export function start(field: Shape, measure: Measure | undefined): string {
-  const { initial, of } = field;
-  if (of.is === "truth") return String(initial === true);
-  if (initial === undefined || initial === null) return "";
-  if (initial instanceof Personal) return String(initial.reveal());
-  return measure ? inUnit(initial, measure) : String(initial);
+  const { initial, of, optional } = field;
+  if (of.is === "truth" && !optional) return String(initial === true);
+  return inControl(initial, measure);
+}
+
+/** A value as its control holds it; none, as nothing written. */
+export function inControl(
+  value: unknown,
+  measure: Measure | undefined,
+): string {
+  if (value === undefined || value === null) return "";
+  if (value instanceof Personal) return inControl(value.reveal(), measure);
+  return measure ? inUnit(value, measure) : String(value);
 }
 
 /** How many elements a value that names some takes. */

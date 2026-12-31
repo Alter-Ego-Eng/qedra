@@ -25,6 +25,9 @@ export interface Asked {
   readonly element: string;
 }
 
+/** What is written in controls, by the names of their values. */
+export type Texts = { readonly [name: string]: string };
+
 /** The longest text that has one line. */
 export const LINE = 120;
 
@@ -66,6 +69,21 @@ function Control({
   }
 
   function control(): ReactNode {
+    if (of.of.is === "truth" && of.optional) {
+      return (
+        <select
+          {...common}
+          value={text}
+          onChange={(e) => {
+            change(e.target.value);
+          }}
+        >
+          <option value="">{speech.say("choose")}</option>
+          <option value="true">{speech.say("yes")}</option>
+          <option value="false">{speech.say("no")}</option>
+        </select>
+      );
+    }
     if (of.of.is === "truth") {
       return (
         <input
@@ -191,6 +209,7 @@ export function Form({
   button,
   children,
   unready,
+  held,
   send,
   second,
 }: {
@@ -199,19 +218,20 @@ export function Form({
   readonly children?: ReactNode;
   /** Why it cannot be sent yet, whatever is written. */
   readonly unready?: string | null;
-  readonly send: (values: Data) => Promise<Refused>;
+  /** What the controls hold before somebody writes, by name; none: what the
+   * model says a value is initially. It may change under what is written. */
+  readonly held?: Texts;
+  /** `changed`: the names of the values that are not what they were. */
+  readonly send: (values: Data, changed: readonly string[]) => Promise<Refused>;
   readonly second?: ReactNode;
 }): ReactNode {
   const { speech, shown, announce } = usePage();
   const form = useRef<HTMLFormElement>(null);
-  const first = (): { [name: string]: string } =>
-    Object.fromEntries(
-      asks.map(({ field, element }) => [
-        field.name,
-        start(shape(field.of), shown.measures[element]),
-      ]),
-    );
-  const [written, setWritten] = useState(first);
+  const first = ({ field, element }: Asked): string =>
+    held?.[field.name] ?? start(shape(field.of), shown.measures[element]);
+  /** Only what somebody wrote. */
+  const [written, setWritten] = useState<Texts>({});
+  const now = (one: Asked): string => written[one.field.name] ?? first(one);
   const [problems, setProblems] = useState<{ [name: string]: string }>({});
   const [whole, setWhole] = useState<string | null>(null);
   const [line, setLine] = useState<string | null>(null);
@@ -231,10 +251,11 @@ export function Form({
   async function submit(): Promise<void> {
     const values: { [name: string]: unknown } = {};
     const found: { [name: string]: string } = {};
-    for (const { field, element } of asks) {
+    for (const each of asks) {
+      const { field, element } = each;
       const one = read(
         shape(field.of),
-        written[field.name] ?? "",
+        now(each),
         shown.measures[element],
         speech,
       );
@@ -252,10 +273,13 @@ export function Form({
     setBusy(true);
     setWhole(null);
     setProblems({});
-    const refused = await send(values);
+    const refused = await send(
+      values,
+      asks.filter((one) => now(one) !== first(one)).map((a) => a.field.name),
+    );
     setBusy(false);
     if (refused === null) {
-      setWritten(first());
+      setWritten({});
     } else if (typeof refused === "string") {
       tell({}, refused);
     } else if (refused.is === "failed") {
@@ -286,10 +310,17 @@ export function Form({
         <Control
           key={asked.field.name}
           asked={asked}
-          text={written[asked.field.name] ?? ""}
+          text={now(asked)}
           problem={problems[asked.field.name] ?? null}
           change={(text) => {
-            setWritten((all) => ({ ...all, [asked.field.name]: text }));
+            // What is put back as it was is not written: it follows what is
+            // kept, whoever changes that.
+            const { name } = asked.field;
+            setWritten((all) => {
+              const rest = Object.entries(all).filter(([one]) => one !== name);
+              if (text !== first(asked)) rest.push([name, text]);
+              return Object.fromEntries(rest);
+            });
           }}
         />
       ))}

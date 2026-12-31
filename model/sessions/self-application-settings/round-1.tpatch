@@ -1,0 +1,27 @@
+Patch for Application, version 1.
+
+Add:
+  A SettingsForm is a kind of ViewComponent and has:
+  > Values kept beside the document, the same for all its versions: what a
+  > calculation is to assume, say. A control for each holds what is kept now;
+  > only what somebody changed is sent, and the answers about the version are
+  > then asked for again. Who may not change the document reads them.
+    - loads: reference to ServiceOperation
+      > Takes the document; answers the values, and which state of them it is.
+    - holds: text
+      > The value of that answer that is the object with the values.
+    - state: text
+      > The value of that answer that says which state it is: compared, and no
+      > more.
+    - saves: reference to ServiceOperation
+      > Takes the document, the state the values were read in, by the name the
+      > document gives the version a command is for, and an object of what
+      > changes: a value left out of its JSON stays, `null` takes one back. It
+      > refuses an old state as the document refuses an old version.
+    - given: text
+      > The value of what it takes that is that object.
+    - told: text
+      > The value of what it answers that says in words what was saved.
+    - values: one or more text
+      > Which values, in this order.
+    - button: text of at least 1 and at most 40 characters

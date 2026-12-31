@@ -659,6 +659,90 @@ test("a version is taken as a file, once it was looked at", async ({
   await fine(page, "plan-file");
 });
 
+test("what is kept for all versions is given one by one", async ({
+  page,
+  house,
+  url,
+}) => {
+  const sent = (): object[] =>
+    house.asked
+      .filter(
+        (one) => one.method === "POST" && one.path.endsWith("/assumptions"),
+      )
+      .map((one) => JSON.parse(one.body) as object);
+  const reckoned = (): number =>
+    house.asked.filter((one) => one.path.endsWith("/figures")).length;
+  await open(page, house, url);
+  const form = part(page, "What the heating is reckoned with");
+  const inside = form.getByLabel("Inside");
+  const weather = form.getByLabel("Weather");
+  const cooled = form.getByLabel("Cooled");
+  const keep = form.getByRole("button", { name: "Keep" });
+  await expect(inside).toHaveValue("20");
+  // Not said is not no.
+  await expect(cooled).toHaveValue("");
+  await keep.click();
+  await expect(form).toContainText("Nothing is different from what is kept.");
+  expect(sent()).toEqual([]);
+
+  // Only what is different is sent, and the figures are asked for again.
+  await expect(part(page, "Heating")).toContainText("By the floor area");
+  const before = reckoned();
+  await inside.fill("21.5");
+  await cooled.selectOption("No");
+  await keep.click();
+  await expect(page.getByText("Kept: inside, cooled.")).toBeAttached();
+  await expect(inside).toHaveValue("21.5");
+  expect(sent()).toEqual([
+    { base: "s0", assumptions: { inside: "21.5", cooled: false } },
+  ]);
+  await expect.poll(reckoned).toBe(before + 1);
+
+  // What is emptied is taken back.
+  await inside.fill("");
+  await keep.click();
+  await expect(page.getByText("Kept: inside.")).toBeAttached();
+  await expect(inside).toHaveValue("");
+  expect(sent().at(-1)).toEqual({ base: "s1", assumptions: { inside: null } });
+
+  // The limits are the model's, and a refusal is at its value.
+  await inside.fill("31");
+  await keep.click();
+  await expect(form).toContainText("At most 30.");
+  await inside.fill("");
+  await weather.fill("Atlantis");
+  await keep.click();
+  await expect(form).toContainText("No weather is known there.");
+  await expect(weather).toBeFocused();
+  await fine(page, "settings-refused");
+
+  // Somebody else was first: theirs is shown, and what was written stays.
+  house.assumed = { ...house.assumed, inside: "18" };
+  house.settled += 1;
+  await weather.fill("Zurich");
+  await keep.click();
+  await expect(form).toContainText("Somebody changed these values first");
+  await expect(inside).toHaveValue("18");
+  await expect(weather).toHaveValue("Zurich");
+  await keep.click();
+  await expect(page.getByText("Kept: weather.")).toBeAttached();
+  expect(house.assumed).toMatchObject({
+    inside: "18",
+    weather: "Zurich",
+    remarks: ["As measured."],
+  });
+});
+
+test("who may only look reads what is kept", async ({ page, house, url }) => {
+  await open(page, house, url, "vera");
+  const form = part(page, "What the heating is reckoned with");
+  await expect(form.locator("dd")).toHaveText(["20"]);
+  await expect(form.getByRole("button", { name: "Keep" })).toHaveCount(0);
+  house.assumed = { remarks: [] };
+  await page.reload();
+  await expect(form).toContainText("none");
+});
+
 test("a file is taken from the service alone", async ({ page, house, url }) => {
   await open(page, house, url);
   const sheet = part(page, "The plan as a file");

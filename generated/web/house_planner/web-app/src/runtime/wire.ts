@@ -27,12 +27,17 @@ function bare(of: Description): Description {
   return "of" in of && of.is !== "list" ? bare(of.of) : of;
 }
 
+/** Whether a value is a list, whatever its limits. */
+function isList(of: Description): boolean {
+  return of.is === "list" || ("of" in of && isList(of.of));
+}
+
 /**
  * A number without an exponent: `1.5e-7`, as many services write what is near
  * to nothing, is `0.00000015`. One of more digits than a computed number can
  * have stays, for the model to refuse.
  */
-function inDigits(written: string): string {
+export function inDigits(written: string): string {
   const found = /^(-?)(\d+)(?:\.(\d+))?[eE]([-+]?\d{1,3})$/.exec(written);
   if (!found) return written;
   const [, sign = "", whole = "", part = "", power = "0"] = found;
@@ -86,8 +91,12 @@ export function received(
       : {};
     for (const field of of.fields()) {
       const key = names[`${of.name}.${field.name}`] ?? field.key;
-      if (Object.hasOwn(given, key) && given[key] !== undefined) {
-        found[field.key] = go(field.of, given[key]);
+      const value = Object.hasOwn(given, key) ? given[key] : undefined;
+      if (isList(field.of) && (value === undefined || value === null)) {
+        // A list that is left out has nothing in it.
+        found[field.key] = [];
+      } else if (value !== undefined) {
+        found[field.key] = go(field.of, value);
       }
     }
     return found;
@@ -124,6 +133,57 @@ export function received(
     }
   };
   return go(type[described], data);
+}
+
+/** Values that change, in an object a request holds. */
+export interface Changes {
+  /** The value of the request that is the object. */
+  readonly inside: string;
+  /** Those of its values that change. */
+  readonly names: readonly string[];
+}
+
+/**
+ * A request whose object says only what changes: the values named, `null` for
+ * one that is taken back, and no other.
+ */
+export function partly(
+  type: Schema<unknown>,
+  data: Data,
+  names: Names,
+  { inside, names: changed }: Changes,
+): Data {
+  const called = (of: RecordOf, name: string) => {
+    const field = of.fields().find((one) => one.name === name);
+    if (!field) throw new TypeError(`${of.name} has no ${name}`);
+    return { field, key: names[`${of.name}.${name}`] ?? field.key };
+  };
+  const whole = bare(type[described]);
+  if (whole.is !== "record") throw new TypeError("a request is an object");
+  const { field, key } = called(whole, inside);
+  const part = bare(field.of);
+  if (part.is !== "record") throw new TypeError(`${inside} is no object`);
+  const held = data[key] as Data;
+  return {
+    ...data,
+    [key]: Object.fromEntries(
+      changed.map((name) => {
+        const { key: of } = called(part, name);
+        return [of, held[of] ?? null];
+      }),
+    ),
+  };
+}
+
+/** Data as JSON on one line, whole numbers of any size as they are. */
+export function written(data: unknown): string {
+  if (typeof data === "bigint") return data.toString();
+  if (Array.isArray(data)) return `[${data.map(written).join(",")}]`;
+  if (!isObject(data)) return JSON.stringify(data);
+  const each = Object.entries(data).map(
+    ([key, value]) => `${JSON.stringify(key)}:${written(value)}`,
+  );
+  return `{${each.join(",")}}`;
 }
 
 /** What the model writes, as the service reads it. */

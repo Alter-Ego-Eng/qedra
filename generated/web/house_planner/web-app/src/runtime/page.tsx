@@ -21,6 +21,7 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import { CommandFormPart, WordsFormPart, fitting } from "./commands.tsx";
+import { SettingsFormPart } from "./settings.tsx";
 import type {
   Move,
   Shown,
@@ -227,6 +228,8 @@ function body(part: ViewComponent): ReactNode {
       return <CommandFormPart part={part} />;
     case "WordsForm":
       return <WordsFormPart part={part} />;
+    case "SettingsForm":
+      return <SettingsFormPart part={part} />;
     case "HistoryList":
       return <HistoryListPart part={part} />;
     case "OutsideView":

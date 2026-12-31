@@ -14,6 +14,7 @@ import {
   decimal,
   integer,
   limited,
+  list,
   moment,
   optional,
   record,
@@ -106,6 +107,15 @@ assert.equal(rounded("text", 1), "text");
 const load = fromData(Load, received(Load, parsed('{"most": 0.1}'), {}));
 assert.equal(load.most.toString(), "0.1");
 assert.deepEqual(sent(Load, toData(Load, load), {}), { most: 0.1 });
+
+// A list that is left out, or null, has nothing in it.
+const Gaps = record<{ readonly rooms: readonly string[] }, never>(
+  "Gaps",
+  () => ({ rooms: list(text) }),
+);
+assert.deepEqual(received(Gaps, {}, {}), { rooms: [] });
+assert.deepEqual(received(Gaps, { rooms: null }, {}), { rooms: [] });
+assert.deepEqual(received(Gaps, { rooms: ["r1"] }, {}), { rooms: ["r1"] });
 
 // Its moments may have the offset of any place.
 const At = record<{ readonly at: Moment }, never>("At", () => ({
@@ -216,6 +226,27 @@ assert.equal(asked.at(-1)?.[1]?.body, undefined);
 await find(false, { houseId: "h1", page: 2 });
 assert.equal(asked.at(-1)?.[0], "/api/a/h1/b");
 assert.equal(asked.at(-1)?.[1]?.body, '{"page":2}');
+// A decimal is a number in a body too when the address has a value of it, and
+// of an object that says what changes, only that: `null` takes a value back.
+const Keep = record<
+  { readonly houseId: string; readonly load: unknown },
+  never
+>("Keep", () => ({ houseId: text, load: Load }));
+const keep = (load: object, changed: readonly string[] | null) =>
+  client({
+    ...service,
+    names: { "Keep.houseId": "ID", "Load.least": "LEAST" },
+  }).ask(
+    { id: "Keep", path: "/k/{ID}", reading: false, takes: Keep, gives: null },
+    { houseId: "h1", load },
+    undefined,
+    undefined,
+    changed === null ? undefined : { inside: "load", names: changed },
+  );
+await keep({ most: "2.5" }, null);
+assert.equal(asked.at(-1)?.[1]?.body, '{"load":{"most":2.5}}');
+await keep({ most: "2.5" }, ["least"]);
+assert.equal(asked.at(-1)?.[1]?.body, '{"load":{"LEAST":null}}');
 const before = asked.length;
 for (const step of [".", "..", ""]) {
   await assert.rejects(find(true, { houseId: step }), /no ID for its path/);

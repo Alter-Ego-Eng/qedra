@@ -15,8 +15,12 @@ import {
 import { extname, join, normalize } from "node:path";
 import {
   AddressRequest,
+  Assumptions,
+  AssumptionsRequest,
+  AssumptionsSaved,
   type Change,
   ChangeRequest,
+  KeptAssumptions,
   LatestVersion,
   OpenRequest,
   PlanEntry,
@@ -369,6 +373,41 @@ export class House {
   comparing = false;
   reckoning: "Reckoned" | "Reckoning" | "NotReckoned" = "Reckoned";
 
+  /** What the heating is reckoned with, and how often it was changed. */
+  assumed: { readonly [name: string]: unknown } = {
+    inside: "20",
+    remarks: ["As measured."],
+  };
+  settled = 0;
+
+  assumptions(): string {
+    return encode(
+      KeptAssumptions,
+      fromData(KeptAssumptions, {
+        state: `s${this.settled}`,
+        assumptions: this.assumed,
+      }),
+    );
+  }
+
+  /** Only what the JSON has changes; the types say what a value may be. */
+  assume(plan: string, text: string): string {
+    const given = JSON.parse(text) as { assumptions: object };
+    const { base } = fromData(AssumptionsRequest, { plan, ...given });
+    if (base !== `s${this.settled}`) throw new Outdated();
+    const next = { ...this.assumed, ...given.assumptions };
+    if (fromData(Assumptions, next).weather === "Atlantis") {
+      throw new Refused("No weather is known there.", "weather");
+    }
+    this.assumed = next;
+    this.settled += 1;
+    const what = Object.keys(given.assumptions).join(", ");
+    return encode(
+      AssumptionsSaved,
+      AssumptionsSaved({ done: `Kept: ${what}.` }),
+    );
+  }
+
   /** Heating by room, and what the last change did to it. */
   figures(id: string, version: number): string {
     const { versions } = this.plan(id);
@@ -512,6 +551,8 @@ export class House {
               .reverse(),
           }),
         );
+      case "/plans/{plan}/assumptions":
+        return text === "" ? this.assumptions() : this.assume(plan, text);
       case "/plans/{plan}/changes": {
         const request = placed(ChangeRequest);
         this.save(
@@ -698,11 +739,13 @@ export async function serve(
       const operation = inside
         ? `/plans/{plan}${last === undefined ? "" : `/${last}`}`
         : path;
-      if (reading === /changes|undo|words/.test(operation)) {
+      // What is kept for all versions is read and changed at one address.
+      const both = operation.endsWith("/assumptions");
+      if (!both && reading === /changes|undo|words/.test(operation)) {
         refuse(405, "Asked in another way than the contract says.");
         return;
       }
-      if (/changes|undo/.test(operation)) {
+      if (/changes|undo/.test(operation) || (both && !reading)) {
         const { team } = house.plan(
           plan || (JSON.parse(text) as { plan: string }).plan,
         );

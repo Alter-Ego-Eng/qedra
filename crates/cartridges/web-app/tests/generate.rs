@@ -351,6 +351,26 @@ fn what_an_application_gets_wrong_is_refused() {
             "so no note of it `asks again`",
         ),
         (
+            "holds: \"assumptions\"",
+            "holds: \"guesses\"",
+            "`guesses`, which is no value of what it loads",
+        ),
+        (
+            "given: \"assumptions\"",
+            "given: \"guesses\"",
+            "`guesses`, which is no value of what it saves takes",
+        ),
+        (
+            "told: \"done\"",
+            "told: \"said\"",
+            "`said`, which is no value of what saving answers",
+        ),
+        (
+            "values: \"inside\", \"weather\" and \"cooled\"",
+            "values: \"inside\" and \"outside\"",
+            "`outside`, which is no value of the object `given`",
+        ),
+        (
             "value: \"state\"\n  - among: \"Reckoning\"",
             "value: \"stage\"\n  - among: \"Reckoning\"",
             "`stage`, which is no value of what it loads",
@@ -423,7 +443,7 @@ fn what_an_application_gets_wrong_is_refused() {
     }
     // A command that no form gives, and none in words.
     let without = planner.replace(
-        "Rename, Widen, ChangeUse, InWords, SheetToTake and Versions",
+        "Rename, Widen, ChangeUse, InWords, ReckonedWith, SheetToTake and Versions",
         "Rename, Widen and Versions",
     );
     let e = run(&composed(&without, &plans, None))

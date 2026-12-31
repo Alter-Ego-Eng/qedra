@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-application-settings/before.tuml",
+  "change": "Values kept beside a document for all its versions, such as what a calculation is to assume, may be given on the page one by one (step 51): only what somebody changed is sent, a value that is emptied is taken back, and somebody else's change in between is not overwritten.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Application, version 1.\n\nAdd:\n  A SettingsForm is a kind of ViewComponent and has:\n  > Values kept beside the document, the same for all its versions: what a\n  > calculation is to assume, say. A control for each holds what is kept now;\n  > only what somebody changed is sent, and the answers about the version are\n  > then asked for again. Who may not change the document reads them.\n    - loads: reference to ServiceOperation\n      > Takes the document; answers the values, and which state of them it is.\n    - holds: text\n      > The value of that answer that is the object with the values.\n    - state: text\n      > The value of that answer that says which state it is: compared, and no\n      > more.\n    - saves: reference to ServiceOperation\n      > Takes the document, the state the values were read in, by the name the\n      > document gives the version a command is for, and an object of what\n      > changes: a value left out of its JSON stays, `null` takes one back. It\n      > refuses an old state as the document refuses an old version.\n    - given: text\n      > The value of what it takes that is that object.\n    - told: text\n      > The value of what it answers that says in words what was saved.\n    - values: one or more text\n      > Which values, in this order.\n    - button: text of at least 1 and at most 40 characters\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Values kept beside a document for all its versions, such as what a calculation is to assume, may be given on the page one by one (step 51): only what somebody changed is sent, a value that is emptied is taken back, and somebody else's change in between is not overwritten.

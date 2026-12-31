@@ -17,7 +17,15 @@ import {
 import type { Data, Schema } from "../model/values.ts";
 import type { Operation, Service } from "./declare.ts";
 import { dataOf, textOf, valueOf } from "./values.ts";
-import { parsed, received, sent } from "./wire.ts";
+import {
+  type Changes,
+  inDigits,
+  parsed,
+  partly,
+  received,
+  sent,
+  written,
+} from "./wire.ts";
 
 /** How long an answer may take. */
 const PATIENCE = 30_000;
@@ -50,20 +58,22 @@ export type Failure = "failed" | "unreachable" | "unexpected";
 export interface Client {
   /**
    * Asks an operation, given the values of what it takes by their names, as
-   * JSON has them. `outdated` is the status that refuses an old version.
+   * JSON has them. `outdated` is the status that refuses an old version;
+   * `changes`, the only values of an object in it that are sent.
    */
   readonly ask: (
     operation: Operation,
     given: Data,
     signal?: AbortSignal,
     outdated?: number,
+    changes?: Changes,
   ) => Promise<Outcome>;
 }
 
 /** A value of an address as text. */
 const plain = (value: unknown): string =>
   ["string", "number", "boolean", "bigint"].includes(typeof value)
-    ? String(value)
+    ? inDigits(String(value))
     : "";
 
 const failed = (why: Failure, line: string | null = null): Outcome => ({
@@ -98,24 +108,24 @@ export function client(service: Service): Client {
     foreign
       ? fromData(type, received(type, parsed(text), names))
       : decode(type, text);
-  const writes = (type: Schema<unknown>, value: unknown): string =>
-    foreign
-      ? JSON.stringify(sent(type, toData(type, value), names))
-      : encode(type, value);
 
   /** What a request carries: its address, and what is left for its body. */
   const request = (
     operation: Operation,
     given: Data,
+    changes: Changes | undefined,
   ): { readonly address: string; readonly body: string } => {
     const { takes, path, reading } = operation;
     if (takes === null) return { address: service.path + path, body: "{}" };
     const value = fromData(takes, dataOf(takes, given));
-    const whole = writes(takes, value);
-    if (!reading && !path.includes("{")) {
-      return { address: service.path + path, body: whole };
+    if (!foreign && !reading && !changes && !path.includes("{")) {
+      return { address: service.path + path, body: encode(takes, value) };
     }
-    const left = new Map(Object.entries(parsed(whole) as Data));
+    const all = toData(takes, value);
+    const whole = (foreign ? sent(takes, all, names) : all) as Data;
+    const left = new Map(
+      Object.entries(changes ? partly(takes, whole, names, changes) : whole),
+    );
     const placed = path.replace(/\{([^{}]*)\}/g, (_, name: string) => {
       const text = plain(left.get(name));
       left.delete(name);
@@ -126,7 +136,7 @@ export function client(service: Service): Client {
       return encodeURIComponent(text);
     });
     if (!reading) {
-      const body = JSON.stringify(Object.fromEntries(left));
+      const body = written(Object.fromEntries(left));
       return { address: service.path + placed, body };
     }
     const query = new URLSearchParams();
@@ -170,8 +180,14 @@ export function client(service: Service): Client {
     };
   };
 
-  const ask: Client["ask"] = async (operation, given, signal, outdated) => {
-    const { address, body } = request(operation, given);
+  const ask: Client["ask"] = async (
+    operation,
+    given,
+    signal,
+    outdated,
+    changes,
+  ) => {
+    const { address, body } = request(operation, given, changes);
     const { reading } = operation;
     const patience = AbortSignal.timeout(PATIENCE);
     let response: Response;

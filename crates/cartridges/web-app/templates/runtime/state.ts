@@ -89,7 +89,7 @@ export interface Sheet {
   readonly look: (list: string, typed: string) => void;
   /** The keys the last command touched. */
   readonly touched: ReadonlySet<string>;
-  /** Changes when the history may have. */
+  /** Changes when the history, or what answers rest on, may have. */
   readonly stamp: number;
   /** Whether the person may change it, and anybody can. */
   readonly mayChange: boolean;
@@ -103,6 +103,9 @@ export interface Sheet {
   ) => Promise<object>;
   /** Somebody else saved another version. */
   readonly overtaken: () => void;
+  /** What the answers about the version rest on is another: they are asked
+   * for again. */
+  readonly resettled: () => void;
 }
 
 export const SheetContext = createContext<Sheet | null>(null);
@@ -421,6 +424,10 @@ export function useDocument(
     setStale(true);
   }, []);
 
+  const resettled = useCallback(() => {
+    setStamp((n) => n + 1);
+  }, []);
+
   const mayChange = version !== null && may(version);
   const sheet = useMemo<Sheet | null>(
     () =>
@@ -445,6 +452,7 @@ export function useDocument(
             did,
             saved,
             overtaken,
+            resettled,
             mayChange,
           },
     [
@@ -464,6 +472,7 @@ export function useDocument(
       did,
       saved,
       overtaken,
+      resettled,
       mayChange,
     ],
   );

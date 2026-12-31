@@ -210,6 +210,22 @@ export interface WordsForm extends Part {
   readonly meaning: string;
 }
 
+/** Values kept beside the document, for all its versions. */
+export interface SettingsForm extends Part {
+  readonly is: "SettingsForm";
+  readonly loads: Operation;
+  readonly saves: Operation;
+  /** The object with the values, in what is loaded. */
+  readonly holds: string;
+  /** Which state of them it is. */
+  readonly state: string;
+  /** The object of those that change, in what is saved. */
+  readonly given: string;
+  /** What was saved, in words. */
+  readonly told: string;
+  readonly values: readonly string[];
+}
+
 export interface HistoryList extends Part {
   readonly is: "HistoryList";
   readonly loads: Operation;
@@ -244,6 +260,7 @@ export type ViewComponent =
   | AnswerView
   | CommandForm
   | WordsForm
+  | SettingsForm
   | HistoryList
   | OutsideView;
 
@@ -341,6 +358,8 @@ export interface PageWords {
   readonly colourBy: string;
   readonly noColour: string;
   readonly takeFile: string;
+  readonly unchanged: string;
+  readonly overtaken: string;
   readonly noValue: string;
   /** Before a line about the fault, to copy; `{0}` is the application. */
   readonly report: string;

@@ -45,9 +45,10 @@ import {
   valueOf,
 } from "./values.ts";
 
-/** What came of asking, and for which version. */
+/** What came of asking, for which version, and when. */
 interface Found {
   readonly base: unknown;
+  readonly stamp: number;
   readonly outcome: Outcome;
 }
 
@@ -95,7 +96,7 @@ function useAnswerFor(part: AnswerView): {
       }
       const outcome = await client.ask(part.loads, given, life.signal);
       if (life.signal.aborted || outcome.is === "dropped") return;
-      setFound({ base, outcome });
+      setFound({ base, stamp, outcome });
       if (outcome.is === "signedOut") happen("");
       const waits =
         outcome.is === "done" &&
@@ -112,7 +113,8 @@ function useAnswerFor(part: AnswerView): {
     setFound(null);
     setRound((n) => n + 1);
   }, []);
-  const current = found !== null && found.base === base;
+  const current =
+    found !== null && found.base === base && found.stamp === stamp;
   return { outcome: current ? found.outcome : null, again };
 }
 
@@ -515,13 +517,19 @@ function readOn(place: HTMLElement | null): void {
 /** Asked when somebody wants it; the answer goes with its version. */
 function AskedFor({ part }: { readonly part: AnswerView }): ReactNode {
   const { client, speech, happen } = usePage();
-  const { document, id, base } = useSheet();
+  const { document, id, base, stamp } = useSheet();
   const [found, setFound] = useState<{
     readonly base: unknown;
+    readonly stamp: number;
     readonly answer: unknown;
   } | null>(null);
   const { takes, gives } = part.loads;
-  if (found !== null && found.base === base && gives !== null) {
+  if (
+    found !== null &&
+    found.base === base &&
+    found.stamp === stamp &&
+    gives !== null
+  ) {
     return (
       <div tabIndex={-1} ref={readOn}>
         <Answered part={part} answer={found.answer} record={recordOf(gives)} />
@@ -545,7 +553,9 @@ function AskedFor({ part }: { readonly part: AnswerView }): ReactNode {
         });
         if (outcome.is === "refused" || outcome.is === "failed") return outcome;
         if (outcome.is === "signedOut") happen("");
-        if (outcome.is === "done") setFound({ base, answer: outcome.answer });
+        if (outcome.is === "done") {
+          setFound({ base, stamp, answer: outcome.answer });
+        }
         return null;
       }}
     />

@@ -1,0 +1,1 @@
+- **Web applications:** a list that a service with its own JSON sends as `null` is read as an empty one, as one that is left out was already.

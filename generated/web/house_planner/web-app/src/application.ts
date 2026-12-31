@@ -14,6 +14,7 @@ import {
   PlanRequest,
   WordsRequest,
   SheetRequest,
+  AssumptionsRequest,
   Session,
   PlanList,
   PlanVersion,
@@ -23,6 +24,8 @@ import {
   WordsAnswer,
   PlanFigures,
   SheetAnswer,
+  KeptAssumptions,
+  AssumptionsSaved,
   Refusal,
   RenameRoom,
   WidenRoom,
@@ -126,6 +129,22 @@ export const DrawSheet: page.Operation = {
   reading: true,
   takes: SheetRequest,
   gives: SheetAnswer,
+};
+
+export const ReadAssumptions: page.Operation = {
+  id: "ReadAssumptions",
+  path: "/plans/{plan}/assumptions",
+  reading: true,
+  takes: PlanRequest,
+  gives: KeptAssumptions,
+};
+
+export const SetAssumptions: page.Operation = {
+  id: "SetAssumptions",
+  path: "/plans/{plan}/assumptions",
+  reading: false,
+  takes: AssumptionsRequest,
+  gives: AssumptionsSaved,
 };
 
 export const PlanView: page.Contract<unknown, unknown, unknown> = {
@@ -546,6 +565,20 @@ export const InWords: page.WordsForm = {
   meaning: "meaning",
 };
 
+export const ReckonedWith: page.SettingsForm = {
+  id: "ReckonedWith",
+  is: "SettingsForm",
+  folded: false,
+  seenBy: [],
+  loads: ReadAssumptions,
+  saves: SetAssumptions,
+  holds: "assumptions",
+  state: "state",
+  given: "assumptions",
+  told: "done",
+  values: ["inside", "weather", "cooled"],
+};
+
 export const SheetToTake: page.AnswerView = {
   id: "SheetToTake",
   is: "AnswerView",
@@ -632,6 +665,7 @@ export const PlanScreen: page.ViewContainer = {
     Widen,
     ChangeUse,
     InWords,
+    ReckonedWith,
     SheetToTake,
     Versions,
   ],
@@ -788,6 +822,8 @@ export const words = {
   "ChangeUse.button": "Change",
   InWords: "Say it in words",
   "InWords.button": "Read",
+  ReckonedWith: "What the heating is reckoned with",
+  "ReckonedWith.button": "Keep",
   SheetToTake: "The plan as a file",
   LookAt: "Look at this first",
   "LookAt.empty": "Nothing in it needs a look.",
@@ -899,6 +935,21 @@ export const words = {
   "Compared.earlier": "Earlier",
   "Compared.later": "Later",
   "Compared.difference": "Difference",
+  "Assumptions.inside": "Inside",
+  "Assumptions.inside.help": "Degrees Celsius.",
+  "Assumptions.weather": "Weather",
+  "Assumptions.weather.help": "The place whose weather is used.",
+  "Assumptions.cooled": "Cooled",
+  "Assumptions.cooled.help": "Whether the rooms are cooled in summer.",
+  "Assumptions.remarks": "Remarks",
+  "KeptAssumptions.state": "State",
+  "KeptAssumptions.state.help": "Compared for equality only.",
+  "KeptAssumptions.assumptions": "Assumptions",
+  "AssumptionsRequest.plan": "Plan",
+  "AssumptionsRequest.base": "Base",
+  "AssumptionsRequest.base.help": "The state the values were read in.",
+  "AssumptionsRequest.assumptions": "Assumptions",
+  "AssumptionsSaved.done": "Done",
   "PlanSaved.version": "Version",
   "PlanSaved.done": "Done",
   "PlanSaved.touched": "Touched",
