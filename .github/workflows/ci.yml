@@ -226,8 +226,11 @@ jobs:
       - name: The proofs of agreement, run on the instrumented qed
         run: |
           source <(cargo llvm-cov show-env --export-prefix)
+          # Where `cargo llvm-cov report` looks for the objects and the profiles.
+          export CARGO_TARGET_DIR="$PWD/target/llvm-cov-target"
+          export LLVM_PROFILE_FILE="$CARGO_TARGET_DIR/qedra-%p-%32m.profraw"
           cargo build -p qedra
-          QED="$CARGO_LLVM_COV_TARGET_DIR/debug/qed" scripts/check-agreement.sh
+          QED="$CARGO_TARGET_DIR/debug/qed" scripts/check-agreement.sh
       - name: The figures of both
         run: >
           cargo llvm-cov report --json --summary-only
