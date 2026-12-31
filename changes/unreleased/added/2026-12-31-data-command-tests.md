@@ -1,0 +1,1 @@
+- **Testing:** `qed read` and `qed edit` are tested through the command on the example of examples/exchange: the recorded JSON, file and report, a record read alone, positions, an edit of nothing, a record still referred to that stays, and the checks of the flags.
