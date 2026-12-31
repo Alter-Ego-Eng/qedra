@@ -186,6 +186,17 @@ fn a_value_of_an_enumeration_that_is_gone_may_be_stored() {
     );
 }
 
+/// The database holds the name itself, unlike that of a class or attribute.
+#[test]
+fn a_state_or_a_value_with_a_new_name_must_be_converted() {
+    let new = SHOP.replace("Placed", "Ordered").replace("USD", "Dollar");
+    let all = of(SHOP, &new);
+    for (name, now) in [("Placed", "Ordered"), ("USD", "Dollar")] {
+        let s = all.iter().find(|s| s.name == name).unwrap();
+        assert_eq!((&s.fate, s.now.as_deref()), (&Fate::Transformed, Some(now)));
+    }
+}
+
 #[test]
 fn an_object_may_break_a_new_rule() {
     let new = format!("{SHOP}\nRule \"small\" for a Sale:\n  the total is at most 900.\n");

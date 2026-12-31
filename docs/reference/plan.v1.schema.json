@@ -539,6 +539,46 @@
         }
       ]
     },
+    "Fate": {
+      "description": "What becomes of what is stored of an element when the change is made. It\nis computed from the two models, whatever the data is.",
+      "oneOf": [
+        {
+          "const": "Created",
+          "description": "Nothing is stored of it yet, and what is stored needs nothing.",
+          "type": "string"
+        },
+        {
+          "const": "Kept",
+          "description": "What is stored stays as it is, and is allowed.",
+          "type": "string"
+        },
+        {
+          "const": "Relabelled",
+          "description": "What is stored stays as it is, under another name.",
+          "type": "string"
+        },
+        {
+          "const": "Transformed",
+          "description": "What is stored must be written in another way.",
+          "type": "string"
+        },
+        {
+          "const": "Doubtful",
+          "description": "What is stored stays if it is allowed now; a value may not be.",
+          "type": "string"
+        },
+        {
+          "const": "Unfilled",
+          "description": "What is stored has no value for it, and needs one.",
+          "type": "string"
+        },
+        {
+          "const": "Dropped",
+          "description": "What is stored of it is lost.",
+          "type": "string"
+        }
+      ]
+    },
     "Fix": {
       "additionalProperties": false,
       "description": "A way to fix a problem.",
@@ -1193,6 +1233,56 @@
       ],
       "type": "object"
     },
+    "StoredElement": {
+      "additionalProperties": false,
+      "description": "A class, an attribute, a state or a reference that is stored, before the\nchange or after it.",
+      "properties": {
+        "fate": {
+          "$ref": "#/$defs/Fate"
+        },
+        "kind": {
+          "$ref": "#/$defs/ElementKind"
+        },
+        "name": {
+          "description": "Its name before the change; of a new one, its name.",
+          "type": "string"
+        },
+        "new": {
+          "description": "What is allowed now.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "now": {
+          "description": "Its new name, when it has another one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old": {
+          "description": "What was allowed, when that differs: a type, a range, a length.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "description": "The class it is a part of; none for a class.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "fate"
+      ],
+      "type": "object"
+    },
     "Strictness": {
       "description": "What a change of a bound or a condition does to what it lets through.",
       "oneOf": [
@@ -1448,6 +1538,13 @@
         "null"
       ]
     },
+    "stored": {
+      "description": "What becomes of what is stored, those that lose most first; what is\nkept as it is, too. Empty when nothing is stored.",
+      "items": {
+        "$ref": "#/$defs/StoredElement"
+      },
+      "type": "array"
+    },
     "stores": {
       "description": "Whether objects may be stored: not when all that is generated is of a\nprofile that generates from its own models, as qed's own types are.\nHazards to stored data are then counted in the summary, not told.",
       "type": "boolean"
@@ -1477,7 +1574,8 @@
     "policyProblems",
     "unknown",
     "origin",
-    "stores"
+    "stores",
+    "stored"
   ],
   "title": "qed plan v1",
   "type": "object"

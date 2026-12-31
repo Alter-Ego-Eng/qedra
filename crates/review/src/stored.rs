@@ -38,8 +38,10 @@ pub fn stored(c: &Comparison<'_>) -> Result<Vec<StoredElement>, PrintError> {
             continue;
         };
         let first = renamed.get(e.id.as_str()).copied();
-        let fate = match first {
-            Some(_) if fate == Fate::Kept => Fate::Relabelled,
+        let fate = match (first, e.kind) {
+            // A state and a value of an enumeration are stored by their name.
+            (Some(_), ElementKind::State | ElementKind::Literal) => worst(fate, Fate::Transformed),
+            (Some(_), _) if fate == Fate::Kept => Fate::Relabelled,
             _ => fate,
         };
         let differs = matches!(fate, Fate::Transformed | Fate::Doubtful);

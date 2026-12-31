@@ -233,9 +233,9 @@ what is stored of it (`stored` in the JSON, `Stored data` in the lists), those t
 | --- | --- | --- |
 | `Dropped` | lost | the element is gone |
 | `Unfilled` | stored objects need a value for it | a new attribute that must have a value, without an initial one, of a class that was there |
-| `Transformed` | must be converted | another type, unit or number of decimals; one value that becomes several; a secret, or one no more; a state that is gone or now holds others; a class of which another one, or none, is the kind |
+| `Transformed` | must be converted | another type, unit or number of decimals; one value that becomes several; a secret, or one no more; a state that is gone, has a new name or now holds others; a value of an enumeration with a new name (both are stored by name); a class of which another one, or none, is the kind |
 | `Doubtful` | kept where it is allowed now, and some may not be | a narrower range or length, a new format, fewer values, a value that must now be there, a value of an enumeration that is gone, a class with a new or changed rule |
-| `Relabelled` | kept, under another name | a new name, and nothing else that matters |
+| `Relabelled` | kept, under another name | a class, attribute or end with a new name, and nothing else that matters |
 | `Created` | new, and nothing stored needs it | a new class; a new attribute that is optional or has an initial value |
 | `Kept` | counted at the end | all that was allowed still is |
 
