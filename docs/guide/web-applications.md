@@ -282,7 +282,9 @@ The ServiceOperation OpenPlan has:
 - **Answers.** 200 with the class in `answers`; 401: nobody is signed in, and the page goes to the first
   screen; 409 (or the `outdated status`): the version is not the latest; any other 4xx, and 503,
   with the `refusal` class: its reason is shown at the value it names, or on the form. An answer that is not of
-  its class is never shown.
+  its class is never shown: the page says so, with a line to pass on to whoever runs the service, which names
+  the operation and the place (`HouseOpen answered out of its contract: House.elements[51]:
+  HouseElement.sill_mm must be at least 0`), never a value. The browser's console has it too.
 - **Rights.** `roles` lists the actors somebody is; `actors` translates the service's names for them. Where
   rights are given team by team, `roles inside` names the list of the teams, `roles for` what names a team in it, and
   `owner` the value of a document that says whose it is: only the roles in that team count on its screen.

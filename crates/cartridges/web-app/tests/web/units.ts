@@ -130,6 +130,7 @@ const service: Service = {
   names: { "Load.most": "MOST" },
 };
 let body = "";
+let line: string | null = null;
 const answer = async (status: number, text: string): Promise<string> => {
   globalThis.fetch = (_, init) => {
     body = String(init?.body);
@@ -141,12 +142,19 @@ const answer = async (status: number, text: string): Promise<string> => {
     undefined,
     409,
   );
+  line = found.is === "failed" ? found.line : null;
   return found.is === "failed" ? found.why : found.is;
 };
 console.error = () => undefined;
 assert.equal(await answer(200, '{"MOST": 2.5, "unknown": []}'), "done");
 assert.equal(body, '{"MOST":1.5}');
 assert.equal(await answer(200, '{"MOST": -1}'), "unexpected");
+// The place and what was expected, for whoever runs the service; never what
+// came, of which the browser's own errors about JSON quote a part.
+assert.match(line ?? "", /answered out of its contract: Load: .*most/i);
+assert.doesNotMatch(line ?? "", /-1/);
+assert.equal(await answer(200, "secret"), "unexpected");
+assert.match(line ?? "", /: the text is not JSON$/);
 assert.equal(await answer(200, "<html>"), "unexpected");
 assert.equal(await answer(401, ""), "signedOut");
 assert.equal(await answer(409, ""), "outdated");

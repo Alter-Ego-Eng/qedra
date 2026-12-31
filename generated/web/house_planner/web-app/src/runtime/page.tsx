@@ -42,7 +42,7 @@ import {
 import { OutlineListPart, levelsOf } from "./outline.tsx";
 import { ElementSearchPart } from "./search.tsx";
 import { OutsideViewPart } from "./outside.tsx";
-import { type Client, client } from "./service.ts";
+import { type Client, type Outcome, client } from "./service.ts";
 import {
   type Page,
   PageContext,
@@ -143,10 +143,7 @@ function personIn(application: WebApplication, answer: unknown): Person {
 type Session =
   | { readonly is: "unknown" }
   | { readonly is: "nobody" }
-  | {
-      readonly is: "failed";
-      readonly why: "failed" | "unreachable" | "unexpected";
-    }
+  | Extract<Outcome, { is: "failed" }>
   | { readonly is: "somebody"; readonly person: Person };
 
 /** A part that fails is taken away; the others go on. */
@@ -195,8 +192,9 @@ function SignInFormPart({ part }: { readonly part: SignInForm }): ReactNode {
       button={speech.say("send")}
       send={async (values) => {
         const outcome = await service.ask(part.asks, values);
-        if (outcome.is === "refused") return outcome;
-        if (outcome.is === "failed") return speech.say(outcome.why);
+        if (outcome.is === "refused" || outcome.is === "failed") {
+          return outcome;
+        }
         if (outcome.is !== "done") return speech.say("failed");
         setSent(true);
         announce(speech.named(`${part.id}.sent`));
@@ -684,7 +682,7 @@ function Application({
       );
       visit(move?.target ?? application.start);
     } else if (outcome.is === "failed") {
-      setSession({ is: "failed", why: outcome.why });
+      setSession(outcome);
     } else {
       setSession({ is: "nobody" });
       go(home, true);

@@ -157,7 +157,30 @@ function Control({
 }
 
 /** What came of sending a form: a refusal to show, or null when it is done. */
-export type Refused = Extract<Outcome, { is: "refused" }> | string | null;
+export type Refused =
+  Extract<Outcome, { is: "refused" | "failed" }> | string | null;
+
+/** Why something was not done, and the line to pass on when there is one. */
+export function Wrong({
+  why,
+  line,
+}: {
+  readonly why: string;
+  readonly line: string | null;
+}): ReactNode {
+  const { speech, shown } = usePage();
+  return (
+    <>
+      <p className="wrong whole">{why}</p>
+      {line === null ? null : (
+        <p className="report">
+          {speech.say("report", speech.named(shown.application.id))}{" "}
+          <code>{line}</code>
+        </p>
+      )}
+    </>
+  );
+}
 
 /**
  * A form. `send` is given the values by their names, as JSON has them, and
@@ -191,11 +214,13 @@ export function Form({
   const [written, setWritten] = useState(first);
   const [problems, setProblems] = useState<{ [name: string]: string }>({});
   const [whole, setWhole] = useState<string | null>(null);
+  const [line, setLine] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   function tell(found: { [name: string]: string }, all: string): void {
     setProblems(found);
     setWhole(all);
+    setLine(null);
     announce([all, ...Object.values(found)].join(" "));
     const name = asks.find((a) => found[a.field.name] !== undefined);
     if (!name) return;
@@ -233,6 +258,9 @@ export function Form({
       setWritten(first());
     } else if (typeof refused === "string") {
       tell({}, refused);
+    } else if (refused.is === "failed") {
+      tell({}, speech.say(refused.why));
+      setLine(refused.line);
     } else {
       const at = asks.find(
         ({ field }) =>
@@ -265,7 +293,7 @@ export function Form({
           }}
         />
       ))}
-      {whole === null ? null : <p className="wrong whole">{whole}</p>}
+      {whole === null ? null : <Wrong why={whole} line={line} />}
       <p className="actions">
         <button type="submit" aria-disabled={busy}>
           {button}

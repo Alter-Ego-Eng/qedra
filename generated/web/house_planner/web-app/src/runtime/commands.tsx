@@ -69,6 +69,7 @@ export function useCommand(): (
           return null;
         }
         case "refused":
+        case "failed":
           return outcome;
         case "outdated":
           overtaken();
@@ -78,8 +79,6 @@ export function useCommand(): (
           return null;
         case "dropped":
           return null;
-        case "failed":
-          return speech.say(outcome.why);
       }
     },
     [
@@ -267,8 +266,7 @@ export function WordsFormPart({
       undefined,
       document.outdatedStatus,
     );
-    if (outcome.is === "refused") return outcome;
-    if (outcome.is === "failed") return speech.say(outcome.why);
+    if (outcome.is === "refused" || outcome.is === "failed") return outcome;
     if (outcome.is === "signedOut") happen("");
     if (outcome.is === "outdated") {
       overtaken();

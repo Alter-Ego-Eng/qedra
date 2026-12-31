@@ -15,6 +15,7 @@ const ENGLISH: PageWords = {
   failed: "The service did not answer as it should.",
   unreachable: "The service cannot be reached.",
   unexpected: "The service answered something that is not in its contract.",
+  report: "Please send this line to whoever runs {0}:",
   signedInAs: "Signed in as {0}",
   send: "Send",
   open: "Open {0}",

@@ -280,6 +280,8 @@ export interface PageWords {
   readonly failed: string;
   readonly unreachable: string;
   readonly unexpected: string;
+  /** Before a line about the fault, to copy; `{0}` is the application. */
+  readonly report: string;
   readonly signedInAs: string;
   readonly send: string;
   readonly open: string;

@@ -593,12 +593,19 @@ test(
     });
     await page.getByRole("button", { name: "House by the lake" }).click();
     await expect(page.getByRole("alert")).toContainText("not in its contract");
+    // The operation and the place, to pass on; nothing of the answer.
+    const line = page.getByRole("alert").locator("code");
+    await expect(line).toHaveText(
+      /^OpenPlan answered out of its contract: PlanVersion: /,
+    );
+    await expect(line).not.toContainText("evil");
     await fine(page, "unexpected");
     house.instead.set("/plans/p1", { status: 500, body: "<b>stack</b>" });
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("alert")).toContainText(
       "did not answer as it should",
     );
+    await expect(line).toHaveCount(0);
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "House by the lake",

@@ -658,6 +658,17 @@ button.pick[aria-pressed="true"] {
   background: var(--color-card);
 }
 
+.report {
+  color: var(--color-quiet);
+  font-size: 0.875rem;
+}
+
+/* One click selects the line, to copy it. */
+.report code {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
 .stopped {
   display: grid;
   gap: var(--space-small);

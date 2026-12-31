@@ -16,7 +16,7 @@ import type {
   ResultList,
   VersionView,
 } from "./declare.ts";
-import { Form, LINE } from "./form.tsx";
+import { Form, LINE, Wrong } from "./form.tsx";
 import type { Outcome } from "./service.ts";
 import {
   type Selected,
@@ -61,7 +61,7 @@ export function Waiting({
     outcome.is === "refused" ? outcome.reason : speech.say(outcome.why);
   return (
     <div className="stopped" role="alert">
-      <p className="wrong whole">{why}</p>
+      <Wrong why={why} line={outcome.is === "failed" ? outcome.line : null} />
       <button type="button" onClick={again}>
         {speech.say("again")}
       </button>
