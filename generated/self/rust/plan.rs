@@ -20,6 +20,8 @@ pub const DECLARED: &[&str] = &[
     "Verification",
     "Unknown",
     "Fate",
+    "Standing",
+    "Difficulty",
     "Plan",
     "Obstacle",
     "PlannedPatch",
@@ -33,6 +35,8 @@ pub const DECLARED: &[&str] = &[
     "Origin",
     "Source",
     "StoredElement",
+    "Meeting",
+    "CalledRoute",
 ];
 
 /// Whether the change can be made. Whether it may be made is a decision of
@@ -247,6 +251,132 @@ impl Fate {
     }
 }
 
+/// What becomes of a route of a service, for a client written before the
+/// change.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Standing {
+    /// What it sends is accepted as before, and it is answered as before.
+    Served,
+    /// The route is there, and something it sends or reads is not as before.
+    Altered,
+    /// The same is found under another address.
+    Readdressed,
+    /// The route is not there any more.
+    Withheld,
+    /// The route is new.
+    Offered,
+}
+
+impl Standing {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 5] = [
+        Self::Served,
+        Self::Altered,
+        Self::Readdressed,
+        Self::Withheld,
+        Self::Offered,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Served => "Served",
+            Self::Altered => "Altered",
+            Self::Readdressed => "Readdressed",
+            Self::Withheld => "Withheld",
+            Self::Offered => "Offered",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Served => "What it sends is accepted as before, and it is answered as before.",
+            Self::Altered => {
+                "The route is there, and something it sends or reads is not as before."
+            }
+            Self::Readdressed => "The same is found under another address.",
+            Self::Withheld => "The route is not there any more.",
+            Self::Offered => "The route is new.",
+        }
+    }
+}
+
+/// What an old client meets.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Difficulty {
+    /// A field is not there any more: sent, it is refused; read, it is
+    /// missing.
+    FieldGone,
+    /// A field that it does not send must be given.
+    FieldNeeded,
+    /// A field has another type.
+    TypeOther,
+    /// A value that was accepted is not one any more.
+    ValueRefused,
+    /// A value may be read that was not one before.
+    ValueUnheard,
+    /// Fewer values are accepted: a range, a length, a format, a count.
+    LimitsNarrower,
+    /// A field that always had a value may have none.
+    MayBeNull,
+    /// A rule is new, or another one: a change may break it.
+    RuleOther,
+    /// An event, or a query, has another condition.
+    ConditionOther,
+}
+
+impl Difficulty {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 9] = [
+        Self::FieldGone,
+        Self::FieldNeeded,
+        Self::TypeOther,
+        Self::ValueRefused,
+        Self::ValueUnheard,
+        Self::LimitsNarrower,
+        Self::MayBeNull,
+        Self::RuleOther,
+        Self::ConditionOther,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::FieldGone => "FieldGone",
+            Self::FieldNeeded => "FieldNeeded",
+            Self::TypeOther => "TypeOther",
+            Self::ValueRefused => "ValueRefused",
+            Self::ValueUnheard => "ValueUnheard",
+            Self::LimitsNarrower => "LimitsNarrower",
+            Self::MayBeNull => "MayBeNull",
+            Self::RuleOther => "RuleOther",
+            Self::ConditionOther => "ConditionOther",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::FieldGone => {
+                "A field is not there any more: sent, it is refused; read, it is\nmissing."
+            }
+            Self::FieldNeeded => "A field that it does not send must be given.",
+            Self::TypeOther => "A field has another type.",
+            Self::ValueRefused => "A value that was accepted is not one any more.",
+            Self::ValueUnheard => "A value may be read that was not one before.",
+            Self::LimitsNarrower => {
+                "Fewer values are accepted: a range, a length, a format, a count."
+            }
+            Self::MayBeNull => "A field that always had a value may have none.",
+            Self::RuleOther => "A rule is new, or another one: a change may break it.",
+            Self::ConditionOther => "An event, or a query, has another condition.",
+        }
+    }
+}
+
 /// What a change will do on a project as it stands.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -361,6 +491,9 @@ pub struct PlannedProfile {
     pub earlier_refusal: Option<String>,
     /// Every file that is not already as it will be, and no other.
     pub files: Vec<PlannedFile>,
+    /// What old clients of the service meet, in the order of the routes;
+    /// empty for a profile without a service.
+    pub routes: Vec<CalledRoute>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -452,4 +585,30 @@ pub struct StoredElement {
     pub old: Option<String>,
     /// What is allowed now.
     pub new: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Meeting {
+    pub difficulty: Difficulty,
+    /// The field, the value, the rule or the event.
+    pub about: String,
+    pub old: Option<String>,
+    pub new: Option<String>,
+}
+
+/// A route of the API of a generated service.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CalledRoute {
+    pub method: String,
+    /// As it was before the change; of a new one, as it is.
+    pub path: String,
+    /// Its new address, when it has another one.
+    pub now: Option<String>,
+    pub standing: Standing,
+    /// What may be refused of what it sends.
+    pub sending: Vec<Meeting>,
+    /// What is not as before in what it reads.
+    pub reading: Vec<Meeting>,
 }

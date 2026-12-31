@@ -9,7 +9,7 @@ use qed_model::tuml;
 
 use crate::mermaid;
 
-fn sql(t: &SqlType) -> &'static str {
+pub(crate) fn sql(t: &SqlType) -> &'static str {
     match t {
         SqlType::Uuid => "uuid",
         SqlType::Text => "text",
@@ -22,7 +22,7 @@ fn sql(t: &SqlType) -> &'static str {
     }
 }
 
-fn method(m: &HttpMethod) -> &'static str {
+pub(crate) fn method(m: &HttpMethod) -> &'static str {
     match m {
         HttpMethod::Get => "GET",
         HttpMethod::Post => "POST",

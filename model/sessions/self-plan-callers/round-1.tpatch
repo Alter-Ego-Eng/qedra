@@ -1,0 +1,63 @@
+Patch for Plan, version 1.
+
+Add:
+  A Standing is one of:
+  > What becomes of a route of a service, for a client written before the
+  > change.
+    - Served
+      > What it sends is accepted as before, and it is answered as before.
+    - Altered
+      > The route is there, and something it sends or reads is not as before.
+    - Readdressed
+      > The same is found under another address.
+    - Withheld
+      > The route is not there any more.
+    - Offered
+      > The route is new.
+
+  A Difficulty is one of:
+  > What an old client meets.
+    - FieldGone
+      > A field is not there any more: sent, it is refused; read, it is
+      > missing.
+    - FieldNeeded
+      > A field that it does not send must be given.
+    - TypeOther
+      > A field has another type.
+    - ValueRefused
+      > A value that was accepted is not one any more.
+    - ValueUnheard
+      > A value may be read that was not one before.
+    - LimitsNarrower
+      > Fewer values are accepted: a range, a length, a format, a count.
+    - MayBeNull
+      > A field that always had a value may have none.
+    - RuleOther
+      > A rule is new, or another one: a change may break it.
+    - ConditionOther
+      > An event, or a query, has another condition.
+
+  A Meeting has:
+    - difficulty: Difficulty
+    - about: text
+      > The field, the value, the rule or the event.
+    - old: optional text
+    - new: optional text
+
+  A CalledRoute has:
+  > A route of the API of a generated service.
+    - method: text
+    - path: text
+      > As it was before the change; of a new one, as it is.
+    - now: optional text
+      > Its new address, when it has another one.
+    - standing: Standing
+    - sending: list of Meeting
+      > What may be refused of what it sends.
+    - reading: list of Meeting
+      > What is not as before in what it reads.
+
+  A PlannedProfile has:
+    - routes: list of CalledRoute
+      > What old clients of the service meet, in the order of the routes;
+      > empty for a profile without a service.

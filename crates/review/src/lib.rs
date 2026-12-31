@@ -4,6 +4,7 @@
 //! Everything here is a deterministic function of the IR. The projections are
 //! read-only: they never feed back into the model.
 
+pub mod callers;
 pub mod changes;
 mod data;
 pub mod diff;

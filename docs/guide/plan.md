@@ -242,12 +242,31 @@ what is stored of it (`stored` in the JSON, `Stored data` in the lists), those t
 It is found in the two models alone. For a `Doubtful` one, whether a value is refused depends on the data, which
 qed does not see. A migration is not written yet (step 64c).
 
+## Clients written before
+
+For a profile that generates a service, the plan compares its API before and after, route by route
+(`routes` of the profile in the JSON, `Clients written before` in the lists). A route is `Served` as before,
+`Altered`, `Readdressed` (the same under a new address, after a new name), `Withheld` or `Offered` (new):
+
+```text
+Clients written before:
+- POST /api/sales: there, and not as before; sending: fewer values of total are accepted (from 0 to 100
+becomes from 0 to 50); sending: the field rate must be given
+- GET /api/sales/{id}: there, and not as before; reading: the field note is not there any more
+```
+
+It follows what the service does: a field that it does not know is refused, one without an initial value
+must be given to create an object, and the state of an object is only read. So a narrower range concerns
+who sends, and a new value of an enumeration who reads. Not found: a rule of another class that reads this
+one, the queries that answer with one value and not with objects, and interfaces that are no HTTP API (a C
+header, a WIT world), which are in the list of generated files as interfaces.
+
 ## Compared with Terraform
 
 | Terraform | Here |
 | --- | --- |
 | The plan compares the configuration with what is deployed | It compares with the models and the files of the project. What really runs, and which version, qed does not read yet (step 64d) |
-| It says what happens to each resource: created, changed in place, replaced, destroyed | It says it of each generated file. Of each stored element it says what becomes of it. What an old client can still send, is step 64b |
+| It says what happens to each resource: created, changed in place, replaced, destroyed | It says it of each generated file. Of each stored element it says what becomes of it, and of each route of a service what an old client meets |
 | `apply` changes the infrastructure | `apply` writes models and generated files. Migrations of stored data, and how to go back, are step 64c; deploying is not done by a plan |
 | A saved plan is applied as it is, and refused when the state has moved on | The same. The file is computed again rather than trusted |
 | Changes outside Terraform are found (drift) | Edits of generated files are found, and nothing outside the project |

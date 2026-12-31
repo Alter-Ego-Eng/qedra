@@ -469,3 +469,57 @@ fn a_plan_says_what_becomes_of_each_stored_element() {
         assert!(report.contains(line), "{line}\n{report}");
     }
 }
+
+#[test]
+fn a_plan_says_what_an_old_client_of_the_service_meets() {
+    use qed_model::plan::Standing;
+    let model = "Model Till, version 1.\n\nA Sale has:\n  - total: integer from 0 to 100\n  - note: optional text of at most 40 characters\n";
+    let new = "Model Till, version 1.\n\nA Sale has:\n  - total: integer from 0 to 50\n  - rate: integer from 1 to 9\n";
+    let ws = Workspace::new([("m.tuml", model)]);
+    let around = Around {
+        holds: &|_| None,
+        judge: &|_| Ok(None),
+    };
+    let gate = Says("[]".into());
+    let lexicon = Lexicon::load();
+    let tools = Tools {
+        gate: Some(&gate),
+        lexicon: &lexicon,
+        generic_hints: false,
+        programs: None,
+    };
+    let target = |name: &str| {
+        let text = std::fs::read_to_string(format!("{ROOT}/profiles/{name}.toml")).unwrap();
+        Target {
+            called: name.into(),
+            profile: qed_mda::Profile::parse(&text).unwrap(),
+            text,
+            named: true,
+        }
+    };
+    let targets = [target("local"), target("embedded")];
+    let to = To::State(new, &[]);
+    let p = planning::plan(&ws, "m.tuml", to, false, &targets, &around, &tools)
+        .unwrap()
+        .plan;
+    let routes = &p.profiles[0].routes;
+    let one = |m: &str, path: &str| {
+        let mut all = routes.iter().filter(|r| r.method == m && r.path == path);
+        all.next().unwrap().standing.clone()
+    };
+    assert_eq!(one("GET", "/health"), Standing::Served);
+    assert_eq!(one("DELETE", "/api/sales/{id}"), Standing::Served);
+    assert_eq!(one("POST", "/api/sales"), Standing::Altered);
+    // A profile without a service has none.
+    assert!(p.profiles[1].routes.is_empty());
+    let report = summary::report(&p).unwrap();
+    for line in [
+        "Clients written before:",
+        "- POST /api/sales: there, and not as before; sending: fewer values of total are accepted (from 0 to 100 becomes from 0 to 50); sending: the field note is not there any more; sending: the field rate must be given; reading: the field note is not there any more",
+        "- GET /api/sales/{id}: there, and not as before; reading: the field note is not there any more",
+    ] {
+        assert!(report.contains(line), "{line}\n{report}");
+    }
+    assert!(!report.contains("/health"), "{report}");
+    summary::markdown(&p).unwrap();
+}

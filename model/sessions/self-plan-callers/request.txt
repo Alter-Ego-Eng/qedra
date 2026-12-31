@@ -1,0 +1,1 @@
+Say for each route of a generated service what a client written for the model before can still send and read (step 64b).

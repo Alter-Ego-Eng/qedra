@@ -241,7 +241,7 @@ fn of_attribute(a: &Attribute, b: &Attribute) -> Fate {
 }
 
 /// Whether a value that was allowed may not be.
-fn narrower(a: Option<&Range>, b: Option<&Range>) -> bool {
+pub(crate) fn narrower(a: Option<&Range>, b: Option<&Range>) -> bool {
     let (a, b) = match (a, b) {
         (_, None) => return false,
         (None, Some(_)) => return true,

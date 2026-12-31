@@ -30,6 +30,51 @@
         }
       ]
     },
+    "CalledRoute": {
+      "additionalProperties": false,
+      "description": "A route of the API of a generated service.",
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "now": {
+          "description": "Its new address, when it has another one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "As it was before the change; of a new one, as it is.",
+          "type": "string"
+        },
+        "reading": {
+          "description": "What is not as before in what it reads.",
+          "items": {
+            "$ref": "#/$defs/Meeting"
+          },
+          "type": "array"
+        },
+        "sending": {
+          "description": "What may be refused of what it sends.",
+          "items": {
+            "$ref": "#/$defs/Meeting"
+          },
+          "type": "array"
+        },
+        "standing": {
+          "$ref": "#/$defs/Standing"
+        }
+      },
+      "required": [
+        "method",
+        "path",
+        "standing",
+        "sending",
+        "reading"
+      ],
+      "type": "object"
+    },
     "Change": {
       "additionalProperties": false,
       "description": "What happens to one element.",
@@ -353,6 +398,56 @@
         "name"
       ],
       "type": "object"
+    },
+    "Difficulty": {
+      "description": "What an old client meets.",
+      "oneOf": [
+        {
+          "const": "FieldGone",
+          "description": "A field is not there any more: sent, it is refused; read, it is\nmissing.",
+          "type": "string"
+        },
+        {
+          "const": "FieldNeeded",
+          "description": "A field that it does not send must be given.",
+          "type": "string"
+        },
+        {
+          "const": "TypeOther",
+          "description": "A field has another type.",
+          "type": "string"
+        },
+        {
+          "const": "ValueRefused",
+          "description": "A value that was accepted is not one any more.",
+          "type": "string"
+        },
+        {
+          "const": "ValueUnheard",
+          "description": "A value may be read that was not one before.",
+          "type": "string"
+        },
+        {
+          "const": "LimitsNarrower",
+          "description": "Fewer values are accepted: a range, a length, a format, a count.",
+          "type": "string"
+        },
+        {
+          "const": "MayBeNull",
+          "description": "A field that always had a value may have none.",
+          "type": "string"
+        },
+        {
+          "const": "RuleOther",
+          "description": "A rule is new, or another one: a change may break it.",
+          "type": "string"
+        },
+        {
+          "const": "ConditionOther",
+          "description": "An event, or a query, has another condition.",
+          "type": "string"
+        }
+      ]
     },
     "Edit": {
       "additionalProperties": false,
@@ -741,6 +836,35 @@
       ],
       "type": "object"
     },
+    "Meeting": {
+      "additionalProperties": false,
+      "properties": {
+        "about": {
+          "description": "The field, the value, the rule or the event.",
+          "type": "string"
+        },
+        "difficulty": {
+          "$ref": "#/$defs/Difficulty"
+        },
+        "new": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "difficulty",
+        "about"
+      ],
+      "type": "object"
+    },
     "Obstacle": {
       "additionalProperties": false,
       "properties": {
@@ -965,11 +1089,19 @@
             "string",
             "null"
           ]
+        },
+        "routes": {
+          "description": "What old clients of the service meet, in the order of the routes;\nempty for a profile without a service.",
+          "items": {
+            "$ref": "#/$defs/CalledRoute"
+          },
+          "type": "array"
         }
       },
       "required": [
         "name",
-        "files"
+        "files",
+        "routes"
       ],
       "type": "object"
     },
@@ -1176,6 +1308,36 @@
         {
           "const": "Resources",
           "description": "Targets of fixed size need more memory.",
+          "type": "string"
+        }
+      ]
+    },
+    "Standing": {
+      "description": "What becomes of a route of a service, for a client written before the\nchange.",
+      "oneOf": [
+        {
+          "const": "Served",
+          "description": "What it sends is accepted as before, and it is answered as before.",
+          "type": "string"
+        },
+        {
+          "const": "Altered",
+          "description": "The route is there, and something it sends or reads is not as before.",
+          "type": "string"
+        },
+        {
+          "const": "Readdressed",
+          "description": "The same is found under another address.",
+          "type": "string"
+        },
+        {
+          "const": "Withheld",
+          "description": "The route is not there any more.",
+          "type": "string"
+        },
+        {
+          "const": "Offered",
+          "description": "The route is new.",
           "type": "string"
         }
       ]

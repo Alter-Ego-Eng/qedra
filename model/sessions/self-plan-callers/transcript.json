@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-plan-callers/before.tuml",
+  "change": "Say for each route of a generated service what a client written for the model before can still send and read (step 64b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Plan, version 1.\n\nAdd:\n  A Standing is one of:\n  > What becomes of a route of a service, for a client written before the\n  > change.\n    - Served\n      > What it sends is accepted as before, and it is answered as before.\n    - Altered\n      > The route is there, and something it sends or reads is not as before.\n    - Readdressed\n      > The same is found under another address.\n    - Withheld\n      > The route is not there any more.\n    - Offered\n      > The route is new.\n\n  A Difficulty is one of:\n  > What an old client meets.\n    - FieldGone\n      > A field is not there any more: sent, it is refused; read, it is\n      > missing.\n    - FieldNeeded\n      > A field that it does not send must be given.\n    - TypeOther\n      > A field has another type.\n    - ValueRefused\n      > A value that was accepted is not one any more.\n    - ValueUnheard\n      > A value may be read that was not one before.\n    - LimitsNarrower\n      > Fewer values are accepted: a range, a length, a format, a count.\n    - MayBeNull\n      > A field that always had a value may have none.\n    - RuleOther\n      > A rule is new, or another one: a change may break it.\n    - ConditionOther\n      > An event, or a query, has another condition.\n\n  A Meeting has:\n    - difficulty: Difficulty\n    - about: text\n      > The field, the value, the rule or the event.\n    - old: optional text\n    - new: optional text\n\n  A CalledRoute has:\n  > A route of the API of a generated service.\n    - method: text\n    - path: text\n      > As it was before the change; of a new one, as it is.\n    - now: optional text\n      > Its new address, when it has another one.\n    - standing: Standing\n    - sending: list of Meeting\n      > What may be refused of what it sends.\n    - reading: list of Meeting\n      > What is not as before in what it reads.\n\n  A PlannedProfile has:\n    - routes: list of CalledRoute\n      > What old clients of the service meet, in the order of the routes;\n      > empty for a profile without a service.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

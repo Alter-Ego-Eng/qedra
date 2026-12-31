@@ -10,11 +10,13 @@ use qed_model::ir::Model;
 use qed_model::library::{Alteration, Change, Correction, ElementKind, Problem, Severity, Stake};
 use qed_model::ownership::Enforcement;
 use qed_model::plan::{
-    Check, Obstacle, Origin, Plan, PlannedChange, PlannedFile, PlannedModel, PlannedPatch,
-    PlannedProfile, Relocation, Ruling, Source, TouchedRequirement, Unknown, Verification,
+    CalledRoute, Check, Obstacle, Origin, Plan, PlannedChange, PlannedFile, PlannedModel,
+    PlannedPatch, PlannedProfile, Relocation, Ruling, Source, TouchedRequirement, Unknown,
+    Verification,
 };
 use qed_model::tuml::{self, original, patch_json};
 use qed_model::{canonical, lowering, rules};
+use qed_review::callers::{self, Platforms};
 use qed_review::risk;
 
 use crate::applying::{self, Moved, Notes, Options};
@@ -629,6 +631,10 @@ fn generated(
             refusal: new.refusal.clone(),
             earlier_refusal: old.refusal.clone(),
             files: Vec::new(),
+            routes: match there && new.refusal.is_none() && old.refusal.is_none() {
+                true => routes((before, after), &plan.file, p)?,
+                false => Vec::new(),
+            },
         };
         for (path, holds) in now {
             let digest = holds.as_ref().map(|b| sha256::hex(b));
@@ -665,6 +671,31 @@ fn generated(
     }
     plan.origin.files = sha256::hex(held.as_bytes());
     Ok(())
+}
+
+/// What old clients of the service meet, for a profile that generates one.
+fn routes(
+    (before, after): (&Workspace, &Workspace),
+    file: &str,
+    p: &Profile,
+) -> Result<Vec<CalledRoute>> {
+    if !p.cartridges.iter().any(|c| c == "rust-axum") {
+        return Ok(Vec::new());
+    }
+    let flat = |ws: &Workspace| -> Result<Model> {
+        let used = ws.used(file, &ws.text(file)?)?;
+        let whole = tuml::workspace::compose(&ws.model(file)?, &used);
+        Ok(lowering::lower(&whole))
+    };
+    let (old, new) = (flat(before)?, flat(after)?);
+    let comparison = qed_review::compare(&old, &new).map_err(Error::unread)?;
+    let on = |m: &Model| qed_mda::lower(m, p).map_err(|e| Error::Fault(e.to_string()));
+    let platforms = Platforms {
+        was: &on(&old)?,
+        followed: &on(&comparison.followed)?,
+        will: &on(&new)?,
+    };
+    Ok(callers::routes(&comparison, platforms))
 }
 
 /// The tests and proofs of the files that change.

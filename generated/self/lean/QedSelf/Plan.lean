@@ -227,6 +227,134 @@ def Fate.description : Fate → _root_.String
   | .Unfilled => "What is stored has no value for it, and needs one."
   | .Dropped => "What is stored of it is lost."
 
+/-- What becomes of a route of a service, for a client written before the
+  change. -/
+inductive Standing where
+  /-- What it sends is accepted as before, and it is answered as before. -/
+  | Served
+  /-- The route is there, and something it sends or reads is not as before. -/
+  | Altered
+  /-- The same is found under another address. -/
+  | Readdressed
+  /-- The route is not there any more. -/
+  | Withheld
+  /-- The route is new. -/
+  | Offered
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Standing where
+  toJson
+    | .Served => .str "Served"
+    | .Altered => .str "Altered"
+    | .Readdressed => .str "Readdressed"
+    | .Withheld => .str "Withheld"
+    | .Offered => .str "Offered"
+
+instance : FromJson Standing where
+  fromJson?
+    | .str "Served" => .ok .Served
+    | .str "Altered" => .ok .Altered
+    | .str "Readdressed" => .ok .Readdressed
+    | .str "Withheld" => .ok .Withheld
+    | .str "Offered" => .ok .Offered
+    | _ => .error "expected a Standing"
+
+/-- Every value, in the order of the model. -/
+def Standing.all : _root_.List Standing :=
+  [.Served, .Altered, .Readdressed, .Withheld, .Offered]
+
+/-- The value's name in the model. -/
+def Standing.name : Standing → _root_.String
+  | .Served => "Served"
+  | .Altered => "Altered"
+  | .Readdressed => "Readdressed"
+  | .Withheld => "Withheld"
+  | .Offered => "Offered"
+
+/-- The value's description in the model (empty if it has none). -/
+def Standing.description : Standing → _root_.String
+  | .Served => "What it sends is accepted as before, and it is answered as before."
+  | .Altered => "The route is there, and something it sends or reads is not as before."
+  | .Readdressed => "The same is found under another address."
+  | .Withheld => "The route is not there any more."
+  | .Offered => "The route is new."
+
+/-- What an old client meets. -/
+inductive Difficulty where
+  /-- A field is not there any more: sent, it is refused; read, it is
+    missing. -/
+  | FieldGone
+  /-- A field that it does not send must be given. -/
+  | FieldNeeded
+  /-- A field has another type. -/
+  | TypeOther
+  /-- A value that was accepted is not one any more. -/
+  | ValueRefused
+  /-- A value may be read that was not one before. -/
+  | ValueUnheard
+  /-- Fewer values are accepted: a range, a length, a format, a count. -/
+  | LimitsNarrower
+  /-- A field that always had a value may have none. -/
+  | MayBeNull
+  /-- A rule is new, or another one: a change may break it. -/
+  | RuleOther
+  /-- An event, or a query, has another condition. -/
+  | ConditionOther
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Difficulty where
+  toJson
+    | .FieldGone => .str "FieldGone"
+    | .FieldNeeded => .str "FieldNeeded"
+    | .TypeOther => .str "TypeOther"
+    | .ValueRefused => .str "ValueRefused"
+    | .ValueUnheard => .str "ValueUnheard"
+    | .LimitsNarrower => .str "LimitsNarrower"
+    | .MayBeNull => .str "MayBeNull"
+    | .RuleOther => .str "RuleOther"
+    | .ConditionOther => .str "ConditionOther"
+
+instance : FromJson Difficulty where
+  fromJson?
+    | .str "FieldGone" => .ok .FieldGone
+    | .str "FieldNeeded" => .ok .FieldNeeded
+    | .str "TypeOther" => .ok .TypeOther
+    | .str "ValueRefused" => .ok .ValueRefused
+    | .str "ValueUnheard" => .ok .ValueUnheard
+    | .str "LimitsNarrower" => .ok .LimitsNarrower
+    | .str "MayBeNull" => .ok .MayBeNull
+    | .str "RuleOther" => .ok .RuleOther
+    | .str "ConditionOther" => .ok .ConditionOther
+    | _ => .error "expected a Difficulty"
+
+/-- Every value, in the order of the model. -/
+def Difficulty.all : _root_.List Difficulty :=
+  [.FieldGone, .FieldNeeded, .TypeOther, .ValueRefused, .ValueUnheard, .LimitsNarrower, .MayBeNull, .RuleOther, .ConditionOther]
+
+/-- The value's name in the model. -/
+def Difficulty.name : Difficulty → _root_.String
+  | .FieldGone => "FieldGone"
+  | .FieldNeeded => "FieldNeeded"
+  | .TypeOther => "TypeOther"
+  | .ValueRefused => "ValueRefused"
+  | .ValueUnheard => "ValueUnheard"
+  | .LimitsNarrower => "LimitsNarrower"
+  | .MayBeNull => "MayBeNull"
+  | .RuleOther => "RuleOther"
+  | .ConditionOther => "ConditionOther"
+
+/-- The value's description in the model (empty if it has none). -/
+def Difficulty.description : Difficulty → _root_.String
+  | .FieldGone => "A field is not there any more: sent, it is refused; read, it is\nmissing."
+  | .FieldNeeded => "A field that it does not send must be given."
+  | .TypeOther => "A field has another type."
+  | .ValueRefused => "A value that was accepted is not one any more."
+  | .ValueUnheard => "A value may be read that was not one before."
+  | .LimitsNarrower => "Fewer values are accepted: a range, a length, a format, a count."
+  | .MayBeNull => "A field that always had a value may have none."
+  | .RuleOther => "A rule is new, or another one: a change may break it."
+  | .ConditionOther => "An event, or a query, has another condition."
+
 structure Obstacle where
   problem : Problem
   /-- What the rule asks for, in the words of the catalogue of rules. -/
@@ -369,6 +497,62 @@ instance : FromJson PlannedFile where
       follows := (← j.getWith fromJson? "follows"),
       digest := (← j.getWith (Json.toOption fromJson?) "digest") }
 
+structure Meeting where
+  difficulty : Difficulty
+  /-- The field, the value, the rule or the event. -/
+  about : String
+  old : Option String
+  new : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Meeting where
+  toJson x := .obj #[
+    ("difficulty", toJson x.difficulty),
+    ("about", toJson x.about),
+    ("old", (Json.ofOption toJson) x.old),
+    ("new", (Json.ofOption toJson) x.new)]
+
+instance : FromJson Meeting where
+  fromJson? j := do
+    return {
+      difficulty := (← j.getWith fromJson? "difficulty"),
+      about := (← j.getWith fromJson? "about"),
+      old := (← j.getWith (Json.toOption fromJson?) "old"),
+      new := (← j.getWith (Json.toOption fromJson?) "new") }
+
+/-- A route of the API of a generated service. -/
+structure CalledRoute where
+  method : String
+  /-- As it was before the change; of a new one, as it is. -/
+  path : String
+  /-- Its new address, when it has another one. -/
+  now : Option String
+  standing : Standing
+  /-- What may be refused of what it sends. -/
+  sending : Array Meeting
+  /-- What is not as before in what it reads. -/
+  reading : Array Meeting
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson CalledRoute where
+  toJson x := .obj #[
+    ("method", toJson x.method),
+    ("path", toJson x.path),
+    ("now", (Json.ofOption toJson) x.now),
+    ("standing", toJson x.standing),
+    ("sending", (Json.ofArray toJson) x.sending),
+    ("reading", (Json.ofArray toJson) x.reading)]
+
+instance : FromJson CalledRoute where
+  fromJson? j := do
+    return {
+      method := (← j.getWith fromJson? "method"),
+      path := (← j.getWith fromJson? "path"),
+      now := (← j.getWith (Json.toOption fromJson?) "now"),
+      standing := (← j.getWith fromJson? "standing"),
+      sending := (← j.getWith (Json.toArray fromJson?) "sending"),
+      reading := (← j.getWith (Json.toArray fromJson?) "reading") }
+
 /-- What generating the code of a target again writes. Everything is
   generated in memory and compared with the files that are there. -/
 structure PlannedProfile where
@@ -382,6 +566,9 @@ structure PlannedProfile where
   earlierRefusal : Option String
   /-- Every file that is not already as it will be, and no other. -/
   files : Array PlannedFile
+  /-- What old clients of the service meet, in the order of the routes;
+    empty for a profile without a service. -/
+  routes : Array CalledRoute
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PlannedProfile where
@@ -390,7 +577,8 @@ instance : ToJson PlannedProfile where
     ("directory", (Json.ofOption toJson) x.directory),
     ("refusal", (Json.ofOption toJson) x.refusal),
     ("earlierRefusal", (Json.ofOption toJson) x.earlierRefusal),
-    ("files", (Json.ofArray toJson) x.files)]
+    ("files", (Json.ofArray toJson) x.files),
+    ("routes", (Json.ofArray toJson) x.routes)]
 
 instance : FromJson PlannedProfile where
   fromJson? j := do
@@ -399,7 +587,8 @@ instance : FromJson PlannedProfile where
       directory := (← j.getWith (Json.toOption fromJson?) "directory"),
       refusal := (← j.getWith (Json.toOption fromJson?) "refusal"),
       earlierRefusal := (← j.getWith (Json.toOption fromJson?) "earlierRefusal"),
-      files := (← j.getWith (Json.toArray fromJson?) "files") }
+      files := (← j.getWith (Json.toArray fromJson?) "files"),
+      routes := (← j.getWith (Json.toArray fromJson?) "routes") }
 
 /-- A requirement that the change concerns: what gave evidence for it was
   made for another model. -/
