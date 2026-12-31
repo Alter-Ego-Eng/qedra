@@ -1,0 +1,1 @@
+- **Testing:** the `coverage` job also runs the gates that only run qed (`scripts/check-qed-gates.sh`: formats, grammars, generated documents, the architecture baseline) on the instrumented `qed`, so the commands they call count as reached (`crates/harness` 65.9% to 71.4%).

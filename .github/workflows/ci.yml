@@ -230,6 +230,10 @@ jobs:
           source <(cargo llvm-cov show-env --export-prefix)
           export LLVM_PROFILE_FILE="$PWD/target/llvm-cov-target/qedra-%p-%32m.profraw"
           QED_AGREE_SKIP_MEANING=1 QED="$PWD/target/llvm-cov-target/debug/qed" scripts/check-agreement.sh
+      - name: The gates that only run qed, on the instrumented qed
+        run: |
+          export LLVM_PROFILE_FILE="$PWD/target/llvm-cov-target/qedra-%p-%32m.profraw"
+          QED="$PWD/target/llvm-cov-target/debug/qed" scripts/check-qed-gates.sh
       - name: The figures of both
         run: >
           cargo llvm-cov report --json --summary-only
