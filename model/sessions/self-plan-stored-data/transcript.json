@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-plan-stored-data/before.tuml",
+  "change": "Say for each stored element what becomes of its data: created, kept, converted, perhaps not fitting, without a value, or dropped (step 64b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Plan, version 1.\n\nAdd:\n  A Fate is one of:\n  > What becomes of what is stored of an element when the change is made. It\n  > is computed from the two models, whatever the data is.\n    - Created\n      > Nothing is stored of it yet, and what is stored needs nothing.\n    - Kept\n      > What is stored stays as it is, and is allowed.\n    - Relabelled\n      > What is stored stays as it is, under another name.\n    - Transformed\n      > What is stored must be written in another way.\n    - Doubtful\n      > What is stored stays if it is allowed now; a value may not be.\n    - Unfilled\n      > What is stored has no value for it, and needs one.\n    - Dropped\n      > What is stored of it is lost.\n\n  A StoredElement has:\n  > A class, an attribute, a state or a reference that is stored, before the\n  > change or after it.\n    - name: text\n      > Its name before the change; of a new one, its name.\n    - owner: optional text\n      > The class it is a part of; none for a class.\n    - kind: ElementKind\n    - now: optional text\n      > Its new name, when it has another one.\n    - fate: Fate\n    - old: optional text\n      > What was allowed, when that differs: a type, a range, a length.\n    - new: optional text\n      > What is allowed now.\n\n  A Plan has:\n    - stored: list of StoredElement\n      > What becomes of what is stored, those that lose most first; what is\n      > kept as it is, too. Empty when nothing is stored.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

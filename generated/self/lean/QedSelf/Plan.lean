@@ -163,6 +163,70 @@ def Unknown.description : Unknown → _root_.String
   | .Evidence => "Whether the tests and the proofs to run again will pass."
   | .Files => "What generated files become: there are none in the project, or no\nprofile was named."
 
+/-- What becomes of what is stored of an element when the change is made. It
+  is computed from the two models, whatever the data is. -/
+inductive Fate where
+  /-- Nothing is stored of it yet, and what is stored needs nothing. -/
+  | Created
+  /-- What is stored stays as it is, and is allowed. -/
+  | Kept
+  /-- What is stored stays as it is, under another name. -/
+  | Relabelled
+  /-- What is stored must be written in another way. -/
+  | Transformed
+  /-- What is stored stays if it is allowed now; a value may not be. -/
+  | Doubtful
+  /-- What is stored has no value for it, and needs one. -/
+  | Unfilled
+  /-- What is stored of it is lost. -/
+  | Dropped
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Fate where
+  toJson
+    | .Created => .str "Created"
+    | .Kept => .str "Kept"
+    | .Relabelled => .str "Relabelled"
+    | .Transformed => .str "Transformed"
+    | .Doubtful => .str "Doubtful"
+    | .Unfilled => .str "Unfilled"
+    | .Dropped => .str "Dropped"
+
+instance : FromJson Fate where
+  fromJson?
+    | .str "Created" => .ok .Created
+    | .str "Kept" => .ok .Kept
+    | .str "Relabelled" => .ok .Relabelled
+    | .str "Transformed" => .ok .Transformed
+    | .str "Doubtful" => .ok .Doubtful
+    | .str "Unfilled" => .ok .Unfilled
+    | .str "Dropped" => .ok .Dropped
+    | _ => .error "expected a Fate"
+
+/-- Every value, in the order of the model. -/
+def Fate.all : _root_.List Fate :=
+  [.Created, .Kept, .Relabelled, .Transformed, .Doubtful, .Unfilled, .Dropped]
+
+/-- The value's name in the model. -/
+def Fate.name : Fate → _root_.String
+  | .Created => "Created"
+  | .Kept => "Kept"
+  | .Relabelled => "Relabelled"
+  | .Transformed => "Transformed"
+  | .Doubtful => "Doubtful"
+  | .Unfilled => "Unfilled"
+  | .Dropped => "Dropped"
+
+/-- The value's description in the model (empty if it has none). -/
+def Fate.description : Fate → _root_.String
+  | .Created => "Nothing is stored of it yet, and what is stored needs nothing."
+  | .Kept => "What is stored stays as it is, and is allowed."
+  | .Relabelled => "What is stored stays as it is, under another name."
+  | .Transformed => "What is stored must be written in another way."
+  | .Doubtful => "What is stored stays if it is allowed now; a value may not be."
+  | .Unfilled => "What is stored has no value for it, and needs one."
+  | .Dropped => "What is stored of it is lost."
+
 structure Obstacle where
   problem : Problem
   /-- What the rule asks for, in the words of the catalogue of rules. -/
@@ -441,6 +505,44 @@ instance : FromJson Origin where
       profiles := (← j.getWith (Json.toArray fromJson?) "profiles"),
       files := (← j.getWith fromJson? "files") }
 
+/-- A class, an attribute, a state or a reference that is stored, before the
+  change or after it. -/
+structure StoredElement where
+  /-- Its name before the change; of a new one, its name. -/
+  name : String
+  /-- The class it is a part of; none for a class. -/
+  owner : Option String
+  kind : ElementKind
+  /-- Its new name, when it has another one. -/
+  now : Option String
+  fate : Fate
+  /-- What was allowed, when that differs: a type, a range, a length. -/
+  old : Option String
+  /-- What is allowed now. -/
+  new : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson StoredElement where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("owner", (Json.ofOption toJson) x.owner),
+    ("kind", toJson x.kind),
+    ("now", (Json.ofOption toJson) x.now),
+    ("fate", toJson x.fate),
+    ("old", (Json.ofOption toJson) x.old),
+    ("new", (Json.ofOption toJson) x.new)]
+
+instance : FromJson StoredElement where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      owner := (← j.getWith (Json.toOption fromJson?) "owner"),
+      kind := (← j.getWith fromJson? "kind"),
+      now := (← j.getWith (Json.toOption fromJson?) "now"),
+      fate := (← j.getWith fromJson? "fate"),
+      old := (← j.getWith (Json.toOption fromJson?) "old"),
+      new := (← j.getWith (Json.toOption fromJson?) "new") }
+
 /-- What a change will do on a project as it stands. -/
 structure Plan where
   /-- `qed.plan.v1`. -/
@@ -485,6 +587,9 @@ structure Plan where
     profile that generates from its own models, as qed's own types are.
     Hazards to stored data are then counted in the summary, not told. -/
   stores : Bool
+  /-- What becomes of what is stored, those that lose most first; what is
+    kept as it is, too. Empty when nothing is stored. -/
+  stored : Array StoredElement
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Plan where
@@ -509,7 +614,8 @@ instance : ToJson Plan where
     ("policyProblems", (Json.ofArray toJson) x.policyProblems),
     ("unknown", (Json.ofArray toJson) x.unknown),
     ("origin", toJson x.origin),
-    ("stores", toJson x.stores)]
+    ("stores", toJson x.stores),
+    ("stored", (Json.ofArray toJson) x.stored)]
 
 instance : FromJson Plan where
   fromJson? j := do
@@ -534,6 +640,7 @@ instance : FromJson Plan where
       policyProblems := (← j.getWith (Json.toArray fromJson?) "policyProblems"),
       unknown := (← j.getWith (Json.toArray fromJson?) "unknown"),
       origin := (← j.getWith fromJson? "origin"),
-      stores := (← j.getWith fromJson? "stores") }
+      stores := (← j.getWith fromJson? "stores"),
+      stored := (← j.getWith (Json.toArray fromJson?) "stored") }
 
 end Qed.Plan

@@ -91,8 +91,8 @@ whether it is what somebody wanted is for whoever reads it.
 
 A change that hurts nobody is one sentence: `The gate accepts this change, which adds the class Lid.`
 
-Under the summary, everything it comes from: the problems, what to check first, every change, every
-generated file, the approvals, the requirements, what to run again, what is not known, and what the plan
+Under the summary, everything it comes from: the problems, what to check first, every change, what becomes
+of [stored data](#stored-data), every generated file, the approvals, the requirements, what to run again, what is not known, and what the plan
 was made from. The end of those of the pump:
 
 ```text
@@ -224,12 +224,30 @@ On a public repository GitHub refuses `pull_request_target` unless the repositor
 annotation. The workflow must also be on the default branch: one on another branch is not run.
 Tried once on GitHub with such a policy (event restriction active, `pull_request_target` allowed): both recipes ran on a pull request, `qed plan` kept its one comment and `qed may` reported its status.
 
+## Stored data
+
+For each class, attribute, state, association end and value of an enumeration, the plan says what becomes of
+what is stored of it (`stored` in the JSON, `Stored data` in the lists), those that lose most first:
+
+| In the plan | In the list | When |
+| --- | --- | --- |
+| `Dropped` | lost | the element is gone |
+| `Unfilled` | stored objects need a value for it | a new attribute that must have a value, without an initial one, of a class that was there |
+| `Transformed` | must be converted | another type, unit or number of decimals; one value that becomes several; a secret, or one no more; a state that is gone or now holds others; a class of which another one, or none, is the kind |
+| `Doubtful` | kept where it is allowed now, and some may not be | a narrower range or length, a new format, fewer values, a value that must now be there, a value of an enumeration that is gone, a class with a new or changed rule |
+| `Relabelled` | kept, under another name | a new name, and nothing else that matters |
+| `Created` | new, and nothing stored needs it | a new class; a new attribute that is optional or has an initial value |
+| `Kept` | counted at the end | all that was allowed still is |
+
+It is found in the two models alone. For a `Doubtful` one, whether a value is refused depends on the data, which
+qed does not see. A migration is not written yet (step 64c).
+
 ## Compared with Terraform
 
 | Terraform | Here |
 | --- | --- |
 | The plan compares the configuration with what is deployed | It compares with the models and the files of the project. What really runs, and which version, qed does not read yet (step 64d) |
-| It says what happens to each resource: created, changed in place, replaced, destroyed | It says it of each generated file. Of stored data it only warns: that it is lost, must be converted, or may not fit. What happens to each stored element, and what an old client can still send, is step 64b |
+| It says what happens to each resource: created, changed in place, replaced, destroyed | It says it of each generated file. Of each stored element it says what becomes of it. What an old client can still send, is step 64b |
 | `apply` changes the infrastructure | `apply` writes models and generated files. Migrations of stored data, and how to go back, are step 64c; deploying is not done by a plan |
 | A saved plan is applied as it is, and refused when the state has moved on | The same. The file is computed again rather than trusted |
 | Changes outside Terraform are found (drift) | Edits of generated files are found, and nothing outside the project |

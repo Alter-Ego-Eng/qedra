@@ -3,7 +3,7 @@
 Asked by the maintainer on 2026-12-27: something like Terraform's *plan*, to see the impact of a
 patch before it is applied.
 
-**Status: 64a done (2026-12-28); 64e done for changes and hazards, open for approvals; the rest planned.**
+**Status: 64a done (2026-12-28); 64b done for stored data (2026-12-31), open for callers; 64e done for changes and hazards, open for approvals; the rest planned.**
 
 ## What there is
 
@@ -51,6 +51,11 @@ affected; it does not say what is kept, converted or lost.
 - **64b. Stored data and callers, precisely.** For each stored element: added, kept, converted
   (how), lost, or refused by data that may exist (a range narrowed). For each interface: what old
   clients can still send and read. The same for state that a device saved with older firmware.
+
+  **Done for stored data** (2026-12-31): each class, attribute, state, association end and value of an
+  enumeration has one fate in the plan (`Fate` in [`plan.tuml`](../../model/self/plan.tuml)), found by
+  `crates/review/src/stored.rs`; a test holds every hazard to stored data against it. Left: what old
+  clients can still send and read, and the state that a device saved with older firmware.
 - **64c. Migrations in the plan.** With step 40h: the migration and its reversal, and what
   cannot be reversed.
 - **64d. Against what runs.** Which version of a model is deployed, read from where it runs (a

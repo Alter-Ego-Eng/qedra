@@ -1,0 +1,1 @@
+Say for each stored element what becomes of its data: created, kept, converted, perhaps not fitting, without a value, or dropped (step 64b).

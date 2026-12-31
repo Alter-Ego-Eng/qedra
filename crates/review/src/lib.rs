@@ -17,6 +17,7 @@ pub mod page;
 mod platform;
 pub mod risk;
 mod stated;
+pub mod stored;
 mod telling;
 pub mod term;
 

@@ -19,6 +19,7 @@ pub const DECLARED: &[&str] = &[
     "Ruling",
     "Verification",
     "Unknown",
+    "Fate",
     "Plan",
     "Obstacle",
     "PlannedPatch",
@@ -31,6 +32,7 @@ pub const DECLARED: &[&str] = &[
     "Check",
     "Origin",
     "Source",
+    "StoredElement",
 ];
 
 /// Whether the change can be made. Whether it may be made is a decision of
@@ -185,6 +187,66 @@ impl Unknown {
     }
 }
 
+/// What becomes of what is stored of an element when the change is made. It
+/// is computed from the two models, whatever the data is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Fate {
+    /// Nothing is stored of it yet, and what is stored needs nothing.
+    Created,
+    /// What is stored stays as it is, and is allowed.
+    Kept,
+    /// What is stored stays as it is, under another name.
+    Relabelled,
+    /// What is stored must be written in another way.
+    Transformed,
+    /// What is stored stays if it is allowed now; a value may not be.
+    Doubtful,
+    /// What is stored has no value for it, and needs one.
+    Unfilled,
+    /// What is stored of it is lost.
+    Dropped,
+}
+
+impl Fate {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 7] = [
+        Self::Created,
+        Self::Kept,
+        Self::Relabelled,
+        Self::Transformed,
+        Self::Doubtful,
+        Self::Unfilled,
+        Self::Dropped,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Created => "Created",
+            Self::Kept => "Kept",
+            Self::Relabelled => "Relabelled",
+            Self::Transformed => "Transformed",
+            Self::Doubtful => "Doubtful",
+            Self::Unfilled => "Unfilled",
+            Self::Dropped => "Dropped",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Created => "Nothing is stored of it yet, and what is stored needs nothing.",
+            Self::Kept => "What is stored stays as it is, and is allowed.",
+            Self::Relabelled => "What is stored stays as it is, under another name.",
+            Self::Transformed => "What is stored must be written in another way.",
+            Self::Doubtful => "What is stored stays if it is allowed now; a value may not be.",
+            Self::Unfilled => "What is stored has no value for it, and needs one.",
+            Self::Dropped => "What is stored of it is lost.",
+        }
+    }
+}
+
 /// What a change will do on a project as it stands.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -231,6 +293,9 @@ pub struct Plan {
     /// profile that generates from its own models, as qed's own types are.
     /// Hazards to stored data are then counted in the summary, not told.
     pub stores: bool,
+    /// What becomes of what is stored, those that lose most first; what is
+    /// kept as it is, too. Empty when nothing is stored.
+    pub stored: Vec<StoredElement>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -368,4 +433,23 @@ pub struct Source {
     pub name: String,
     /// The SHA-256 of its text; none: it was not there.
     pub digest: Option<String>,
+}
+
+/// A class, an attribute, a state or a reference that is stored, before the
+/// change or after it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StoredElement {
+    /// Its name before the change; of a new one, its name.
+    pub name: String,
+    /// The class it is a part of; none for a class.
+    pub owner: Option<String>,
+    pub kind: ElementKind,
+    /// Its new name, when it has another one.
+    pub now: Option<String>,
+    pub fate: Fate,
+    /// What was allowed, when that differs: a type, a range, a length.
+    pub old: Option<String>,
+    /// What is allowed now.
+    pub new: Option<String>,
 }

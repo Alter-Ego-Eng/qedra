@@ -204,6 +204,7 @@ pub fn plan(
             target: m.to,
         }),
         changes: Vec::new(),
+        stored: Vec::new(),
         reworded: Vec::new(),
         profiles: Vec::new(),
         requirements: Vec::new(),
@@ -265,6 +266,9 @@ pub fn plan(
             t.is_some_and(|t| t.profile.output.is_some())
         };
         plan.stores = plan.profiles.is_empty() || !plan.profiles.iter().all(own);
+        if !plan.stores {
+            plan.stored.clear();
+        }
         still_unknown(&mut plan);
     }
     Ok(Planned {
@@ -454,6 +458,7 @@ fn compared(
         if at == 0 && plan.moved.is_none() {
             let comparison = qed_review::compare(&old, &new).map_err(Error::unread)?;
             let hazards = risk::every_hazard(&comparison);
+            plan.stored = qed_review::stored::stored(&comparison).map_err(Error::unread)?;
             let mut all: Vec<Model> = used.clone();
             all.extend(match &old_text {
                 Some(old) => before.used(path, old)?,

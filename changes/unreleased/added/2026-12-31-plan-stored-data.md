@@ -1,0 +1,1 @@
+- **`qed plan`:** the plan says what becomes of each stored element (lost, without a value, to be converted, perhaps not allowed, renamed, new or kept), as data (`stored`) and in its lists (`Stored data`). [Guide](docs/guide/plan.md#stored-data).

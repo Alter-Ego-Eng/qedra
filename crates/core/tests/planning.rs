@@ -438,3 +438,34 @@ fn a_kept_plan_reads_back_and_says_what_changed_since() {
     assert!(!planning::is_plan("Patch for Boxes, version 1.\n"));
     assert!(!planning::is_plan(r#"{"patch": {}}"#));
 }
+
+#[test]
+fn a_plan_says_what_becomes_of_each_stored_element() {
+    use qed_model::plan::Fate;
+    let model = "Model Till, version 1.\n\nA Sale has:\n  - total: integer from 0 to 100\n  - note: optional text of at most 40 characters\n  - weight: integer from 0 to 9\n";
+    let new = "Model Till, version 1.\n\nA Sale has:\n  - total: integer from 0 to 50\n  - weight: integer from 0 to 9\n  - rate: integer from 1 to 9\n";
+    let p = plan(&[("m.tuml", model.into())], To::State(new, &[]), "[]").plan;
+    let fates: Vec<(&str, &Fate)> = (p.stored.iter())
+        .map(|s| (s.name.as_str(), &s.fate))
+        .collect();
+    assert_eq!(
+        fates,
+        [
+            ("note", &Fate::Dropped),
+            ("rate", &Fate::Unfilled),
+            ("total", &Fate::Doubtful),
+            ("Sale", &Fate::Kept),
+            ("weight", &Fate::Kept),
+        ]
+    );
+    let report = summary::report(&p).unwrap();
+    for line in [
+        "Stored data:",
+        "- the attribute note of Sale: lost",
+        "- the attribute rate of Sale: stored objects need a value for it",
+        "- the attribute total of Sale: kept where it is allowed now, and some may not be (integer from 0 to 100 becomes integer from 0 to 50)",
+        "- kept as it is: everything else (2)",
+    ] {
+        assert!(report.contains(line), "{line}\n{report}");
+    }
+}
