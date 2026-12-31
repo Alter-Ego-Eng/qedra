@@ -306,6 +306,51 @@ fn what_an_application_gets_wrong_is_refused() {
             "`reason`, which is no value of what it loads",
         ),
         (
+            "  - condition: \"kept\"\n  - instead",
+            "  - condition: \"heating\"\n  - instead",
+            "`heating`, which is no value beside it that is true or false",
+        ),
+        (
+            "  - condition: \"kept\"\n  - instead",
+            "  - instead",
+            "where its `condition` is false: write both",
+        ),
+        (
+            "per: \"area\"\n  - condition: \"kept\"",
+            "per: \"area\"\n  - condition: \"warm\"",
+            "`warm`, which is no value beside it that is true or false",
+        ),
+        (
+            "closing: \"assumptions\"",
+            "closing: \"why\"",
+            "is no list of text",
+        ),
+        (
+            "file: \"address\"",
+            "file: \"place\"",
+            "`place`, which is no value of what it loads",
+        ),
+        (
+            "asks: \"paper\"",
+            "asks: \"ink\"",
+            "`ink`, which is no value of what it loads takes",
+        ),
+        (
+            "asks: \"paper\"",
+            "asks: \"plan\"",
+            "no control writes `plan` yet",
+        ),
+        (
+            "  - button: \"Draw it\"\n",
+            "",
+            "has no `button` to send them with",
+        ),
+        (
+            "  - button: \"Draw it\"\n",
+            "  - button: \"Draw it\"\n  - notes: BeingReckoned\n",
+            "so no note of it `asks again`",
+        ),
+        (
             "value: \"state\"\n  - among: \"Reckoning\"",
             "value: \"stage\"\n  - among: \"Reckoning\"",
             "`stage`, which is no value of what it loads",
@@ -378,7 +423,7 @@ fn what_an_application_gets_wrong_is_refused() {
     }
     // A command that no form gives, and none in words.
     let without = planner.replace(
-        "Rename, Widen, ChangeUse, InWords and Versions",
+        "Rename, Widen, ChangeUse, InWords, SheetToTake and Versions",
         "Rename, Widen and Versions",
     );
     let e = run(&composed(&without, &plans, None))

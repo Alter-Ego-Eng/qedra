@@ -5,6 +5,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, test as base, expect } from "@playwright/test";
 import { HOSTILE, House, serve } from "./server.ts";
@@ -578,6 +579,23 @@ test("figures come after the version, and say what a change did", async ({
     change.getByRole("row", { name: /Living room/ }).getByRole("cell"),
   ).toHaveText(["250", "260", "10.0"]);
   await fine(page, "figures-changed");
+  // A room that is not kept warm has a zero that says nothing: words, no colour.
+  house.cold = "r3";
+  await page.reload();
+  await expect(
+    rooms.getByRole("row").nth(3).getByRole("cell").first(),
+  ).toHaveText("Not heated");
+  await figures.getByLabel("Colour by").selectOption("Heating");
+  await expect(legend.getByRole("listitem").first()).toHaveText(
+    "120 – 148 kWh",
+  );
+  await expect.poll(fill).toBe(plain);
+  // What is there for whoever looks closer is folded, at the end.
+  const closer = figures.getByText("The walls are of brick.");
+  await expect(closer).toBeHidden();
+  await figures.locator("summary").click();
+  await expect(closer).toBeVisible();
+  await fine(page, "figures-cold");
   // Where no room is heated there is nothing to colour by, and no table of names.
   house.heated = false;
   await page.reload();
@@ -591,6 +609,64 @@ test("figures come after the version, and say what a change did", async ({
   await unfoldAll(page);
   await expect(figures).toContainText("could not be reckoned");
   await expect(figures).toContainText("No weather is known.");
+});
+
+test("a version is taken as a file, once it was looked at", async ({
+  page,
+  house,
+  url,
+}) => {
+  const drawn = (): number =>
+    house.asked.filter((one) => one.path.endsWith("/sheet")).length;
+  await open(page, house, url);
+  const sheet = part(page, "The plan as a file");
+  const link = sheet.getByRole("link", { name: "Download the file" });
+  const draw = sheet.getByRole("button", { name: "Draw it" });
+  await expect(draw).toBeVisible();
+  expect(drawn()).toBe(0);
+  await draw.click();
+  await expect(sheet).toContainText("Nothing in it needs a look.");
+  const taken = page.waitForEvent("download");
+  await link.click();
+  const file = await taken;
+  expect(file.suggestedFilename()).toBe("plan.txt");
+  expect(await readFile(await file.path(), "utf8")).toBe("p1 1");
+  expect(drawn()).toBe(1);
+
+  // Of another version, it is asked for again; the refusal is at its value.
+  await outline(page, "Kitchen").click();
+  const rename = part(page, "Rename the room");
+  await rename.getByLabel("Name").fill("Galley");
+  await rename.getByLabel("Reason").fill("As on a boat");
+  await rename.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(link).toHaveCount(0);
+  await draw.click();
+  await expect(sheet).toContainText("Choose the paper: the plan has grown.");
+  await expect(sheet.getByLabel("Paper")).toBeFocused();
+  await sheet.getByLabel("Paper").selectOption("Small");
+  await draw.click();
+  await expect(sheet).toContainText("Its name does not fit.");
+  await expect(link).toHaveAttribute("href", "/api/plans/p1/file?version=2");
+  await fine(page, "plan-file");
+});
+
+test("a file is taken from the service alone", async ({ page, house, url }) => {
+  await open(page, house, url);
+  const sheet = part(page, "The plan as a file");
+  for (const address of [
+    "https://example.org/api/plan",
+    "//example.org/api/plan",
+    "javascript:alert(1)",
+    "/api/../elsewhere",
+    "/apiary",
+  ]) {
+    house.elsewhere = address;
+    await page.reload();
+    await unfold(page, "The plan as a file");
+    await sheet.getByRole("button", { name: "Draw it" }).click();
+    await expect(sheet.locator(".wrong")).toBeVisible();
+    await expect(sheet.getByRole("link")).toHaveCount(0);
+  }
 });
 
 test("the house in three dimensions shares the selection", async ({

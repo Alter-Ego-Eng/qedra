@@ -14,13 +14,15 @@ import {
   useMemo,
   useState,
 } from "react";
-import type { RecordOf } from "../model/values.ts";
+import type { Data, RecordOf } from "../model/values.ts";
 import type {
   AnswerColour,
   AnswerTable,
   AnswerView,
   ElementList,
+  VersionedDocument,
 } from "./declare.ts";
+import { Form, Wrong } from "./form.tsx";
 import {
   type Cell,
   Facts,
@@ -49,6 +51,25 @@ interface Found {
   readonly outcome: Outcome;
 }
 
+/** The version shown, as what an operation takes names it. */
+function versionOf(
+  part: AnswerView,
+  document: VersionedDocument,
+  id: string,
+  base: unknown,
+): Data {
+  const { takes } = part.loads;
+  const exact =
+    takes !== null &&
+    recordOf(takes)
+      .fields()
+      .some((one) => one.name === document.version);
+  return {
+    [document.document]: id,
+    ...(exact ? { [document.version]: base } : {}),
+  };
+}
+
 /** Asks about the version shown, and again while a note says that it will come. */
 function useAnswerFor(part: AnswerView): {
   readonly outcome: Outcome | null;
@@ -60,16 +81,7 @@ function useAnswerFor(part: AnswerView): {
   const [round, setRound] = useState(0);
   useEffect(() => {
     const life = new AbortController();
-    const { takes } = part.loads;
-    const exact =
-      takes !== null &&
-      recordOf(takes)
-        .fields()
-        .some((one) => one.name === document.version);
-    const given = {
-      [document.document]: id,
-      ...(exact ? { [document.version]: base } : {}),
-    };
+    const given = versionOf(part, document, id, base);
     let pause = SOON.first;
     let timer = 0;
     const later = (): void => {
@@ -139,6 +151,10 @@ function Row({
   );
 }
 
+/** Whether a value says nothing, since its condition is false. */
+const isIdle = (object: unknown, condition: string | null): boolean =>
+  condition !== null && valueOf(object, condition) === false;
+
 function AnswerTablePart({
   table,
   answer,
@@ -165,6 +181,7 @@ function AnswerTablePart({
       rows.some((row) => {
         const object = within(row, column.inside);
         if (object === null || object === undefined) return false;
+        if (isIdle(object, column.condition)) return column.instead !== null;
         const value = valueOf(object, column.value);
         return value !== null && value !== undefined;
       }),
@@ -180,7 +197,11 @@ function AnswerTablePart({
       number: isNumber(place, column.value),
       cell: (row) => {
         const object = within(row, column.inside);
-        return object === null || object === undefined ? null : (
+        if (object === null || object === undefined) return null;
+        if (isIdle(object, column.condition)) {
+          return column.instead === null ? null : speech.named(column.instead);
+        }
+        return (
           <Value
             object={object}
             record={place}
@@ -263,6 +284,7 @@ function numbersBy(
   for (const row of listOf(holder, list)) {
     const object = within(row, colour.inside);
     if (object === null || object === undefined) continue;
+    if (isIdle(object, colour.condition)) continue;
     const number = numberOf(object, place, colour.value, measures);
     const by =
       colour.per === null ? 1 : numberOf(object, place, colour.per, measures);
@@ -386,20 +408,30 @@ function Swatch({ colour }: { readonly colour: string | null }): ReactNode {
   );
 }
 
-export function AnswerViewPart({
+/** Where to take a file, or null: only at the service that answered. */
+function fileAt(address: string, path: string): string | null {
+  const at = URL.parse(address, window.location.origin);
+  if (at?.origin !== window.location.origin) return null;
+  return at.pathname.startsWith(`${path}/`) ? at.pathname + at.search : null;
+}
+
+/** What was answered. */
+function Answered({
   part,
+  answer,
+  record,
 }: {
   readonly part: AnswerView;
+  readonly answer: unknown;
+  readonly record: RecordOf;
 }): ReactNode {
-  const { speech } = usePage();
-  const { outcome, again } = useAnswerFor(part);
+  const { speech, shown } = usePage();
   // Kept while another version is waited for.
   const [chosen, choose] = useState("");
-  if (outcome?.is !== "done" || part.loads.gives === null) {
-    return <Waiting outcome={outcome} again={again} />;
-  }
-  const { answer } = outcome;
-  const record = recordOf(part.loads.gives);
+  const file =
+    part.file === null
+      ? null
+      : fileAt(textOf(answer, part.file), shown.application.service.path);
   return (
     <>
       {notesIn(part.notes, answer).map((note) => (
@@ -425,6 +457,96 @@ export function AnswerViewPart({
           record={record}
         />
       ))}
+      {part.closing
+        .filter((name) => listOf(answer, name).length > 0)
+        .map((name) => (
+          <details key={name}>
+            <summary>{speech.named(`${record.name}.${name}`)}</summary>
+            <ul>
+              {listOf(answer, name).map((one, at) => (
+                <li key={at}>{String(one)}</li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      {part.file === null ? null : file === null ? (
+        <Wrong why={speech.say("unexpected")} line={null} />
+      ) : (
+        <p className="actions">
+          <a className="button" href={file} download="">
+            {speech.say("takeFile")}
+          </a>
+        </p>
+      )}
     </>
   );
+}
+
+/** Asked with every version. */
+function AlwaysAsked({ part }: { readonly part: AnswerView }): ReactNode {
+  const { outcome, again } = useAnswerFor(part);
+  if (outcome?.is !== "done" || part.loads.gives === null) {
+    return <Waiting outcome={outcome} again={again} />;
+  }
+  return (
+    <Answered
+      part={part}
+      answer={outcome.answer}
+      record={recordOf(part.loads.gives)}
+    />
+  );
+}
+
+/** The button that was pressed is gone: reading goes on here. One function,
+ * so that it is called once and not each time the part is drawn. */
+function readOn(place: HTMLElement | null): void {
+  place?.focus();
+}
+
+/** Asked when somebody wants it; the answer goes with its version. */
+function AskedFor({ part }: { readonly part: AnswerView }): ReactNode {
+  const { client, speech, happen } = usePage();
+  const { document, id, base } = useSheet();
+  const [found, setFound] = useState<{
+    readonly base: unknown;
+    readonly answer: unknown;
+  } | null>(null);
+  const { takes, gives } = part.loads;
+  if (found !== null && found.base === base && gives !== null) {
+    return (
+      <div tabIndex={-1} ref={readOn}>
+        <Answered part={part} answer={found.answer} record={recordOf(gives)} />
+      </div>
+    );
+  }
+  const record = takes === null ? null : recordOf(takes);
+  return (
+    <Form
+      asks={(record?.fields() ?? [])
+        .filter((one) => part.asks.includes(one.name))
+        .map((field) => ({
+          field,
+          element: `${record?.name ?? ""}.${field.name}`,
+        }))}
+      button={speech.named(`${part.id}.button`)}
+      send={async (values) => {
+        const outcome = await client.ask(part.loads, {
+          ...values,
+          ...versionOf(part, document, id, base),
+        });
+        if (outcome.is === "refused" || outcome.is === "failed") return outcome;
+        if (outcome.is === "signedOut") happen("");
+        if (outcome.is === "done") setFound({ base, answer: outcome.answer });
+        return null;
+      }}
+    />
+  );
+}
+
+export function AnswerViewPart({
+  part,
+}: {
+  readonly part: AnswerView;
+}): ReactNode {
+  return part.button ? <AskedFor part={part} /> : <AlwaysAsked part={part} />;
 }

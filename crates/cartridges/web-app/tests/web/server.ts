@@ -28,6 +28,8 @@ import {
   Refusal,
   Room,
   Session,
+  SheetAnswer,
+  SheetRequest,
   UndoRequest,
   VersionEntry,
   WordsAnswer,
@@ -331,9 +333,38 @@ export class House {
     );
   }
 
+  /** Where the file of a version is said to be; none: where it is. */
+  elsewhere: string | null = null;
+
+  /** A version drawn as a file; one that was changed needs its paper. */
+  sheet(id: string, query: URLSearchParams): string {
+    const { version, paper } = fromData(SheetRequest, {
+      plan: id,
+      version: Number(query.get("version")),
+      paper: query.get("paper"),
+    });
+    if (this.plan(id).versions.length > 1 && paper === null) {
+      throw new Refused("Choose the paper: the plan has grown.", "paper");
+    }
+    const address = `/api/plans/${encodeURIComponent(id)}/file?version=${version}`;
+    return encode(
+      SheetAnswer,
+      fromData(SheetAnswer, {
+        version,
+        remarks:
+          paper === "Small"
+            ? [{ what: "Kitchen", why: "Its name does not fit." }]
+            : [],
+        address: this.elsewhere ?? address,
+      }),
+    );
+  }
+
   /** How far the figures are; a bathroom is not heated. */
   /** Whether any room is. */
   heated = true;
+  /** A room that is not kept warm: its heating is zero. */
+  cold: string | null = null;
   /** Whether the version before is still being reckoned. */
   comparing = false;
   reckoning: "Reckoned" | "Reckoning" | "NotReckoned" = "Reckoned";
@@ -354,6 +385,7 @@ export class House {
         version,
         state: this.reckoning,
         why: this.reckoning === "NotReckoned" ? "No weather is known." : null,
+        assumptions: done ? ["The walls are of brick."] : [],
         comparing: this.comparing,
         whole: done
           ? {
@@ -370,7 +402,8 @@ export class House {
                 heating(one) === null
                   ? null
                   : {
-                      heating: heating(one),
+                      kept: one.id !== this.cold,
+                      heating: one.id === this.cold ? 0 : heating(one),
                       area: (one.width * one.depth) / 100,
                     },
             }))
@@ -443,6 +476,8 @@ export class House {
         });
         return this.version(id);
       }
+      case "/plans/{plan}/sheet":
+        return this.sheet(plan, query);
       case "/plans/{plan}/figures":
         return this.figures(plan, Number(query.get("version")));
       case "/plans/{plan}/version": {
@@ -652,6 +687,13 @@ export async function serve(
       const [, , named, last] = path.split("/");
       const inside = named !== undefined && !["undo", "words"].includes(named);
       const plan = inside ? decodeURIComponent(named) : "";
+      if (reading && inside && last === "file") {
+        const version = url.searchParams.get("version") ?? "";
+        send(200, "text/plain", `${plan} ${version}`, {
+          "Content-Disposition": 'attachment; filename="plan.txt"',
+        });
+        return;
+      }
       const operation = inside
         ? `/plans/{plan}${last === undefined ? "" : `/${last}`}`
         : path;

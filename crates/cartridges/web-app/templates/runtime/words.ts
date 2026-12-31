@@ -17,6 +17,7 @@ const ENGLISH: PageWords = {
   unexpected: "The service answered something that is not in its contract.",
   colourBy: "Colour by",
   noColour: "Nothing",
+  takeFile: "Download the file",
   noValue: "No value",
   report: "Please send this line to whoever runs {0}:",
   signedInAs: "Signed in as {0}",

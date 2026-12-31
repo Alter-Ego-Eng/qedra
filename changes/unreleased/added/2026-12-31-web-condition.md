@@ -1,0 +1,1 @@
+- **Web applications:** a column or a colour of results may have a `condition`, a value beside it that is true or false, so that the zero of a room nobody heats is neither shown nor coloured as the best one; `closing` names lists of text shown folded after the tables.

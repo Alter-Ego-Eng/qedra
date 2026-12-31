@@ -272,6 +272,23 @@ The AnswerColumn HeatingBefore has:
   table without a `list` has one row, that object. Where the object is absent, the table is not
   there, or the cell is empty: no result is never shown as zero. A column without a value in any row is
   left out, and so is a table that has only names left.
+- With a `button`, the operation is asked only when somebody presses it, after the values it `asks` for: for
+  what takes long or is seldom wanted. `file` names the value that is the address of a file; the page offers it
+  under the rest of the answer, so that what to look at in it is read first, and only when the address is at the
+  service itself:
+
+  ```text
+  The AnswerView SheetToTake has:
+    - title: "The plan as a file"
+    - loads: DrawSheet
+    - button: "Draw it"
+    - asks: "paper"
+    - tables: LookAt
+    - file: "address"
+  ```
+- A column or a colour may have a `condition`, a value beside it that is true or false: where it is false, the number
+  says nothing, so the element has no colour and the cell says `instead`, such as "Not heated" for a zero that
+  is not a good result. `closing` names lists of text shown folded, after the tables.
 - A column's `decimals` are how many a decimal is shown with, since a service may send every digit it computed.
 - With `elements`, each row is about an element of the document, found by the `key` of the row. The first
   column is a button that selects it, in every list and drawing of the screen.

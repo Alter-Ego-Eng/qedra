@@ -142,6 +142,10 @@ export interface AnswerColumn {
   readonly value: string;
   /** Whose words are its heading; none: those of the value. */
   readonly title: string | null;
+  /** What is true or false beside it: where it is false, there is no value. */
+  readonly condition: string | null;
+  /** Whose words are shown there. */
+  readonly instead: string | null;
   /** How many a decimal is shown with; none: as many as it has. */
   readonly decimals: number | null;
 }
@@ -165,6 +169,7 @@ export interface AnswerColour {
   readonly table: string;
   readonly inside: string | null;
   readonly value: string;
+  readonly condition: string | null;
   /** What it is divided by. */
   readonly per: string | null;
 }
@@ -177,6 +182,14 @@ export interface AnswerView extends Part {
   readonly values: readonly string[];
   readonly tables: readonly AnswerTable[];
   readonly colours: readonly AnswerColour[];
+  /** Values after the tables, each folded to its words. */
+  readonly closing: readonly string[];
+  /** Whether it is asked only when somebody presses its button. */
+  readonly button: boolean;
+  /** What somebody may give before that, of what the operation takes. */
+  readonly asks: readonly string[];
+  /** The value of the answer that is the address of a file. */
+  readonly file: string | null;
 }
 
 export interface CommandForm extends Part {
@@ -327,6 +340,7 @@ export interface PageWords {
   readonly unexpected: string;
   readonly colourBy: string;
   readonly noColour: string;
+  readonly takeFile: string;
   readonly noValue: string;
   /** Before a line about the fault, to copy; `{0}` is the application. */
   readonly report: string;

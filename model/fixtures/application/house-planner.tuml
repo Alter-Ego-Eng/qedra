@@ -38,7 +38,7 @@ The Wording Centimetres has:
 
 The OutsideService PlanService has:
   - path: "/api"
-  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions, ReadWords and ReadFigures
+  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions, ReadWords, ReadFigures and DrawSheet
   - session: WhoIsThere
   - person name: "person"
   - roles: "may"
@@ -113,6 +113,12 @@ The ServiceOperation ReadFigures has:
   - reading: true
   - accepts: "OpenRequest"
   - answers: "PlanFigures"
+
+The ServiceOperation DrawSheet has:
+  - path: "/plans/{plan}/sheet"
+  - reading: true
+  - accepts: "SheetRequest"
+  - answers: "SheetAnswer"
 
 The VersionedDocument Plan has:
   - opens: OpenPlan
@@ -202,7 +208,7 @@ The ViewContainer PlanScreen has:
   - state: "Editing"
   - title: "Plan"
   - document: Plan
-  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Figures, Inspector, Rename, Widen, ChangeUse, InWords and Versions
+  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Figures, Inspector, Rename, Widen, ChangeUse, InWords, SheetToTake and Versions
   - flows: BackToPlans and LeaveFromPlan
   - middle: HouseModel, Drawing, RoomTable, About and Figures
 
@@ -258,6 +264,27 @@ The VersionView About has:
   - title: "About this plan"
   - values: "left out" and "terms"
 
+The AnswerView SheetToTake has:
+  - title: "The plan as a file"
+  - folded: true
+  - loads: DrawSheet
+  - button: "Draw it"
+  - asks: "paper"
+  - tables: LookAt
+  - file: "address"
+
+The AnswerTable LookAt has:
+  - title: "Look at this first"
+  - list: "remarks"
+  - columns: WhatToLookAt and WhyToLook
+  - empty: "Nothing in it needs a look."
+
+The AnswerColumn WhatToLookAt has:
+  - value: "what"
+
+The AnswerColumn WhyToLook has:
+  - value: "why"
+
 The AnswerView Figures has:
   - title: "Heating"
   - loads: ReadFigures
@@ -265,6 +292,7 @@ The AnswerView Figures has:
   - values: "why"
   - tables: WholeHouse, ByRoom and OfTheChange
   - colours: HeatingPerArea and HeatingAlone
+  - closing: "assumptions"
 
 The VersionNote BeingReckoned has:
   - value: "state"
@@ -307,6 +335,8 @@ The AnswerColumn NameOfRoom has:
 The AnswerColumn HeatingOfRoom has:
   - inside: "warmth"
   - value: "heating"
+  - condition: "kept"
+  - instead: "Not heated"
 
 The AnswerColumn AreaOfRoom has:
   - inside: "warmth"
@@ -323,6 +353,7 @@ The AnswerColour HeatingPerArea has:
   - inside: "warmth"
   - value: "heating"
   - per: "area"
+  - condition: "kept"
 
 The AnswerColour HeatingAlone has:
   - title: "Heating"
@@ -330,6 +361,7 @@ The AnswerColour HeatingAlone has:
   - table: ByRoom
   - inside: "warmth"
   - value: "heating"
+  - condition: "kept"
 
 The AnswerTable OfTheChange has:
   - title: "What the last change did"

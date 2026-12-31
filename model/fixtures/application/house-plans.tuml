@@ -98,6 +98,25 @@ A LeftOut has:
   - what: text of at most 80 characters
   - count: integer from 1 to 1000
 
+A Paper is one of: Large, Small.
+
+A SheetRequest has:
+  - plan: identifier
+  - version: optional integer from 1 to 100000
+  - paper: optional Paper
+    > What the plan is drawn on; none: not decided.
+
+A SheetAnswer has:
+> A version drawn as a file, with what to look at before it is taken.
+  - version: integer from 1 to 100000
+  - remarks: list of SheetRemark
+  - address: text of at most 200 characters
+    > Where the file is, at this service.
+
+A SheetRemark has:
+  - what: text of at most 100 characters
+  - why: text of at most 200 characters
+
 A Reckoning is one of: Reckoned, Reckoning, NotReckoned.
 > How far the figures of a version are.
 
@@ -109,6 +128,8 @@ A PlanFigures has:
     > Why it could not be done.
   - whole: optional WholeFigures
   - rooms: list of RoomFigures
+  - assumptions: list of text of at most 200 characters
+    > What was taken for granted, for whoever looks closer.
   - comparing: boolean
     > The figures are there, but not yet those of the version before.
   - change: optional FiguresChange
@@ -126,6 +147,8 @@ A RoomFigures has:
   - remark: optional text of at most 200 characters
 
 A Warmth has:
+  - kept: boolean
+    > Whether it is kept warm. Else its heating is zero, which says nothing.
   - heating: integer from 0 to 1000000
   - area: measure in square metres with 2 decimals from 0 to 1000
 

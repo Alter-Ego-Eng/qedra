@@ -145,6 +145,14 @@ export const Stage = choice("Stage", {
   NotDrawn: "NotDrawn",
 });
 
+/** Paper. */
+export type Paper = OneOf<typeof Paper>;
+
+export const Paper = choice("Paper", {
+  Large: "Large",
+  Small: "Small",
+});
+
 /** How far the figures of a version are. */
 export type Reckoning = OneOf<typeof Reckoning>;
 
@@ -337,6 +345,51 @@ export const LeftOut: Maker<LeftOut> = record("LeftOut", () => ({
   count: limited(integer, atLeast(1), atMost(1000)),
 }));
 
+/** A SheetRequest. */
+export interface SheetRequest extends CheckedObject<"SheetRequest"> {
+  readonly plan: Identifier;
+  readonly version: number | null;
+  /** What the plan is drawn on; none: not decided. */
+  readonly paper: Paper | null;
+}
+
+export const SheetRequest: Maker<SheetRequest, "version" | "paper"> = record(
+  "SheetRequest",
+  () => ({
+    plan: Identifier,
+    version: optional(limited(integer, atLeast(1), atMost(100000))),
+    paper: optional(Paper),
+  }),
+);
+
+/** A version drawn as a file, with what to look at before it is taken. */
+export interface SheetAnswer extends CheckedObject<"SheetAnswer"> {
+  readonly version: number;
+  readonly remarks: readonly SheetRemark[];
+  /** Where the file is, at this service. */
+  readonly address: string;
+}
+
+export const SheetAnswer: Maker<SheetAnswer, "remarks"> = record(
+  "SheetAnswer",
+  () => ({
+    version: limited(integer, atLeast(1), atMost(100000)),
+    remarks: list(SheetRemark),
+    address: limited(text, longest(200)),
+  }),
+);
+
+/** A SheetRemark. */
+export interface SheetRemark extends CheckedObject<"SheetRemark"> {
+  readonly what: string;
+  readonly why: string;
+}
+
+export const SheetRemark: Maker<SheetRemark> = record("SheetRemark", () => ({
+  what: limited(text, longest(100)),
+  why: limited(text, longest(200)),
+}));
+
 /** What was reckoned for a version, which takes longer than drawing it. */
 export interface PlanFigures extends CheckedObject<"PlanFigures"> {
   readonly version: number;
@@ -345,6 +398,8 @@ export interface PlanFigures extends CheckedObject<"PlanFigures"> {
   readonly why: string | null;
   readonly whole: WholeFigures | null;
   readonly rooms: readonly RoomFigures[];
+  /** What was taken for granted, for whoever looks closer. */
+  readonly assumptions: readonly string[];
   /** The figures are there, but not yet those of the version before. */
   readonly comparing: boolean;
   /** What the last change did; none for the first version. */
@@ -353,13 +408,14 @@ export interface PlanFigures extends CheckedObject<"PlanFigures"> {
 
 export const PlanFigures: Maker<
   PlanFigures,
-  "why" | "whole" | "rooms" | "change"
+  "why" | "whole" | "rooms" | "assumptions" | "change"
 > = record("PlanFigures", () => ({
   version: limited(integer, atLeast(1), atMost(100000)),
   state: Reckoning,
   why: optional(limited(text, longest(200))),
   whole: optional(WholeFigures),
   rooms: list(RoomFigures),
+  assumptions: list(limited(text, longest(200))),
   comparing: truth,
   change: optional(FiguresChange),
 }));
@@ -396,11 +452,14 @@ export const RoomFigures: Maker<RoomFigures, "warmth" | "remark"> = record(
 
 /** A Warmth. */
 export interface Warmth extends CheckedObject<"Warmth"> {
+  /** Whether it is kept warm. Else its heating is zero, which says nothing. */
+  readonly kept: boolean;
   readonly heating: number;
   readonly area: SquareMetresWith2Decimals;
 }
 
 export const Warmth: Maker<Warmth> = record("Warmth", () => ({
+  kept: truth,
   heating: limited(integer, atLeast(0), atMost(1000000)),
   area: limited(SquareMetresWith2Decimals, atLeast(0), atMost(100000)),
 }));

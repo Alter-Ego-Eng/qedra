@@ -1,0 +1,64 @@
+Patch for Application, version 1.
+
+Replace:
+  An AnswerView is a kind of ViewComponent and has:
+  > What an operation answers about the version shown: results computed for
+  > it, which may come later than the version. It is asked again when the
+  > version changes, and what it answered for another version is not shown.
+    - loads: reference to ServiceOperation
+      > Takes the document and, where it has a value for it, the version, both
+      > by the names the document gives them.
+    - notes: list of VersionNote
+      > What to say of the answer: that it is waited for, that it failed. One
+      > that asks again has the operation asked after longer and longer pauses.
+    - values: list of text
+      > Values of the answer itself.
+    - tables: list of AnswerTable
+    - colours: list of AnswerColour
+      > What the elements can be coloured by, one at a time; none at first.
+    - button: optional text of at least 1 and at most 40 characters
+      > With one, the operation is asked only when somebody presses it: for what
+      > takes long, or is seldom wanted. None: with every version.
+    - asks: list of text
+      > Values the operation takes that somebody may give before the button.
+    - file: optional text
+      > The value of the answer that is the address of a file to take, at the
+      > service itself. It is offered under all the rest of the answer.
+    - closing: list of text
+      > Values of the answer after all its tables, each folded to its words:
+      > what is there for whoever looks closer.
+
+Replace:
+  An AnswerColumn has:
+    - id: optional identifier
+    - inside: optional text
+      > The value of a row that holds the value; none: the row.
+    - value: text
+    - title: optional text of at least 1 and at most 80 characters
+      > None: the words of the value, which are the same wherever it is.
+    - decimals: optional integer from 0 to 10
+      > How many a decimal is shown with, rounded to the nearest: a service may
+      > send every digit it computed. None: as many as it sent.
+    - condition: optional text
+      > A value beside it that is true or false. Where it is false, the value
+      > says nothing and is not shown: the heating of a room nobody heats.
+    - instead: optional text of at least 1 and at most 80 characters
+      > What is shown there; none: an empty place.
+
+Replace:
+  An AnswerColour has:
+  > A number of the rows of a table to colour their elements by.
+    - id: optional identifier
+    - title: text of at least 1 and at most 80 characters
+    - unit: text of at most 20 characters, initially ""
+    - table: reference to AnswerTable
+      > One with a list and with elements.
+    - inside: optional text
+      > The value of a row that holds the value; none: the row.
+    - value: text
+    - per: optional text
+      > A value beside it that it is divided by: heating by the area of the
+      > floor. Without one, or where it is zero, the element has no value.
+    - condition: optional text
+      > A value beside it that is true or false. Where it is false, the element
+      > has no value.
