@@ -109,6 +109,8 @@ A PlanFigures has:
     > Why it could not be done.
   - whole: optional WholeFigures
   - rooms: list of RoomFigures
+  - comparing: boolean
+    > The figures are there, but not yet those of the version before.
   - change: optional FiguresChange
     > What the last change did; none for the first version.
 

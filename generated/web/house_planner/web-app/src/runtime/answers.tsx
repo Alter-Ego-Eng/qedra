@@ -400,8 +400,6 @@ export function AnswerViewPart({
   }
   const { answer } = outcome;
   const record = recordOf(part.loads.gives);
-  // There is nothing to colour by yet.
-  const waits = notesIn(part.notes, answer).some((note) => note.asksAgain);
   return (
     <>
       {notesIn(part.notes, answer).map((note) => (
@@ -410,7 +408,7 @@ export function AnswerViewPart({
         </p>
       ))}
       <Facts object={answer} record={record} names={part.values} />
-      {part.colours.length === 0 || waits ? null : (
+      {part.colours.length === 0 ? null : (
         <Colouring
           part={part}
           answer={answer}

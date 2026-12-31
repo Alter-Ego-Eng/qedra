@@ -334,6 +334,8 @@ export class House {
   /** How far the figures are; a bathroom is not heated. */
   /** Whether any room is. */
   heated = true;
+  /** Whether the version before is still being reckoned. */
+  comparing = false;
   reckoning: "Reckoned" | "Reckoning" | "NotReckoned" = "Reckoned";
 
   /** Heating by room, and what the last change did to it. */
@@ -352,6 +354,7 @@ export class House {
         version,
         state: this.reckoning,
         why: this.reckoning === "NotReckoned" ? "No weather is known." : null,
+        comparing: this.comparing,
         whole: done
           ? {
               heating: now.reduce((sum, one) => sum + (heating(one) ?? 0), 0),
@@ -373,7 +376,7 @@ export class House {
             }))
           : [],
         change:
-          done && old
+          done && old && !this.comparing
             ? {
                 rooms: now.flatMap((one) => {
                   const was = old.find((other) => other.id === one.id);

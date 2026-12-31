@@ -345,6 +345,8 @@ export interface PlanFigures extends CheckedObject<"PlanFigures"> {
   readonly why: string | null;
   readonly whole: WholeFigures | null;
   readonly rooms: readonly RoomFigures[];
+  /** The figures are there, but not yet those of the version before. */
+  readonly comparing: boolean;
   /** What the last change did; none for the first version. */
   readonly change: FiguresChange | null;
 }
@@ -358,6 +360,7 @@ export const PlanFigures: Maker<
   why: optional(limited(text, longest(200))),
   whole: optional(WholeFigures),
   rooms: list(RoomFigures),
+  comparing: truth,
   change: optional(FiguresChange),
 }));
 

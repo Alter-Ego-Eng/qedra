@@ -337,6 +337,12 @@ export const Figures: page.AnswerView = {
       says: "Figures.state.NotReckoned",
       asksAgain: false,
     },
+    {
+      value: "comparing",
+      among: ["true"],
+      says: "Figures.comparing.true",
+      asksAgain: true,
+    },
   ],
   values: ["why"],
   colours: [
@@ -677,6 +683,7 @@ export const words = {
     "The figures of this version are still being reckoned.",
   "Figures.state.NotReckoned":
     "The figures of this version could not be reckoned.",
+  "Figures.comparing.true": "What the last change did is still being reckoned.",
   WholeHouse: "The whole house",
   HeatingOfAll: "Heating in a year, kWh",
   ByRoom: "Heating by room",
@@ -766,6 +773,9 @@ export const words = {
   "PlanFigures.why.help": "Why it could not be done.",
   "PlanFigures.whole": "Whole",
   "PlanFigures.rooms": "Rooms",
+  "PlanFigures.comparing": "Comparing",
+  "PlanFigures.comparing.help":
+    "The figures are there, but not yet those of the version before.",
   "PlanFigures.change": "Change",
   "PlanFigures.change.help":
     "What the last change did; none for the first version.",

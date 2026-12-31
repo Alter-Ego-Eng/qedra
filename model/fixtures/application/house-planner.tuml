@@ -261,7 +261,7 @@ The VersionView About has:
 The AnswerView Figures has:
   - title: "Heating"
   - loads: ReadFigures
-  - notes: BeingReckoned and NotReckonedYet
+  - notes: BeingReckoned, NotReckonedYet and BeingCompared
   - values: "why"
   - tables: WholeHouse, ByRoom and OfTheChange
   - colours: HeatingPerArea and HeatingAlone
@@ -276,6 +276,12 @@ The VersionNote NotReckonedYet has:
   - value: "state"
   - among: "NotReckoned"
   - says: "The figures of this version could not be reckoned."
+
+The VersionNote BeingCompared has:
+  - value: "comparing"
+  - among: "true"
+  - says: "What the last change did is still being reckoned."
+  - asks again: true
 
 The AnswerTable WholeHouse has:
   - title: "The whole house"

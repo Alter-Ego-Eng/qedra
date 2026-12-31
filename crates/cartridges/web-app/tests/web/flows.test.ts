@@ -556,6 +556,7 @@ test("figures come after the version, and say what a change did", async ({
   ).toHaveText(["10 kWh/m²", "No value"]);
   await figures.getByLabel("Colour by").selectOption("Nothing");
   await expect.poll(fill).toBe(plain);
+  house.comparing = true;
   await rooms.getByRole("button", { name: "Living room" }).click();
   await unfold(page, "Widen the room");
   const widen = part(page, "Widen the room");
@@ -565,6 +566,14 @@ test("figures come after the version, and say what a change did", async ({
   const change = figures.getByRole("region", {
     name: "What the last change did",
   });
+  // The figures are there before the comparison, which follows by itself.
+  await expect(figures).toContainText(
+    "What the last change did is still being reckoned.",
+  );
+  await expect(rooms).toContainText("260");
+  await expect(figures.getByLabel("Colour by")).toBeVisible();
+  await expect(change).toHaveCount(0);
+  house.comparing = false;
   await expect(
     change.getByRole("row", { name: /Living room/ }).getByRole("cell"),
   ).toHaveText(["250", "260", "10.0"]);

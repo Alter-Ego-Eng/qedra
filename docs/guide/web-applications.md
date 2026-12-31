@@ -225,9 +225,10 @@ not, the page says that instead.
 
 ### What is still being made
 
-Something slow may follow a change: a drawing, a check. A `VersionNote` is a sentence shown as long as a
-value of the version is one of some; with `asks again: true` the page opens the same version again, after
-longer and longer pauses and only while it is looked at, until the value is another:
+Something slow may follow a change: a drawing, a check. A `VersionNote` is a sentence shown as long as a value
+of the version is one of some (`among`; `"true"` for a value that is true or false); with `asks again: true`
+the page opens the same version again, after longer and longer pauses and only while it is looked at, until
+the value is another:
 
 ```text
 The VersionNote BeingDrawn has:
