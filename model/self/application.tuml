@@ -378,3 +378,45 @@ An ElementSearch is a kind of ViewComponent and has:
   - elements: reference to ElementList
   - empty: text, initially "No element has all these words."
     > What the page says when none has.
+
+An AnswerView is a kind of ViewComponent and has:
+> What an operation answers about the version shown: results computed for
+> it, which may come later than the version. It is asked again when the
+> version changes, and what it answered for another version is not shown.
+  - loads: reference to ServiceOperation
+    > Takes the document and, where it has a value for it, the version, both
+    > by the names the document gives them.
+  - notes: list of VersionNote
+    > What to say of the answer: that it is waited for, that it failed. One
+    > that asks again has the operation asked after longer and longer pauses.
+  - values: list of text
+    > Values of the answer itself.
+  - tables: list of AnswerTable
+
+An AnswerTable has:
+> A table of an answer: of the objects of a list, or of one object alone.
+> It is not there while the answer does not have what holds it.
+  - id: optional identifier
+  - title: text of at least 1 and at most 80 characters
+  - inside: optional text
+    > The value of the answer that holds the list, or that is the one object;
+    > none: the answer.
+  - list: optional text
+    > None: a table of one row.
+  - columns: one or more AnswerColumn
+  - elements: optional reference to ElementList
+    > The elements of the document that the rows are about: a row selects its
+    > element, and is marked when it is selected elsewhere.
+  - key: text, initially "id"
+    > The value of a row that identifies its element.
+  - empty: optional text of at least 1 and at most 300 characters
+    > What the page says when the list has no rows; none: the table is not
+    > there then.
+
+An AnswerColumn has:
+  - id: optional identifier
+  - inside: optional text
+    > The value of a row that holds the value; none: the row.
+  - value: text
+  - title: optional text of at least 1 and at most 80 characters
+    > None: the words of the value, which are the same wherever it is.

@@ -53,6 +53,22 @@ export const PlanEntryId: Named<PlanEntryId, string> = named(
   text,
 );
 
+/** The identifier of a RoomFigures. */
+export type RoomFiguresId = Branded<string, "RoomFiguresId">;
+
+export const RoomFiguresId: Named<RoomFiguresId, string> = named(
+  "RoomFiguresId",
+  text,
+);
+
+/** The identifier of a RoomChange. */
+export type RoomChangeId = Branded<string, "RoomChangeId">;
+
+export const RoomChangeId: Named<RoomChangeId, string> = named(
+  "RoomChangeId",
+  text,
+);
+
 /** The identifier of an element. */
 export type Identifier = Branded<string, "Identifier">;
 
@@ -114,6 +130,15 @@ export const Stage = choice("Stage", {
   Drawn: "Drawn",
   Drawing: "Drawing",
   NotDrawn: "NotDrawn",
+});
+
+/** How far the figures of a version are. */
+export type Reckoning = OneOf<typeof Reckoning>;
+
+export const Reckoning = choice("Reckoning", {
+  Reckoned: "Reckoned",
+  Reckoning: "Reckoning",
+  NotReckoned: "NotReckoned",
 });
 
 /** A room, a rectangle on its floor. */
@@ -298,6 +323,106 @@ export const LeftOut: Maker<LeftOut> = record("LeftOut", () => ({
   what: limited(text, longest(80)),
   count: limited(integer, atLeast(1), atMost(1000)),
 }));
+
+/** What was reckoned for a version, which takes longer than drawing it. */
+export interface PlanFigures extends CheckedObject<"PlanFigures"> {
+  readonly version: number;
+  readonly state: Reckoning;
+  /** Why it could not be done. */
+  readonly why: string | null;
+  readonly whole: WholeFigures | null;
+  readonly rooms: readonly RoomFigures[];
+  /** What the last change did; none for the first version. */
+  readonly change: FiguresChange | null;
+}
+
+export const PlanFigures: Maker<
+  PlanFigures,
+  "why" | "whole" | "rooms" | "change"
+> = record("PlanFigures", () => ({
+  version: limited(integer, atLeast(1), atMost(100000)),
+  state: Reckoning,
+  why: optional(limited(text, longest(200))),
+  whole: optional(WholeFigures),
+  rooms: list(RoomFigures),
+  change: optional(FiguresChange),
+}));
+
+/** A WholeFigures. */
+export interface WholeFigures extends CheckedObject<"WholeFigures"> {
+  readonly heating: number;
+  readonly method: string;
+}
+
+export const WholeFigures: Maker<WholeFigures> = record("WholeFigures", () => ({
+  heating: limited(integer, atLeast(0), atMost(1000000)),
+  method: limited(text, longest(100)),
+}));
+
+/** A RoomFigures. */
+export interface RoomFigures extends CheckedObject<"RoomFigures"> {
+  readonly id: RoomFiguresId;
+  readonly name: string;
+  /** None: the room is not heated. */
+  readonly warmth: Warmth | null;
+}
+
+export const RoomFigures: Maker<RoomFigures, "warmth"> = record(
+  "RoomFigures",
+  () => ({
+    id: RoomFiguresId,
+    name: limited(text, longest(80)),
+    warmth: optional(Warmth),
+  }),
+);
+
+/** A Warmth. */
+export interface Warmth extends CheckedObject<"Warmth"> {
+  readonly heating: number;
+}
+
+export const Warmth: Maker<Warmth> = record("Warmth", () => ({
+  heating: limited(integer, atLeast(0), atMost(1000000)),
+}));
+
+/** A FiguresChange. */
+export interface FiguresChange extends CheckedObject<"FiguresChange"> {
+  readonly rooms: readonly RoomChange[];
+}
+
+export const FiguresChange: Maker<FiguresChange, "rooms"> = record(
+  "FiguresChange",
+  () => ({
+    rooms: list(RoomChange),
+  }),
+);
+
+/** A RoomChange. */
+export interface RoomChange extends CheckedObject<"RoomChange"> {
+  readonly id: RoomChangeId;
+  readonly name: string;
+  readonly heating: Compared;
+}
+
+export const RoomChange: Maker<RoomChange> = record("RoomChange", () => ({
+  id: RoomChangeId,
+  name: limited(text, longest(80)),
+  heating: Compared,
+}));
+
+/** None where a side has no figure. */
+export interface Compared extends CheckedObject<"Compared"> {
+  readonly earlier: number | null;
+  readonly later: number | null;
+  readonly difference: number | null;
+}
+
+export const Compared: Maker<Compared, "earlier" | "later" | "difference"> =
+  record("Compared", () => ({
+    earlier: optional(limited(integer, atLeast(0), atMost(1000000))),
+    later: optional(limited(integer, atLeast(0), atMost(1000000))),
+    difference: optional(limited(integer, atLeast(-1000000), atMost(1000000))),
+  }));
 
 /** What a change did; the plan is then opened again. */
 export interface PlanSaved extends CheckedObject<"PlanSaved"> {

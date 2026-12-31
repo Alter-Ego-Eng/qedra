@@ -27,6 +27,8 @@ pub const DECLARED: &[&str] = &[
     "ActorName",
     "VersionNote",
     "ElementGrouping",
+    "AnswerTable",
+    "AnswerColumn",
 ];
 
 /// An application in a browser over the operations of a service. There is
@@ -387,6 +389,19 @@ pub enum ViewComponent {
         elements: Id,
         empty: String,
     },
+    /// What an operation answers about the version shown: results computed for
+    /// it, which may come later than the version. It is asked again when the
+    /// version changes, and what it answered for another version is not shown.
+    AnswerView {
+        id: Option<Id>,
+        title: String,
+        seen_by: Vec<String>,
+        folded: bool,
+        loads: Id,
+        notes: Vec<VersionNote>,
+        values: Vec<String>,
+        tables: Vec<AnswerTable>,
+    },
 }
 
 /// What the page says for something of the model, instead of its name:
@@ -444,11 +459,45 @@ pub struct ElementGrouping {
     pub shown: Option<String>,
 }
 
+/// A table of an answer: of the objects of a list, or of one object alone.
+/// It is not there while the answer does not have what holds it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AnswerTable {
+    pub id: Option<Id>,
+    pub title: String,
+    /// The value of the answer that holds the list, or that is the one object;
+    /// none: the answer.
+    pub inside: Option<String>,
+    /// None: a table of one row.
+    pub list: Option<String>,
+    pub columns: Vec<AnswerColumn>,
+    /// The elements of the document that the rows are about: a row selects its
+    /// element, and is marked when it is selected elsewhere.
+    pub elements: Option<Id>,
+    /// The value of a row that identifies its element.
+    pub key: String,
+    /// What the page says when the list has no rows; none: the table is not
+    /// there then.
+    pub empty: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AnswerColumn {
+    pub id: Option<Id>,
+    /// The value of a row that holds the value; none: the row.
+    pub inside: Option<String>,
+    pub value: String,
+    /// None: the words of the value, which are the same wherever it is.
+    pub title: Option<String>,
+}
+
 #[rustfmt::skip]
 impl ViewComponent {
     /// The id of every kind.
     pub fn id(&self) -> &Option<Id> {
-        match self { ViewComponent::SignInForm { id, .. } | ViewComponent::ResultList { id, .. } | ViewComponent::ElementTable { id, .. } | ViewComponent::OutlineList { id, .. } | ViewComponent::DetailsView { id, .. } | ViewComponent::CommandForm { id, .. } | ViewComponent::WordsForm { id, .. } | ViewComponent::HistoryList { id, .. } | ViewComponent::OutsideView { id, .. } | ViewComponent::VersionView { id, .. } | ViewComponent::ElementSearch { id, .. } => id }
+        match self { ViewComponent::SignInForm { id, .. } | ViewComponent::ResultList { id, .. } | ViewComponent::ElementTable { id, .. } | ViewComponent::OutlineList { id, .. } | ViewComponent::DetailsView { id, .. } | ViewComponent::CommandForm { id, .. } | ViewComponent::WordsForm { id, .. } | ViewComponent::HistoryList { id, .. } | ViewComponent::OutsideView { id, .. } | ViewComponent::VersionView { id, .. } | ViewComponent::ElementSearch { id, .. } | ViewComponent::AnswerView { id, .. } => id }
     }
 }
 
@@ -456,7 +505,7 @@ impl ViewComponent {
 impl ViewComponent {
     /// The title of every kind.
     pub fn title(&self) -> &String {
-        match self { ViewComponent::SignInForm { title, .. } | ViewComponent::ResultList { title, .. } | ViewComponent::ElementTable { title, .. } | ViewComponent::OutlineList { title, .. } | ViewComponent::DetailsView { title, .. } | ViewComponent::CommandForm { title, .. } | ViewComponent::WordsForm { title, .. } | ViewComponent::HistoryList { title, .. } | ViewComponent::OutsideView { title, .. } | ViewComponent::VersionView { title, .. } | ViewComponent::ElementSearch { title, .. } => title }
+        match self { ViewComponent::SignInForm { title, .. } | ViewComponent::ResultList { title, .. } | ViewComponent::ElementTable { title, .. } | ViewComponent::OutlineList { title, .. } | ViewComponent::DetailsView { title, .. } | ViewComponent::CommandForm { title, .. } | ViewComponent::WordsForm { title, .. } | ViewComponent::HistoryList { title, .. } | ViewComponent::OutsideView { title, .. } | ViewComponent::VersionView { title, .. } | ViewComponent::ElementSearch { title, .. } | ViewComponent::AnswerView { title, .. } => title }
     }
 }
 
@@ -464,7 +513,7 @@ impl ViewComponent {
 impl ViewComponent {
     /// The seen by of every kind.
     pub fn seen_by(&self) -> &Vec<String> {
-        match self { ViewComponent::SignInForm { seen_by, .. } | ViewComponent::ResultList { seen_by, .. } | ViewComponent::ElementTable { seen_by, .. } | ViewComponent::OutlineList { seen_by, .. } | ViewComponent::DetailsView { seen_by, .. } | ViewComponent::CommandForm { seen_by, .. } | ViewComponent::WordsForm { seen_by, .. } | ViewComponent::HistoryList { seen_by, .. } | ViewComponent::OutsideView { seen_by, .. } | ViewComponent::VersionView { seen_by, .. } | ViewComponent::ElementSearch { seen_by, .. } => seen_by }
+        match self { ViewComponent::SignInForm { seen_by, .. } | ViewComponent::ResultList { seen_by, .. } | ViewComponent::ElementTable { seen_by, .. } | ViewComponent::OutlineList { seen_by, .. } | ViewComponent::DetailsView { seen_by, .. } | ViewComponent::CommandForm { seen_by, .. } | ViewComponent::WordsForm { seen_by, .. } | ViewComponent::HistoryList { seen_by, .. } | ViewComponent::OutsideView { seen_by, .. } | ViewComponent::VersionView { seen_by, .. } | ViewComponent::ElementSearch { seen_by, .. } | ViewComponent::AnswerView { seen_by, .. } => seen_by }
     }
 }
 
@@ -472,6 +521,6 @@ impl ViewComponent {
 impl ViewComponent {
     /// The folded of every kind.
     pub fn folded(&self) -> &bool {
-        match self { ViewComponent::SignInForm { folded, .. } | ViewComponent::ResultList { folded, .. } | ViewComponent::ElementTable { folded, .. } | ViewComponent::OutlineList { folded, .. } | ViewComponent::DetailsView { folded, .. } | ViewComponent::CommandForm { folded, .. } | ViewComponent::WordsForm { folded, .. } | ViewComponent::HistoryList { folded, .. } | ViewComponent::OutsideView { folded, .. } | ViewComponent::VersionView { folded, .. } | ViewComponent::ElementSearch { folded, .. } => folded }
+        match self { ViewComponent::SignInForm { folded, .. } | ViewComponent::ResultList { folded, .. } | ViewComponent::ElementTable { folded, .. } | ViewComponent::OutlineList { folded, .. } | ViewComponent::DetailsView { folded, .. } | ViewComponent::CommandForm { folded, .. } | ViewComponent::WordsForm { folded, .. } | ViewComponent::HistoryList { folded, .. } | ViewComponent::OutsideView { folded, .. } | ViewComponent::VersionView { folded, .. } | ViewComponent::ElementSearch { folded, .. } | ViewComponent::AnswerView { folded, .. } => folded }
     }
 }

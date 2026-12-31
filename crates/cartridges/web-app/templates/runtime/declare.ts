@@ -136,6 +136,35 @@ export interface VersionView extends Part {
   readonly values: readonly string[];
 }
 
+/** A column of a table of an answer; its value may be inside another. */
+export interface AnswerColumn {
+  readonly inside: string | null;
+  readonly value: string;
+  /** Whose words are its heading; none: those of the value. */
+  readonly title: string | null;
+}
+
+export interface AnswerTable {
+  readonly id: string;
+  readonly inside: string | null;
+  /** None: one row, the object that holds the values. */
+  readonly list: string | null;
+  readonly columns: readonly AnswerColumn[];
+  readonly elements: ElementList | null;
+  readonly key: string | null;
+  /** Whether the page says that there are no rows. */
+  readonly empty: boolean;
+}
+
+/** What an operation answers about the version shown. */
+export interface AnswerView extends Part {
+  readonly is: "AnswerView";
+  readonly loads: Operation;
+  readonly notes: readonly VersionNote[];
+  readonly values: readonly string[];
+  readonly tables: readonly AnswerTable[];
+}
+
 export interface CommandForm extends Part {
   readonly is: "CommandForm";
   readonly command: Schema<unknown>;
@@ -184,6 +213,7 @@ export type ViewComponent =
   | OutlineList
   | DetailsView
   | VersionView
+  | AnswerView
   | CommandForm
   | WordsForm
   | HistoryList

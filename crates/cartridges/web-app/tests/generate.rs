@@ -300,6 +300,51 @@ fn what_an_application_gets_wrong_is_refused() {
             "meaning: \"sense\"",
             "`sense`, which is no value of what it answers",
         ),
+        (
+            "values: \"why\"",
+            "values: \"reason\"",
+            "`reason`, which is no value of what it loads",
+        ),
+        (
+            "value: \"state\"\n  - among: \"Reckoning\"",
+            "value: \"stage\"\n  - among: \"Reckoning\"",
+            "`stage`, which is no value of what it loads",
+        ),
+        (
+            "loads: ReadFigures",
+            "loads: ListVersions",
+            "which is no value of what it loads",
+        ),
+        (
+            "/plans/{plan}/figures\"\n  - reading: true\n  - accepts: \"OpenRequest\"",
+            "/figures\"\n  - reading: true\n  - accepts: \"AddressRequest\"",
+            "what it loads takes no value that says which document",
+        ),
+        (
+            "inside: \"change\"\n  - list",
+            "inside: \"why\"\n  - list",
+            "OfTheChange: its `inside` or its `list` is no object",
+        ),
+        (
+            "list: \"rooms\"\n  - columns: NameOfRoom",
+            "list: \"halls\"\n  - columns: NameOfRoom",
+            "ByRoom: its `inside` or its `list` is no object",
+        ),
+        (
+            "HeatingOfRoom\n  - elements: Rooms",
+            "HeatingOfRoom\n  - elements: Rooms\n  - key: \"number\"",
+            "its key, `number`, is no value of a row",
+        ),
+        (
+            "value: \"earlier\"",
+            "value: \"before all\"",
+            "`before all` is no value of a row",
+        ),
+        (
+            "inside: \"warmth\"",
+            "inside: \"name\"",
+            "`heating` is no value of a row",
+        ),
     ] {
         assert!(planner.contains(from), "the example has no {from}");
         let model = composed(&planner.replace(from, to), &plans, None);

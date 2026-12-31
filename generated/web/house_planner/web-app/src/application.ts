@@ -20,6 +20,7 @@ import {
   LatestVersion,
   PlanHistory,
   WordsAnswer,
+  PlanFigures,
   Refusal,
   RenameRoom,
   WidenRoom,
@@ -107,6 +108,14 @@ export const ReadWords: page.Operation = {
   reading: false,
   takes: WordsRequest,
   gives: WordsAnswer,
+};
+
+export const ReadFigures: page.Operation = {
+  id: "ReadFigures",
+  path: "/plans/{plan}/figures",
+  reading: true,
+  takes: OpenRequest,
+  gives: PlanFigures,
 };
 
 export const PlanView: page.Contract<unknown, unknown, unknown> = {
@@ -307,6 +316,101 @@ export const About: page.VersionView = {
   values: ["leftOut", "terms"],
 };
 
+export const Figures: page.AnswerView = {
+  id: "Figures",
+  is: "AnswerView",
+  folded: false,
+  seenBy: [],
+  loads: ReadFigures,
+  notes: [
+    {
+      value: "state",
+      among: ["Reckoning"],
+      says: "Figures.state.Reckoning",
+      asksAgain: true,
+    },
+    {
+      value: "state",
+      among: ["NotReckoned"],
+      says: "Figures.state.NotReckoned",
+      asksAgain: false,
+    },
+  ],
+  values: ["why"],
+  tables: [
+    {
+      id: "WholeHouse",
+      inside: "whole",
+      list: null,
+      columns: [
+        {
+          inside: null,
+          value: "heating",
+          title: "HeatingOfAll",
+        },
+        {
+          inside: null,
+          value: "method",
+          title: null,
+        },
+      ],
+      elements: null,
+      key: null,
+      empty: false,
+    },
+    {
+      id: "ByRoom",
+      inside: null,
+      list: "rooms",
+      columns: [
+        {
+          inside: null,
+          value: "name",
+          title: null,
+        },
+        {
+          inside: "warmth",
+          value: "heating",
+          title: null,
+        },
+      ],
+      elements: Rooms,
+      key: "id",
+      empty: false,
+    },
+    {
+      id: "OfTheChange",
+      inside: "change",
+      list: "rooms",
+      columns: [
+        {
+          inside: null,
+          value: "name",
+          title: null,
+        },
+        {
+          inside: "heating",
+          value: "earlier",
+          title: "HeatingBefore",
+        },
+        {
+          inside: "heating",
+          value: "later",
+          title: "HeatingAfter",
+        },
+        {
+          inside: "heating",
+          value: "difference",
+          title: null,
+        },
+      ],
+      elements: Rooms,
+      key: "id",
+      empty: true,
+    },
+  ],
+};
+
 export const Inspector: page.DetailsView = {
   id: "Inspector",
   is: "DetailsView",
@@ -399,6 +503,7 @@ export const PlanScreen: page.ViewContainer = {
     Drawing,
     RoomTable,
     About,
+    Figures,
     Inspector,
     Rename,
     Widen,
@@ -406,7 +511,7 @@ export const PlanScreen: page.ViewContainer = {
     InWords,
     Versions,
   ],
-  middle: ["HouseModel", "Drawing", "RoomTable", "About"],
+  middle: ["HouseModel", "Drawing", "RoomTable", "About", "Figures"],
   flows: [BackToPlans, LeaveFromPlan],
 };
 
@@ -525,6 +630,18 @@ export const words = {
     "The outline and the table list the same rooms, and select them too.",
   RoomTable: "Rooms",
   About: "About this plan",
+  Figures: "Heating",
+  "Figures.state.Reckoning":
+    "The figures of this version are still being reckoned.",
+  "Figures.state.NotReckoned":
+    "The figures of this version could not be reckoned.",
+  WholeHouse: "The whole house",
+  HeatingOfAll: "Heating in a year, kWh",
+  ByRoom: "Heating by room",
+  OfTheChange: "What the last change did",
+  "OfTheChange.empty": "It changed no figure.",
+  HeatingBefore: "Before",
+  HeatingAfter: "After",
   Inspector: "Selected",
   "Inspector.empty": "Nothing is selected.",
   Rename: "Rename the room",
@@ -596,6 +713,29 @@ export const words = {
   "FloorEntry.shown.help": "Whether it is shown at first.",
   "LeftOut.what": "What",
   "LeftOut.count": "Count",
+  "PlanFigures.version": "Version",
+  "PlanFigures.state": "State",
+  "PlanFigures.why": "Why",
+  "PlanFigures.why.help": "Why it could not be done.",
+  "PlanFigures.whole": "Whole",
+  "PlanFigures.rooms": "Rooms",
+  "PlanFigures.change": "Change",
+  "PlanFigures.change.help":
+    "What the last change did; none for the first version.",
+  "WholeFigures.heating": "Heating",
+  "WholeFigures.method": "Method",
+  "RoomFigures.id": "Id",
+  "RoomFigures.name": "Name",
+  "RoomFigures.warmth": "Warmth",
+  "RoomFigures.warmth.help": "None: the room is not heated.",
+  "Warmth.heating": "Heating",
+  "FiguresChange.rooms": "Rooms",
+  "RoomChange.id": "Id",
+  "RoomChange.name": "Name",
+  "RoomChange.heating": "Heating",
+  "Compared.earlier": "Earlier",
+  "Compared.later": "Later",
+  "Compared.difference": "Difference",
   "PlanSaved.version": "Version",
   "PlanSaved.done": "Done",
   "PlanSaved.touched": "Touched",
@@ -652,6 +792,9 @@ export const words = {
   "Stage.Drawn": "Drawn",
   "Stage.Drawing": "Drawing",
   "Stage.NotDrawn": "Not drawn",
+  "Reckoning.Reckoned": "Reckoned",
+  "Reckoning.Reckoning": "Reckoning",
+  "Reckoning.NotReckoned": "Not reckoned",
   "unit.centimetres": "cm",
 };
 

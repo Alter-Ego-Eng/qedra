@@ -43,6 +43,7 @@ import { OutlineListPart, levelsOf } from "./outline.tsx";
 import { ElementSearchPart } from "./search.tsx";
 import { OutsideViewPart } from "./outside.tsx";
 import { type Client, type Outcome, client } from "./service.ts";
+import { AnswerViewPart } from "./answers.tsx";
 import {
   type Page,
   PageContext,
@@ -220,6 +221,8 @@ function body(part: ViewComponent): ReactNode {
       return <DetailsViewPart part={part} />;
     case "VersionView":
       return <VersionViewPart part={part} />;
+    case "AnswerView":
+      return <AnswerViewPart part={part} />;
     case "CommandForm":
       return <CommandFormPart part={part} />;
     case "WordsForm":

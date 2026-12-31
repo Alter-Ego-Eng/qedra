@@ -492,6 +492,55 @@ test("a picture that is still being made is asked for again", async ({
   await expect(page.getByText("could not be drawn")).toBeVisible();
 });
 
+test("figures come after the version, and say what a change did", async ({
+  page,
+  house,
+  url,
+}) => {
+  house.reckoning = "Reckoning";
+  await open(page, house, url);
+  const figures = part(page, "Heating");
+  await expect(figures).toContainText("still being reckoned");
+  await expect(figures.getByRole("table")).toHaveCount(0);
+  house.reckoning = "Reckoned";
+  const rooms = figures.getByRole("region", { name: "Heating by room" });
+  await expect(rooms.getByRole("row", { name: /Kitchen/ })).toContainText(
+    "120",
+  );
+  await expect(figures).not.toContainText("still being reckoned");
+  // Not heated: no figure, and not a zero.
+  await expect(rooms.getByRole("row").last().getByRole("cell")).toHaveText("");
+  await expect(
+    figures.getByRole("region", { name: "What the last change did" }),
+  ).toHaveCount(0);
+  // A row is its room, wherever it is selected.
+  const kitchen = rooms.getByRole("button", { name: "Kitchen" });
+  await kitchen.click();
+  await expect(outline(page, "Kitchen")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await fine(page, "figures");
+  await rooms.getByRole("button", { name: "Living room" }).click();
+  await unfold(page, "Widen the room");
+  const widen = part(page, "Widen the room");
+  await widen.getByLabel("By", { exact: true }).fill("20");
+  await widen.getByLabel("Reason").fill("More light");
+  await widen.getByRole("button", { name: "Widen", exact: true }).click();
+  const change = figures.getByRole("region", {
+    name: "What the last change did",
+  });
+  await expect(
+    change.getByRole("row", { name: /Living room/ }).getByRole("cell"),
+  ).toHaveText(["250", "260", "10"]);
+  await fine(page, "figures-changed");
+  house.reckoning = "NotReckoned";
+  await page.reload();
+  await unfoldAll(page);
+  await expect(figures).toContainText("could not be reckoned");
+  await expect(figures).toContainText("No weather is known.");
+});
+
 test("the house in three dimensions shares the selection", async ({
   page,
   house,

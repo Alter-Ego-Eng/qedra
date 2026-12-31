@@ -35,6 +35,10 @@ pub struct WebApp;
 /// What is the same for every application, by its path.
 const FIXED: &[(&str, &str)] = &[
     (
+        "src/runtime/answers.tsx",
+        include_str!("../templates/runtime/answers.tsx"),
+    ),
+    (
         "src/runtime/commands.tsx",
         include_str!("../templates/runtime/commands.tsx"),
     ),

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-application-answers/before.tuml",
+  "change": "A screen of a versioned document can show what an operation answers about the version shown, such as results computed for it: whether they are there yet, values and tables, whose rows are elements of the document (step 51).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Application, version 1.\n\nAdd:\n  An AnswerView is a kind of ViewComponent and has:\n  > What an operation answers about the version shown: results computed for\n  > it, which may come later than the version. It is asked again when the\n  > version changes, and what it answered for another version is not shown.\n    - loads: reference to ServiceOperation\n      > Takes the document and, where it has a value for it, the version, both\n      > by the names the document gives them.\n    - notes: list of VersionNote\n      > What to say of the answer: that it is waited for, that it failed. One\n      > that asks again has the operation asked after longer and longer pauses.\n    - values: list of text\n      > Values of the answer itself.\n    - tables: list of AnswerTable\n\n  An AnswerTable has:\n  > A table of an answer: of the objects of a list, or of one object alone.\n  > It is not there while the answer does not have what holds it.\n    - id: optional identifier\n    - title: text of at least 1 and at most 80 characters\n    - inside: optional text\n      > The value of the answer that holds the list, or that is the one object;\n      > none: the answer.\n    - list: optional text\n      > None: a table of one row.\n    - columns: one or more AnswerColumn\n    - elements: optional reference to ElementList\n      > The elements of the document that the rows are about: a row selects its\n      > element, and is marked when it is selected elsewhere.\n    - key: text, initially \"id\"\n      > The value of a row that identifies its element.\n    - empty: optional text of at least 1 and at most 300 characters\n      > What the page says when the list has no rows; none: the table is not\n      > there then.\n\n  An AnswerColumn has:\n    - id: optional identifier\n    - inside: optional text\n      > The value of a row that holds the value; none: the row.\n    - value: text\n    - title: optional text of at least 1 and at most 80 characters\n      > None: the words of the value, which are the same wherever it is.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -29,7 +29,7 @@ Each row says one of:
 | Menu (a container with neither components nor containers inside) | partly | the `flows` of a screen are its navigation; a menu of its own, with entries that are events, is not written |
 | View component | covered | `ViewComponent`, one of the kinds below |
 | List | covered | `ResultList` (what an operation answers), `ElementTable` and `OutlineList` (elements of the document, by the groups of an `ElementGrouping`), `HistoryList` (its versions) |
-| Details | covered | `DetailsView`: the values of what is selected; `VersionView`: those of the version itself |
+| Details | covered | `DetailsView`: the values of what is selected; `VersionView`: those of the version itself; `AnswerView`: values and tables of what an operation answers about the version |
 | Form, simple field, selection field (`isMultiSelection`), slot, validation rule | covered | `CommandForm`: its fields are the values of the command's class, with their ranges, lengths, choices and units; `SignInForm`, `WordsForm` |
 | Filter, search field (not a class of IFML 1.0: a form and a list with a condition) | partly | `ElementSearch`: words typed leave out the elements that lack one, in every list and drawing of the screen; a filter by a value of its own (a range, a choice) and a search in what an operation answers are planned |
 | Slot, prefilled field | partly | a field starts with the initial value of the model; prefilling it from the element selected is planned |

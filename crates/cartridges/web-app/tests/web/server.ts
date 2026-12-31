@@ -20,6 +20,7 @@ import {
   LatestVersion,
   OpenRequest,
   PlanEntry,
+  PlanFigures,
   PlanHistory,
   PlanList,
   PlanSaved,
@@ -330,6 +331,65 @@ export class House {
     );
   }
 
+  /** How far the figures are; a bathroom is not heated. */
+  reckoning: "Reckoned" | "Reckoning" | "NotReckoned" = "Reckoned";
+
+  /** Heating by room, and what the last change did to it. */
+  figures(id: string, version: number): string {
+    const { versions } = this.plan(id);
+    const heating = (room: Room): number | null =>
+      room.use === "Bath" ? null : (room.width * room.depth) / 1000;
+    const now = versions[version - 1]?.rooms ?? [];
+    const old = versions[version - 2]?.rooms;
+    const done = this.reckoning === "Reckoned";
+    return encode(
+      PlanFigures,
+      fromData(PlanFigures, {
+        version,
+        state: this.reckoning,
+        why: this.reckoning === "NotReckoned" ? "No weather is known." : null,
+        whole: done
+          ? {
+              heating: now.reduce((sum, one) => sum + (heating(one) ?? 0), 0),
+              method: "By the floor area",
+            }
+          : null,
+        rooms: done
+          ? now.map((one) => ({
+              id: one.id,
+              name: one.name,
+              warmth: heating(one) === null ? null : { heating: heating(one) },
+            }))
+          : [],
+        change:
+          done && old
+            ? {
+                rooms: now.flatMap((one) => {
+                  const was = old.find((other) => other.id === one.id);
+                  const [before, after] = [
+                    was ? heating(was) : null,
+                    heating(one),
+                  ];
+                  return before === after || before === null || after === null
+                    ? []
+                    : [
+                        {
+                          id: one.id,
+                          name: one.name,
+                          heating: {
+                            earlier: before,
+                            later: after,
+                            difference: after - before,
+                          },
+                        },
+                      ];
+                }),
+              }
+            : null,
+      }),
+    );
+  }
+
   /** `path` with the plan it names taken out: `/plans/{plan}/changes`. */
   answer(
     path: string,
@@ -366,6 +426,8 @@ export class House {
         });
         return this.version(id);
       }
+      case "/plans/{plan}/figures":
+        return this.figures(plan, Number(query.get("version")));
       case "/plans/{plan}/version": {
         const { versions } = this.plan(plan);
         return encode(

@@ -98,6 +98,47 @@ A LeftOut has:
   - what: text of at most 80 characters
   - count: integer from 1 to 1000
 
+A Reckoning is one of: Reckoned, Reckoning, NotReckoned.
+> How far the figures of a version are.
+
+A PlanFigures has:
+> What was reckoned for a version, which takes longer than drawing it.
+  - version: integer from 1 to 100000
+  - state: Reckoning
+  - why: optional text of at most 200 characters
+    > Why it could not be done.
+  - whole: optional WholeFigures
+  - rooms: list of RoomFigures
+  - change: optional FiguresChange
+    > What the last change did; none for the first version.
+
+A WholeFigures has:
+  - heating: integer from 0 to 1000000
+  - method: text of at most 100 characters
+
+A RoomFigures has:
+  - id: identifier
+  - name: text of at most 80 characters
+  - warmth: optional Warmth
+    > None: the room is not heated.
+
+A Warmth has:
+  - heating: integer from 0 to 1000000
+
+A FiguresChange has:
+  - rooms: list of RoomChange
+
+A RoomChange has:
+  - id: identifier
+  - name: text of at most 80 characters
+  - heating: Compared
+
+A Compared has:
+> None where a side has no figure.
+  - earlier: optional integer from 0 to 1000000
+  - later: optional integer from 0 to 1000000
+  - difference: optional integer from negative 1000000 to 1000000
+
 A PlanSaved has:
 > What a change did; the plan is then opened again.
   - version: integer from 1 to 100000

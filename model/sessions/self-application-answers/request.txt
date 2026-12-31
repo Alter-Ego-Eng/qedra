@@ -1,0 +1,1 @@
+A screen of a versioned document can show what an operation answers about the version shown, such as results computed for it: whether they are there yet, values and tables, whose rows are elements of the document (step 51).

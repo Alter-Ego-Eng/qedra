@@ -405,6 +405,74 @@ instance : FromJson OutsideComponent where
       commands := (← j.getWith (Json.toOption fromJson?) "commands"),
       workers := (← j.getWith fromJson? "workers") }
 
+structure AnswerColumn where
+  id : Option Id
+  /-- The value of a row that holds the value; none: the row. -/
+  inside : Option String
+  value : String
+  /-- None: the words of the value, which are the same wherever it is. -/
+  title : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson AnswerColumn where
+  toJson x := .obj #[
+    ("id", (Json.ofOption toJson) x.id),
+    ("inside", (Json.ofOption toJson) x.inside),
+    ("value", toJson x.value),
+    ("title", (Json.ofOption toJson) x.title)]
+
+instance : FromJson AnswerColumn where
+  fromJson? j := do
+    return {
+      id := (← j.getWith (Json.toOption fromJson?) "id"),
+      inside := (← j.getWith (Json.toOption fromJson?) "inside"),
+      value := (← j.getWith fromJson? "value"),
+      title := (← j.getWith (Json.toOption fromJson?) "title") }
+
+/-- A table of an answer: of the objects of a list, or of one object alone.
+  It is not there while the answer does not have what holds it. -/
+structure AnswerTable where
+  id : Option Id
+  title : String
+  /-- The value of the answer that holds the list, or that is the one object;
+    none: the answer. -/
+  inside : Option String
+  /-- None: a table of one row. -/
+  list : Option String
+  columns : Array AnswerColumn
+  /-- The elements of the document that the rows are about: a row selects its
+    element, and is marked when it is selected elsewhere. -/
+  elements : Option Id
+  /-- The value of a row that identifies its element. -/
+  key : String
+  /-- What the page says when the list has no rows; none: the table is not
+    there then. -/
+  empty : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson AnswerTable where
+  toJson x := .obj #[
+    ("id", (Json.ofOption toJson) x.id),
+    ("title", toJson x.title),
+    ("inside", (Json.ofOption toJson) x.inside),
+    ("list", (Json.ofOption toJson) x.list),
+    ("columns", (Json.ofArray toJson) x.columns),
+    ("elements", (Json.ofOption toJson) x.elements),
+    ("key", toJson x.key),
+    ("empty", (Json.ofOption toJson) x.empty)]
+
+instance : FromJson AnswerTable where
+  fromJson? j := do
+    return {
+      id := (← j.getWith (Json.toOption fromJson?) "id"),
+      title := (← j.getWith fromJson? "title"),
+      inside := (← j.getWith (Json.toOption fromJson?) "inside"),
+      list := (← j.getWith (Json.toOption fromJson?) "list"),
+      columns := (← j.getWith (Json.toArray fromJson?) "columns"),
+      elements := (← j.getWith (Json.toOption fromJson?) "elements"),
+      key := (← j.getWith fromJson? "key"),
+      empty := (← j.getWith (Json.toOption fromJson?) "empty") }
+
 /-- A list, the details of something or a form in a screen, one after the
   other as they are read: a view component of IFML. -/
 inductive ViewComponent where
@@ -439,6 +507,10 @@ inductive ViewComponent where
     the drawings that take the elements hidden: where an element is not, it is
     not in the others either. Capitals and accents are not told apart. -/
   | ElementSearch (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (elements : Id) (empty : String)
+  /-- What an operation answers about the version shown: results computed for
+    it, which may come later than the version. It is asked again when the
+    version changes, and what it answered for another version is not shown. -/
+  | AnswerView (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (loads : Id) (notes : Array VersionNote) (values : Array String) (tables : Array AnswerTable)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 def ViewComponent.toJsonImpl : ViewComponent → Json
@@ -453,6 +525,7 @@ def ViewComponent.toJsonImpl : ViewComponent → Json
   | .OutsideView id title seenBy folded component shows selection hidden selects follows ignores offers instead => .obj #[("OutsideView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("component", toJson component), ("shows", (Json.ofArray toJson) shows), ("selection", (Json.ofOption toJson) selection), ("hidden", (Json.ofOption toJson) hidden), ("selects", (Json.ofArray toJson) selects), ("follows", (Json.ofArray toJson) follows), ("ignores", (Json.ofArray toJson) ignores), ("offers", (Json.ofArray toJson) offers), ("instead", toJson instead)])]
   | .VersionView id title seenBy folded values => .obj #[("VersionView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("values", (Json.ofArray toJson) values)])]
   | .ElementSearch id title seenBy folded elements empty => .obj #[("ElementSearch", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("elements", toJson elements), ("empty", toJson empty)])]
+  | .AnswerView id title seenBy folded loads notes values tables => .obj #[("AnswerView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("notes", (Json.ofArray toJson) notes), ("values", (Json.ofArray toJson) values), ("tables", (Json.ofArray toJson) tables)])]
 
 instance : ToJson ViewComponent := ⟨ViewComponent.toJsonImpl⟩
 
@@ -470,6 +543,7 @@ partial def ViewComponent.fromJsonImpl (j : Json) : Except String ViewComponent 
   | "OutsideView" => return .OutsideView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "component") (← body.getWith (Json.toArray fromJson?) "shows") (← body.getWith (Json.toOption fromJson?) "selection") (← body.getWith (Json.toOption fromJson?) "hidden") (← body.getWith (Json.toArray fromJson?) "selects") (← body.getWith (Json.toArray fromJson?) "follows") (← body.getWith (Json.toArray fromJson?) "ignores") (← body.getWith (Json.toArray fromJson?) "offers") (← body.getWith fromJson? "instead")
   | "VersionView" => return .VersionView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith (Json.toArray fromJson?) "values")
   | "ElementSearch" => return .ElementSearch (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "elements") (← body.getWith fromJson? "empty")
+  | "AnswerView" => return .AnswerView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith (Json.toArray fromJson?) "notes") (← body.getWith (Json.toArray fromJson?) "values") (← body.getWith (Json.toArray fromJson?) "tables")
   | t => throw s!"unknown ViewComponent variant {t}"
 
 instance : FromJson ViewComponent := ⟨ViewComponent.fromJsonImpl⟩
@@ -618,6 +692,7 @@ def ViewComponent.id : ViewComponent → Option Id
   | .OutsideView id .. => id
   | .VersionView id .. => id
   | .ElementSearch id .. => id
+  | .AnswerView id .. => id
 
 /-- The title of every kind. -/
 def ViewComponent.title : ViewComponent → String
@@ -632,6 +707,7 @@ def ViewComponent.title : ViewComponent → String
   | .OutsideView _ title .. => title
   | .VersionView _ title .. => title
   | .ElementSearch _ title .. => title
+  | .AnswerView _ title .. => title
 
 /-- The seen by of every kind. -/
 def ViewComponent.seenBy : ViewComponent → Array String
@@ -646,6 +722,7 @@ def ViewComponent.seenBy : ViewComponent → Array String
   | .OutsideView _ _ seenBy .. => seenBy
   | .VersionView _ _ seenBy .. => seenBy
   | .ElementSearch _ _ seenBy .. => seenBy
+  | .AnswerView _ _ seenBy .. => seenBy
 
 /-- The folded of every kind. -/
 def ViewComponent.folded : ViewComponent → Bool
@@ -660,5 +737,6 @@ def ViewComponent.folded : ViewComponent → Bool
   | .OutsideView _ _ _ folded .. => folded
   | .VersionView _ _ _ folded .. => folded
   | .ElementSearch _ _ _ folded .. => folded
+  | .AnswerView _ _ _ folded .. => folded
 
 end Qed.Application

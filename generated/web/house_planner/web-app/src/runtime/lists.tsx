@@ -70,7 +70,7 @@ export function Waiting({
 }
 
 /** A value of an object in its words, a time as a `<time>`. */
-function Value({
+export function Value({
   object,
   record,
   name,
@@ -100,26 +100,23 @@ function Value({
   );
 }
 
-function isNumber(record: RecordOf, name: string): boolean {
+export function isNumber(record: RecordOf, name: string): boolean {
   const field = record.fields().find((one) => one.name === name);
   const is = field === undefined ? "text" : shape(field.of).of.is;
   return ["integer", "bigInteger", "decimal"].includes(is);
 }
 
-function Table({
-  title,
-  record,
-  rows,
-  columns,
-  id,
-  first,
-  lead,
-  mark,
-}: {
+/** A column: its heading, and what it shows of a row. */
+export interface Cell {
+  readonly id: string;
   readonly title: string;
-  readonly record: RecordOf;
+  readonly number: boolean;
+  readonly cell: (row: unknown) => ReactNode;
+}
+
+interface Rows {
+  readonly title: string;
   readonly rows: readonly unknown[];
-  readonly columns: readonly string[];
   readonly id: (row: unknown) => string;
   /** A cell before the others, with its heading. */
   readonly lead?: {
@@ -127,10 +124,19 @@ function Table({
     readonly cell: (row: unknown) => ReactNode;
   };
   /** The first column, instead of its value. */
-  readonly first?: (row: unknown, value: ReactNode) => ReactNode;
+  readonly first?: ((row: unknown, value: ReactNode) => ReactNode) | undefined;
   readonly mark?: (row: unknown) => boolean;
-}): ReactNode {
-  const { speech } = usePage();
+}
+
+export function Grid({
+  title,
+  rows,
+  cells,
+  id,
+  first,
+  lead,
+  mark,
+}: Rows & { readonly cells: readonly Cell[] }): ReactNode {
   return (
     // A table wider than its place is moved with the keyboard too.
     <div className="scroll" role="group" aria-label={title} tabIndex={0}>
@@ -142,14 +148,14 @@ function Table({
                 {lead.title}
               </th>
             ) : null}
-            {columns.map((name) => (
+            {cells.map((one) => (
               <th
-                key={name}
+                key={one.id}
                 role="columnheader"
                 scope="col"
-                className={isNumber(record, name) ? "number" : undefined}
+                className={one.number ? "number" : undefined}
               >
-                {speech.named(`${record.name}.${name}`)}
+                {one.title}
               </th>
             ))}
           </tr>
@@ -162,36 +168,52 @@ function Table({
               className={mark?.(row) ? "marked" : undefined}
             >
               {lead ? <td role="cell">{lead.cell(row)}</td> : null}
-              {columns.map((name, at) => {
-                const value = (
-                  <Value object={row} record={record} name={name} />
-                );
-                return at === 0 ? (
+              {cells.map((one, at) =>
+                at === 0 ? (
                   <th
-                    key={name}
+                    key={one.id}
                     role="rowheader"
                     scope="row"
-                    className={isNumber(record, name) ? "number" : undefined}
+                    className={one.number ? "number" : undefined}
                   >
-                    {first ? first(row, value) : value}
+                    {first ? first(row, one.cell(row)) : one.cell(row)}
                   </th>
                 ) : (
                   <td
-                    key={name}
+                    key={one.id}
                     role="cell"
-                    data-label={speech.named(`${record.name}.${name}`)}
-                    className={isNumber(record, name) ? "number" : undefined}
+                    data-label={one.title}
+                    className={one.number ? "number" : undefined}
                   >
-                    {value}
+                    {one.cell(row)}
                   </td>
-                );
-              })}
+                ),
+              )}
             </tr>
           ))}
         </tbody>
       </table>
     </div>
   );
+}
+
+/** A table of values of objects of one record. */
+function Table({
+  record,
+  columns,
+  ...rest
+}: Rows & {
+  readonly record: RecordOf;
+  readonly columns: readonly string[];
+}): ReactNode {
+  const { speech } = usePage();
+  const cells = columns.map((name): Cell => ({
+    id: name,
+    title: speech.named(`${record.name}.${name}`),
+    number: isNumber(record, name),
+    cell: (row) => <Value object={row} record={record} name={name} />,
+  }));
+  return <Grid {...rest} cells={cells} />;
 }
 
 export function ResultListPart({
@@ -443,26 +465,29 @@ export function DetailsViewPart({
   );
 }
 
-/** Values of the version itself. */
-export function VersionViewPart({
-  part,
+/** Values of an object by their names, those it has: a list of objects line by
+ * line. */
+export function Facts({
+  object,
+  record,
+  names,
 }: {
-  readonly part: VersionView;
+  readonly object: unknown;
+  readonly record: RecordOf;
+  readonly names: readonly string[];
 }): ReactNode {
   const { speech } = usePage();
-  const { document, version } = useSheet();
-  const { gives } = document.opens;
-  if (gives === null) return null;
-  const record = recordOf(gives);
+  const there = names.filter((name) => has(object, name));
+  if (there.length === 0) return null;
   const rows = (name: string): ReactNode => {
     const field = record.fields().find((one) => one.name === name);
     const of = field === undefined ? undefined : shape(field.of).of;
     if (of?.is !== "record") {
-      return <Value object={version} record={record} name={name} />;
+      return <Value object={object} record={record} name={name} />;
     }
     return (
       <ul className="facts">
-        {listOf(version, name).map((row, at) => (
+        {listOf(object, name).map((row, at) => (
           <li key={at}>
             {of
               .fields()
@@ -480,15 +505,27 @@ export function VersionViewPart({
   };
   return (
     <dl className="whole-version">
-      {part.values
-        .filter((name) => has(version, name))
-        .map((name) => (
-          <div key={name}>
-            <dt>{speech.named(`${record.name}.${name}`)}</dt>
-            <dd>{rows(name)}</dd>
-          </div>
-        ))}
+      {there.map((name) => (
+        <div key={name}>
+          <dt>{speech.named(`${record.name}.${name}`)}</dt>
+          <dd>{rows(name)}</dd>
+        </div>
+      ))}
     </dl>
+  );
+}
+
+/** Values of the version itself. */
+export function VersionViewPart({
+  part,
+}: {
+  readonly part: VersionView;
+}): ReactNode {
+  const { document, version } = useSheet();
+  const { gives } = document.opens;
+  if (gives === null) return null;
+  return (
+    <Facts object={version} record={recordOf(gives)} names={part.values} />
   );
 }
 

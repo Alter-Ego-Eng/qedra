@@ -32,7 +32,7 @@ const WATCH = 20_000;
 
 /** How long until it asks again for what will be there soon: at first, at
  * most, and how much longer each time. */
-const SOON = { first: 1500, most: 30_000, longer: 1.5 };
+export const SOON = { first: 1500, most: 30_000, longer: 1.5 };
 
 export interface Page {
   readonly shown: Shown;
@@ -173,10 +173,14 @@ export function lockOf(
 export const notesOf = (
   document: VersionedDocument,
   version: object,
+): readonly VersionNote[] => notesIn(document.notes, version);
+
+/** Those of some notes that hold for an object. */
+export const notesIn = (
+  notes: readonly VersionNote[],
+  object: unknown,
 ): readonly VersionNote[] =>
-  document.notes.filter((note) =>
-    note.among.includes(textOf(version, note.value)),
-  );
+  notes.filter((note) => note.among.includes(textOf(object, note.value)));
 
 /** The keys that an answer says a command touched. */
 const touchedOf = (

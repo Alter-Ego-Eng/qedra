@@ -38,7 +38,7 @@ The Wording Centimetres has:
 
 The OutsideService PlanService has:
   - path: "/api"
-  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions and ReadWords
+  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions, ReadWords and ReadFigures
   - session: WhoIsThere
   - person name: "person"
   - roles: "may"
@@ -107,6 +107,12 @@ The ServiceOperation ReadWords has:
   - path: "/plans/words"
   - accepts: "WordsRequest"
   - answers: "WordsAnswer"
+
+The ServiceOperation ReadFigures has:
+  - path: "/plans/{plan}/figures"
+  - reading: true
+  - accepts: "OpenRequest"
+  - answers: "PlanFigures"
 
 The VersionedDocument Plan has:
   - opens: OpenPlan
@@ -196,9 +202,9 @@ The ViewContainer PlanScreen has:
   - state: "Editing"
   - title: "Plan"
   - document: Plan
-  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Inspector, Rename, Widen, ChangeUse, InWords and Versions
+  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Figures, Inspector, Rename, Widen, ChangeUse, InWords and Versions
   - flows: BackToPlans and LeaveFromPlan
-  - middle: HouseModel, Drawing, RoomTable and About
+  - middle: HouseModel, Drawing, RoomTable, About and Figures
 
 The NavigationFlow BackToPlans has:
   - label: "All plans"
@@ -249,6 +255,74 @@ The OutlineList ByUse has:
 The VersionView About has:
   - title: "About this plan"
   - values: "left out" and "terms"
+
+The AnswerView Figures has:
+  - title: "Heating"
+  - loads: ReadFigures
+  - notes: BeingReckoned and NotReckonedYet
+  - values: "why"
+  - tables: WholeHouse, ByRoom and OfTheChange
+
+The VersionNote BeingReckoned has:
+  - value: "state"
+  - among: "Reckoning"
+  - says: "The figures of this version are still being reckoned."
+  - asks again: true
+
+The VersionNote NotReckonedYet has:
+  - value: "state"
+  - among: "NotReckoned"
+  - says: "The figures of this version could not be reckoned."
+
+The AnswerTable WholeHouse has:
+  - title: "The whole house"
+  - inside: "whole"
+  - columns: HeatingOfAll and MethodOfAll
+
+The AnswerColumn HeatingOfAll has:
+  - value: "heating"
+  - title: "Heating in a year, kWh"
+
+The AnswerColumn MethodOfAll has:
+  - value: "method"
+
+The AnswerTable ByRoom has:
+  - title: "Heating by room"
+  - list: "rooms"
+  - columns: NameOfRoom and HeatingOfRoom
+  - elements: Rooms
+
+The AnswerColumn NameOfRoom has:
+  - value: "name"
+
+The AnswerColumn HeatingOfRoom has:
+  - inside: "warmth"
+  - value: "heating"
+
+The AnswerTable OfTheChange has:
+  - title: "What the last change did"
+  - inside: "change"
+  - list: "rooms"
+  - columns: NameOfChanged, HeatingBefore, HeatingAfter and HeatingDifference
+  - elements: Rooms
+  - empty: "It changed no figure."
+
+The AnswerColumn NameOfChanged has:
+  - value: "name"
+
+The AnswerColumn HeatingBefore has:
+  - inside: "heating"
+  - value: "earlier"
+  - title: "Before"
+
+The AnswerColumn HeatingAfter has:
+  - inside: "heating"
+  - value: "later"
+  - title: "After"
+
+The AnswerColumn HeatingDifference has:
+  - inside: "heating"
+  - value: "difference"
 
 The ElementTable RoomTable has:
   - title: "Rooms"

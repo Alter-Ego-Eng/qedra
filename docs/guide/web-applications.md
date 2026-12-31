@@ -156,6 +156,7 @@ The names of the parts are those of OMG's IFML: [what is covered](../reference/i
 | `OutlineList` | the elements by [group](#groups), and by groups within them; each group shown or hidden |
 | `DetailsView` | the values of what is selected, or those named under `values`; what an element does not have is left out |
 | `VersionView` | values of the version itself: what holds for all of it, what is not in it |
+| `AnswerView` | what an operation answers about the version shown, which may [come later](#results-of-a-version): notes, values, tables |
 | `CommandForm` | one command for what is selected, with its reason |
 | `WordsForm` | a command in somebody's own words, which the service turns into a typed one to confirm |
 | `HistoryList` | the versions, by whom and why, and undo |
@@ -235,6 +236,42 @@ The VersionNote BeingDrawn has:
   - says: "The picture of this version is still being drawn."
   - asks again: true
 ```
+
+### Results of a version
+
+What is computed for a version may come long after it. An `AnswerView` asks its operation for the version
+shown, asks again while one of its notes `asks again`, and once more when the version changes. What was
+answered for another version is never shown.
+
+```text
+The AnswerView Figures has:
+  - title: "Heating"
+  - loads: ReadFigures
+  - notes: BeingReckoned and NotReckonedYet
+  - values: "why"
+  - tables: WholeHouse, ByRoom and OfTheChange
+
+The AnswerTable OfTheChange has:
+  - title: "What the last change did"
+  - inside: "change"
+  - list: "rooms"
+  - columns: NameOfChanged, HeatingBefore, HeatingAfter and HeatingDifference
+  - elements: Rooms
+  - empty: "It changed no figure."
+
+The AnswerColumn HeatingBefore has:
+  - inside: "heating"
+  - value: "earlier"
+  - title: "Before"
+```
+
+- The operation takes the document by the name the document gives it and, if it has a value of that name, the
+  version.
+- `inside` is a value that holds an object: that of a table is in the answer, that of a column in the row. A
+  table without a `list` has one row, that object. Where the object is absent, the table is not
+  there, or the cell is empty: no result is never shown as zero.
+- With `elements`, each row is about an element of the document, found by the `key` of the row. The first
+  column is a button that selects it, in every list and drawing of the screen.
 
 ### What is checked
 
