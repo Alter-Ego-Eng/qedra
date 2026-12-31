@@ -229,8 +229,11 @@ Its shape, with that of the edits, is the model
 
 Each with a sentence that names the thing and the reason:
 
-- an opening that is no upright box, or is drawn as several bodies: a boundary representation
-  (`IfcFacetedBrep`), a tessellation, a clipped body, an arc;
+- an opening that is no upright box, or is drawn as several bodies that are not one box: a boundary
+  representation (`IfcFacetedBrep`), a tessellation, a clipped body, an arc. Several bodies are one box
+  where they are rectangles on the same axes, the same along width and height, that touch or overlap along
+  the depth (the same rectangle extruded from one plane each way, as ArchiCAD draws a hole): the change is
+  made to each of them;
 - a size the wall has no room for: past its end or its top, into another of its holes, or into a wall that meets it
   there from inside a room;
 - a window in no opening, an opening with two things in it, a hole in a roof or a floor that is not

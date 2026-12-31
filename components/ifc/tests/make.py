@@ -197,7 +197,8 @@ class File:
         return w
 
     def hole(self, wall, name, place, solid):
-        o = self.rooted("IFCOPENINGELEMENT", f"Hole of {name}", None, place, self.shape(solid), None, *self.newer(".OPENING."))
+        solids = solid if isinstance(solid, list) else [solid]
+        o = self.rooted("IFCOPENINGELEMENT", f"Hole of {name}", None, place, self.shape(*solids), None, *self.newer(".OPENING."))
         self.rooted("IFCRELVOIDSELEMENT", None, wall, o, key=f"voids {name}")
         return o
 
@@ -240,7 +241,9 @@ class File:
         return "\n".join([*head, *(lines or self.lines), "ENDSEC;", "", "END-ISO-10303-21;", ""])
 
 
-def flat_4():
+def flat_4(twin=False):
+    """With `twin`, each hole is drawn as two bodies: the same rectangle extruded from the middle
+    plane of the wall, each way, as ArchiCAD writes them."""
     f = File("IFC4", 1, share=False)
     f.start()
     living = f.space("1", "Living room", f.rectangle(4000, 3000), f.axes((2000, 1500, 0)))
@@ -260,6 +263,13 @@ def flat_4():
         """A rectangle, its x upwards, moved through the wall."""
         own = f.placement(place, (at, -thick / 2, sill))
         solid = f.extrusion(f.rectangle(h, w, (h / 2, w / 2)), f.axes(z=(0, 1, 0), x=(0, 0, 1)), thick)
+        if twin:
+            # From the plane in the middle of the wall (thick / 2 on): 100 mm deeper each way.
+            middle = (0, thick / 2, 0)
+            out = f.extrusion(f.rectangle(h, w, (h / 2, -w / 2)), f.axes(middle, (0, -1, 0), (0, 0, 1)), thick / 2 + 100)
+            more = 100 if twin == "uneven" else 0  # not the same rectangle: not one box
+            into = f.extrusion(f.rectangle(h, w + more, (h / 2, (w + more) / 2)), f.axes(middle, (0, 1, 0), (0, 0, 1)), thick / 2 + 100)
+            solid = [out, into]
         return own, f.hole(wall, name, own, solid)
 
     window_type = f.rooted("IFCWINDOWTYPE", "1200 x 1400", None, None, None, None, None, ".WINDOW.", ".SINGLE_PANEL.", None, None)
@@ -528,6 +538,8 @@ FILES = {
     "rooms-2x3.ifc": lambda: house("IFC2X3", 0.001, True, True).encode("ascii"),
     "slab-4.ifc": lambda: house("IFC4", 1, False, False).encode("ascii"),
     "flat-4.ifc": lambda: flat_4().encode("ascii"),
+    "twin-4.ifc": lambda: flat_4(twin=True).encode("ascii"),
+    "twin-uneven-4.ifc": lambda: flat_4(twin="uneven").encode("ascii"),
     "flat-2x3.ifc": lambda: flat_2x3().encode("ascii"),
     "row-2x3.ifc": lambda: row_2x3().encode("ascii"),
     "tee-2x3.ifc": lambda: tee_2x3().encode("ascii"),

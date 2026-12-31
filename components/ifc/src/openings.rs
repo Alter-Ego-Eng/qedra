@@ -30,7 +30,11 @@ pub struct Hole {
     /// The body of the wall; or why it is not measured.
     pub prisms: Result<Vec<Prism>, String>,
     representation: String,
+    /// The body of the hole, with the box that holds all its bodies where it has several.
     pub body: Body,
+    /// The other bodies of a hole drawn as several: the same rectangle, from one plane the
+    /// other way.
+    pub more: Vec<Body>,
     /// A unit vector along the wall, the way its placement's x axis goes.
     pub wide: Vector,
     /// From where to where the hole goes along the wall, upwards, and through.
@@ -65,8 +69,10 @@ pub fn stretches(prisms: &[Prism], through: Vector, way: Vector, slack: f64) -> 
 }
 
 impl Building {
-    /// The one box a hole is drawn as.
-    fn hole_body(&self, opening: &Record) -> Done<(String, Body)> {
+    /// The one box a hole is drawn as; or, where it is drawn as several that make one box (the
+    /// same rectangle extruded from one plane each way), the first, with the box of all of
+    /// them, and the others.
+    fn hole_body(&self, opening: &Record) -> Done<(String, Body, Vec<Body>)> {
         let frame = self.placement(opening.text("placement"))?;
         let all = self.representations(opening)?;
         let items: Vec<(String, String)> = all
@@ -76,7 +82,7 @@ impl Building {
             .collect();
         match items.as_slice() {
             [(r, item)] if self.get(item)?.class == "Extrusion" => {
-                Ok((r.clone(), self.body(item, frame)?))
+                Ok((r.clone(), self.body(item, frame)?, Vec::new()))
             }
             [(_, item)] => refuse(format!(
                 "the hole {} is drawn as an {}: only a box, a rectangle moved straight, is made larger or smaller",
@@ -84,11 +90,23 @@ impl Building {
                 self.kind(item)
             )),
             [] => refuse(format!("the hole {} has no body", opening.number)),
-            many => refuse(format!(
-                "the hole {} is drawn as {} bodies, not as one box",
-                opening.number,
-                many.len()
-            )),
+            many => {
+                let same = many.iter().all(|(r, _)| *r == many[0].0);
+                let boxes = many
+                    .iter()
+                    .all(|(_, i)| self.get(i).is_ok_and(|e| e.class == "Extrusion"));
+                let bodies: Option<Vec<Body>> = (same && boxes)
+                    .then(|| many.iter().map(|(_, i)| self.body(i, frame).ok()).collect())
+                    .flatten();
+                match bodies.and_then(one_box) {
+                    Some((first, rest)) => Ok((many[0].0.clone(), first, rest)),
+                    None => refuse(format!(
+                        "the hole {} is drawn as {} bodies, not as one box",
+                        opening.number,
+                        many.len()
+                    )),
+                }
+            }
         }
     }
 
@@ -111,7 +129,7 @@ impl Building {
                 fills.len()
             ));
         }
-        let (representation, body) = self.hole_body(&opening)?;
+        let (representation, body, more) = self.hole_body(&opening)?;
         let voids = self.relations(&opening.number, "Voids", "opening");
         let host = match voids.as_slice() {
             [one] => self.get(one.said("element"))?,
@@ -204,6 +222,7 @@ impl Building {
             height: (bottom, top),
             depth: extents[1 - wide],
             body,
+            more,
         })
     }
 
@@ -217,7 +236,7 @@ impl Building {
             }
             let body = self.expect(n, "Opening").and_then(|o| self.hole_body(&o));
             match body {
-                Ok((_, body)) => boxes.push((n.to_string(), body.solid)),
+                Ok((_, body, _)) => boxes.push((n.to_string(), body.solid)),
                 Err(_) => unknown.push(n.to_string()),
             }
         }
@@ -616,6 +635,14 @@ impl Draft<'_> {
             return refuse(format!("the hole of the {who} stands aslant"));
         };
         self.reshape(&hole.opening, &hole.representation, &hole.body, k, ends(s))?;
+        // The other bodies of the hole are the same rectangle: each takes the same change.
+        for other in &hole.more {
+            let Some((k, s)) = (0..3).find_map(|k| Some((k, parallel(other.solid.axes[k], way)?)))
+            else {
+                return refuse(format!("the hole of the {who} stands aslant"));
+            };
+            self.reshape(&hole.opening, &hole.representation, other, k, ends(s))?;
+        }
 
         // What fills it.
         let field = if by.upwards {
@@ -838,4 +865,71 @@ fn end(corner: &Vector, all: &[Vector], way: [f64; 2], ends: (Decimal, Decimal))
     } else {
         ends.0
     }
+}
+
+/// Whether bodies are one box: the same rectangle (the same size along two of the axes of the
+/// first, in the same place) extruded from one plane each way, so that along the third they
+/// touch or overlap. The first, with the box that holds all of them, and the others.
+fn one_box(bodies: Vec<Body>) -> Option<(Body, Vec<Body>)> {
+    if bodies.len() < 2 {
+        return None;
+    }
+    let first = bodies[0].solid;
+    // A rectangle is the same in each: width and height are the same, and only one axis, the
+    // depth, differs.
+    let near = |a: f64, b: f64| (a - b).abs() <= 1e-6 * a.abs().max(b.abs()).max(1.0);
+    let mut joined = [(0.0, 0.0, 0.0); 3];
+    let mut differs = Vec::new();
+    for i in 0..3 {
+        let axis = first.axes[i];
+        let mut ranges = Vec::new();
+        for b in &bodies {
+            let (lo, hi, _) = b.solid.extent(axis)?;
+            ranges.push((lo, hi));
+        }
+        if !matches!(bodies[0].by, Profile::Rectangle { .. }) {
+            return None;
+        }
+        let same = ranges
+            .iter()
+            .all(|r| near(r.0, ranges[0].0) && near(r.1, ranges[0].1));
+        let lo = ranges.iter().map(|r| r.0).fold(f64::INFINITY, f64::min);
+        let hi = ranges.iter().map(|r| r.1).fold(f64::NEG_INFINITY, f64::max);
+        if !same {
+            differs.push(i);
+            // They touch or overlap: no gap between them.
+            let mut sorted = ranges.clone();
+            sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let reach = sorted.iter().skip(1).fold(sorted[0].1, |reach, r| {
+                if r.0 <= reach + 1e-6 * (hi - lo).abs().max(1.0) {
+                    reach.max(r.1)
+                } else {
+                    f64::NAN
+                }
+            });
+            if reach.is_nan() {
+                return None;
+            }
+        }
+        joined[i] = (lo, hi, 0.0);
+    }
+    if differs.len() != 1
+        || !bodies
+            .iter()
+            .all(|b| matches!(b.by, Profile::Rectangle { .. }))
+    {
+        return None;
+    }
+    // The box of all, in the axes of the first, measured from the origin of the world.
+    let mut solid = first;
+    solid.corner = [0.0; 3];
+    for i in 0..3 {
+        let s = parallel(first.axes[i], first.axes[i])?;
+        let (lo, hi, _) = joined[i];
+        (solid.from[i], solid.to[i]) = if s > 0.0 { (lo, hi) } else { (-hi, -lo) };
+    }
+    let mut it = bodies.into_iter();
+    let mut head = it.next()?;
+    head.solid = solid;
+    Some((head, it.collect()))
 }
