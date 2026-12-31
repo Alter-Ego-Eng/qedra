@@ -198,7 +198,9 @@ jobs:
           targets: thumbv7em-none-eabihf
       - uses: Swatinem/rust-cache@v2
       - name: Install cargo-llvm-cov
-        run: cargo install cargo-llvm-cov --locked --version 0.6.16
+        # At least 0.9.3: an older one does not find the test programs where
+        # Cargo 1.100 puts them, and leaves out all unit tests without a word.
+        run: cargo install cargo-llvm-cov --locked --version 0.9.4
       - name: Install Lean (elan)
         run: |
           curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh && sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
@@ -227,7 +229,6 @@ jobs:
         # The qed the tests built: another build would change the objects the
         # profiles of the tests are for, and they would be lost.
         run: |
-          source <(cargo llvm-cov show-env --export-prefix)
           export LLVM_PROFILE_FILE="$PWD/target/llvm-cov-target/qedra-%p-%32m.profraw"
           QED_AGREE_SKIP_MEANING=1 QED="$PWD/target/llvm-cov-target/debug/qed" scripts/check-agreement.sh
       - name: The gates that only run qed, on the instrumented qed
@@ -236,7 +237,7 @@ jobs:
           QED="$PWD/target/llvm-cov-target/debug/qed" scripts/check-qed-gates.sh
       - name: The figures of both
         run: >
-          cargo llvm-cov report --json --summary-only
+          cargo llvm-cov report --workspace --json --summary-only
           --output-path "$RUNNER_TEMP/coverage.json"
           --ignore-filename-regex '(/tests/|_tests\.rs|/tests\.rs)'
       - name: Coverage per crate against the floor (job summary)
