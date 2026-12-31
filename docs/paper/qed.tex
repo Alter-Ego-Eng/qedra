@@ -39,43 +39,62 @@
 
 \begin{abstract}
 Large language models (LLMs) write code fluently, but their output is hard to
-trust, expensive to review, and drifts from its specification. We present
-\emph{qed}, a model-based development framework in which the LLM never edits
-generated artifacts. It proposes changes to a compact, human-readable model,
-written in a controlled natural language with a published BNF grammar, so
-output can be grammar-constrained.
+trust and expensive to review. Writing a specification in prose first, the
+current remedy, does not bind the code: first measurements find that such
+specifications are seldom revised and that later code contradicts
+them~\citep{specdecay,specrevised}. We present \emph{qed}, a model-based
+development framework in which the LLM never edits generated artifacts. It
+proposes changes to a compact model written in a controlled natural language
+that people who do not program can read, as patches in the same language,
+under a published grammar, so that output can be grammar-constrained.
 
 A verification gate written in Lean~4 checks every change and returns all
-violations in one structured report. The checks are accompanied by soundness
-proofs. Deterministic, model-driven generators written in Rust then lower the
-verified model to artifacts for a target profile.
+violations in one structured report: 150 rules, each with a specification, a
+checker and a soundness proof. Deterministic transformations, most of them
+written in qed's own language, then lower the verified model to services,
+databases, deployments, embedded C, hardware, WebAssembly, typed packages and
+web applications. Edits of generated code are lifted back into patches under
+the laws of lenses. qed is largely made with qed: its metamodels, its rule
+catalogue, its language and most of its generators are qed models, and it
+regenerates itself byte for byte.
 
-Domains are added as packs: a UML profile, domain rules and generators. The
-same mechanism is intended for software, digital hardware, systems models,
-electronics and civil engineering. qed is self-hosting: its own intermediate
-representation is generated from a qed model, and the generator reproduces
-itself byte for byte.
-
-\todo{Summarize benchmark results once available: correctness, tokens, round
-trips and syntax errors, compared with direct generation and other frameworks.}
+Without any LLM in the loop, we measure what the design bounds: a repairer
+shown every problem at once needs 1.04 rounds where one shown the first
+problem needs 5; proofs on the generated C and SystemVerilog find 96\% and
+100\% of injected faults that change behaviour, and tests derived from the
+model find the rest; a model is 4 to 40 times smaller than what is generated
+from it. The comparison with other approaches under an LLM is planned and
+not yet run; we state its protocol. \todo{Results of the comparison.}
 \end{abstract}
 
 \section{Introduction}
 
-LLM-assisted development today mostly edits code directly, guided by prose
-specifications and tests. Three problems follow.
+LLM-assisted development today mostly edits code directly. Three problems follow.
 \begin{itemize}
   \item \textbf{Correctness is checked late.} It depends on tests that the LLM
     may also have written.
-  \item \textbf{Specification and code drift apart.} Prose and code evolve
-    separately.
-  \item \textbf{Cost grows with the size of the code.} The model must read and
+  \item \textbf{Cost grows with the size of the code.} The LLM must read and
     rewrite large contexts, and long contexts degrade accuracy~\citep{longcodebench}.
+  \item \textbf{Intent is lost.} What was asked lives in a chat session, and the
+    code is its only record.
 \end{itemize}
 
-Model-driven engineering (MDE) offers a different split. A model states
-\emph{what} the system is, and deterministic transformations produce \emph{how}.
-Recent evidence suggests the split suits LLMs. When an LLM fills a small,
+\emph{Spec-driven development} answers the third problem: a specification, a
+plan and tasks are written in prose before an agent writes the code. Its first
+independent measurements are sobering. Practitioners report more reliable
+agents at a higher cost of planning and review, and specifications that mix
+intent with implementation detail~\citep{agarwal2026sdd}. Fewer than a third
+of the specifications in a large corpus appear in more than one
+commit~\citep{specrevised}; later code contradicts scenarios of its own
+specification~\citep{specdecay}; and a study of pull requests finds no
+reduction of defects once the difficulty of the task is accounted
+for~\citep{hill2026}. A prose specification guides an agent, but nothing
+holds the code to it.
+
+Model-driven engineering (MDE) offers a stricter split. A model states
+\emph{what} the system is, and deterministic transformations produce
+\emph{how}; the code cannot contradict the model, because it is computed from
+it. Recent evidence suggests the split suits LLMs. When an LLM fills a small,
 constrained intermediate form and deterministic tools do the lowering, results
 beat direct generation of the final artifact in every comparison we found:
 \begin{itemize}
@@ -85,31 +104,51 @@ beat direct generation of the final artifact in every comparison we found:
   \item electronic schematics~\citep{schgen};
   \item SysML~v2 models with a conformance checker~\citep{lavoie2026sysml}.
 \end{itemize}
+The modelling community has drawn the same conclusion from the other side:
+models are what people and agents check a generated system
+against~\citep{citobork2025,cabot2026}. And \emph{intent formalization}, the
+translation of what a person means into something checkable, has been named
+the challenge on which reliable generated code depends, with domain-specific
+languages from which correct code is generated at the far end of its
+spectrum~\citep{lahiri2026intent}. qed is a system at that end.
 
-qed combines this split with three further ideas.
+qed combines the split with four further ideas.
 \begin{enumerate}
-  \item A \textbf{controlled natural language} for models, readable by
-    non-developers, with one canonical spelling per meaning and a published
-    grammar for constrained decoding~\citep{grammarprompting,syncode}.
+  \item A \textbf{controlled natural language} for models and for changes to
+    them, readable by non-developers, with one canonical spelling per meaning
+    and a published grammar for constrained
+    decoding~\citep{grammarprompting,syncode}.
   \item A \textbf{proof-backed verification gate} in Lean~4 that reports all
     problems at once, structured for repair~\citep{autoverus,olausson2024}.
-  \item \textbf{Deterministic, self-hosting generation} through extensible
-    generators (\emph{cartridges}), with domains added as UML profiles,
+    Nobody writes a proof when a model changes: the proofs are about the
+    checkers, once for all models.
+  \item \textbf{Deterministic generation by transformations that are
+    themselves models}, for many targets, with domains added as UML profiles
     following the MARTE precedent~\citep{marte2008}.
+  \item A \textbf{way back}: an edit of generated code becomes a patch of the
+    model, or is refused with the reason, under the laws of
+    lenses~\citep{foster2007}.
 \end{enumerate}
 
 \paragraph{Contributions.}
 \begin{itemize}
   \item The qed architecture and its invariants: the LLM edits only models;
-    gate before generation; determinism.
-  \item A deterministic controlled natural language for UML models, with a
-    published grammar.
-  \item A Lean~4 gate whose checks are proved sound: an empty report implies
-    the model's specification.
-  \item A self-hosting bootstrap of the intermediate representation that
-    reaches a byte-identical fixed point.
-  \item A benchmark comparison with direct generation and with other
-    frameworks. \todo{results}
+    gate before generation; determinism (Section~\ref{sec:architecture}).
+  \item A deterministic controlled natural language for UML models and
+    patches, with grammars exported for three constrained-decoding engines and
+    tested in them (Section~\ref{sec:language}).
+  \item A Lean~4 gate of 150 rules whose checks are proved sound, with the
+    proofs replayed by two independent checkers (Section~\ref{sec:gate}).
+  \item Generators written as model transformations, for software, embedded
+    and hardware targets, with the targets proved or tested to agree with each
+    other (Section~\ref{sec:generation}).
+  \item Lifting of code edits into model patches with checked lens laws
+    (Section~\ref{sec:lift}).
+  \item A self-hosting bootstrap that reaches a byte-identical fixed point
+    (Section~\ref{sec:self}).
+  \item Deterministic measurements of what the design bounds
+    (Section~\ref{sec:evaluation}), and the protocol of a comparison under
+    an LLM. \todo{results of the comparison}
 \end{itemize}
 
 \section{Background and related work}
@@ -134,6 +173,52 @@ generation, with lightweight textual outputs and few baselines~\citep{zhang2026m
 Retrieval and model history support model completion~\citep{ramc}. Low-resource
 notations such as SysML~v2 remain hard for LLMs~\citep{sysmbench}.
 See also the roadmap of Di~Rocco et al.~\citep{dirocco2024}.
+
+\paragraph{Models in the time of LLMs.}
+Position papers now argue that models are recovered from generated systems to
+restore understanding and to guide evolution, in an agentic loop of checking
+and repair and a human loop of inspection~\citep{citobork2025}, and that
+model-driven and LLM-driven development should be combined~\citep{cabot2026}.
+One line of work lets agents refactor the code that rule-based generators
+emit~\citep{calamo2026}; in qed an improvement of generated code is a change
+of the generator, checked on every model. LLMs migrate instances of a textual
+language after its grammar changes well for small changes and worse with
+size~\citep{zhang2026coevolution}; qed migrates models by deterministic
+transformations.
+
+\paragraph{Specifications in prose.}
+Spec-driven workflows are studied as practised~\citep{agarwal2026sdd}, by how
+often their specifications are revised~\citep{specrevised}, by how later code
+contradicts them~\citep{specdecay}, by their effect on
+defects~\citep{hill2026}, and by the quality of what is
+written~\citep{epic}. In a controlled comparison on tasks about money, time,
+retries and access, a specification in the prompt cut the violations of the
+rules it names by a factor of six, and the author notes that some checkers
+could be silenced by a word~\citep{dhuri2026}. These are classes of defects
+that qed's typed values, units and rules exclude by construction; the same
+tasks are part of our planned comparison.
+
+\paragraph{Verified code written by LLMs.}
+Given a formal specification, off-the-shelf LLMs produce verified code for
+82\% of the tasks of a large benchmark in Dafny, 44\% in Verus and 27\% in
+Lean~\citep{vericoding}; with identical contracts across the three systems the
+order is the same~\citep{algoveri}; code, specification and proof can be
+measured separately~\citep{verina}; and provers trained on mathematics
+transfer poorly to proofs inside repositories with their own
+definitions~\citep{verisoftbench}. qed takes the complementary route: the
+model language is restricted until its obligations are decidable, so that a
+change needs a checker and no prover. What a checker accepts is still not
+what a person meant: between 1 and 30 points of statements that compile are
+unfaithful to their source~\citep{beyondcompilation}. This limit applies to
+qed in full (Section~\ref{sec:discussion}).
+
+\paragraph{Trusted generators.}
+A compiler from Lustre to C has been proved correct in a proof
+assistant~\citep{velus}, on top of a verified C compiler~\citep{compcert}.
+Such a proof covers one language and one target. qed today validates each
+run instead: proofs and derived tests on the generated C and hardware
+(Section~\ref{sec:generation}); a proved generator for its fixed-size subset
+is future work.
 
 \paragraph{Verifier feedback and repair.}
 Structured feedback outperforms bare pass/fail signals~\citep{selfdebug,feedbackeval}.
@@ -170,7 +255,7 @@ potentially ambiguous constructs with interpretation rules and shows a
 paraphrase~\citep{ace2008}, qed rejects such constructs outright. Its action semantics are kept within fUML, the semantic
 base of OMG Alf~\citep{alf}.
 
-\section{Architecture}
+\section{Architecture}\label{sec:architecture}
 
 \todo{Figure: the loop. Person or LLM, then parser, IR, Lean gate (with
 diagnostics returned), review, MDA, cartridges, artifacts.}
@@ -183,9 +268,19 @@ identical bytes.
 
 The Lean gate consumes the IR. Platform-independent models are lowered to
 platform-specific ones per target profile, and the profiles carry cross-cutting
-policy: security, observability and scaling. Cartridges, which implement a Rust
-trait and are registered explicitly, emit artifacts into an in-memory, ordered
-file map before anything is written.
+policy: security, observability and scaling. Generators (\emph{cartridges})
+are registered explicitly and emit artifacts into an in-memory, ordered file
+map before anything is written. A generator is a transformation written in
+qed's language, from the model's metamodel to that of the target's syntax,
+followed by a printer derived from a grammar of the target; what a target
+language can store, its reserved words and the constructs it refuses are
+\emph{target models}, checked by a gate of their own.
+
+Three invariants hold throughout. An LLM writes patches to models and never a
+generated file; nothing is generated from a model the gate has not accepted;
+and the same model, profile and version of qed give the same bytes. The LLM
+is reached through one port (recorded patches, a command, or a hosted API),
+and every command works without one.
 
 People review the model rather than the generated code. qed projects a model
 into a documentation page with UML class and state diagrams (Mermaid), and a
@@ -195,7 +290,7 @@ language, with the diagrams before and after and the changes highlighted.
 The projections are deterministic and read-only, and model text is escaped
 before it reaches a diagram or page.
 
-\section{The model language}
+\section{The model language}\label{sec:language}
 
 Listing~\ref{lst:shop} shows a model.
 
@@ -257,14 +352,27 @@ sentence \emph{on cancel, Placed becomes Cancelled}. A patch is applied to the
 syntax tree, the whole model is resolved again and the gate is run; the model
 file is rewritten, in canonical form, only if every step succeeds. When a
 target does not exist, the error lists the existing ones, so that a repair
-needs no further round trip.
+needs no further round trip. Misspellings with one plausible correction and
+common phrasings outside the canonical form are corrected deterministically,
+and the answer says so. A patch may also be a refusal, \emph{This cannot be
+done, because:} followed by the reason: a grammar is not a permission, and a
+request that contradicts what the model must keep should not be turned into
+a patch that does something else.
+
+Before a change is accepted, \texttt{qed plan} states what it will do: the
+gate's verdict, each changed element with its hazards, the generated files
+that change, who must approve, and what must be verified again, with a
+summary in sentences written by qed and not by the LLM. A plan that was kept
+is later applied exactly or refused.
 
 \subsection{Grammars for constrained decoding}
 
-The grammar is defined once, as data in Rust, and exported as EBNF (for
-prompts), GBNF (token masking on open-weights models) and Lark (Earley parsing
-and hosted CFG decoding). The exports over-approximate the parser, which stays
-normative. Following the evidence that constraining identifiers to those in
+The grammar is defined once and exported as EBNF (for prompts), GBNF (token
+masking on open-weights models) and Lark (Earley parsing and hosted CFG
+decoding). The exports over-approximate the parser, which stays normative.
+Continuous integration runs them in three engines (llama.cpp, llguidance and
+XGrammar) on every model and patch of the repository, without an LLM; doing so
+found constructs that one engine refused although the grammar was correct. Following the evidence that constraining identifiers to those in
 scope matters more than the context-free grammar alone~\citep{grammarprompting,typeconstrained},
 a \emph{vocabulary-aware} export specialises the patch grammar to one model:
 the header must name the model and its current version, and every removal or
@@ -273,12 +381,14 @@ class, states and transitions per state machine, rules, enumeration values).
 Continuous integration parses every model, patch and documentation example
 with the Lark export and checks that out-of-vocabulary targets are rejected.
 
-\section{Verification gate}
+\section{Verification gate}\label{sec:gate}
 
 The gate is a Lean~4 program that decodes the canonical IR and returns a list
-of diagnostics. It is organised in four rule families: names, structure, state
-machines, expression typing and integer ranges, with 22 rules in all. Each family has three
-parts:
+of diagnostics: 150 rules in 16 families, among them structure, state
+machines, expression typing, integer ranges, postconditions, operations and
+their contracts, queries, requirements, instances and units of measure. The
+catalogue of rules is itself a qed model, from which the identifiers used in
+Lean and in Rust are generated. Each family has three parts:
 \begin{itemize}
   \item a \textbf{specification} \texttt{Spec m : Prop} over the model;
   \item a \textbf{checker} \texttt{check m : List Diagnostic}, which visits
@@ -289,7 +399,12 @@ parts:
 The gate concatenates the families with root causes first and removes
 duplicates; \texttt{gate\_sound} states that an empty report implies the
 conjunction of all specifications. It depends only on Lean's standard axioms,
-and continuous integration fails if any proof uses \texttt{sorry}.
+and continuous integration fails if any proof uses \texttt{sorry}. The
+theorems are exported and replayed from nothing by Lean's kernel and by a
+second, independent checker, so that trust rests on neither the elaborator
+nor one implementation of the kernel. Separate gates, built the same way,
+check platform models, target models, traces, grammars and the language
+itself.
 
 All checkers are built from one combinator, \texttt{report xs f}, which applies
 a per-element check \texttt{f : $\alpha \to$ Option Diagnostic} to every element. Its
@@ -356,10 +471,12 @@ state, its states are not also reported as unreachable. The soundness proof
 covers this interaction, since the reachability lemma takes the absence of an
 initial-state error as a premise.
 
-\todo{Completeness (the checker reports a violation whenever the specification
-fails), domain-pack rules, and the latency of the gate per round.}
+The gate answers in 14 to 37 milliseconds on our models, qed's own metamodel
+included (Section~\ref{sec:evaluation}). Completeness, that a checker reports
+whenever its specification fails, is tested and not yet proved.
+\todo{Completeness theorems.}
 
-\section{Generation, profiles and domains}
+\section{Generation, profiles and domains}\label{sec:generation}
 
 A profile chooses a platform, and lowering turns the platform-independent model
 into a platform-specific model (PSM). For services, the PSM holds tables and
@@ -368,12 +485,13 @@ secret references, telemetry, replicas and the components to deploy. Every
 platform decision is taken there, once, so cartridges only print. The PSM's
 metamodel is itself a qed model, generated into Rust and Lean by qed.
 
-Lowering is deterministic Rust code, but the security properties of its
-result are not taken on trust. A second Lean gate checks every PSM, whatever
-produced it: every operation except a health check is authenticated,
-credentials appear only as secret references, cluster deployments use TLS, and
-keys, routes and replica bounds are consistent. Its eight rules are proved
-sound like the model gate's (\texttt{platform\_gate\_sound}). A profile that
+Lowering is a transformation written in qed's language, kept back to back
+with an implementation in Rust, but the security properties of its result are
+not taken on trust. A second Lean gate checks every PSM, whatever produced
+it: every operation except a health check is authenticated, credentials
+appear only as secret references, cluster deployments use TLS, and keys,
+routes and replica bounds are consistent. Its rules are proved sound like the
+model gate's (\texttt{platform\_gate\_sound}). A profile that
 would weaken them, such as a cluster profile without TLS, is rejected before
 anything is generated.
 
@@ -387,52 +505,245 @@ transition of the model. The shop example, 30 lines of model, becomes a
 service and its Compose and Kubernetes deployments; an end-to-end test checks
 in CI that the running service refuses what the model forbids.
 
-\todo{Domain packs (profile, Lean rules, cartridges); hardware, systems,
-electronics and civil case studies.}
+\paragraph{Fixed-size targets.} For embedded C, \texttt{no\_std} Rust,
+SystemVerilog and WebAssembly, the model is first read through a
+\emph{bounded view}: every integer has a range, every text a length, every
+list a capacity. The generated C carries ACSL contracts that state what each
+event does and what it leaves alone, proved by Frama-C's WP; the hardware
+carries assertions proved by induction; and the C and the hardware of one
+model are proved to agree with each other by bounded model checking. Tests
+derived from the model run on every target (\texttt{qed conform}).
 
-\section{Self-hosting}
+\paragraph{Other targets.} The same mechanism generates servers for the
+Model Context Protocol and document stores in Python, typed packages in
+Python and TypeScript, OpenAPI contracts, and web applications from an
+interface model: screens, forms and the views of an answer are declared, and
+a runtime shared by all applications renders them.
 
-qed's IR is described by a qed model (\texttt{model/self/qed.tuml}: 30 classes and
-5 enumerations). The \texttt{self} cartridge generates the Rust types and the
-Lean structures from it.
+\paragraph{Domains.} A domain is added as a profile, rules proved in Lean,
+generators, and where the domain has a file format of its own, a grammar
+that reads and edits such files without losing what the metamodel does not
+describe. Building models in the IFC format are the first case: rooms,
+walls, windows and doors are edited in words, and each edit is judged by an
+independent program. \todo{Hardware beyond state machines, systems,
+electronics.}
+
+\section{From code back to the model}\label{sec:lift}
+
+Generated code will be edited, by people and by agents. Because generation is
+byte-reproducible, the reverse direction can be held to laws rather than to
+heuristics. In the terms of lenses~\citep{foster2007}, generation is
+\emph{get} and lifting is \emph{put}. \texttt{qed lift} turns an edit of
+generated code into a patch and checks two laws on every lift: consistent
+code yields no patch, and regenerating from the patched model reproduces the
+edited code byte for byte. An edit with no counterpart in the model is
+refused, with the element of the model it falls in. The lifted patch then
+passes the gate like any other.
+
+The same machinery reads what was not generated by qed: OpenAPI contracts,
+design tokens, and state machines written in Python and C by a fixed set of
+idioms. Here the scope is narrow and we report it as measured
+(Section~\ref{sec:evaluation}): most real files mix the state machine with
+code the lifter does not read, and each refusal lists every reason.
+
+\section{Self-hosting}\label{sec:self}
+
+qed's intermediate representation is described by qed models: 46 of them,
+12,600 lines, for the metamodel and its packages, the platform and target
+metamodels, the words of the language, the catalogue of rules, the profiles,
+qed's own processes as state machines, and the contracts of its
+interpreters. The \texttt{self} cartridge generates from them the Rust
+types, the Lean structures, typed Python and TypeScript packages and a JSON
+Schema.
 
 The first generated files were written by hand as a seed. The cartridge was
 then implemented, and the \texttt{qed} binary, compiled against the generated
 IR, regenerates that IR byte for byte. Continuous integration enforces this
-fixed point. \todo{Stages S2 (harness behavior) and S3 (grammars and rules as
-model data).}
+fixed point. Since then the behaviour has followed the data: 23
+transformations (7,400 lines) written in qed's language carry the lowering,
+the procedures of the fixed-size targets and most generators; the editor
+grammar is generated from the model of the language; and the change loop
+that \texttt{qed change} drives is a state machine of the process model.
+Models of qed itself are changed only through patches, recorded as sessions
+that continuous integration replays.
 
-\section{Evaluation}
+What is still written by hand is the parser and printer of the model
+language, the lifter, the command line, and the Lean gate, whose kernel will
+remain so. \todo{Figures when the parser is generated.}
 
-\todo{Run the benchmarks of \texttt{docs/benchmarks/plan.md}. Report:
-functional correctness (pass@k on hidden tests); syntax errors before the gate;
-round trips to acceptance; input and output tokens; the token ratio of model to
-generated code; run-to-run determinism. Compare: direct generation, agentic
-coding, spec-driven workflows, other MDE with LLM, and qed variants (constrained
-or not, all errors or first error).}
+\section{Evaluation}\label{sec:evaluation}
+
+No result in this section uses an LLM. They measure what qed does
+deterministically, which bounds what an agent using qed can gain. Every
+number is produced by a script in the repository, with its raw results.
+Where rules were tuned, they were tuned on a development split, and the
+held-out split is reported as measured.
+
+\paragraph{Repair rounds.} We inject one to five reading faults into 640
+models and ask how many rounds an ideal repairer needs, one that fixes
+whatever it is shown (Table~\ref{tab:repair}). Showing every problem at once
+removes almost all rounds, and deterministic correction of what has one
+plausible fix removes the rest: it restores 99\% of the models alone and
+never produces a different valid model. For faults that the gate reports,
+applying the hint as written repairs 37 of 37 in one round; with generic
+hints, none.
 
 \begin{table}[h]
 \centering
-\begin{tabular}{lcccc}
+\begin{tabular}{lc}
 \toprule
-Approach & pass@1 & Syntax errors & Round trips & Tokens \\
+What the repairer is shown & Rounds, five faults \\
 \midrule
-Direct generation & \todo{} & \todo{} & \todo{} & \todo{} \\
-qed & \todo{} & \todo{} & \todo{} & \todo{} \\
+The first problem only & 5.00 \\
+All problems at once & 1.04 \\
+All problems, after deterministic correction & 0.01 \\
 \bottomrule
 \end{tabular}
-\caption{Placeholder. No results yet.}
+\caption{Rounds an ideal repairer needs. An upper bound on what the report
+format can save; an LLM is not an ideal repairer.}\label{tab:repair}
 \end{table}
 
-\section{Discussion and limitations}
+\paragraph{What the proofs find.} We make every small mistake of a fixed list
+in the generated code of the example models, leaving the contracts as the
+model gives them, and count the mistakes that change behaviour
+(Table~\ref{tab:proofs}). The last row is the same measure before the
+contracts stated what each event does and what it leaves alone: a proof that
+passes says little unless the contract asks for enough.
 
-\todo{Behavior that the bounded action language cannot express; low-resource
-syntax and the need for examples; constrained decoding with hosted models; the
-cost of proofs; human factors.}
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+ & C, 463 faults & SystemVerilog, 306 faults \\
+\midrule
+Found by the proof & 445 (96\%) & 306 (100\%) \\
+Found only by tests derived from the model & 18 & 0 \\
+Found by nobody & 0 & 0 \\
+\midrule
+Found by the proof with the earlier contracts & 90 (19\%) & 28 (9\%) \\
+\bottomrule
+\end{tabular}
+\caption{Injected faults that change behaviour, and what finds them.}\label{tab:proofs}
+\end{table}
+
+\paragraph{Size of what is read and written.} A patch is a few lines of the
+model; an agent working on code reads and writes the generated column of
+Table~\ref{tab:tokens}. The ratio falls as models grow denser: qed's own
+metamodels are a quarter of what is generated from them.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Model & Model & Generated \\
+\midrule
+Shop (service, database, deployment) & 268 & 11,314 \\
+Infusion pump (C and \texttt{no\_std} Rust) & 800 & 13,860 \\
+qed's metamodels (Rust and Lean) & 9,742 & 41,711 \\
+\bottomrule
+\end{tabular}
+\caption{Tokens, counted as bytes divided by four.}\label{tab:tokens}
+\end{table}
+
+\paragraph{Speed.} On a shared laptop, parsing or formatting a model takes 2
+to 6~ms, the whole gate 14 to 37~ms, and generation 22 to 35~ms. A round of
+the change loop is therefore bounded by the LLM, not by qed.
+
+\paragraph{Resources of the generated code.} The state of the generated C
+for the pump is 10 bytes where 9 is the least that holds its ranges, and its
+circuit has 49 flip-flops where the least is 46 bits plus the 3 of an
+output; code size on a Cortex-M4 is under one kilobyte.
+
+\paragraph{Where qed is weak.} We report three measures that are not in its
+favour. Of 154 held-out open-source Python files with a state-machine idiom,
+10 lift and pass the gate and 3 are accepted with the source and the
+generated C and Rust agreeing on every derived test; of 111 C files, none
+lifts. Of the 104 cases of OMG's test suite for state machines, 15 can be
+written in qed, and 14 of those run as published. Of 156 specification-to-RTL
+problems of a public hardware benchmark~\citep{verilogeval}, 12 need nothing
+beyond today's hardware language.
+
+\paragraph{Existing code.} For agents working on code that qed did not
+generate, a deterministic outline built by lifting ranks a file of the fix
+first in 49\% and in the top five in 78\% of 404 held-out tasks of a public
+benchmark, and the context for the fix shrinks from a median of 8,518 tokens
+(whole files) to 589 (the concepts it changes). This is a ceiling on what the
+tools offer an agent, not a resolve rate.
+
+\subsection{The planned comparison}
+
+The comparison under an LLM has not been run, and we claim nothing from it.
+Its protocol will be written and dated in the repository before any run, and
+has these parts:
+\begin{itemize}
+  \item \textbf{Arms.} One agent and one LLM: writing code directly; under a
+    spec-driven workflow; through qed.
+  \item \textbf{First versions.} The same requirements, hidden acceptance
+    tests, including the public tasks on money, time, retries and
+    access~\citep{dhuri2026}.
+  \item \textbf{Fifty changes in a row} to one system per arm: regressions,
+    cost, time to review, and at the end how many statements of the
+    specification or of the model the code contradicts, the measure of
+    decay~\citep{specdecay}.
+  \item \textbf{Existing code.} A long-horizon benchmark~\citep{swebenchpro}
+    with and without qed's tools, as the only difference.
+  \item \textbf{Two figures for acceptance.} Accepted by every check, and what
+    was meant~\citep{beyondcompilation}.
+  \item \textbf{Always.} A baseline, the cost in tokens and money, and the
+    spread between runs, which the literature on LLMs and models often
+    omits~\citep{zhang2026mde}.
+\end{itemize}
+
+\section{Discussion and limitations}\label{sec:discussion}
+
+\paragraph{A consistent model is not the intended model.} The gate proves
+that a model is well formed, that its state machines are sound and that its
+ranges hold. It cannot prove that the model says what the person meant. qed
+reduces the distance, since the model is in sentences a domain expert reads
+and a change is shown as sentences and diagrams, but it does not close it.
+Paraphrase, examples generated from the model, and the question that tells
+two readings of a request apart are planned, and their effect has to be
+measured.
+
+\paragraph{What the language cannot say.} Behaviour is limited to classes,
+rules, state machines, queries and operations with contracts, within fUML.
+There is no concurrency, no time, no long-running process. What falls
+outside is written by hand behind a port with a contract, and is then
+outside the proofs. The share of a real system that is generated, under a
+contract, or neither is not yet measured.
+
+\paragraph{Validated, not proved, generators.} The checkers are proved sound;
+the generators are not proved correct. Their output is checked on each run,
+by proofs for C and hardware and by derived tests elsewhere, and
+Table~\ref{tab:proofs} measures how much such checking finds. A generator
+proved once for all models, as for Lustre~\citep{velus}, is future work for
+the fixed-size subset.
+
+\paragraph{A low-resource language.} No LLM was trained on qed's language.
+Grammars, in-context examples and deterministic correction compensate, at a
+cost in context that we have not yet measured against the saving of
+Table~\ref{tab:tokens}. Constrained decoding is not offered uniformly by
+hosted LLMs.
+
+\paragraph{Existing systems.} Most software is not new. The way in from an
+existing code base is narrow today, as the translation results show.
+
+\paragraph{Threats to validity.} The deterministic results bound what an LLM
+could gain and do not show that it gains it. The examples are small, and
+written by the authors. The faults are of a fixed list. qed has two
+downstream users and one maintainer; no study with people has been run,
+although the protocol of a review study exists.
 
 \section{Conclusion}
 
-\todo{}
+A prose specification asks an agent to keep the code faithful to it. A model
+from which the code is computed leaves no such choice. qed shows that the
+second arrangement can be built for many targets from one mechanism, with a
+language people read, a gate whose rules are proved, generators that are
+models themselves, and a way back from code. What it bounds can be measured
+without an LLM, and we have done so. Whether an LLM working through it does
+better than one writing code, over many changes and at what cost, is the
+experiment that remains.
 
 \paragraph{Availability.}
 qed is open source under the Apache-2.0 license at

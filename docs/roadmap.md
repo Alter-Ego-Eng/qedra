@@ -5,6 +5,9 @@ Milestone 0, an end-to-end vertical slice. Plan document:
 
 ## What comes next
 
+The plan for several years, steps 66 to 90 in four periods with a gate at the end of each, is in
+[the plan for the years to come](roadmap/long-term-plan.md) (2027-01-01). The nearest work is unchanged and comes first.
+
 State on 2026-12-28, after 0.3.0. No task has been started; the maintainer chooses. Candidates, in the order proposed:
 
 1. **More of the web applications** ([step 51](roadmap/51-design-systems-and-interfaces.md)): search and filters
@@ -96,6 +99,31 @@ owners and for plans run once on GitHub.
 | 64 | What a change will do, before it is made: `qed plan` puts the gate, the changes and their hazards, the generated files, the approvals and what must be verified again into one plan, with a summary in sentences written by qed itself; a kept plan is applied exactly or refused; then the effects on stored data and callers, migrations, and what is really deployed; see [What a change will do](roadmap/64-plan.md) | started |
 | 65 | Tests generated from requirements and specifications: a test names the requirement it answers for, with its expected result computed from the model; use cases and sentences of the specification become tests; a coverage report says for each requirement its tests, its proofs or nothing; rendered for each target; qed's own tests generated from its models or said in them, in its controlled language, as far as possible (self-hosting); code coverage of qed and of what it generates measured and never lowered (65j); see [Tests from requirements](roadmap/65-tests-from-requirements.md) | planned |
 | 17 | Review user study: does the review page, and its hazards, help developers and domain experts find what a change does that was not asked? Within subjects, text diff vs review page vs review page with hazards, six tasks that all pass the gate, with an anchoring and a false-alarm check | protocol and materials ready (`docs/study/protocol.md`, `scripts/study-materials.sh`); pilot not run |
+| 66 | Version 1.0, a language that stays: levels of stability, a written promise, releases on a calendar, models migrated by proved transformations when the language changes, a conformance suite of the language; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 67 | Exchange with the standards, both ways: Alf, fUML, OCL, UML as XMI, SysML v2 and its API, IFML, each with its conformance suite and a round-trip law; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 68 | Measured against the others, after steps 56 and 42: a protocol written first, first versions, fifty changes in a row, existing code, decay, small models, a public table, studies with people; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 69 | The paper, grown with the evidence: a technical report, the comparison, the round trip, the language, the proved generator; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 70 | Generators kept by others: every generator a transformation, a conformance kit, generators in their own repositories, a sandbox; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 71 | The main languages and platforms: six languages for services, data stores, interfaces, screens, deployment, embedded, hardware; generators of one family agree; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 72 | A model from what exists: from data, interfaces, code, prose and behaviour, checked against the running system; a first verified change within a day; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 73 | Generated and written code side by side: ports with contracts, one part at a time, drift found in CI, tests for systems qed did not generate; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 74 | Generators that improve: an edit of style becomes a change of the transformation; passes compared back to back; costs computed first; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 75 | A domain's own sentences: packs that define sentences by translation, checked for ambiguity; models read in other human languages; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 76 | A registry of packs, generators and profiles, signed and locked; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 77 | Behaviour in full: concurrency and time, processes and decisions, systems in several parts, data, learned components, numbers; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 78 | Does the model say what was meant: changes said back in sentences and examples, the question that tells two readings apart, accepted examples kept, requirements that can be checked; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 79 | People at the model: editable diagrams, an explorer with the simulator, accessibility, a course; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 80 | Agents: a dataset and a small model, protocols, many agents on one model, cost, hostile text, and always a way without an LLM; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 81 | Proofs that scale: completeness of the rules, obligations of a model sent to decision procedures and to provers behind one port, proofs that travel, properties over time; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 82 | A generator proved, not only checked: the transformation language and a subset of C given meaning in Lean, refinement proved for the bounded language; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 83 | Evidence for regulated work: packs for the safety standards, the assessor's report, a qualification kit, a record of every change made by an LLM; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 84 | Supply chain, security and privacy: bills of materials, provenance, repeatable builds, reports of personal data; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 85 | Operations as models: service levels, monitors, cost and capacity, incidents traced to the model, a repository of models with an API; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 86 | Scale: incremental checking and generation, 100,000 elements, hundreds of models; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 87 | Engineering domains, each with a partner: buildings, systems, automation, electronics, medical devices, finance and public rules; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 88 | Hardware in depth: bit vectors, datapaths, pipelines, buses, clock domains; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 89 | Standing: several maintainers, a neutral home, the standards, 2.0 with long-term support; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
+| 90 | A research programme: a paper and a public dataset a year; see [the plan for the years to come](roadmap/long-term-plan.md) | planned |
 
 ## The model is the whole context
 

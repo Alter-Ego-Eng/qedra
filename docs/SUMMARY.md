@@ -103,6 +103,7 @@
   - [Step 63, models written by LLMs](roadmap/63-models-written-by-llms.md)
   - [Step 64, what a change will do](roadmap/64-plan.md)
   - [Step 65, tests from requirements](roadmap/65-tests-from-requirements.md)
+  - [The plan for the years to come, steps 66 to 90](roadmap/long-term-plan.md)
 - [Testing](testing.md)
 - [Packaging and releases](packaging.md)
 - [Benchmarks at a glance](benchmarks/summary.md)
@@ -119,4 +120,5 @@
   - [VerilogEval census](benchmarks/verilog-eval.md)
 - [Review study: protocol](study/protocol.md)
 - [Research and references](research/README.md)
+  - [The field at the end of 2026](research/field-2026.md)
 - [Paper notes](paper/notes.md)

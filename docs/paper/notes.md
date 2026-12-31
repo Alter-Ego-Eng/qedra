@@ -1777,3 +1777,49 @@ generates. Reason: coverage shows where tests do not look, which tells whether t
 a floor that only goes up keeps the answer true as qed changes. It is a signal read with the list of unreached code, not a
 target, and it is paired with a check that tests can fail (mutation), since a test that checks nothing covers a line for nothing.
 
+## 2027-01-01: the paper against the field of 2026, and a plan for several years
+
+Asked by the maintainer: a roadmap for several years that makes qed complete, generic and competitive, and a
+better paper. Written: [the plan for the years to come](../roadmap/long-term-plan.md) (steps 66 to 90) and
+[the field at the end of 2026](../research/field-2026.md).
+
+Decisions, each with its reason:
+
+- **The rival named in the introduction is spec-driven development**, no longer only "agents that edit code".
+  Reason: it is what people now choose instead of a model, and its first independent measurements (decay,
+  rare revision, no fewer defects) are the strongest argument for a source that the code is computed from.
+- **The paper says what qed does not do.** A paragraph of three measures not in its favour (translation of
+  open-source files, OMG's state machine tests, the hardware census) and a limitations section led by intent:
+  the gate proves consistency, not that the model is the one meant. Reason: the literature on formalization
+  measures exactly this gap, and a reviewer will ask.
+- **Generators are called validated, not verified.** The checkers are proved; the generators are checked on
+  each run. Reason: the verified Lustre compiler is the standard a reader will hold the word to. A proved
+  generator for the bounded language is step 82.
+- **No result with an LLM is claimed.** The evaluation is the deterministic results; the comparison is a
+  protocol in outline, to be written and dated before any run. It stays after self-hosting and the five
+  languages (decision of 2026-12-31).
+- **Every source new to the bibliography carries how far it was read.** Abstracts only, from the publishers'
+  own records; one from a search summary. Reason: a number from an abstract is the authors' claim. Each
+  must be read in full before submission, and the `note` fields removed then.
+- **The plan has gates, not dates.** Four periods, each ended by measures the maintainer reads. Reason: one
+  maintainer, and results of step 68 that may change what follows.
+
+New claims to support, beside the ten above:
+
+11. The code generated from a model cannot contradict it, where code written under a prose specification
+    does. Evidence: the decay measure applied to the three arms after fifty changes (step 68e).
+12. A change through qed is more often what was meant, not only accepted. Evidence: the two figures of
+    step 78e; this claim may fail.
+13. A new target is added by people outside the project without changing qed. Evidence: generators kept
+    elsewhere that pass the kit (step 70).
+
+Experiment ideas added:
+
+- qed's own history as data: how many commits change a model and its generated files together, against the
+  29.7% of specifications in more than one commit reported for spec-driven repositories.
+- the public tasks on money, time, retries and access as a first comparison: which of their named rules can
+  a qed model violate at all?
+- qed's soundness proofs offered as tasks to provers trained on mathematics: a repository-scale set with
+  few dependencies per obligation.
+- the cost in context of teaching the language (grammar, examples) against the saving of a small model:
+  the break-even size of a system.

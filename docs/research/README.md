@@ -41,6 +41,9 @@ are committed** (copyright and repository size): keep local copies under any
   regular pattern declared once by name; lengths and list sizes on both
   sides; one regular-expression subset for Python, Rust, PostgreSQL and JSON
   Schema (2026-12-24).
+- [The field at the end of 2026](field-2026.md): what the measurements of spec-driven development, the benchmarks of
+  verified code written by LLMs and the recent positions on models ask of qed; how far each source was read is
+  said (2027-01-01).
 - [Merging models](merging-models.md): three-way merging by element, its laws, the
   smallest failing set of changes, and Git's merge drivers (step 61).
 - [Times](date-time.md): `moment` (an instant in UTC) and `date` (a day of
