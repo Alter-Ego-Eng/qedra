@@ -451,6 +451,7 @@ version = "0.3.1"
 dependencies = [
  "qedra-ask",
  "qedra-cartridge-api",
+ "qedra-cartridge-sql-postgres",
  "qedra-codegen",
  "qedra-evaluate",
  "qedra-mda",
