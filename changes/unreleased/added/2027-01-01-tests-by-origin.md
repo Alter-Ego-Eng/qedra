@@ -1,0 +1,1 @@
+- **qed's own tests are measured:** `qed architecture` counts the cases that are generated from a model, said in one or written by hand, per group of tests with the reason for each, and `--check` refuses a test that belongs to no group (step 65g).

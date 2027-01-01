@@ -1,0 +1,18 @@
+Patch for Commands, version 1.
+
+Replace:
+  The Command Architecture has:
+  > How much of qed is generated or written in qed, a port, the trusted
+  > base or hand-written, per kind and per part, and how many of its
+  > tests are derived from a model, said in one or coded by hand, and why
+  > (steps 56 and 65), from `model/self/architecture.tuml`. `--check`
+  > fails when a source file of qed belongs to no part or a test to no
+  > group, a path or model is missing, or a crate's dependencies differ
+  > from the model; `--baseline` compares the measure with
+  > `model/self/architecture.measure` and fails when the trusted base has
+  > grown or what is generated or written in qed has fallen by more than
+  > a point; `--bless` writes that file again
+    - words: "architecture"
+    - synopsis: "[--check] [--baseline] [--bless] [--format text|markdown]"
+    - summary: "measure how much of qed is generated or written in qed, a port, the trusted base or hand-written, and where its tests come from (model/self/architecture.tuml); --check: fail if a source file belongs to no part or a test to no group, a path or model is missing, or a crate's dependencies differ; --baseline: fail if the trusted base grew or what is made fell by more than a point of the baseline; --bless: write the baseline again"
+    - flags: FlagCheck, FlagBaseline, FlagBless and FlagFormatMeasure

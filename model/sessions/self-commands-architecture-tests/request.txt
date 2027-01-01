@@ -1,0 +1,1 @@
+qed architecture also measures where qed's own tests come from, and refuses a test that belongs to no group (step 65g).

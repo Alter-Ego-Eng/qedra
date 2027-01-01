@@ -6,7 +6,10 @@
 //! with the longest path that contains it. The measure counts the lines of
 //! each kind, tests apart, so that self-hosting is seen to progress.
 
-use qed_model::instances::Datum;
+mod origins;
+
+use qed_model::instances::{Datum, Instance};
+use qed_model::ir::Model;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -55,31 +58,38 @@ fn texts(d: &Datum) -> Vec<String> {
     }
 }
 
+/// The value an instance gives to an attribute of its class.
+fn slot<'i>(i: &'i Instance, feature: &str) -> Option<&'i Datum> {
+    let name = format!("{}.{feature}", i.class);
+    i.slots.iter().find(|s| s.feature == name).map(|s| &s.value)
+}
+
+/// The same as one text: a text, or the name of a literal.
+fn text_of(i: &Instance, feature: &str) -> Option<String> {
+    match slot(i, feature)? {
+        Datum::LiteralDatum { literal } => literal.rsplit('.').next().map(str::to_string),
+        d => texts(d).into_iter().next(),
+    }
+}
+
+fn read(text: &str) -> Result<Model, String> {
+    qed_model::tuml::parse(text).map_err(|e| format!("{MODEL}: {e}"))
+}
+
 /// The parts of an architecture model.
-pub fn parts(text: &str) -> Result<Vec<Part>, String> {
-    let model = qed_model::tuml::parse(text).map_err(|e| format!("{MODEL}: {e}"))?;
+pub fn parts(model: &Model) -> Result<Vec<Part>, String> {
     let mut out = Vec::new();
     for i in model.instances.iter().filter(|i| i.class == "Part") {
-        let slot = |f: &str| {
-            i.slots
-                .iter()
-                .find(|s| s.feature == format!("Part.{f}"))
-                .map(|s| &s.value)
-        };
-        let one = |f: &str| slot(f).map(texts).and_then(|t| t.into_iter().next());
-        let making = match slot("making") {
-            Some(Datum::LiteralDatum { literal }) => {
-                literal.rsplit('.').next().unwrap_or_default().to_string()
-            }
-            _ => return Err(format!("{MODEL}: the part {} has no making", i.name)),
+        let need = |f: &str| {
+            text_of(i, f).ok_or_else(|| format!("{MODEL}: the part {} has no {f}", i.name))
         };
         out.push(Part {
             name: i.name.clone(),
-            path: one("path").ok_or(format!("{MODEL}: the part {} has no path", i.name))?,
-            making,
-            models: slot("models").map(texts).unwrap_or_default(),
-            uses: slot("uses").map(texts).unwrap_or_default(),
-            next: one("next"),
+            path: need("path")?,
+            making: need("making")?,
+            models: slot(i, "models").map(texts).unwrap_or_default(),
+            uses: slot(i, "uses").map(texts).unwrap_or_default(),
+            next: text_of(i, "next"),
         });
     }
     Ok(out)
@@ -476,9 +486,12 @@ pub fn run(args: &[&str]) -> Result<(), Box<dyn std::error::Error>> {
     }
     let root = Path::new(".");
     let text = std::fs::read_to_string(MODEL).map_err(|e| format!("{MODEL}: {e}"))?;
-    let parts = parts(&text)?;
+    let model = read(&text)?;
+    let (parts, groups) = (parts(&model)?, origins::groups(&model)?);
+    let (cases, astray) = origins::measure(&groups, root);
     if check {
-        let problems = problems(&parts, root)?;
+        let mut problems = problems(&parts, root)?;
+        problems.extend(astray);
         if !problems.is_empty() {
             for p in &problems {
                 eprintln!("error: {p}");
@@ -493,6 +506,7 @@ pub fn run(args: &[&str]) -> Result<(), Box<dyn std::error::Error>> {
     }
     let counts = measure(&parts, root);
     print!("{}", report(&parts, &counts, markdown));
+    print!("{}", origins::report(&groups, &cases, markdown));
     let now = by_making(&parts, &counts);
     if bless {
         std::fs::write(BASELINE, baseline_text(&now)).map_err(|e| format!("{BASELINE}: {e}"))?;
@@ -523,7 +537,7 @@ mod tests {
     }
 
     fn model() -> Vec<Part> {
-        parts(&std::fs::read_to_string(root().join(MODEL)).unwrap()).unwrap()
+        parts(&read(&std::fs::read_to_string(root().join(MODEL)).unwrap()).unwrap()).unwrap()
     }
 
     #[test]

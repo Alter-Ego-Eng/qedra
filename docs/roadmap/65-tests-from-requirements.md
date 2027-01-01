@@ -3,7 +3,7 @@
 Asked by the maintainer on 2026-12-28: qed should be able to generate tests from the requirements
 and the specifications of a system, not only from its model's behaviour.
 
-**Status: started (2026-12-30): the code coverage of qed's Rust workspace is measured per crate in CI, with a floor that no change may lower (65j, first part). The rest is planned.**
+**Status: started (2026-12-30): the code coverage of qed's Rust workspace is measured per crate in CI, with a floor that no change may lower (65j, first part). 2027-01-01: qed's own tests are measured by where they come from (65g). The rest is planned.**
 
 ## What there is
 
@@ -75,6 +75,13 @@ Parts, after 65a to 65f:
 - **65g, qed's tests are measured.** Count, as step 56 counts code, the tests that are generated, the tests
   said in a model, and those still written by hand; the aim is that the last list shrinks and each
   remaining entry says why (an engine port, a browser, a platform).
+  **Done 2027-01-01**: the groups of tests of `model/self/architecture.tuml`, each with its origin (derived
+  from a model, said in one, coded by hand), its reason and the step that changes it; `qed architecture`
+  counts their cases, and `--check`, in CI, refuses a test that belongs to no group. The first measure: 0
+  derived, 264 said (the recorded sessions, 16%), 1,425 coded (84%). Of those, 1,116 name 65h as what may
+  change them; the other 309 say why they stay: ports held to their contract, a browser, the bindings, a package
+  beside qed, tools, examples of Lean's. The scripts that check generated code (`scripts/check-*.sh`) are
+  not cases and are not counted.
 - **65h, the language of tests.** The metamodel gains the test as an element (name, scenario, expected
   outcome, requirement it checks); the controlled language, its grammar and its printer follow, and the
   existing hand-written tests are lifted into it one family at a time, starting with the ones that

@@ -18,6 +18,17 @@ A Making is one of:
     > Hand-written, with no contract in a model yet: what self-hosting
     > reduces.
 
+An Origin is one of:
+> Where a test of qed comes from (step 65g): the measure of its tests
+> counts the cases of each.
+  - Derived
+    > Generated from a model of qed, as its code is.
+  - Said
+    > Written in qed's own languages and run by qed: a model, a change
+    > and what it gives.
+  - Coded
+    > Written by hand in the language that runs it: what step 65 reduces.
+
 A Part has:
 > A crate, directory or file of qed. A file belongs to the part with the
 > longest path that contains it. `qed architecture --check` checks the
@@ -33,6 +44,18 @@ A Part has:
     > For a crate: the paths of the crates it depends on.
   - next: optional text
     > The step of the roadmap that changes how it is made.
+
+A TestGroup has:
+> Tests of qed that come from the same place for the same reason. A file
+> of tests belongs to the group with the longest path that contains it.
+> `qed architecture --check` refuses a test that belongs to none.
+  - paths: list of text
+    > From the root of the repository.
+  - origin: Origin
+  - reason: text
+    > For tests written by hand, why they are; else what they say.
+  - next: optional text
+    > The step of the roadmap that changes where they come from.
 
 The Part Ir has:
 > qed's IR in Rust and Lean and its JSON Schema, and the interface of the
@@ -446,3 +469,68 @@ The Part Ifc has:
   - making: Handwritten
   - models: "components/ifc/metamodels/building.tuml", "components/ifc/metamodels/edits.tuml" and "components/ifc/grammars/step.print.ebnf"
   - uses: "crates/model" and "crates/records"
+
+The TestGroup RecordedChanges has:
+  - paths: "model/sessions"
+  - origin: Said
+  - reason: "each is a model, a request, a patch and the model it gives, replayed by the change loop"
+
+The TestGroup LanguageTests has:
+  - paths: "crates/model"
+  - origin: Coded
+  - reason: "a text and what the parser, the printer or a patch makes of it: a table that a model can say"
+  - next: "65h"
+
+The TestGroup CommandTests has:
+  - paths: "crates/harness", "crates/core" and "crates/ask"
+  - origin: Coded
+  - reason: "files, a command and what it writes or says: a scenario that a model can say"
+  - next: "65h"
+
+The TestGroup EngineTests has:
+  - paths: "crates/transform", "crates/sim", "crates/evaluate" and "crates/mda"
+  - origin: Coded
+  - reason: "they hold a port to its contract and to the gate, back to back, so they cannot come from the port"
+
+The TestGroup GeneratorTests has:
+  - paths: "crates/cartridges", "crates/cartridge-api" and "crates/codegen"
+  - origin: Coded
+  - reason: "a model and what a generator writes or refuses for it, beside the compilers and provers that check the whole"
+  - next: "65h"
+
+The TestGroup ReaderTests has:
+  - paths: "crates/lift", "crates/translate", "crates/ocl", "crates/roundtrip" and "crates/records"
+  - origin: Coded
+  - reason: "code or text of another language and the model read from it: the example is in that language"
+  - next: "65h"
+
+The TestGroup ReviewTests has:
+  - paths: "crates/review"
+  - origin: Coded
+  - reason: "two models and the page or the sentences that tell them apart"
+  - next: "65h"
+
+The TestGroup ToolTests has:
+  - paths: "crates/adapters" and "crates/bench"
+  - origin: Coded
+  - reason: "programs around qed: the sources of patches and the runs of the benchmark"
+
+The TestGroup BrowserTests has:
+  - paths: "crates/cartridges/web-app/tests/web" and "components/scene"
+  - origin: Coded
+  - reason: "a real browser is driven, and what a person sees is checked"
+
+The TestGroup BindingTests has:
+  - paths: "bindings"
+  - origin: Coded
+  - reason: "qed used as a library from Python and Node.js, in the language of who uses it"
+
+The TestGroup BuildingTests has:
+  - paths: "components/ifc"
+  - origin: Coded
+  - reason: "a package beside qed: edits of a building and the file they give"
+
+The TestGroup GateTests has:
+  - paths: "lean"
+  - origin: Coded
+  - reason: "examples that Lean's kernel checks beside the proofs"

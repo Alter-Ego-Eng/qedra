@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-architecture-tests/before.tuml",
+  "change": "qed architecture also measures where qed's own tests come from, and refuses a test that belongs to no group (step 65g).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nReplace:\n  The Command Architecture has:\n  > How much of qed is generated or written in qed, a port, the trusted\n  > base or hand-written, per kind and per part, and how many of its\n  > tests are derived from a model, said in one or coded by hand, and why\n  > (steps 56 and 65), from `model/self/architecture.tuml`. `--check`\n  > fails when a source file of qed belongs to no part or a test to no\n  > group, a path or model is missing, or a crate's dependencies differ\n  > from the model; `--baseline` compares the measure with\n  > `model/self/architecture.measure` and fails when the trusted base has\n  > grown or what is generated or written in qed has fallen by more than\n  > a point; `--bless` writes that file again\n    - words: \"architecture\"\n    - synopsis: \"[--check] [--baseline] [--bless] [--format text|markdown]\"\n    - summary: \"measure how much of qed is generated or written in qed, a port, the trusted base or hand-written, and where its tests come from (model/self/architecture.tuml); --check: fail if a source file belongs to no part or a test to no group, a path or model is missing, or a crate's dependencies differ; --baseline: fail if the trusted base grew or what is made fell by more than a point of the baseline; --bless: write the baseline again\"\n    - flags: FlagCheck, FlagBaseline, FlagBless and FlagFormatMeasure\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

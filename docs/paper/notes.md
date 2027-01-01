@@ -1823,3 +1823,12 @@ Experiment ideas added:
   few dependencies per obligation.
 - the cost in context of teaching the language (grammar, examples) against the saving of a small model:
   the break-even size of a system.
+
+## 2027-01-01: the tests of a self-hosted generator, measured by origin (step 65g)
+
+The self-hosting measure counted lines and set tests apart, which hid that none of qed's own tests is generated.
+They are now counted as cases by where they come from: derived from a model, said in one (recorded
+sessions), or coded by hand, with a reason for each group. The first figures are 0, 264 and 1,425. Nothing
+refuses a growing number of coded tests: more tests are good, and a limit would reward writing fewer. What
+is refused is a test that no group accounts for. Experiment: the three figures before and after step 65h,
+beside the coverage that each origin reaches alone.

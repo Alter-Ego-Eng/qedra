@@ -1,0 +1,1 @@
+qed's own tests are measured as its code is (step 65g): each group of them says where its tests come from, and why those written by hand still are.
