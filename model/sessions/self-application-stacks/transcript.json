@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-application-stacks/before.tuml",
+  "change": "Let somebody build up ordered lists kept beside a document, such as the layers of a wall from outside to inside: add, change, move and remove one at a time.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Application, version 1.\n\nAdd:\n  A StackForm is a kind of ViewComponent and has:\n  > Ordered lists kept beside the document, the same for all its versions, one\n  > for each value of an enumeration: the layers of a wall and those of a\n  > roof, from outside to inside. Somebody chooses which, then adds, changes,\n  > moves or removes one thing of it at a time. The answers about the version\n  > are then asked for again. Who may not change the document reads them.\n    - loads: reference to ServiceOperation\n      > Takes the document; answers the lists, and which state they are in.\n    - holds: text\n      > The value of that answer that is the object with the entries.\n    - state: text\n      > The value of that answer that says which state it is: compared, and no\n      > more.\n    - list: text\n      > The value of that object that is the list of the entries.\n    - key: text\n      > The value of an entry that says which it is.\n    - inside: text\n      > The value of an entry that is its ordered list.\n    - adds: reference to ServiceOperation\n      > Each of the four takes the document, the state the lists were read in,\n      > by the name the document gives the version a command is for, and which\n      > entry it is about. It refuses an old state as the document refuses an\n      > old version. This one takes the values of a thing and, if it has one,\n      > an optional `place`; the page leaves that out, and the thing is last.\n    - sets: reference to ServiceOperation\n      > Takes a place and all the values of what is there from now on.\n    - removes: reference to ServiceOperation\n      > Takes a place.\n    - moves: reference to ServiceOperation\n      > Takes a place and where the thing goes.\n    - entry: text\n      > The value of what the four take that says which entry: of an\n      > enumeration, whose values are the keys.\n    - place: text\n      > The value of what they take that is a place, counted from 1.\n    - destination: text\n      > The value of what moving takes that is the new place.\n    - told: text\n      > The value of what each answers that says in words what was saved.\n    - values: one or more text\n      > Which values of a thing, in this order, by the same names where they\n      > are kept and where they are sent. The first is what it is called.\n    - button: text of at least 1 and at most 40 characters\n      > Adds a thing.\n    - change button: text of at least 1 and at most 40 characters\n      > Keeps one that was changed.\n    - missing: list of MissingEntry\n      > Where the entries that are asked for stand.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+- **Web applications:** a `StackForm` keeps ordered lists beside a document, such as the layers of a wall from outside to inside: things are added, changed, moved and removed one at a time ([guide](docs/guide/web-applications.md#ordered-lists)).

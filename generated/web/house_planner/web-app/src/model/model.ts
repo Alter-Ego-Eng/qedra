@@ -163,6 +163,14 @@ export const Reckoning = choice("Reckoning", {
   NotReckoned: "NotReckoned",
 });
 
+/** WallKind. */
+export type WallKind = OneOf<typeof WallKind>;
+
+export const WallKind = choice("WallKind", {
+  Outer: "Outer",
+  Inner: "Inner",
+});
+
 /** A room, a rectangle on its floor. */
 export interface Room extends CheckedObject<"Room"> {
   readonly id: RoomId;
@@ -538,11 +546,18 @@ export interface Assumptions extends CheckedObject<"Assumptions"> {
   readonly warmRooms: readonly string[];
   readonly remarks: readonly string[];
   readonly materials: readonly Material[];
+  readonly walls: readonly WallLayers[];
 }
 
 export const Assumptions: Maker<
   Assumptions,
-  "inside" | "weather" | "cooled" | "warmRooms" | "remarks" | "materials"
+  | "inside"
+  | "weather"
+  | "cooled"
+  | "warmRooms"
+  | "remarks"
+  | "materials"
+  | "walls"
 > = record("Assumptions", () => ({
   inside: optional(
     limited(decimal, atLeast(new Decimal("5")), atMost(new Decimal("30"))),
@@ -555,7 +570,40 @@ export const Assumptions: Maker<
   ),
   remarks: limited(list(limited(text, longest(80))), longest(5)),
   materials: limited(list(Material), longest(20)),
+  walls: limited(list(WallLayers), longest(2)),
 }));
+
+/** What the walls of a kind are made of. */
+export interface WallLayers extends CheckedObject<"WallLayers"> {
+  readonly wall: WallKind;
+  /** From outside to inside. */
+  readonly layers: readonly WallLayer[];
+}
+
+export const WallLayers: Maker<WallLayers> = record("WallLayers", () => ({
+  wall: WallKind,
+  layers: limited(list(WallLayer), shortest(1), longest(20)),
+}));
+
+/** A WallLayer. */
+export interface WallLayer extends CheckedObject<"WallLayer"> {
+  readonly name: string;
+  /** Millimetres. */
+  readonly thickness: number;
+  /** W/(m K). */
+  readonly conductivity: Decimal | null;
+}
+
+export const WallLayer: Maker<WallLayer, "conductivity"> = record(
+  "WallLayer",
+  () => ({
+    name: limited(text, shortest(1), longest(32)),
+    thickness: limited(integer, atLeast(1), atMost(1000)),
+    conductivity: optional(
+      limited(decimal, moreThan(new Decimal("0")), atMost(new Decimal("500"))),
+    ),
+  }),
+);
 
 /** The numbers of what a wall is made of. */
 export interface Material extends CheckedObject<"Material"> {
@@ -602,6 +650,106 @@ export const MaterialRequest: Maker<
   ),
   density: optional(limited(integer, atLeast(1), atMost(20000))),
 }));
+
+/** A layer more; without a place, on the inside. */
+export interface AddLayerRequest extends CheckedObject<"AddLayerRequest"> {
+  readonly plan: Identifier;
+  /** The state the values were read in. */
+  readonly base: string;
+  readonly wall: WallKind;
+  /** Counted from 1, from outside to inside. */
+  readonly place: number | null;
+  readonly name: string;
+  /** Millimetres. */
+  readonly thickness: number;
+  /** W/(m K). */
+  readonly conductivity: Decimal | null;
+}
+
+export const AddLayerRequest: Maker<AddLayerRequest, "place" | "conductivity"> =
+  record("AddLayerRequest", () => ({
+    plan: Identifier,
+    base: limited(text, longest(40)),
+    wall: WallKind,
+    place: optional(limited(integer, atLeast(1), atMost(20))),
+    name: limited(text, shortest(1), longest(32)),
+    thickness: limited(integer, atLeast(1), atMost(1000)),
+    conductivity: optional(
+      limited(decimal, moreThan(new Decimal("0")), atMost(new Decimal("500"))),
+    ),
+  }));
+
+/** What a layer is from now on. */
+export interface SetLayerRequest extends CheckedObject<"SetLayerRequest"> {
+  readonly plan: Identifier;
+  /** The state the values were read in. */
+  readonly base: string;
+  readonly wall: WallKind;
+  /** Counted from 1, from outside to inside. */
+  readonly place: number;
+  readonly name: string;
+  /** Millimetres. */
+  readonly thickness: number;
+  /** W/(m K). */
+  readonly conductivity: Decimal | null;
+}
+
+export const SetLayerRequest: Maker<SetLayerRequest, "conductivity"> = record(
+  "SetLayerRequest",
+  () => ({
+    plan: Identifier,
+    base: limited(text, longest(40)),
+    wall: WallKind,
+    place: limited(integer, atLeast(1), atMost(20)),
+    name: limited(text, shortest(1), longest(32)),
+    thickness: limited(integer, atLeast(1), atMost(1000)),
+    conductivity: optional(
+      limited(decimal, moreThan(new Decimal("0")), atMost(new Decimal("500"))),
+    ),
+  }),
+);
+
+/** A layer less. */
+export interface RemoveLayerRequest extends CheckedObject<"RemoveLayerRequest"> {
+  readonly plan: Identifier;
+  /** The state the values were read in. */
+  readonly base: string;
+  readonly wall: WallKind;
+  /** Counted from 1, from outside to inside. */
+  readonly place: number;
+}
+
+export const RemoveLayerRequest: Maker<RemoveLayerRequest> = record(
+  "RemoveLayerRequest",
+  () => ({
+    plan: Identifier,
+    base: limited(text, longest(40)),
+    wall: WallKind,
+    place: limited(integer, atLeast(1), atMost(20)),
+  }),
+);
+
+/** A layer at another place. */
+export interface MoveLayerRequest extends CheckedObject<"MoveLayerRequest"> {
+  readonly plan: Identifier;
+  /** The state the values were read in. */
+  readonly base: string;
+  readonly wall: WallKind;
+  /** Counted from 1, from outside to inside. */
+  readonly place: number;
+  readonly target: number;
+}
+
+export const MoveLayerRequest: Maker<MoveLayerRequest> = record(
+  "MoveLayerRequest",
+  () => ({
+    plan: Identifier,
+    base: limited(text, longest(40)),
+    wall: WallKind,
+    place: limited(integer, atLeast(1), atMost(20)),
+    target: limited(integer, atLeast(1), atMost(20)),
+  }),
+);
 
 /** A KeptAssumptions. */
 export interface KeptAssumptions extends CheckedObject<"KeptAssumptions"> {

@@ -545,6 +545,40 @@ form {
   text-align: start;
 }
 
+.stack {
+  display: grid;
+  gap: var(--space-small);
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.stack li {
+  padding: var(--space-small);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+
+.stack li.marked {
+  border-color: var(--color-accent);
+}
+
+.doings {
+  display: flex;
+  gap: 0.25rem;
+  margin-block-start: 0.25rem;
+}
+
+.doings button {
+  min-width: 2.75rem;
+}
+
+.doings button[aria-disabled="true"] {
+  color: var(--color-quiet);
+  cursor: default;
+}
+
 .ticks {
   margin: 0;
   padding: 0;

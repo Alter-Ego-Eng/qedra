@@ -14,6 +14,7 @@ import {
 } from "node:http";
 import { extname, join, normalize } from "node:path";
 import {
+  AddLayerRequest,
   AddressRequest,
   Assumptions,
   AssumptionsRequest,
@@ -24,6 +25,7 @@ import {
   LatestVersion,
   Material,
   MaterialRequest,
+  MoveLayerRequest,
   OpenRequest,
   PlanEntry,
   PlanFigures,
@@ -32,12 +34,15 @@ import {
   PlanSaved,
   PlanVersion,
   Refusal,
+  RemoveLayerRequest,
   Room,
   Session,
   SheetAnswer,
+  SetLayerRequest,
   SheetRequest,
   UndoRequest,
   VersionEntry,
+  WallLayer,
   WordsAnswer,
   WordsRequest,
 } from "./app/src/model/model.ts";
@@ -384,6 +389,68 @@ export class House {
   /** The materials whose numbers the figures need. */
   needed: readonly string[] = [];
 
+  /** One layer of the walls of a kind, added, set, removed or moved. */
+  layered(plan: string, what: string, text: string): string {
+    const given = { plan, ...(JSON.parse(text) as object) };
+    const walls = fromData(Assumptions, this.assumed).walls;
+    const layersOf = (base: string, wall: string) => {
+      if (base !== `s${this.settled}`) throw new Outdated();
+      return [...(walls.find((one) => one.wall === wall)?.layers ?? [])];
+    };
+    const settle = (
+      wall: string,
+      layers: readonly object[],
+      done: string,
+    ): string => {
+      this.assumed = {
+        ...this.assumed,
+        walls: [
+          ...walls.filter((one) => one.wall !== wall),
+          ...(layers.length === 0 ? [] : [{ wall, layers }]),
+        ].map((one) => JSON.parse(JSON.stringify(one)) as object),
+      };
+      this.settled += 1;
+      return encode(AssumptionsSaved, AssumptionsSaved({ done }));
+    };
+    switch (what) {
+      case "add": {
+        const { base, wall, place, name, thickness, conductivity } = fromData(
+          AddLayerRequest,
+          given,
+        );
+        const layers = layersOf(base, wall);
+        const at = place ?? layers.length + 1;
+        const layer = WallLayer({ name, thickness, conductivity });
+        layers.splice(at - 1, 0, layer);
+        return settle(wall, layers, `${name}: layer ${at} added.`);
+      }
+      case "set": {
+        const { base, wall, place, name, thickness, conductivity } = fromData(
+          SetLayerRequest,
+          given,
+        );
+        const layers = layersOf(base, wall);
+        if (thickness === 13) {
+          throw new Refused("No layer is as thick.", "thickness");
+        }
+        layers[place - 1] = WallLayer({ name, thickness, conductivity });
+        return settle(wall, layers, `${name}: layer ${place} changed.`);
+      }
+      case "remove": {
+        const { base, wall, place } = fromData(RemoveLayerRequest, given);
+        const layers = layersOf(base, wall);
+        layers.splice(place - 1, 1);
+        return settle(wall, layers, `Layer ${place} removed.`);
+      }
+      default: {
+        const { base, wall, place, target } = fromData(MoveLayerRequest, given);
+        const layers = layersOf(base, wall);
+        layers.splice(target - 1, 0, ...layers.splice(place - 1, 1));
+        return settle(wall, layers, `Layer ${place} moved to ${target}.`);
+      }
+    }
+  }
+
   /** All the numbers of one material; with none, it is taken back. */
   made(plan: string, text: string): string {
     const { base, material, conductivity, density } = fromData(
@@ -597,6 +664,11 @@ export class House {
         );
       case "/plans/{plan}/assumptions":
         return text === "" ? this.assumptions() : this.assume(plan, text);
+      case "/plans/{plan}/layers/add":
+      case "/plans/{plan}/layers/set":
+      case "/plans/{plan}/layers/remove":
+      case "/plans/{plan}/layers/move":
+        return this.layered(plan, path.split("/").at(-1) ?? "", text);
       case "/plans/{plan}/material":
         return this.made(plan, text);
       case "/plans/{plan}/changes": {
@@ -772,7 +844,8 @@ export async function serve(
         json(200, "{}", { "Set-Cookie": "session=; Max-Age=0; Path=/" });
         return;
       }
-      const [, , named, last] = path.split("/");
+      const [, , named, ...rest] = path.split("/");
+      const last = rest.length === 0 ? undefined : rest.join("/");
       const inside = named !== undefined && !["undo", "words"].includes(named);
       const plan = inside ? decodeURIComponent(named) : "";
       if (reading && inside && last === "file") {
@@ -787,11 +860,17 @@ export async function serve(
         : path;
       // What is kept for all versions is read and changed at one address.
       const both = operation.endsWith("/assumptions");
-      if (!both && reading === /changes|undo|words|material/.test(operation)) {
+      if (
+        !both &&
+        reading === /changes|undo|words|material|layers/.test(operation)
+      ) {
         refuse(405, "Asked in another way than the contract says.");
         return;
       }
-      if (/changes|undo|material/.test(operation) || (both && !reading)) {
+      if (
+        /changes|undo|material|layers/.test(operation) ||
+        (both && !reading)
+      ) {
         const { team } = house.plan(
           plan || (JSON.parse(text) as { plan: string }).plan,
         );

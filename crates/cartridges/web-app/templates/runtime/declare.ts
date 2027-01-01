@@ -254,6 +254,33 @@ export interface EntriesForm extends Part {
   readonly missing: readonly MissingEntry[];
 }
 
+/** Ordered lists kept beside the document, one for each value of an
+ * enumeration. */
+export interface StackForm extends Part {
+  readonly is: "StackForm";
+  readonly loads: Operation;
+  readonly adds: Operation;
+  readonly sets: Operation;
+  readonly removes: Operation;
+  readonly moves: Operation;
+  readonly holds: string;
+  readonly state: string;
+  readonly list: string;
+  /** Which entry it is, among its values. */
+  readonly key: string;
+  /** The ordered list of an entry. */
+  readonly inside: string;
+  /** Which entry, in what is saved. */
+  readonly entry: string;
+  /** Counted from 1. */
+  readonly place: string;
+  readonly destination: string;
+  readonly told: string;
+  /** The first is what a thing is called. */
+  readonly values: readonly string[];
+  readonly missing: readonly MissingEntry[];
+}
+
 /** Names that the answer of a view asks for, each after the same text. */
 export interface MissingEntry {
   readonly view: string;
@@ -299,6 +326,7 @@ export type ViewComponent =
   | WordsForm
   | SettingsForm
   | EntriesForm
+  | StackForm
   | HistoryList
   | OutsideView;
 
@@ -405,6 +433,11 @@ export interface PageWords {
   readonly notHere: string;
   /** The name of an entry that is asked for. */
   readonly askedFor: string;
+  /** What is done to one thing of an ordered list: `2. Brick`. */
+  readonly changeOne: string;
+  readonly moveUp: string;
+  readonly moveDown: string;
+  readonly removeOne: string;
   readonly noValue: string;
   /** Before a line about the fault, to copy; `{0}` is the application. */
   readonly report: string;

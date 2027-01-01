@@ -24,8 +24,8 @@ import {
 } from "./values.ts";
 
 /** The names asked for, in the answers of the views, each once. */
-function wantedBy(
-  part: EntriesForm,
+export function wantedBy(
+  part: Pick<EntriesForm, "missing">,
   heard: ReadonlyMap<string, unknown>,
 ): readonly string[] {
   const all = part.missing.flatMap(({ view, inside, list, value, after }) => {
@@ -139,7 +139,7 @@ export function EntriesFormPart({
             if (!named) throw new TypeError(`${label} is not there`);
             const found = read(shape(named.of), name, undefined, speech);
             return found.is === "right"
-              ? keep({ ...values, [part.entry]: found.data })
+              ? keep(part.saves, { ...values, [part.entry]: found.data })
               : found.why;
           }}
         />

@@ -1,0 +1,52 @@
+Patch for Application, version 1.
+
+Add:
+  A StackForm is a kind of ViewComponent and has:
+  > Ordered lists kept beside the document, the same for all its versions, one
+  > for each value of an enumeration: the layers of a wall and those of a
+  > roof, from outside to inside. Somebody chooses which, then adds, changes,
+  > moves or removes one thing of it at a time. The answers about the version
+  > are then asked for again. Who may not change the document reads them.
+    - loads: reference to ServiceOperation
+      > Takes the document; answers the lists, and which state they are in.
+    - holds: text
+      > The value of that answer that is the object with the entries.
+    - state: text
+      > The value of that answer that says which state it is: compared, and no
+      > more.
+    - list: text
+      > The value of that object that is the list of the entries.
+    - key: text
+      > The value of an entry that says which it is.
+    - inside: text
+      > The value of an entry that is its ordered list.
+    - adds: reference to ServiceOperation
+      > Each of the four takes the document, the state the lists were read in,
+      > by the name the document gives the version a command is for, and which
+      > entry it is about. It refuses an old state as the document refuses an
+      > old version. This one takes the values of a thing and, if it has one,
+      > an optional `place`; the page leaves that out, and the thing is last.
+    - sets: reference to ServiceOperation
+      > Takes a place and all the values of what is there from now on.
+    - removes: reference to ServiceOperation
+      > Takes a place.
+    - moves: reference to ServiceOperation
+      > Takes a place and where the thing goes.
+    - entry: text
+      > The value of what the four take that says which entry: of an
+      > enumeration, whose values are the keys.
+    - place: text
+      > The value of what they take that is a place, counted from 1.
+    - destination: text
+      > The value of what moving takes that is the new place.
+    - told: text
+      > The value of what each answers that says in words what was saved.
+    - values: one or more text
+      > Which values of a thing, in this order, by the same names where they
+      > are kept and where they are sent. The first is what it is called.
+    - button: text of at least 1 and at most 40 characters
+      > Adds a thing.
+    - change button: text of at least 1 and at most 40 characters
+      > Keeps one that was changed.
+    - missing: list of MissingEntry
+      > Where the entries that are asked for stand.

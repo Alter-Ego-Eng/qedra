@@ -161,6 +161,7 @@ The names of the parts are those of OMG's IFML: [what is covered](../reference/i
 | `WordsForm` | a command in somebody's own words, which the service turns into a typed one to confirm |
 | `SettingsForm` | values kept beside the document for all its versions, [given one by one](#values-kept-for-all-versions) |
 | `EntriesForm` | entries kept beside the document by their names, such as materials, [each as a whole](#entries-kept-by-name) |
+| `StackForm` | ordered lists kept beside the document, such as the layers of a wall, [one thing at a time](#ordered-lists) |
 | `HistoryList` | the versions, by whom and why, and undo |
 | `OutsideView` | a [component from outside](#a-component-from-outside) |
 
@@ -391,6 +392,44 @@ The MissingEntry AskedByTheFigures has:
 - Where somebody else was first, and after a change, it does as a `SettingsForm`. Both may rest on the same state:
   each reads it again when the other has saved.
 - Whoever may not change the document reads the entries.
+
+### Ordered lists
+
+The layers of a wall have an order, from outside to inside. A `StackForm` keeps one list for each value of an
+enumeration, and changes one thing of it at a time:
+
+```text
+The StackForm LayersOf has:
+  - title: "The layers of the walls"
+  - loads: ReadAssumptions
+  - holds: "assumptions"
+  - state: "state"
+  - list: "walls"
+  - key: "wall"
+  - inside: "layers"
+  - adds: AddLayer
+  - sets: SetLayer
+  - removes: RemoveLayer
+  - moves: MoveLayer
+  - entry: "wall"
+  - place: "place"
+  - destination: "target"
+  - told: "done"
+  - values: "name", "thickness" and "conductivity"
+  - button: "Add the layer"
+  - change button: "Keep the layer"
+  - missing: WallsAskedFor
+```
+
+- Somebody chooses which list (`entry`, an enumeration whose values are the `key` of the entries kept). Each thing is
+  there in its order, with buttons to move it up or down, to change it and to remove it.
+- Four operations save: `adds`, `sets`, `removes` and `moves`. Each takes the state the lists were read in, as a
+  `SettingsForm` does, and which `entry`. A `place` is counted from 1, and moving takes the new one (`destination`).
+  The page leaves the place out where a thing is added: it is then the last.
+- The first of the `values` is what a thing is called. Changing one sends all its values.
+- Where somebody else was first, nothing is done: a place may be another thing's by then. The page shows what is
+  kept now, for whoever sends again to look at.
+- `missing` marks the lists that an `AnswerView` asks for, as in an [`EntriesForm`](#entries-kept-by-name).
 
 ### What is checked
 

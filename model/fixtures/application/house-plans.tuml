@@ -186,6 +186,22 @@ An Assumptions has:
     > Those kept warm at night too.
   - remarks: list of at most 5 text of at most 80 characters
   - materials: list of at most 20 Material
+  - walls: list of at most 2 WallLayers
+
+A WallKind is one of: Outer, Inner.
+
+A WallLayers has:
+> What the walls of a kind are made of.
+  - wall: WallKind
+  - layers: list of at least 1 and at most 20 WallLayer
+    > From outside to inside.
+
+A WallLayer has:
+  - name: text of at least 1 and at most 32 characters
+  - thickness: integer from 1 to 1000
+    > Millimetres.
+  - conductivity: optional decimal greater than 0 and at most 500
+    > W/(m K).
 
 A Material has:
 > The numbers of what a wall is made of.
@@ -206,6 +222,53 @@ A MaterialRequest has:
     > W/(m K).
   - density: optional integer from 1 to 20000
     > Kilograms per cubic metre.
+
+An AddLayerRequest has:
+> A layer more; without a place, on the inside.
+  - plan: identifier
+  - base: text of at most 40 characters
+    > The state the values were read in.
+  - wall: WallKind
+  - place: optional integer from 1 to 20
+    > Counted from 1, from outside to inside.
+  - name: text of at least 1 and at most 32 characters
+  - thickness: integer from 1 to 1000
+    > Millimetres.
+  - conductivity: optional decimal greater than 0 and at most 500
+    > W/(m K).
+
+A SetLayerRequest has:
+> What a layer is from now on.
+  - plan: identifier
+  - base: text of at most 40 characters
+    > The state the values were read in.
+  - wall: WallKind
+  - place: integer from 1 to 20
+    > Counted from 1, from outside to inside.
+  - name: text of at least 1 and at most 32 characters
+  - thickness: integer from 1 to 1000
+    > Millimetres.
+  - conductivity: optional decimal greater than 0 and at most 500
+    > W/(m K).
+
+A RemoveLayerRequest has:
+> A layer less.
+  - plan: identifier
+  - base: text of at most 40 characters
+    > The state the values were read in.
+  - wall: WallKind
+  - place: integer from 1 to 20
+    > Counted from 1, from outside to inside.
+
+A MoveLayerRequest has:
+> A layer at another place.
+  - plan: identifier
+  - base: text of at most 40 characters
+    > The state the values were read in.
+  - wall: WallKind
+  - place: integer from 1 to 20
+    > Counted from 1, from outside to inside.
+  - target: integer from 1 to 20
 
 A KeptAssumptions has:
   - state: text of at most 40 characters

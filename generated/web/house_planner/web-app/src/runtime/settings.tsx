@@ -9,7 +9,7 @@
 
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Data, RecordOf, Schema } from "../model/values.ts";
-import type { SettingsForm } from "./declare.ts";
+import type { Operation, SettingsForm } from "./declare.ts";
 import { type Asked, Form, type Refused, type Ticked, ticks } from "./form.tsx";
 import { Facts, Waiting } from "./lists.tsx";
 import type { Outcome } from "./service.ts";
@@ -40,12 +40,15 @@ export function classIn(type: Schema<unknown> | null, name: string): RecordOf {
 }
 
 /** What is kept beside the document, and the saving of a part of it. */
-export function useKept(
-  part: Pick<SettingsForm, "loads" | "saves" | "state" | "told">,
-): {
+export function useKept(part: Pick<SettingsForm, "loads" | "state" | "told">): {
   readonly outcome: Outcome | null;
   readonly again: () => void;
-  readonly keep: (given: Data, changes?: Changes) => Promise<Refused>;
+  /** Saves with an operation, in the state the values were read in. */
+  readonly keep: (
+    saves: Operation,
+    given: Data,
+    changes?: Changes,
+  ) => Promise<Refused>;
 } {
   const { client, speech, happen, announce } = usePage();
   const { document, id, resettled, stamp } = useSheet();
@@ -69,10 +72,14 @@ export function useKept(
     };
   }, [load, round, happen, stamp]);
 
-  async function keep(given: Data, changes?: Changes): Promise<Refused> {
+  async function keep(
+    saves: Operation,
+    given: Data,
+    changes?: Changes,
+  ): Promise<Refused> {
     if (outcome?.is !== "done") return null;
     const saved = await client.ask(
-      part.saves,
+      saves,
       {
         ...given,
         [document.document]: id,
@@ -198,6 +205,7 @@ export function SettingsFormPart({
       ...changed.map((name) => [keys.get(name) ?? name, values[name]] as const),
     ]);
     return keep(
+      part.saves,
       { [part.given]: given },
       { inside: part.given, names: changed },
     );

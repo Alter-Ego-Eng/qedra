@@ -879,6 +879,93 @@ test("the numbers of a material are kept by its name", async ({
   await fine(page, "entries-read");
 });
 
+test("the layers of a wall are kept one by one, in their order", async ({
+  page,
+  house,
+  url,
+}) => {
+  await open(page, house, url);
+  const form = part(page, "The layers of the walls");
+  const layers = form
+    .getByRole("list", { name: "Outer" })
+    .getByRole("listitem");
+  const does = (name: string) =>
+    form.getByRole("button", { name, exact: true });
+  const last = (): object => {
+    const one = house.asked.filter((a) => a.path.includes("/layers/")).at(-1);
+    return {
+      to: one?.path.split("/").at(-1),
+      ...(JSON.parse(one?.body ?? "{}") as object),
+    };
+  };
+  await form.getByLabel("Wall").selectOption("Outer");
+  await expect(form).toContainText("none");
+  const add = async (name: string, thickness: string): Promise<void> => {
+    await form.getByLabel("Name").fill(name);
+    await form.getByLabel("Thickness").fill(thickness);
+    await does("Add the layer").click();
+  };
+  await does("Add the layer").click();
+  await expect(form).toContainText("This is needed.");
+  await add("Plaster", "15");
+  await expect(layers).toHaveCount(1);
+  // The controls are empty for the next.
+  await expect(form.getByLabel("Name")).toHaveValue("");
+  await add("Brick", "300");
+  await expect(layers).toHaveCount(2);
+  await add("Wool", "120");
+  await expect(layers).toHaveText([/^Plaster/, /^Brick/, /^Wool/]);
+  expect(last()).toMatchObject({ to: "add", base: "s2", place: null });
+
+  // Moved; the first goes no further up.
+  await does("Move 3. Wool up").click();
+  await expect(layers).toHaveText([/^Plaster/, /^Wool/, /^Brick/]);
+  expect(last()).toMatchObject({ to: "move", place: 3, target: 2 });
+  const asked = house.asked.length;
+  await does("Move 1. Plaster up").click({ force: true });
+  expect(house.asked).toHaveLength(asked);
+
+  // Changed: a refusal is at its value, and what is kept stays.
+  await does("Change 2. Wool").click();
+  await expect(form.getByLabel("Thickness")).toHaveValue("120");
+  await form.getByLabel("Thickness").fill("13");
+  await does("Keep the layer").click();
+  await expect(form).toContainText("No layer is as thick.");
+  await expect(form.getByLabel("Thickness")).toBeFocused();
+  await fine(page, "stack-refused");
+  await form.getByLabel("Thickness").fill("140");
+  await does("Keep the layer").click();
+  await expect(layers.nth(1)).toContainText("140");
+  expect(last()).toMatchObject({ to: "set", place: 2, thickness: 140 });
+  await expect(does("Add the layer")).toBeVisible();
+
+  // Somebody else was first: nothing is done, and theirs is shown.
+  house.assumed = {
+    walls: [{ wall: "Outer", layers: [{ name: "Stone", thickness: 400 }] }],
+  };
+  house.settled += 1;
+  await does("Remove 1. Plaster").click();
+  await expect(form).toContainText("Somebody changed these values first");
+  await expect(layers).toHaveText([/^Stone/]);
+  await does("Remove 1. Stone").click();
+  await expect(form).toContainText("none");
+
+  // Who may only look reads them.
+  house.assumed = {
+    walls: [{ wall: "Inner", layers: [{ name: "Board", thickness: 12 }] }],
+  };
+  await page.context().clearCookies();
+  await page.goto("about:blank");
+  await open(page, house, url, "vera");
+  const inner = form.getByRole("region", { name: "Inner" });
+  await expect(inner.getByRole("listitem")).toHaveText([
+    /^Board · Thickness 12/,
+  ]);
+  await expect(form.getByRole("button", { name: /Move|Remove/ })).toHaveCount(
+    0,
+  );
+});
+
 test("who may only look reads what is kept", async ({ page, house, url }) => {
   await open(page, house, url, "vera");
   const form = part(page, "What the heating is reckoned with");

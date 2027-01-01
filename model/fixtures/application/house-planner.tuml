@@ -38,7 +38,7 @@ The Wording Centimetres has:
 
 The OutsideService PlanService has:
   - path: "/api"
-  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions, ReadWords, ReadFigures, DrawSheet, ReadAssumptions, SetAssumptions and SetMaterial
+  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions, ReadWords, ReadFigures, DrawSheet, ReadAssumptions, SetAssumptions, SetMaterial, AddLayer, SetLayer, RemoveLayer and MoveLayer
   - session: WhoIsThere
   - person name: "person"
   - roles: "may"
@@ -136,6 +136,26 @@ The ServiceOperation SetMaterial has:
   - accepts: "MaterialRequest"
   - answers: "AssumptionsSaved"
 
+The ServiceOperation AddLayer has:
+  - path: "/plans/{plan}/layers/add"
+  - accepts: "AddLayerRequest"
+  - answers: "AssumptionsSaved"
+
+The ServiceOperation SetLayer has:
+  - path: "/plans/{plan}/layers/set"
+  - accepts: "SetLayerRequest"
+  - answers: "AssumptionsSaved"
+
+The ServiceOperation RemoveLayer has:
+  - path: "/plans/{plan}/layers/remove"
+  - accepts: "RemoveLayerRequest"
+  - answers: "AssumptionsSaved"
+
+The ServiceOperation MoveLayer has:
+  - path: "/plans/{plan}/layers/move"
+  - accepts: "MoveLayerRequest"
+  - answers: "AssumptionsSaved"
+
 The VersionedDocument Plan has:
   - opens: OpenPlan
   - changes: ChangePlan
@@ -224,7 +244,7 @@ The ViewContainer PlanScreen has:
   - state: "Editing"
   - title: "Plan"
   - document: Plan
-  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Figures, Inspector, Rename, Widen, ChangeUse, InWords, ReckonedWith, MadeOf, SheetToTake and Versions
+  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Figures, Inspector, Rename, Widen, ChangeUse, InWords, ReckonedWith, MadeOf, LayersOf, SheetToTake and Versions
   - flows: BackToPlans and LeaveFromPlan
   - middle: HouseModel, Drawing, RoomTable, About and Figures
 
@@ -483,6 +503,33 @@ The EntriesForm MadeOf has:
   - values: "conductivity" and "density"
   - button: "Keep the material"
   - missing: AskedByTheFigures
+
+The StackForm LayersOf has:
+  - title: "The layers of the walls"
+  - loads: ReadAssumptions
+  - holds: "assumptions"
+  - state: "state"
+  - list: "walls"
+  - key: "wall"
+  - inside: "layers"
+  - adds: AddLayer
+  - sets: SetLayer
+  - removes: RemoveLayer
+  - moves: MoveLayer
+  - entry: "wall"
+  - place: "place"
+  - destination: "target"
+  - told: "done"
+  - values: "name", "thickness" and "conductivity"
+  - button: "Add the layer"
+  - change button: "Keep the layer"
+  - missing: WallsAskedFor
+
+The MissingEntry WallsAskedFor has:
+  - view: Figures
+  - list: "questions"
+  - value: "about"
+  - after: "walls."
 
 The MissingEntry AskedByTheFigures has:
   - view: Figures

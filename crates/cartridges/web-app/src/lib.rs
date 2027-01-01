@@ -87,6 +87,10 @@ const FIXED: &[(&str, &str)] = &[
         include_str!("../templates/runtime/entries.tsx"),
     ),
     (
+        "src/runtime/stacks.tsx",
+        include_str!("../templates/runtime/stacks.tsx"),
+    ),
+    (
         "src/runtime/settings.tsx",
         include_str!("../templates/runtime/settings.tsx"),
     ),

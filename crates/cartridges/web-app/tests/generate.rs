@@ -279,6 +279,31 @@ fn what_an_application_gets_wrong_is_refused() {
             "`subject`, which is no value of an object of that list",
         ),
         (
+            "inside: \"layers\"",
+            "inside: \"sheets\"",
+            "`sheets`, which is no value of an entry",
+        ),
+        (
+            "inside: \"layers\"",
+            "inside: \"wall\"",
+            "`wall` is no list of objects of an entry",
+        ),
+        (
+            "destination: \"target\"",
+            "destination: \"goal\"",
+            "`goal`, which is no value of what it `moves` with takes",
+        ),
+        (
+            "values: \"name\", \"thickness\" and \"conductivity\"",
+            "values: \"name\" and \"weight\"",
+            "`weight`, which is no value of what an entry holds",
+        ),
+        (
+            "  - entry: \"wall\"",
+            "  - entry: \"name\"",
+            "what it `removes` with takes",
+        ),
+        (
             "value: \"warm rooms\"",
             "value: \"weather\"",
             "no control writes `warm rooms` yet",
@@ -508,7 +533,7 @@ fn what_an_application_gets_wrong_is_refused() {
     }
     // A command that no form gives, and none in words.
     let without = planner.replace(
-        "Rename, Widen, ChangeUse, InWords, ReckonedWith, MadeOf, SheetToTake and Versions",
+        "Rename, Widen, ChangeUse, InWords, ReckonedWith, MadeOf, LayersOf, SheetToTake and Versions",
         "Rename, Widen and Versions",
     );
     let e = run(&composed(&without, &plans, None))

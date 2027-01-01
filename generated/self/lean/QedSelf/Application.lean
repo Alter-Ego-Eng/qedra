@@ -668,6 +668,12 @@ inductive ViewComponent where
     version are then asked for again. Who may not change the document reads
     the entries. -/
   | EntriesForm (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (loads : Id) (holds : String) (state : String) (list : String) (key : String) (saves : Id) (entry : String) (told : String) (values : Array String) (button : String) (missing : Array MissingEntry)
+  /-- Ordered lists kept beside the document, the same for all its versions, one
+    for each value of an enumeration: the layers of a wall and those of a
+    roof, from outside to inside. Somebody chooses which, then adds, changes,
+    moves or removes one thing of it at a time. The answers about the version
+    are then asked for again. Who may not change the document reads them. -/
+  | StackForm (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (loads : Id) (holds : String) (state : String) (list : String) (key : String) (inside : String) (adds : Id) (sets : Id) (removes : Id) (moves : Id) (entry : String) (place : String) (destination : String) (told : String) (values : Array String) (button : String) (changeButton : String) (missing : Array MissingEntry)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 def ViewComponent.toJsonImpl : ViewComponent → Json
@@ -685,6 +691,7 @@ def ViewComponent.toJsonImpl : ViewComponent → Json
   | .AnswerView id title seenBy folded loads notes values tables colours button asks file closing => .obj #[("AnswerView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("notes", (Json.ofArray toJson) notes), ("values", (Json.ofArray toJson) values), ("tables", (Json.ofArray toJson) tables), ("colours", (Json.ofArray toJson) colours), ("button", (Json.ofOption toJson) button), ("asks", (Json.ofArray toJson) asks), ("file", (Json.ofOption toJson) file), ("closing", (Json.ofArray toJson) closing)])]
   | .SettingsForm id title seenBy folded loads holds state saves «given» told values button picks => .obj #[("SettingsForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("holds", toJson holds), ("state", toJson state), ("saves", toJson saves), ("given", toJson «given»), ("told", toJson told), ("values", (Json.ofArray toJson) values), ("button", toJson button), ("picks", (Json.ofArray toJson) picks)])]
   | .EntriesForm id title seenBy folded loads holds state list key saves entry told values button missing => .obj #[("EntriesForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("holds", toJson holds), ("state", toJson state), ("list", toJson list), ("key", toJson key), ("saves", toJson saves), ("entry", toJson entry), ("told", toJson told), ("values", (Json.ofArray toJson) values), ("button", toJson button), ("missing", (Json.ofArray toJson) missing)])]
+  | .StackForm id title seenBy folded loads holds state list key inside adds sets removes moves entry place destination told values button changeButton missing => .obj #[("StackForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("holds", toJson holds), ("state", toJson state), ("list", toJson list), ("key", toJson key), ("inside", toJson inside), ("adds", toJson adds), ("sets", toJson sets), ("removes", toJson removes), ("moves", toJson moves), ("entry", toJson entry), ("place", toJson place), ("destination", toJson destination), ("told", toJson told), ("values", (Json.ofArray toJson) values), ("button", toJson button), ("changeButton", toJson changeButton), ("missing", (Json.ofArray toJson) missing)])]
 
 instance : ToJson ViewComponent := ⟨ViewComponent.toJsonImpl⟩
 
@@ -705,6 +712,7 @@ partial def ViewComponent.fromJsonImpl (j : Json) : Except String ViewComponent 
   | "AnswerView" => return .AnswerView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith (Json.toArray fromJson?) "notes") (← body.getWith (Json.toArray fromJson?) "values") (← body.getWith (Json.toArray fromJson?) "tables") (← body.getWith (Json.toArray fromJson?) "colours") (← body.getWith (Json.toOption fromJson?) "button") (← body.getWith (Json.toArray fromJson?) "asks") (← body.getWith (Json.toOption fromJson?) "file") (← body.getWith (Json.toArray fromJson?) "closing")
   | "SettingsForm" => return .SettingsForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "holds") (← body.getWith fromJson? "state") (← body.getWith fromJson? "saves") (← body.getWith fromJson? "given") (← body.getWith fromJson? "told") (← body.getWith (Json.toArray fromJson?) "values") (← body.getWith fromJson? "button") (← body.getWith (Json.toArray fromJson?) "picks")
   | "EntriesForm" => return .EntriesForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "holds") (← body.getWith fromJson? "state") (← body.getWith fromJson? "list") (← body.getWith fromJson? "key") (← body.getWith fromJson? "saves") (← body.getWith fromJson? "entry") (← body.getWith fromJson? "told") (← body.getWith (Json.toArray fromJson?) "values") (← body.getWith fromJson? "button") (← body.getWith (Json.toArray fromJson?) "missing")
+  | "StackForm" => return .StackForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "holds") (← body.getWith fromJson? "state") (← body.getWith fromJson? "list") (← body.getWith fromJson? "key") (← body.getWith fromJson? "inside") (← body.getWith fromJson? "adds") (← body.getWith fromJson? "sets") (← body.getWith fromJson? "removes") (← body.getWith fromJson? "moves") (← body.getWith fromJson? "entry") (← body.getWith fromJson? "place") (← body.getWith fromJson? "destination") (← body.getWith fromJson? "told") (← body.getWith (Json.toArray fromJson?) "values") (← body.getWith fromJson? "button") (← body.getWith fromJson? "changeButton") (← body.getWith (Json.toArray fromJson?) "missing")
   | t => throw s!"unknown ViewComponent variant {t}"
 
 instance : FromJson ViewComponent := ⟨ViewComponent.fromJsonImpl⟩
@@ -856,6 +864,7 @@ def ViewComponent.id : ViewComponent → Option Id
   | .AnswerView id .. => id
   | .SettingsForm id .. => id
   | .EntriesForm id .. => id
+  | .StackForm id .. => id
 
 /-- The title of every kind. -/
 def ViewComponent.title : ViewComponent → String
@@ -873,6 +882,7 @@ def ViewComponent.title : ViewComponent → String
   | .AnswerView _ title .. => title
   | .SettingsForm _ title .. => title
   | .EntriesForm _ title .. => title
+  | .StackForm _ title .. => title
 
 /-- The seen by of every kind. -/
 def ViewComponent.seenBy : ViewComponent → Array String
@@ -890,6 +900,7 @@ def ViewComponent.seenBy : ViewComponent → Array String
   | .AnswerView _ _ seenBy .. => seenBy
   | .SettingsForm _ _ seenBy .. => seenBy
   | .EntriesForm _ _ seenBy .. => seenBy
+  | .StackForm _ _ seenBy .. => seenBy
 
 /-- The folded of every kind. -/
 def ViewComponent.folded : ViewComponent → Bool
@@ -907,5 +918,6 @@ def ViewComponent.folded : ViewComponent → Bool
   | .AnswerView _ _ _ folded .. => folded
   | .SettingsForm _ _ _ folded .. => folded
   | .EntriesForm _ _ _ folded .. => folded
+  | .StackForm _ _ _ folded .. => folded
 
 end Qed.Application
