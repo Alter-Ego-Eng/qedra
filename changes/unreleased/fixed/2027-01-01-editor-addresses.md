@@ -1,0 +1,1 @@
+- **Editors:** `qed lsp` no longer stops on the address of a file that has a `%` before a letter outside ASCII.

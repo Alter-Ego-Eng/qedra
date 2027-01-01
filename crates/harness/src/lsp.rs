@@ -301,8 +301,9 @@ fn uri_to_path(uri: &str) -> PathBuf {
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%'
-            && i + 2 < bytes.len()
-            && let Ok(b) = u8::from_str_radix(&raw[i + 1..i + 3], 16)
+            // `get`: what follows may be no escape, and end inside a letter.
+            && let Some(digits) = raw.get(i + 1..i + 3)
+            && let Ok(b) = u8::from_str_radix(digits, 16)
         {
             out.push(b);
             i += 3;

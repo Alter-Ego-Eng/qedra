@@ -384,3 +384,58 @@ fn a_shorter_phrase_is_a_hint_with_a_quick_fix() {
         "{fixed}"
     );
 }
+
+/// A patch whose model is not open: it is found in the workspace by its
+/// name, in a folder whose name an address has to escape, and never among
+/// what is generated.
+#[test]
+fn a_patch_finds_its_model_in_the_workspace() {
+    let root = std::env::temp_dir().join(format!("qed-lsp-workspace-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let models = root.join("modèles du port");
+    let generated = root.join("generated");
+    for dir in [&models, &generated] {
+        std::fs::create_dir_all(dir).unwrap();
+    }
+    std::fs::write(models.join("lamp.tuml"), LAMP).unwrap();
+    std::fs::write(
+        generated.join("lamp.tuml"),
+        LAMP.replace("brightness level", "generated level"),
+    )
+    .unwrap();
+    let mut c = Client::start();
+    let base = format!("file://{}", root.display());
+    c.request("initialize", json!({"rootUri": base, "capabilities": {}}));
+    let uri = format!("{base}/mod%C3%A8les%20du%20port/dim.tpatch");
+    let open = |uri: &str, text: &str| json!({"textDocument": {"uri": uri, "languageId": "tpatch", "version": 1, "text": text}});
+    let patch = "Patch for Lamp, version 1.\n\nRemove from a Lamp:\n  - brightness level\n";
+    c.notify("textDocument/didOpen", open(&uri, patch));
+    c.diagnostics();
+    let at = json!({"textDocument": {"uri": uri}, "position": {"line": 3, "character": 8}});
+    let d = c.request("textDocument/definition", at.clone());
+    let found = d["uri"].as_str().unwrap_or_default();
+    assert!(
+        found.ends_with("/mod%C3%A8les%20du%20port/lamp.tuml"),
+        "{d:#}"
+    );
+    assert_eq!(d["range"]["start"]["line"], 5, "{d:#}");
+
+    // Once closed, nothing is known of it.
+    c.notify(
+        "textDocument/didClose",
+        json!({"textDocument": {"uri": uri}}),
+    );
+    assert_eq!(c.request("textDocument/definition", at), Value::Null);
+
+    // An address that is not escaped as it should be stops nothing, and a
+    // request the server does not know is answered with an error.
+    c.notify("textDocument/didOpen", open("file:///tmp/50%é%4", patch));
+    c.diagnostics();
+    c.send(&json!({"jsonrpc": "2.0", "id": 900, "method": "textDocument/rename", "params": {}}));
+    let answer = c.receive();
+    assert_eq!(answer["id"], 900);
+    assert_eq!(answer["error"]["code"], -32601, "{answer:#}");
+    c.request("shutdown", Value::Null);
+    c.notify("exit", Value::Null);
+    assert!(c.child.wait().unwrap().success());
+}
