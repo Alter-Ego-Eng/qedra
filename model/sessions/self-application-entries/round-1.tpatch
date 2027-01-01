@@ -1,0 +1,50 @@
+Patch for Application, version 1.
+
+Add:
+  An EntriesForm is a kind of ViewComponent and has:
+  > Entries kept beside the document by their names, the same for all its
+  > versions: the materials of a house with their numbers, say. Somebody
+  > chooses or writes a name, and the values of that entry are kept as a
+  > whole; with none written, the entry is taken back. The answers about the
+  > version are then asked for again. Who may not change the document reads
+  > the entries.
+    - loads: reference to ServiceOperation
+      > Takes the document; answers the entries, and which state they are in.
+    - holds: text
+      > The value of that answer that is the object with the list.
+    - state: text
+      > The value of that answer that says which state it is: compared, and no
+      > more.
+    - list: text
+      > The value of that object that is the list of the entries.
+    - key: text
+      > The value of an entry that is its name.
+    - saves: reference to ServiceOperation
+      > Takes the document, the state the entries were read in, by the name the
+      > document gives the version a command is for, the name of one entry and
+      > all its values. It refuses an old state as the document refuses an old
+      > version.
+    - entry: text
+      > The value of what it takes that is the name of the entry.
+    - told: text
+      > The value of what it answers that says in words what was saved.
+    - values: one or more text
+      > Which values of an entry, in this order: what it saves takes them by
+      > the same names.
+    - button: text of at least 1 and at most 40 characters
+    - missing: list of MissingEntry
+      > Where the names of entries that are asked for stand.
+
+  A MissingEntry has:
+  > Names of entries that an answer about the version asks for, each in a text
+  > that starts alike: `materials.Brick`.
+    - id: optional identifier
+    - view: reference to AnswerView
+      > A view of the same screen: its answer is read, and not asked for twice.
+    - inside: optional text
+      > The value of the answer that holds the list; none: the answer.
+    - list: text
+    - value: text
+      > The value of an object of that list with the text.
+    - after: text of at least 1 and at most 80 characters
+      > What the text starts with; the name is the rest.

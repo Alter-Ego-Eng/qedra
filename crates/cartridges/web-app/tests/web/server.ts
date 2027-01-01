@@ -22,6 +22,8 @@ import {
   ChangeRequest,
   KeptAssumptions,
   LatestVersion,
+  Material,
+  MaterialRequest,
   OpenRequest,
   PlanEntry,
   PlanFigures,
@@ -379,6 +381,32 @@ export class House {
     remarks: ["As measured."],
   };
   settled = 0;
+  /** The materials whose numbers the figures need. */
+  needed: readonly string[] = [];
+
+  /** All the numbers of one material; with none, it is taken back. */
+  made(plan: string, text: string): string {
+    const { base, material, conductivity, density } = fromData(
+      MaterialRequest,
+      { plan, ...(JSON.parse(text) as object) },
+    );
+    if (base !== `s${this.settled}`) throw new Outdated();
+    if (density === 13) throw new Refused("Nothing weighs that.", "density");
+    const others = fromData(Assumptions, this.assumed).materials.filter(
+      (one) => one.name !== material,
+    );
+    const back = conductivity === null && density === null;
+    const now = Material({ name: material, conductivity, density });
+    this.assumed = {
+      ...this.assumed,
+      materials: [...others, ...(back ? [] : [now])].map((one) =>
+        toData(Material, one),
+      ),
+    };
+    this.settled += 1;
+    const done = `${material}: ${back ? "taken back" : "kept"}.`;
+    return encode(AssumptionsSaved, AssumptionsSaved({ done }));
+  }
 
   assumptions(): string {
     return encode(
@@ -430,6 +458,17 @@ export class House {
         state: this.reckoning,
         why: this.reckoning === "NotReckoned" ? "No weather is known." : null,
         assumptions: done ? ["The walls are of brick."] : [],
+        questions: this.needed
+          .filter(
+            (name) =>
+              !fromData(Assumptions, this.assumed).materials.some(
+                (one) => one.name === name,
+              ),
+          )
+          .map((name) => ({
+            about: `materials.${name}`,
+            ask: `What are the numbers of ${name}?`,
+          })),
         comparing: this.comparing,
         whole: done
           ? {
@@ -558,6 +597,8 @@ export class House {
         );
       case "/plans/{plan}/assumptions":
         return text === "" ? this.assumptions() : this.assume(plan, text);
+      case "/plans/{plan}/material":
+        return this.made(plan, text);
       case "/plans/{plan}/changes": {
         const request = placed(ChangeRequest);
         this.save(
@@ -746,11 +787,11 @@ export async function serve(
         : path;
       // What is kept for all versions is read and changed at one address.
       const both = operation.endsWith("/assumptions");
-      if (!both && reading === /changes|undo|words/.test(operation)) {
+      if (!both && reading === /changes|undo|words|material/.test(operation)) {
         refuse(405, "Asked in another way than the contract says.");
         return;
       }
-      if (/changes|undo/.test(operation) || (both && !reading)) {
+      if (/changes|undo|material/.test(operation) || (both && !reading)) {
         const { team } = house.plan(
           plan || (JSON.parse(text) as { plan: string }).plan,
         );

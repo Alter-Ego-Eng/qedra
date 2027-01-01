@@ -1,0 +1,1 @@
+- **Web applications:** an `EntriesForm` keeps entries by their names beside a document, such as the materials of a house with their numbers, and offers the names that the results ask for ([guide](docs/guide/web-applications.md#entries-kept-by-name)).

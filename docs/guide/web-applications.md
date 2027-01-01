@@ -160,6 +160,7 @@ The names of the parts are those of OMG's IFML: [what is covered](../reference/i
 | `CommandForm` | one command for what is selected, with its reason |
 | `WordsForm` | a command in somebody's own words, which the service turns into a typed one to confirm |
 | `SettingsForm` | values kept beside the document for all its versions, [given one by one](#values-kept-for-all-versions) |
+| `EntriesForm` | entries kept beside the document by their names, such as materials, [each as a whole](#entries-kept-by-name) |
 | `HistoryList` | the versions, by whom and why, and undo |
 | `OutsideView` | a [component from outside](#a-component-from-outside) |
 
@@ -355,6 +356,41 @@ The SettingsForm ReckonedWith has:
 
 - Whoever may not change the document reads the values. An optional true or false is a choice of three: yes, no,
   or not said.
+
+### Entries kept by name
+
+The materials of a house, each with its numbers, are a list that grows. An `EntriesForm` keeps one entry at a time:
+
+```text
+The EntriesForm MadeOf has:
+  - title: "What the walls are made of"
+  - loads: ReadAssumptions
+  - holds: "assumptions"
+  - state: "state"
+  - list: "materials"
+  - key: "name"
+  - saves: SetMaterial
+  - entry: "material"
+  - told: "done"
+  - values: "conductivity" and "density"
+  - button: "Keep the material"
+  - missing: AskedByTheFigures
+
+The MissingEntry AskedByTheFigures has:
+  - view: Figures
+  - list: "questions"
+  - value: "about"
+  - after: "materials."
+```
+
+- Somebody chooses a name that is kept or asked for, or writes another. The controls then hold what is kept under it.
+- `saves` takes the name (`entry`) and **all** the `values` of that entry, not only those that changed. With none
+  written, the entry is taken back, so each is optional in what `saves` takes.
+- `missing` offers the names that an `AnswerView` of the same screen asks for: here, a question about
+  `materials.Brick` offers *Brick*. The answer is read from that view, and not asked for twice.
+- Where somebody else was first, and after a change, it does as a `SettingsForm`. Both may rest on the same state:
+  each reads it again when the other has saved.
+- Whoever may not change the document reads the entries.
 
 ### What is checked
 

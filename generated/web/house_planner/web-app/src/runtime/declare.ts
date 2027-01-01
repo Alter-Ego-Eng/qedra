@@ -236,6 +236,33 @@ export interface SettingsPick {
   readonly fits: readonly string[];
 }
 
+/** Entries kept beside the document, by their names. */
+export interface EntriesForm extends Part {
+  readonly is: "EntriesForm";
+  readonly loads: Operation;
+  readonly saves: Operation;
+  /** The object with the list, in what is loaded. */
+  readonly holds: string;
+  readonly state: string;
+  readonly list: string;
+  /** The name of an entry, among its values. */
+  readonly key: string;
+  /** That name, in what is saved. */
+  readonly entry: string;
+  readonly told: string;
+  readonly values: readonly string[];
+  readonly missing: readonly MissingEntry[];
+}
+
+/** Names that the answer of a view asks for, each after the same text. */
+export interface MissingEntry {
+  readonly view: string;
+  readonly inside: string | null;
+  readonly list: string;
+  readonly value: string;
+  readonly after: string;
+}
+
 export interface HistoryList extends Part {
   readonly is: "HistoryList";
   readonly loads: Operation;
@@ -271,6 +298,7 @@ export type ViewComponent =
   | CommandForm
   | WordsForm
   | SettingsForm
+  | EntriesForm
   | HistoryList
   | OutsideView;
 
@@ -375,6 +403,8 @@ export interface PageWords {
   readonly overtaken: string;
   readonly tickSome: string;
   readonly notHere: string;
+  /** The name of an entry that is asked for. */
+  readonly askedFor: string;
   readonly noValue: string;
   /** Before a line about the fault, to copy; `{0}` is the application. */
   readonly report: string;

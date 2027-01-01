@@ -15,6 +15,7 @@ import {
   WordsRequest,
   SheetRequest,
   AssumptionsRequest,
+  MaterialRequest,
   Session,
   PlanList,
   PlanVersion,
@@ -144,6 +145,14 @@ export const SetAssumptions: page.Operation = {
   path: "/plans/{plan}/assumptions",
   reading: false,
   takes: AssumptionsRequest,
+  gives: AssumptionsSaved,
+};
+
+export const SetMaterial: page.Operation = {
+  id: "SetMaterial",
+  path: "/plans/{plan}/material",
+  reading: false,
+  takes: MaterialRequest,
   gives: AssumptionsSaved,
 };
 
@@ -587,6 +596,31 @@ export const ReckonedWith: page.SettingsForm = {
   ],
 };
 
+export const MadeOf: page.EntriesForm = {
+  id: "MadeOf",
+  is: "EntriesForm",
+  folded: false,
+  seenBy: [],
+  loads: ReadAssumptions,
+  saves: SetMaterial,
+  holds: "assumptions",
+  state: "state",
+  list: "materials",
+  key: "name",
+  entry: "material",
+  told: "done",
+  values: ["conductivity", "density"],
+  missing: [
+    {
+      view: "Figures",
+      inside: null,
+      list: "questions",
+      value: "about",
+      after: "materials.",
+    },
+  ],
+};
+
 export const SheetToTake: page.AnswerView = {
   id: "SheetToTake",
   is: "AnswerView",
@@ -674,6 +708,7 @@ export const PlanScreen: page.ViewContainer = {
     ChangeUse,
     InWords,
     ReckonedWith,
+    MadeOf,
     SheetToTake,
     Versions,
   ],
@@ -833,6 +868,8 @@ export const words = {
   "InWords.button": "Read",
   ReckonedWith: "What the heating is reckoned with",
   "ReckonedWith.button": "Keep",
+  MadeOf: "What the walls are made of",
+  "MadeOf.button": "Keep the material",
   SheetToTake: "The plan as a file",
   LookAt: "Look at this first",
   "LookAt.empty": "Nothing in it needs a look.",
@@ -914,6 +951,7 @@ export const words = {
   "PlanFigures.why.help": "Why it could not be done.",
   "PlanFigures.whole": "Whole",
   "PlanFigures.rooms": "Rooms",
+  "PlanFigures.questions": "Questions",
   "PlanFigures.assumptions": "Assumptions",
   "PlanFigures.assumptions.help":
     "What was taken for granted, for whoever looks closer.",
@@ -923,6 +961,8 @@ export const words = {
   "PlanFigures.change": "Change",
   "PlanFigures.change.help":
     "What the last change did; none for the first version.",
+  "FiguresQuestion.about": "About",
+  "FiguresQuestion.ask": "Ask",
   "WholeFigures.heating": "Heating",
   "WholeFigures.method": "Method",
   "RoomFigures.id": "Id",
@@ -953,6 +993,21 @@ export const words = {
   "Assumptions.warmRooms": "Warm rooms",
   "Assumptions.warmRooms.help": "Those kept warm at night too.",
   "Assumptions.remarks": "Remarks",
+  "Assumptions.materials": "Materials",
+  "Material.name": "Name",
+  "Material.conductivity": "Conductivity",
+  "Material.conductivity.help": "W/(m K).",
+  "Material.density": "Density",
+  "Material.density.help": "Kilograms per cubic metre.",
+  "MaterialRequest.plan": "Plan",
+  "MaterialRequest.base": "Base",
+  "MaterialRequest.base.help": "The state the values were read in.",
+  "MaterialRequest.material": "Material",
+  "MaterialRequest.material.help": "As the plan calls it.",
+  "MaterialRequest.conductivity": "Conductivity",
+  "MaterialRequest.conductivity.help": "W/(m K).",
+  "MaterialRequest.density": "Density",
+  "MaterialRequest.density.help": "Kilograms per cubic metre.",
   "KeptAssumptions.state": "State",
   "KeptAssumptions.state.help": "Compared for equality only.",
   "KeptAssumptions.assumptions": "Assumptions",

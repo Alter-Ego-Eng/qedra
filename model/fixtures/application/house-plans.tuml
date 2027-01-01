@@ -128,12 +128,18 @@ A PlanFigures has:
     > Why it could not be done.
   - whole: optional WholeFigures
   - rooms: list of RoomFigures
+  - questions: list of FiguresQuestion
   - assumptions: list of text of at most 200 characters
     > What was taken for granted, for whoever looks closer.
   - comparing: boolean
     > The figures are there, but not yet those of the version before.
   - change: optional FiguresChange
     > What the last change did; none for the first version.
+
+A FiguresQuestion has:
+> What is still to be said before the figures are right.
+  - about: text of at most 80 characters
+  - ask: text of at most 200 characters
 
 A WholeFigures has:
   - heating: integer from 0 to 1000000
@@ -179,6 +185,27 @@ An Assumptions has:
   - warm rooms: list of at most 2 text of at most 40 characters
     > Those kept warm at night too.
   - remarks: list of at most 5 text of at most 80 characters
+  - materials: list of at most 20 Material
+
+A Material has:
+> The numbers of what a wall is made of.
+  - name: text of at least 1 and at most 40 characters
+  - conductivity: optional decimal greater than 0 and at most 500
+    > W/(m K).
+  - density: optional integer from 1 to 20000
+    > Kilograms per cubic metre.
+
+A MaterialRequest has:
+> All the numbers of one material; with none, it is taken back.
+  - plan: identifier
+  - base: text of at most 40 characters
+    > The state the values were read in.
+  - material: text of at least 1 and at most 40 characters
+    > As the plan calls it.
+  - conductivity: optional decimal greater than 0 and at most 500
+    > W/(m K).
+  - density: optional integer from 1 to 20000
+    > Kilograms per cubic metre.
 
 A KeptAssumptions has:
   - state: text of at most 40 characters

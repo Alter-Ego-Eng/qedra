@@ -584,6 +584,40 @@ instance : FromJson SettingsPick where
       telling := (← j.getWith (Json.toOption fromJson?) "telling"),
       fits := (← j.getWith (Json.toArray fromJson?) "fits") }
 
+/-- Names of entries that an answer about the version asks for, each in a text
+  that starts alike: `materials.Brick`. -/
+structure MissingEntry where
+  id : Option Id
+  /-- A view of the same screen: its answer is read, and not asked for twice. -/
+  view : Id
+  /-- The value of the answer that holds the list; none: the answer. -/
+  inside : Option String
+  list : String
+  /-- The value of an object of that list with the text. -/
+  value : String
+  /-- What the text starts with; the name is the rest. -/
+  after : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson MissingEntry where
+  toJson x := .obj #[
+    ("id", (Json.ofOption toJson) x.id),
+    ("view", toJson x.view),
+    ("inside", (Json.ofOption toJson) x.inside),
+    ("list", toJson x.list),
+    ("value", toJson x.value),
+    ("after", toJson x.after)]
+
+instance : FromJson MissingEntry where
+  fromJson? j := do
+    return {
+      id := (← j.getWith (Json.toOption fromJson?) "id"),
+      view := (← j.getWith fromJson? "view"),
+      inside := (← j.getWith (Json.toOption fromJson?) "inside"),
+      list := (← j.getWith fromJson? "list"),
+      value := (← j.getWith fromJson? "value"),
+      after := (← j.getWith fromJson? "after") }
+
 /-- A list, the details of something or a form in a screen, one after the
   other as they are read: a view component of IFML. -/
 inductive ViewComponent where
@@ -627,6 +661,13 @@ inductive ViewComponent where
     only what somebody changed is sent, and the answers about the version are
     then asked for again. Who may not change the document reads them. -/
   | SettingsForm (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (loads : Id) (holds : String) (state : String) (saves : Id) («given» : String) (told : String) (values : Array String) (button : String) (picks : Array SettingsPick)
+  /-- Entries kept beside the document by their names, the same for all its
+    versions: the materials of a house with their numbers, say. Somebody
+    chooses or writes a name, and the values of that entry are kept as a
+    whole; with none written, the entry is taken back. The answers about the
+    version are then asked for again. Who may not change the document reads
+    the entries. -/
+  | EntriesForm (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (loads : Id) (holds : String) (state : String) (list : String) (key : String) (saves : Id) (entry : String) (told : String) (values : Array String) (button : String) (missing : Array MissingEntry)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 def ViewComponent.toJsonImpl : ViewComponent → Json
@@ -643,6 +684,7 @@ def ViewComponent.toJsonImpl : ViewComponent → Json
   | .ElementSearch id title seenBy folded elements empty => .obj #[("ElementSearch", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("elements", toJson elements), ("empty", toJson empty)])]
   | .AnswerView id title seenBy folded loads notes values tables colours button asks file closing => .obj #[("AnswerView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("notes", (Json.ofArray toJson) notes), ("values", (Json.ofArray toJson) values), ("tables", (Json.ofArray toJson) tables), ("colours", (Json.ofArray toJson) colours), ("button", (Json.ofOption toJson) button), ("asks", (Json.ofArray toJson) asks), ("file", (Json.ofOption toJson) file), ("closing", (Json.ofArray toJson) closing)])]
   | .SettingsForm id title seenBy folded loads holds state saves «given» told values button picks => .obj #[("SettingsForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("holds", toJson holds), ("state", toJson state), ("saves", toJson saves), ("given", toJson «given»), ("told", toJson told), ("values", (Json.ofArray toJson) values), ("button", toJson button), ("picks", (Json.ofArray toJson) picks)])]
+  | .EntriesForm id title seenBy folded loads holds state list key saves entry told values button missing => .obj #[("EntriesForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("holds", toJson holds), ("state", toJson state), ("list", toJson list), ("key", toJson key), ("saves", toJson saves), ("entry", toJson entry), ("told", toJson told), ("values", (Json.ofArray toJson) values), ("button", toJson button), ("missing", (Json.ofArray toJson) missing)])]
 
 instance : ToJson ViewComponent := ⟨ViewComponent.toJsonImpl⟩
 
@@ -662,6 +704,7 @@ partial def ViewComponent.fromJsonImpl (j : Json) : Except String ViewComponent 
   | "ElementSearch" => return .ElementSearch (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "elements") (← body.getWith fromJson? "empty")
   | "AnswerView" => return .AnswerView (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith (Json.toArray fromJson?) "notes") (← body.getWith (Json.toArray fromJson?) "values") (← body.getWith (Json.toArray fromJson?) "tables") (← body.getWith (Json.toArray fromJson?) "colours") (← body.getWith (Json.toOption fromJson?) "button") (← body.getWith (Json.toArray fromJson?) "asks") (← body.getWith (Json.toOption fromJson?) "file") (← body.getWith (Json.toArray fromJson?) "closing")
   | "SettingsForm" => return .SettingsForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "holds") (← body.getWith fromJson? "state") (← body.getWith fromJson? "saves") (← body.getWith fromJson? "given") (← body.getWith fromJson? "told") (← body.getWith (Json.toArray fromJson?) "values") (← body.getWith fromJson? "button") (← body.getWith (Json.toArray fromJson?) "picks")
+  | "EntriesForm" => return .EntriesForm (← body.getWith (Json.toOption fromJson?) "id") (← body.getWith fromJson? "title") (← body.getWith (Json.toArray fromJson?) "seenBy") (← body.getWith fromJson? "folded") (← body.getWith fromJson? "loads") (← body.getWith fromJson? "holds") (← body.getWith fromJson? "state") (← body.getWith fromJson? "list") (← body.getWith fromJson? "key") (← body.getWith fromJson? "saves") (← body.getWith fromJson? "entry") (← body.getWith fromJson? "told") (← body.getWith (Json.toArray fromJson?) "values") (← body.getWith fromJson? "button") (← body.getWith (Json.toArray fromJson?) "missing")
   | t => throw s!"unknown ViewComponent variant {t}"
 
 instance : FromJson ViewComponent := ⟨ViewComponent.fromJsonImpl⟩
@@ -812,6 +855,7 @@ def ViewComponent.id : ViewComponent → Option Id
   | .ElementSearch id .. => id
   | .AnswerView id .. => id
   | .SettingsForm id .. => id
+  | .EntriesForm id .. => id
 
 /-- The title of every kind. -/
 def ViewComponent.title : ViewComponent → String
@@ -828,6 +872,7 @@ def ViewComponent.title : ViewComponent → String
   | .ElementSearch _ title .. => title
   | .AnswerView _ title .. => title
   | .SettingsForm _ title .. => title
+  | .EntriesForm _ title .. => title
 
 /-- The seen by of every kind. -/
 def ViewComponent.seenBy : ViewComponent → Array String
@@ -844,6 +889,7 @@ def ViewComponent.seenBy : ViewComponent → Array String
   | .ElementSearch _ _ seenBy .. => seenBy
   | .AnswerView _ _ seenBy .. => seenBy
   | .SettingsForm _ _ seenBy .. => seenBy
+  | .EntriesForm _ _ seenBy .. => seenBy
 
 /-- The folded of every kind. -/
 def ViewComponent.folded : ViewComponent → Bool
@@ -860,5 +906,6 @@ def ViewComponent.folded : ViewComponent → Bool
   | .ElementSearch _ _ _ folded .. => folded
   | .AnswerView _ _ _ folded .. => folded
   | .SettingsForm _ _ _ folded .. => folded
+  | .EntriesForm _ _ _ folded .. => folded
 
 end Qed.Application

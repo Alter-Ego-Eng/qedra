@@ -793,6 +793,92 @@ test("the rooms a value is for are ticked", async ({ page, house, url }) => {
   );
 });
 
+test("the numbers of a material are kept by its name", async ({
+  page,
+  house,
+  url,
+}) => {
+  const odd = '<img src=x onerror="alert(1)">';
+  house.needed = ["Brick", odd];
+  await open(page, house, url);
+  const form = part(page, "What the walls are made of");
+  const name = form.getByLabel("Material");
+  const conductivity = form.getByLabel("Conductivity");
+  const density = form.getByLabel("Density");
+  const keep = form.getByRole("button", { name: "Keep the material" });
+  const entries = form.getByRole("listitem");
+  const sent = (): object[] =>
+    house.asked
+      .filter((one) => one.path.endsWith("/material"))
+      .map((one) => JSON.parse(one.body) as object);
+
+  // What the figures ask for is offered, and they are not asked for twice.
+  await expect(entries).toHaveText([
+    "Brick, which is asked for",
+    `${odd}, which is asked for`,
+  ]);
+  expect(
+    house.asked.filter((one) => one.path.endsWith("/figures")),
+  ).toHaveLength(1);
+  await expect(keep).toHaveCount(0);
+  await entries.first().getByRole("button").click();
+  await expect(name).toHaveValue("Brick");
+  await keep.click();
+  await expect(form).toContainText("Nothing is different from what is kept.");
+
+  // The limits are the model's, and a refusal is at its value.
+  await conductivity.fill("0");
+  await keep.click();
+  await expect(form).toContainText("More than 0.");
+  await conductivity.fill("0.8");
+  await density.fill("13");
+  await keep.click();
+  await expect(form).toContainText("Nothing weighs that.");
+  await expect(density).toBeFocused();
+  await fine(page, "entries-refused");
+  await density.fill("1800");
+  await keep.click();
+  await expect(page.getByText("Brick: kept.")).toBeAttached();
+  expect(sent().at(-1)).toMatchObject({
+    base: "s0",
+    material: "Brick",
+    density: 1800,
+  });
+  await expect(entries).toHaveText([`${odd}, which is asked for`, "Brick"]);
+
+  // All the numbers of an entry are sent, whichever is changed.
+  await density.fill("1700");
+  await keep.click();
+  await expect.poll(() => sent().length).toBe(3);
+  expect(sent().at(-1)).toMatchObject({ conductivity: "0.8", density: 1700 });
+
+  // The other form of the same values goes on from there.
+  const other = part(page, "What the heating is reckoned with");
+  await other.getByLabel("Inside").fill("19");
+  await other.getByRole("button", { name: "Keep" }).click();
+  await expect(page.getByText("Kept: inside.")).toBeAttached();
+
+  // One that nobody asked for, and one that is taken back.
+  await name.fill("Straw");
+  await expect(density).toHaveValue("");
+  await density.fill("100");
+  await keep.click();
+  await expect(page.getByText("Straw: kept.")).toBeAttached();
+  await density.fill("");
+  await keep.click();
+  await expect(page.getByText("Straw: taken back.")).toBeAttached();
+  await expect(entries).toHaveText([`${odd}, which is asked for`, "Brick"]);
+
+  // Who may only look reads them.
+  await page.context().clearCookies();
+  await page.goto("about:blank");
+  await open(page, house, url, "vera");
+  const brick = form.getByRole("region", { name: "Brick" });
+  await expect(brick.locator("dd")).toHaveText(["0.8", "1700"]);
+  await expect(name).toHaveCount(0);
+  await fine(page, "entries-read");
+});
+
 test("who may only look reads what is kept", async ({ page, house, url }) => {
   await open(page, house, url, "vera");
   const form = part(page, "What the heating is reckoned with");

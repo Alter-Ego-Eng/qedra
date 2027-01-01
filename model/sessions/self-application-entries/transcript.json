@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-application-entries/before.tuml",
+  "change": "Let somebody keep entries by name beside a document, such as the materials of a house with their numbers, and offer the names that an answer asks for.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Application, version 1.\n\nAdd:\n  An EntriesForm is a kind of ViewComponent and has:\n  > Entries kept beside the document by their names, the same for all its\n  > versions: the materials of a house with their numbers, say. Somebody\n  > chooses or writes a name, and the values of that entry are kept as a\n  > whole; with none written, the entry is taken back. The answers about the\n  > version are then asked for again. Who may not change the document reads\n  > the entries.\n    - loads: reference to ServiceOperation\n      > Takes the document; answers the entries, and which state they are in.\n    - holds: text\n      > The value of that answer that is the object with the list.\n    - state: text\n      > The value of that answer that says which state it is: compared, and no\n      > more.\n    - list: text\n      > The value of that object that is the list of the entries.\n    - key: text\n      > The value of an entry that is its name.\n    - saves: reference to ServiceOperation\n      > Takes the document, the state the entries were read in, by the name the\n      > document gives the version a command is for, the name of one entry and\n      > all its values. It refuses an old state as the document refuses an old\n      > version.\n    - entry: text\n      > The value of what it takes that is the name of the entry.\n    - told: text\n      > The value of what it answers that says in words what was saved.\n    - values: one or more text\n      > Which values of an entry, in this order: what it saves takes them by\n      > the same names.\n    - button: text of at least 1 and at most 40 characters\n    - missing: list of MissingEntry\n      > Where the names of entries that are asked for stand.\n\n  A MissingEntry has:\n  > Names of entries that an answer about the version asks for, each in a text\n  > that starts alike: `materials.Brick`.\n    - id: optional identifier\n    - view: reference to AnswerView\n      > A view of the same screen: its answer is read, and not asked for twice.\n    - inside: optional text\n      > The value of the answer that holds the list; none: the answer.\n    - list: text\n    - value: text\n      > The value of an object of that list with the text.\n    - after: text of at least 1 and at most 80 characters\n      > What the text starts with; the name is the rest.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

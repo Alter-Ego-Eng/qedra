@@ -496,6 +496,11 @@ function Answered({
 /** Asked with every version. */
 function AlwaysAsked({ part }: { readonly part: AnswerView }): ReactNode {
   const { outcome, again } = useAnswerFor(part);
+  const { hear } = useSheet();
+  const answer = outcome?.is === "done" ? outcome.answer : null;
+  useEffect(() => {
+    hear(part.id, answer);
+  }, [hear, part, answer]);
   if (outcome?.is !== "done" || part.loads.gives === null) {
     return <Waiting outcome={outcome} again={again} />;
   }

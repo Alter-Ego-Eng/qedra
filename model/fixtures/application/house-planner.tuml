@@ -38,7 +38,7 @@ The Wording Centimetres has:
 
 The OutsideService PlanService has:
   - path: "/api"
-  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions, ReadWords, ReadFigures, DrawSheet, ReadAssumptions and SetAssumptions
+  - operations: WhoIsThere, SendLink, SignOut, ListPlans, OpenPlan, ChangePlan, UndoPlan, LatestPlan, ListVersions, ReadWords, ReadFigures, DrawSheet, ReadAssumptions, SetAssumptions and SetMaterial
   - session: WhoIsThere
   - person name: "person"
   - roles: "may"
@@ -131,6 +131,11 @@ The ServiceOperation SetAssumptions has:
   - accepts: "AssumptionsRequest"
   - answers: "AssumptionsSaved"
 
+The ServiceOperation SetMaterial has:
+  - path: "/plans/{plan}/material"
+  - accepts: "MaterialRequest"
+  - answers: "AssumptionsSaved"
+
 The VersionedDocument Plan has:
   - opens: OpenPlan
   - changes: ChangePlan
@@ -219,7 +224,7 @@ The ViewContainer PlanScreen has:
   - state: "Editing"
   - title: "Plan"
   - document: Plan
-  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Figures, Inspector, Rename, Widen, ChangeUse, InWords, ReckonedWith, SheetToTake and Versions
+  - components: Find, Outline, ByUse, HouseModel, Drawing, RoomTable, About, Figures, Inspector, Rename, Widen, ChangeUse, InWords, ReckonedWith, MadeOf, SheetToTake and Versions
   - flows: BackToPlans and LeaveFromPlan
   - middle: HouseModel, Drawing, RoomTable, About and Figures
 
@@ -464,6 +469,26 @@ The SettingsPick WarmRooms has:
   - elements: Rooms
   - telling: "use"
   - fits: "Living", "Kitchen", "Bedroom" and "Bath"
+
+The EntriesForm MadeOf has:
+  - title: "What the walls are made of"
+  - loads: ReadAssumptions
+  - holds: "assumptions"
+  - state: "state"
+  - list: "materials"
+  - key: "name"
+  - saves: SetMaterial
+  - entry: "material"
+  - told: "done"
+  - values: "conductivity" and "density"
+  - button: "Keep the material"
+  - missing: AskedByTheFigures
+
+The MissingEntry AskedByTheFigures has:
+  - view: Figures
+  - list: "questions"
+  - value: "about"
+  - after: "materials."
 
 The HistoryList Versions has:
   - title: "History"

@@ -524,6 +524,27 @@ form {
   font-weight: 600;
 }
 
+.entries {
+  display: grid;
+  gap: var(--space-small);
+}
+
+.entries > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small);
+  max-block-size: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.entries > ul button {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
 .ticks {
   margin: 0;
   padding: 0;

@@ -87,6 +87,10 @@ export interface Sheet {
   /** What was typed in the search of each list, by the list's id. */
   readonly looked: ReadonlyMap<string, string>;
   readonly look: (list: string, typed: string) => void;
+  /** What each view was answered about the version, by the view's id, for
+   * the parts that read it too. */
+  readonly heard: ReadonlyMap<string, unknown>;
+  readonly hear: (view: string, answer: unknown) => void;
   /** The keys the last command touched. */
   readonly touched: ReadonlySet<string>;
   /** Changes when the history, or what answers rest on, may have. */
@@ -228,6 +232,7 @@ export function useDocument(
   const [selection, select] = useState<readonly Selected[]>([]);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [looked, setLooked] = useState<ReadonlyMap<string, string>>(new Map());
+  const [heard, setHeard] = useState<ReadonlyMap<string, unknown>>(new Map());
   const [colours, colour] = useState<Colours | null>(null);
   const [latest, setLatest] = useState<unknown>(null);
   const [touched, setTouched] = useState<readonly unknown[]>([]);
@@ -420,6 +425,10 @@ export function useDocument(
     setLooked((before) => new Map(before).set(list, typed));
   }, []);
 
+  const hear = useCallback((view: string, answer: unknown) => {
+    setHeard((before) => new Map(before).set(view, answer));
+  }, []);
+
   const overtaken = useCallback(() => {
     setStale(true);
   }, []);
@@ -447,6 +456,8 @@ export function useDocument(
             colour,
             looked,
             look,
+            heard,
+            hear,
             touched: new Set(touched.map(String)),
             stamp,
             did,
@@ -467,6 +478,8 @@ export function useDocument(
       colours,
       looked,
       look,
+      heard,
+      hear,
       touched,
       stamp,
       did,

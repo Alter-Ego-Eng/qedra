@@ -8,12 +8,13 @@
  */
 
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import type { RecordOf, Schema } from "../model/values.ts";
+import type { Data, RecordOf, Schema } from "../model/values.ts";
 import type { SettingsForm } from "./declare.ts";
 import { type Asked, Form, type Refused, type Ticked, ticks } from "./form.tsx";
 import { Facts, Waiting } from "./lists.tsx";
 import type { Outcome } from "./service.ts";
 import { namesOf } from "./names.ts";
+import type { Changes } from "./wire.ts";
 import { elementsOf, usePage, useSheet } from "./state.ts";
 import {
   has,
@@ -26,7 +27,7 @@ import {
 } from "./values.ts";
 
 /** The class of an object a value holds. */
-function classIn(type: Schema<unknown> | null, name: string): RecordOf {
+export function classIn(type: Schema<unknown> | null, name: string): RecordOf {
   const field =
     type === null
       ? undefined
@@ -38,14 +39,16 @@ function classIn(type: Schema<unknown> | null, name: string): RecordOf {
   throw new TypeError(`${name} holds no object`);
 }
 
-export function SettingsFormPart({
-  part,
-}: {
-  readonly part: SettingsForm;
-}): ReactNode {
-  const page = usePage();
-  const { client, speech, shown, happen, announce } = page;
-  const { document, id, version, mayChange, resettled } = useSheet();
+/** What is kept beside the document, and the saving of a part of it. */
+export function useKept(
+  part: Pick<SettingsForm, "loads" | "saves" | "state" | "told">,
+): {
+  readonly outcome: Outcome | null;
+  readonly again: () => void;
+  readonly keep: (given: Data, changes?: Changes) => Promise<Refused>;
+} {
+  const { client, speech, happen, announce } = usePage();
+  const { document, id, resettled, stamp } = useSheet();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [round, setRound] = useState(0);
 
@@ -64,18 +67,56 @@ export function SettingsFormPart({
     return () => {
       life.abort();
     };
-  }, [load, round, happen]);
+  }, [load, round, happen, stamp]);
 
-  if (outcome?.is !== "done") {
-    return (
-      <Waiting
-        outcome={outcome}
-        again={() => {
-          setOutcome(null);
-          setRound((n) => n + 1);
-        }}
-      />
+  async function keep(given: Data, changes?: Changes): Promise<Refused> {
+    if (outcome?.is !== "done") return null;
+    const saved = await client.ask(
+      part.saves,
+      {
+        ...given,
+        [document.document]: id,
+        [document.base]: valueOf(outcome.answer, part.state),
+      },
+      undefined,
+      document.outdatedStatus,
+      changes,
     );
+    if (saved.is === "refused" || saved.is === "failed") return saved;
+    if (saved.is === "signedOut") happen("");
+    if (saved.is === "outdated") {
+      // What somebody wrote stays, over what is kept now.
+      const now = await load();
+      if (now.is === "done") setOutcome(now);
+      return speech.say("overtaken");
+    }
+    if (saved.is !== "done") return null;
+    const now = await load();
+    if (now.is !== "dropped") setOutcome(now);
+    if (now.is === "signedOut") happen("");
+    resettled();
+    announce(textOf(saved.answer, part.told));
+    return null;
+  }
+
+  const again = (): void => {
+    setOutcome(null);
+    setRound((n) => n + 1);
+  };
+  return { outcome, again, keep };
+}
+
+export function SettingsFormPart({
+  part,
+}: {
+  readonly part: SettingsForm;
+}): ReactNode {
+  const page = usePage();
+  const { speech, shown } = page;
+  const { document, version, mayChange } = useSheet();
+  const { outcome, again, keep } = useKept(part);
+  if (outcome?.is !== "done") {
+    return <Waiting outcome={outcome} again={again} />;
   }
   const { answer } = outcome;
   const kept = valueOf(answer, part.holds);
@@ -156,32 +197,10 @@ export function SettingsFormPart({
         .map((one) => [one.key, []] as const),
       ...changed.map((name) => [keys.get(name) ?? name, values[name]] as const),
     ]);
-    const saved = await client.ask(
-      part.saves,
-      {
-        [document.document]: id,
-        [document.base]: valueOf(answer, part.state),
-        [part.given]: given,
-      },
-      undefined,
-      document.outdatedStatus,
+    return keep(
+      { [part.given]: given },
       { inside: part.given, names: changed },
     );
-    if (saved.is === "refused" || saved.is === "failed") return saved;
-    if (saved.is === "signedOut") happen("");
-    if (saved.is === "outdated") {
-      // What somebody wrote stays, over what is kept now.
-      const now = await load();
-      if (now.is === "done") setOutcome(now);
-      return speech.say("overtaken");
-    }
-    if (saved.is !== "done") return null;
-    const now = await load();
-    if (now.is !== "dropped") setOutcome(now);
-    if (now.is === "signedOut") happen("");
-    resettled();
-    announce(textOf(saved.answer, part.told));
-    return null;
   }
 
   return (

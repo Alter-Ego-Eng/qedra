@@ -244,6 +244,41 @@ fn what_an_application_gets_wrong_is_refused() {
             "`Plans.plans` is no list of objects in which `PlanEntry.nothing` is a text",
         ),
         (
+            "list: \"materials\"",
+            "list: \"stones\"",
+            "`stones` is no list of objects in what it loads",
+        ),
+        (
+            "key: \"name\"\n  - saves",
+            "key: \"called\"\n  - saves",
+            "`called`, which is no value of an entry",
+        ),
+        (
+            "entry: \"material\"",
+            "entry: \"stone\"",
+            "`stone`, which is no value of what it saves takes",
+        ),
+        (
+            "values: \"conductivity\" and \"density\"",
+            "values: \"conductivity\" and \"material\"",
+            "`material`, which is no value of an entry",
+        ),
+        (
+            "view: Figures\n",
+            "view: SheetToTake\n",
+            "none of the same screen that is asked with every version",
+        ),
+        (
+            "list: \"questions\"",
+            "list: \"answers\"",
+            "`answers` is no list of objects of that answer",
+        ),
+        (
+            "value: \"about\"",
+            "value: \"subject\"",
+            "`subject`, which is no value of an object of that list",
+        ),
+        (
             "value: \"warm rooms\"",
             "value: \"weather\"",
             "no control writes `warm rooms` yet",
@@ -473,7 +508,7 @@ fn what_an_application_gets_wrong_is_refused() {
     }
     // A command that no form gives, and none in words.
     let without = planner.replace(
-        "Rename, Widen, ChangeUse, InWords, ReckonedWith, SheetToTake and Versions",
+        "Rename, Widen, ChangeUse, InWords, ReckonedWith, MadeOf, SheetToTake and Versions",
         "Rename, Widen and Versions",
     );
     let e = run(&composed(&without, &plans, None))

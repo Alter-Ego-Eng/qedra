@@ -31,6 +31,7 @@ import {
   list,
   longest,
   moment,
+  moreThan,
   named,
   optional,
   personal,
@@ -398,6 +399,7 @@ export interface PlanFigures extends CheckedObject<"PlanFigures"> {
   readonly why: string | null;
   readonly whole: WholeFigures | null;
   readonly rooms: readonly RoomFigures[];
+  readonly questions: readonly FiguresQuestion[];
   /** What was taken for granted, for whoever looks closer. */
   readonly assumptions: readonly string[];
   /** The figures are there, but not yet those of the version before. */
@@ -408,17 +410,32 @@ export interface PlanFigures extends CheckedObject<"PlanFigures"> {
 
 export const PlanFigures: Maker<
   PlanFigures,
-  "why" | "whole" | "rooms" | "assumptions" | "change"
+  "why" | "whole" | "rooms" | "questions" | "assumptions" | "change"
 > = record("PlanFigures", () => ({
   version: limited(integer, atLeast(1), atMost(100000)),
   state: Reckoning,
   why: optional(limited(text, longest(200))),
   whole: optional(WholeFigures),
   rooms: list(RoomFigures),
+  questions: list(FiguresQuestion),
   assumptions: list(limited(text, longest(200))),
   comparing: truth,
   change: optional(FiguresChange),
 }));
+
+/** What is still to be said before the figures are right. */
+export interface FiguresQuestion extends CheckedObject<"FiguresQuestion"> {
+  readonly about: string;
+  readonly ask: string;
+}
+
+export const FiguresQuestion: Maker<FiguresQuestion> = record(
+  "FiguresQuestion",
+  () => ({
+    about: limited(text, longest(80)),
+    ask: limited(text, longest(200)),
+  }),
+);
 
 /** A WholeFigures. */
 export interface WholeFigures extends CheckedObject<"WholeFigures"> {
@@ -520,11 +537,12 @@ export interface Assumptions extends CheckedObject<"Assumptions"> {
   /** Those kept warm at night too. */
   readonly warmRooms: readonly string[];
   readonly remarks: readonly string[];
+  readonly materials: readonly Material[];
 }
 
 export const Assumptions: Maker<
   Assumptions,
-  "inside" | "weather" | "cooled" | "warmRooms" | "remarks"
+  "inside" | "weather" | "cooled" | "warmRooms" | "remarks" | "materials"
 > = record("Assumptions", () => ({
   inside: optional(
     limited(decimal, atLeast(new Decimal("5")), atMost(new Decimal("30"))),
@@ -536,6 +554,53 @@ export const Assumptions: Maker<
     limited(list(limited(text, longest(40))), longest(2)),
   ),
   remarks: limited(list(limited(text, longest(80))), longest(5)),
+  materials: limited(list(Material), longest(20)),
+}));
+
+/** The numbers of what a wall is made of. */
+export interface Material extends CheckedObject<"Material"> {
+  readonly name: string;
+  /** W/(m K). */
+  readonly conductivity: Decimal | null;
+  /** Kilograms per cubic metre. */
+  readonly density: number | null;
+}
+
+export const Material: Maker<Material, "conductivity" | "density"> = record(
+  "Material",
+  () => ({
+    name: limited(text, shortest(1), longest(40)),
+    conductivity: optional(
+      limited(decimal, moreThan(new Decimal("0")), atMost(new Decimal("500"))),
+    ),
+    density: optional(limited(integer, atLeast(1), atMost(20000))),
+  }),
+);
+
+/** All the numbers of one material; with none, it is taken back. */
+export interface MaterialRequest extends CheckedObject<"MaterialRequest"> {
+  readonly plan: Identifier;
+  /** The state the values were read in. */
+  readonly base: string;
+  /** As the plan calls it. */
+  readonly material: string;
+  /** W/(m K). */
+  readonly conductivity: Decimal | null;
+  /** Kilograms per cubic metre. */
+  readonly density: number | null;
+}
+
+export const MaterialRequest: Maker<
+  MaterialRequest,
+  "conductivity" | "density"
+> = record("MaterialRequest", () => ({
+  plan: Identifier,
+  base: limited(text, longest(40)),
+  material: limited(text, shortest(1), longest(40)),
+  conductivity: optional(
+    limited(decimal, moreThan(new Decimal("0")), atMost(new Decimal("500"))),
+  ),
+  density: optional(limited(integer, atLeast(1), atMost(20000))),
 }));
 
 /** A KeptAssumptions. */
