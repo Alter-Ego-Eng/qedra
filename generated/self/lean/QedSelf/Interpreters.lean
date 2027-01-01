@@ -351,7 +351,7 @@ structure Run where
   /-- The source metamodels the transformation names, in its order. -/
   reads : Array String
   /-- The metamodels it was given, in that order. -/
-  given : Array String
+  «given» : Array String
   /-- How many inputs it was given. -/
   instances : Int
   /-- The metamodel it makes. -/
@@ -371,7 +371,7 @@ instance : ToJson Run where
   toJson x := .obj #[
     ("transformation", toJson x.transformation),
     ("reads", (Json.ofArray toJson) x.reads),
-    ("given", (Json.ofArray toJson) x.given),
+    ("given", (Json.ofArray toJson) x.«given»),
     ("instances", toJson x.instances),
     ("target", toJson x.target),
     ("classes", (Json.ofArray toJson) x.classes),
@@ -385,7 +385,7 @@ instance : FromJson Run where
     return {
       transformation := (← j.getWith fromJson? "transformation"),
       reads := (← j.getWith (Json.toArray fromJson?) "reads"),
-      given := (← j.getWith (Json.toArray fromJson?) "given"),
+      «given» := (← j.getWith (Json.toArray fromJson?) "given"),
       instances := (← j.getWith fromJson? "instances"),
       target := (← j.getWith fromJson? "target"),
       classes := (← j.getWith (Json.toArray fromJson?) "classes"),
@@ -543,7 +543,7 @@ instance (x : Firing) : Decidable (Firing.anEventNotTakenChangesNothing x) := by
 
   Precondition: a transformation runs only on the metamodels it names. -/
 def Run.aRunIsGivenTheMetamodelsItReads (x : Run) : Prop :=
-  ((x.ending = Ending.Failure) ∨ (((x.given.size : Int) = (x.reads.size : Int)) ∧ (∀ name ∈ x.reads.toList, (∃ other ∈ x.given.toList, (other = name)))))
+  ((x.ending = Ending.Failure) ∨ (((x.«given».size : Int) = (x.reads.size : Int)) ∧ (∀ name ∈ x.reads.toList, (∃ other ∈ x.«given».toList, (other = name)))))
 
 instance (x : Run) : Decidable (Run.aRunIsGivenTheMetamodelsItReads x) := by
   unfold Run.aRunIsGivenTheMetamodelsItReads; infer_instance

@@ -571,7 +571,7 @@ inductive ViewComponent where
     calculation is to assume, say. A control for each holds what is kept now;
     only what somebody changed is sent, and the answers about the version are
     then asked for again. Who may not change the document reads them. -/
-  | SettingsForm (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (loads : Id) (holds : String) (state : String) (saves : Id) (given : String) (told : String) (values : Array String) (button : String)
+  | SettingsForm (id : Option Id) (title : String) (seenBy : Array String) (folded : Bool) (loads : Id) (holds : String) (state : String) (saves : Id) («given» : String) (told : String) (values : Array String) (button : String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 def ViewComponent.toJsonImpl : ViewComponent → Json
@@ -587,7 +587,7 @@ def ViewComponent.toJsonImpl : ViewComponent → Json
   | .VersionView id title seenBy folded values => .obj #[("VersionView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("values", (Json.ofArray toJson) values)])]
   | .ElementSearch id title seenBy folded elements empty => .obj #[("ElementSearch", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("elements", toJson elements), ("empty", toJson empty)])]
   | .AnswerView id title seenBy folded loads notes values tables colours button asks file closing => .obj #[("AnswerView", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("notes", (Json.ofArray toJson) notes), ("values", (Json.ofArray toJson) values), ("tables", (Json.ofArray toJson) tables), ("colours", (Json.ofArray toJson) colours), ("button", (Json.ofOption toJson) button), ("asks", (Json.ofArray toJson) asks), ("file", (Json.ofOption toJson) file), ("closing", (Json.ofArray toJson) closing)])]
-  | .SettingsForm id title seenBy folded loads holds state saves given told values button => .obj #[("SettingsForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("holds", toJson holds), ("state", toJson state), ("saves", toJson saves), ("given", toJson given), ("told", toJson told), ("values", (Json.ofArray toJson) values), ("button", toJson button)])]
+  | .SettingsForm id title seenBy folded loads holds state saves «given» told values button => .obj #[("SettingsForm", .obj #[("id", (Json.ofOption toJson) id), ("title", toJson title), ("seenBy", (Json.ofArray toJson) seenBy), ("folded", toJson folded), ("loads", toJson loads), ("holds", toJson holds), ("state", toJson state), ("saves", toJson saves), ("given", toJson «given»), ("told", toJson told), ("values", (Json.ofArray toJson) values), ("button", toJson button)])]
 
 instance : ToJson ViewComponent := ⟨ViewComponent.toJsonImpl⟩
 

@@ -342,7 +342,7 @@ structure Lack where
   /-- How many it asks for. -/
   approvals : Int
   /-- The accounts whose approvals count. -/
-  given : Array String
+  «given» : Array String
   /-- The accounts that may still approve. -/
   candidates : Array String
   personsOnly : Bool
@@ -356,7 +356,7 @@ instance : ToJson Lack where
     ("area", toJson x.area),
     ("need", (Json.ofOption toJson) x.need),
     ("approvals", toJson x.approvals),
-    ("given", (Json.ofArray toJson) x.given),
+    ("given", (Json.ofArray toJson) x.«given»),
     ("candidates", (Json.ofArray toJson) x.candidates),
     ("personsOnly", toJson x.personsOnly),
     ("touches", (Json.ofArray toJson) x.touches),
@@ -368,7 +368,7 @@ instance : FromJson Lack where
       area := (← j.getWith fromJson? "area"),
       need := (← j.getWith (Json.toOption fromJson?) "need"),
       approvals := (← j.getWith fromJson? "approvals"),
-      given := (← j.getWith (Json.toArray fromJson?) "given"),
+      «given» := (← j.getWith (Json.toArray fromJson?) "given"),
       candidates := (← j.getWith (Json.toArray fromJson?) "candidates"),
       personsOnly := (← j.getWith fromJson? "personsOnly"),
       touches := (← j.getWith (Json.toArray fromJson?) "touches"),

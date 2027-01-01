@@ -1,0 +1,1 @@
+- **Lean target:** nineteen more reserved words of Lean, such as `given`, `while` and `requires`, are escaped in generated modules; a model that used one of them for a name could give a module that Lean refused.

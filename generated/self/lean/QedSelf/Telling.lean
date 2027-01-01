@@ -183,7 +183,7 @@ structure HazardTold where
   parameter : Option String
   /-- What an operation gives in the case whose condition changes; none: it
     refuses. -/
-  given : Option String
+  «given» : Option String
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson HazardTold where
@@ -200,7 +200,7 @@ instance : ToJson HazardTold where
     ("source", (Json.ofOption toJson) x.source),
     ("target", (Json.ofOption toJson) x.target),
     ("parameter", (Json.ofOption toJson) x.parameter),
-    ("given", (Json.ofOption toJson) x.given)]
+    ("given", (Json.ofOption toJson) x.«given»)]
 
 instance : FromJson HazardTold where
   fromJson? j := do
@@ -217,6 +217,6 @@ instance : FromJson HazardTold where
       source := (← j.getWith (Json.toOption fromJson?) "source"),
       target := (← j.getWith (Json.toOption fromJson?) "target"),
       parameter := (← j.getWith (Json.toOption fromJson?) "parameter"),
-      given := (← j.getWith (Json.toOption fromJson?) "given") }
+      «given» := (← j.getWith (Json.toOption fromJson?) "given") }
 
 end Qed.Telling

@@ -26,15 +26,18 @@ Values are written:
   - lists: "Array {}"
 
 Reserved words, written with the prefix "«" and the suffix "»":
-  "abbrev", "at", "attribute", "axiom", "break", "builtin_initialize", "by",
-  "calc", "catch", "class", "continue", "declare_syntax_cat", "decreasing_by",
-  "def", "deriving", "do", "elab", "else", "end", "example", "export",
-  "extends", "finally", "forall", "for", "from", "fun", "have", "hiding", "if",
-  "import", "include", "inductive", "infix", "infixl", "infixr", "initialize",
-  "in", "instance", "let", "local", "macro", "macro_rules", "match", "meta",
-  "mut", "mutual", "namespace", "nofun", "nomatch", "noncomputable", "nonrec",
-  "notation", "omit", "opaque", "open", "partial", "postfix", "prefix",
-  "private", "Prop", "protected", "public", "renaming", "return", "scoped",
-  "section", "set_option", "show", "sorry", "Sort", "structure", "syntax",
-  "termination_by", "then", "theorem", "try", "Type", "universe", "unless",
-  "unsafe", "using", "variable", "where", "with".
+  "abbrev", "at", "attribute", "axiom", "bif", "break", "builtin_initialize",
+  "by", "calc", "catch", "class", "coinductive", "continue",
+  "declare_syntax_cat", "decreasing_by", "def", "deriving", "do", "dsimproc",
+  "elab", "else", "end", "ensures", "example", "exists", "export", "extends",
+  "finally", "for", "forall", "from", "fun", "generalizing", "given", "have",
+  "hiding", "idbg", "if", "import", "in", "include", "inductive", "infix",
+  "infixl", "infixr", "initialize", "instance", "let", "local", "macro",
+  "macro_rules", "match", "matches", "meta", "mut", "mutual", "namespace",
+  "nofun", "nomatch", "noncomputable", "nonrec", "notation", "omit", "opaque",
+  "open", "partial", "postfix", "prefix", "private", "Prop", "protected",
+  "public", "recall", "renaming", "repeat", "requires", "return", "scoped",
+  "seal", "section", "set_option", "show", "simproc", "sorry", "Sort",
+  "structure", "suffices", "syntax", "termination_by", "then", "theorem",
+  "throws", "try", "Type", "universe", "unless", "unsafe", "unseal", "until",
+  "using", "variable", "where", "while", "with".

@@ -283,7 +283,7 @@ structure Interface where
   settings : Array Setting
   signature : Array Setting
   /-- The settings twice more. -/
-  given : Array Setting
+  «given» : Array Setting
   /-- Why a call gives no result. -/
   failures : Array Value
   functions : Array Function
@@ -298,7 +298,7 @@ instance : ToJson Interface where
     ("records", (Json.ofArray toJson) x.records),
     ("settings", (Json.ofArray toJson) x.settings),
     ("signature", (Json.ofArray toJson) x.signature),
-    ("given", (Json.ofArray toJson) x.given),
+    ("given", (Json.ofArray toJson) x.«given»),
     ("failures", (Json.ofArray toJson) x.failures),
     ("functions", (Json.ofArray toJson) x.functions)]
 
@@ -312,7 +312,7 @@ instance : FromJson Interface where
       records := (← j.getWith (Json.toArray fromJson?) "records"),
       settings := (← j.getWith (Json.toArray fromJson?) "settings"),
       signature := (← j.getWith (Json.toArray fromJson?) "signature"),
-      given := (← j.getWith (Json.toArray fromJson?) "given"),
+      «given» := (← j.getWith (Json.toArray fromJson?) "given"),
       failures := (← j.getWith (Json.toArray fromJson?) "failures"),
       functions := (← j.getWith (Json.toArray fromJson?) "functions") }
 
