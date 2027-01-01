@@ -392,3 +392,80 @@ fn groups_names_and_pairs_are_told() {
     assert!(passed && t.contains("warning[DT.Name]"), "{t}");
     assert!(t.contains("rename it, for example \"a-b\""), "{t}");
 }
+
+/// Types that do not agree, and pairs in themes: what cannot be checked is
+/// said, never passed over.
+#[test]
+fn types_and_themes_are_told() {
+    let pair = |tokens: &str| {
+        format!(
+            r#"{{"$extensions": {{"org.qedra.contrast": [{{"text": "{{color.ink}}", "background": "{{color.paper}}"}}]}}, {tokens}}}"#
+        )
+    };
+    let ink = |v: &str| format!(r#""ink": {{"$type": "color", "$value": "{v}"}}"#);
+    let paper = |v: &str| format!(r#""paper": {{"$type": "color", "$value": "{v}"}}"#);
+    for (n, (contents, passes, said)) in [
+        (
+            r#"{"own": {"$value": "1px"}}"#.to_string(),
+            false,
+            "the token has no type, and no group above it has one",
+        ),
+        (
+            r##"{"blue": {"$type": "color", "$value": "#00f"}, "gap": {"$type": "dimension", "$value": "{blue}"}}"##
+                .to_string(),
+            false,
+            "the alias has type dimension, the token it ends at (blue) has type color",
+        ),
+        // Of two themes, and the token that names it is of none.
+        (
+            format!(
+                r#"{{"color": {{"light": {{{}}}, "dark": {{{}}}}}, "own": {{"$type": "color", "$value": "{{color.ink}}"}}}}"#,
+                ink("#000"),
+                ink("#fff")
+            ),
+            false,
+            "names a token of several themes, and this token has none",
+        ),
+        // Readable in the light theme, and not in the dark one.
+        (
+            pair(&format!(
+                r#""color": {{"light": {{{}, {}}}, "dark": {{{}, {}}}}}"#,
+                ink("#000"),
+                paper("#fff"),
+                ink("#333"),
+                paper("#000")
+            )),
+            false,
+            "color.dark.ink on color.dark.paper in the dark theme: contrast 1.6",
+        ),
+        (
+            pair(&format!(
+                r#""color": {{"light": {{{}, {}}}, "dark": {{{}}}}}"#,
+                ink("#000"),
+                paper("#fff"),
+                ink("#fff")
+            )),
+            true,
+            "is not checked in the dark theme: a token is missing there",
+        ),
+        (
+            pair(&format!(r#""color": {{{}, {}}}"#, ink("#000"), paper("#ffffff80"))),
+            true,
+            "the background color.paper is translucent",
+        ),
+        (
+            pair(&format!(
+                r#""color": {{{}, "paper": {{"$type": "dimension", "$value": "1px"}}}}"#,
+                ink("#000")
+            )),
+            false,
+            "color.ink or color.paper is not a valid colour",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (passed, t) = told(&format!("themes-{n}"), &contents);
+        assert!(passed == passes && t.contains(said), "{contents}: {t}");
+    }
+}

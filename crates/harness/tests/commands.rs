@@ -14,9 +14,16 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 /// A program that lists the instances of the model, one per line, and
 /// writes a small binary file; `mode` makes it misbehave.
 const PROGRAM: &str = r#"
-import base64, json, sys, time
+import base64, json, os, sys, time
 mode = sys.argv[1]
 request = json.load(sys.stdin)
+if mode == "own":
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "answer.txt")) as f:
+        answer = f.read()
+    if answer == "fail":
+        sys.exit("no plates today")
+    sys.stdout.write(answer)
+    sys.exit()
 assert request["format"] == "qed.command.v1"
 model = request["model"]
 names = [i["class"] + " " + i["name"] for i in model["instances"]]
@@ -195,5 +202,61 @@ fn check_reports_the_refusals_of_a_profile_kept_anywhere() {
     );
     let (ok, out) = check(&["--profile-file", "elsewhere/missing.toml"]);
     assert!(!ok && out.contains("elsewhere/missing.toml"), "{out}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// What is wrong in an answer is told, and nothing of it is written.
+#[test]
+fn an_answer_that_is_wrong_is_told() {
+    let Some(gate) = ready() else { return };
+    let dir = project("own", "");
+    let whole = |rest: &str| format!(r#"{{"format": "qed.command.v1", {rest}}}"#);
+    let file = |f: &str| whole(&format!(r#""files": [{f}]"#));
+    for (answer, says) in [
+        ("fail".to_string(), "no plates today"),
+        ("plates".into(), "the output is not one JSON object: "),
+        ("[]".into(), "the output is not one JSON object"),
+        (
+            r#"{"format": "v2", "files": []}"#.into(),
+            "the output's format is not \"qed.command.v1\"",
+        ),
+        (
+            whole(r#""refusals": []"#),
+            "the output has no \"files\" list",
+        ),
+        (
+            whole(r#""files": [], "refusals": "no""#),
+            "\"refusals\" is a list",
+        ),
+        (
+            whole(r#""files": [], "refusals": [{"element": "Courtyard"}]"#),
+            "a refusal is an object with an \"element\" and a \"reason\"",
+        ),
+        (file(r#"{"text": "a"}"#), "a file has no path"),
+        (
+            file(r#"{"path": "b"}"#),
+            "b: give either \"text\" or \"base64\", as text",
+        ),
+        (
+            file(r#"{"path": "c", "text": "c", "base64": "Yw=="}"#),
+            "c: give either",
+        ),
+        (file(r#"{"path": "d", "base64": "Zg"}"#), "d: bad base64"),
+        (file(r#"{"path": "e", "base64": "Zg=?"}"#), "e: bad base64"),
+        (
+            file(r#"{"path": "f", "base64": "Zg==Zg=="}"#),
+            "f: bad base64",
+        ),
+        (file(r#"{"path": "g", "base64": "Z==="}"#), "g: bad base64"),
+        (
+            file(r#"{"path": "a", "text": "1"}, {"path": "a", "text": "2"}"#),
+            "a is written twice",
+        ),
+    ] {
+        std::fs::write(dir.join("answer.txt"), &answer).unwrap();
+        let (ok, out) = generate(&dir, &gate, &[]);
+        assert!(!ok && out.contains(says), "{answer}: no {says} in {out}");
+        assert!(!dir.join("out").exists(), "{answer}: nothing is written");
+    }
     std::fs::remove_dir_all(&dir).unwrap();
 }

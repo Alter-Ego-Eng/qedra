@@ -1,0 +1,1 @@
+- **Command cartridges:** a file whose base64 has padding before its end is refused, as the format says, where it was read as two.

@@ -463,9 +463,11 @@ fn base64(text: &str) -> Option<Vec<u8>> {
         return None;
     }
     let mut out = Vec::with_capacity(bytes.len() / 4 * 3);
-    for chunk in bytes.chunks(4) {
+    let last = bytes.len() / 4;
+    for (i, chunk) in bytes.chunks(4).enumerate() {
         let pad = chunk.iter().rev().take_while(|&&c| c == b'=').count();
-        if pad > 2 {
+        // Padding ends the text: none before the last four.
+        if pad > 2 || (pad > 0 && i + 1 != last) {
             return None;
         }
         let mut n = 0u32;
