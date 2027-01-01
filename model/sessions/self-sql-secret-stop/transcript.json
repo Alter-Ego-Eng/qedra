@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sql-secret-stop/before.tuml",
+  "change": "Let a migration stop only where a table has rows: a secret that is new cannot be made for the objects that are there (step 64c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sql, version 1.\n\nReplace:\n  An Undecided is a kind of Statement and has:\n  > What only a person can decide: it stops the migration, and nothing of\n  > it happens, until somebody writes statements in its place. With a table,\n  > only where that one has rows.\n    - question: text\n    - table: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

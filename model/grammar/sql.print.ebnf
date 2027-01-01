@@ -135,4 +135,7 @@ statement returns Statement =
         "IS" ( text=SQL_STRING | "NULL" ) ? glue ? ";" ? newline ?
       (* Somebody has to write statements here: until then nothing of the
          migration happens. *)
-    | #Undecided "DO $$ BEGIN RAISE EXCEPTION USING MESSAGE =" question=SQL_STRING ? glue ? "; END $$;" ? newline ? ) ;
+    | #Undecided "DO $$ BEGIN"
+        ( "IF EXISTS (SELECT FROM" table=SQL_NAME ? glue ? ") THEN RAISE EXCEPTION USING MESSAGE =" question=SQL_STRING
+          ? glue ? "; END IF"
+        | "RAISE EXCEPTION USING MESSAGE =" question=SQL_STRING ) ? glue ? "; END $$;" ? newline ? ) ;

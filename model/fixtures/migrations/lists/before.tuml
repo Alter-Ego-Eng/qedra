@@ -1,0 +1,9 @@
+Model Boxes, version 1.
+
+A Colour is one of: Red, Green.
+
+A Box has:
+  - sizes: list of at most 4 integer from 0 to 9
+  - colours: list of at most 3 Colour
+  - tag: text of at most 9 characters
+  - open: boolean, initially false

@@ -1,0 +1,10 @@
+Model Boxes, version 2.
+
+A Colour is one of: Crimson, Green.
+
+A Box has:
+  - sizes: list of at most 8 integer from 0 to 90
+  - colours: list of at most 3 Colour
+  - tag: list of at most 5 text of at most 9 characters
+  - open: text of at most 5 characters
+  - marks: list of at most 5 integer from 1 to 3

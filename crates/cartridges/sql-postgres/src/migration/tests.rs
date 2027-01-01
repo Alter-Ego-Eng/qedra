@@ -1,3 +1,5 @@
+use qed_model::sql::Check;
+
 use super::*;
 
 fn range(low: Option<&str>, high: Option<&str>, excluded: bool) -> Check {

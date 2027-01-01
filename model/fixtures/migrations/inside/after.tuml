@@ -1,0 +1,9 @@
+Model Post, version 2.
+
+A Settings has:
+  - size: integer from 1 to 9, initially 1
+  - sound: boolean, initially true
+
+An Inbox has:
+  - name: text of at most 20 characters
+  - settings: Settings

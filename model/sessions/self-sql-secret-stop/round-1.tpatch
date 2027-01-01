@@ -1,0 +1,9 @@
+Patch for Sql, version 1.
+
+Replace:
+  An Undecided is a kind of Statement and has:
+  > What only a person can decide: it stops the migration, and nothing of
+  > it happens, until somebody writes statements in its place. With a table,
+  > only where that one has rows.
+    - question: text
+    - table: optional text

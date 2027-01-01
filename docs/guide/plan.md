@@ -274,6 +274,8 @@ jq -r '.profiles[0].migration.back' plan.json > back.sql
   somebody writes statements in the place of `RAISE EXCEPTION`.
 - **Going back** gives the old schema. It restores the values too, unless the plan says that it does not. What
   was written into new tables and columns in the meantime is lost with them.
+  Where the old schema needs a value that was dropped, such as the owner of an object, going back stops and
+  changes nothing while there are rows without it.
 - **The version.** A migration starts only from the version of the model it was made for. A patch does not
   change the version, and with the same number a service does not see that its database is an old one. The plan
   says so: write the new number in the first line of the model.

@@ -1,0 +1,4 @@
+- meter.reading has another type (bigint becomes numeric)
+- meter.factor has another type (bigint becomes varchar(30)); to decide: what becomes of the rows of "meter" whose "factor" does not fit varchar(30), if there are any
+- meter.label has another type (varchar(8) becomes varchar(20))
+- meter.colour is checked in another way

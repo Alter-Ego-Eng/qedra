@@ -1,0 +1,1 @@
+- inbox.settings says something else in the same type; going back does not restore it; to decide: how the objects that each "settings" of "inbox" holds are written now

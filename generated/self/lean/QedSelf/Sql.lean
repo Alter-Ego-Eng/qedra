@@ -277,8 +277,9 @@ inductive Statement where
   /-- `COMMENT ON COLUMN "order"."note" IS '…';`, or `IS NULL`. -/
   | Describe (table : String) (column : Option String) (text : Option String)
   /-- What only a person can decide: it stops the migration, and nothing of
-    it happens, until somebody writes statements in its place. -/
-  | Undecided (question : String)
+    it happens, until somebody writes statements in its place. With a table,
+    only where that one has rows. -/
+  | Undecided (question : String) (table : Option String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 def Statement.toJsonImpl : Statement → Json
@@ -301,7 +302,7 @@ def Statement.toJsonImpl : Statement → Json
   | .DropIndex index => .obj #[("DropIndex", .obj #[("index", toJson index)])]
   | .NewReference definition => .obj #[("NewReference", .obj #[("definition", toJson definition)])]
   | .Describe table column text => .obj #[("Describe", .obj #[("table", toJson table), ("column", (Json.ofOption toJson) column), ("text", (Json.ofOption toJson) text)])]
-  | .Undecided question => .obj #[("Undecided", .obj #[("question", toJson question)])]
+  | .Undecided question table => .obj #[("Undecided", .obj #[("question", toJson question), ("table", (Json.ofOption toJson) table)])]
 
 instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
 
@@ -327,7 +328,7 @@ partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
   | "DropIndex" => return .DropIndex (← body.getWith fromJson? "index")
   | "NewReference" => return .NewReference (← body.getWith fromJson? "definition")
   | "Describe" => return .Describe (← body.getWith fromJson? "table") (← body.getWith (Json.toOption fromJson?) "column") (← body.getWith (Json.toOption fromJson?) "text")
-  | "Undecided" => return .Undecided (← body.getWith fromJson? "question")
+  | "Undecided" => return .Undecided (← body.getWith fromJson? "question") (← body.getWith (Json.toOption fromJson?) "table")
   | t => throw s!"unknown Statement variant {t}"
 
 instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩

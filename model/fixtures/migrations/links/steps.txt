@@ -1,0 +1,5 @@
+- load.floor_id is dropped with its values; going back does not restore it
+- load.wall_id is dropped with its values; going back does not restore it
+- wall is dropped with its rows; going back does not restore it
+- crane is renamed (now hoist)
+- hoist.helper_id is a new column

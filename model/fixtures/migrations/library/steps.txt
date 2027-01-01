@@ -1,0 +1,10 @@
+- book.shelf is dropped with its values; going back does not restore it
+- member is renamed (now reader)
+- member.points is renamed (now credit)
+- book.genre has values with another name (Novel becomes Fiction)
+- book.life has values with another name (Lost becomes Missing)
+- shelf is a new table
+- book.language is a new column
+- book.stars is a new column
+- book.price is a new column
+- book.pages is checked in another way

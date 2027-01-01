@@ -1,0 +1,5 @@
+- ticket.title may have no value
+- ticket.due must have a value; to decide: which value of "due" the rows of "ticket" without one get
+- ticket.title is checked in another way
+- ticket.effort is checked in another way
+- ticket.life is checked in another way

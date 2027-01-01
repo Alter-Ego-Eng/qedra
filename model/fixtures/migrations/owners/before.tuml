@@ -1,0 +1,10 @@
+Model Yard, version 1.
+
+A Floor has:
+  - number: integer from 0 to 9
+
+A Wall has:
+  - side: text of at most 9 characters
+
+A Load has:
+  - weight: integer from 0 to 900

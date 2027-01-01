@@ -1,0 +1,3 @@
+- load.floor_id is a new column
+- load.wall_id is a new column
+- load is checked in another way; to decide: which one owner each row of "load" has, where it has none or two

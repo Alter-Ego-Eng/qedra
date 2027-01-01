@@ -1,0 +1,6 @@
+- box.colours has values with another name (Red becomes Crimson)
+- box.tag has another type (varchar(9) becomes varchar(9)[]); going back does not restore it
+- box.open has another type (boolean becomes varchar(5)); going back does not restore it; to decide: what becomes of the rows of "box" whose "open" does not fit varchar(5), if there are any
+- box.marks is a new column
+- box.sizes is checked in another way
+- box.tag is checked in another way; to decide: what becomes of the rows of "box" whose "tag" is not allowed any more, if there are any

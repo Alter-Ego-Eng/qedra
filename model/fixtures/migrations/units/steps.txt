@@ -1,0 +1,2 @@
+- rod.span says something else in the same type; going back does not restore it; to decide: how each "span" of "rod" is counted in its new unit
+- rod.span is checked in another way; to decide: what becomes of the rows of "rod" whose "span" is not allowed any more, if there are any

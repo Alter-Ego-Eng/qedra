@@ -6,7 +6,7 @@ session whose model has a database: the schema of the old model, its rows,
 `forward`; then the schema is the one made for an empty database, and the rows
 say what `kept.txt` holds. `back`; then it is the old schema again, with the
 rows there were, unless the plan said that going back does not restore them.
-A migration that stops (`stops`) changes nothing.
+A migration that stops (`stops`, `back-stops`) changes nothing.
 
 Usage: scripts/check-migrations.py (needs Docker, the Lean gate, target/debug/qed)
 """
@@ -95,7 +95,7 @@ def one(name: str, old: pathlib.Path, change: pathlib.Path, new: pathlib.Path, w
     if (folder / "rows.sql").exists():
         psql("moved", (folder / "rows.sql").read_text())
     first, had = psql("moved", CATALOGUE), rows("moved")
-    stops = "RAISE EXCEPTION USING" in migration["forward"]
+    stops = "BEGIN RAISE EXCEPTION USING" in migration["forward"]
     if stops or (folder / "stops").exists():
         assert any(s["question"] for s in migration["steps"]), "it stops and asks nothing"
         assert psql("moved", migration["forward"], fails=True), "it does not stop"
@@ -115,6 +115,13 @@ def one(name: str, old: pathlib.Path, change: pathlib.Path, new: pathlib.Path, w
         "it runs twice")  # fmt: skip
     if "RAISE EXCEPTION USING" in migration["back"]:
         return "done; going back is to be decided"
+    if (folder / "back-stops").exists():
+        # What was dropped is needed by the old schema, where there are rows.
+        assert any(not s["restored"] for s in migration["steps"]), "going back stops, and the plan does not say so"
+        now = (psql("moved", CATALOGUE), rows("moved"))
+        assert psql("moved", migration["back"], fails=True), "going back does not stop"
+        assert (psql("moved", CATALOGUE), rows("moved")) == now, "going back stopped half way"
+        return "done; going back stops, and changes nothing"
     psql("moved", migration["back"])
     same(psql("moved", CATALOGUE), first, "after going back")
     lost = {(s["table"], s["column"]) for s in migration["steps"] if not s["restored"]}

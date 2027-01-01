@@ -1,0 +1,21 @@
+Model Yard, version 2.
+
+A Floor has:
+  - number: integer from 0 to 9
+
+A Load has:
+  - weight: integer from 0 to 900
+
+A Hoist has:
+  - name: text of at most 20 characters
+
+A Driver has:
+  - name: text of at most 20 characters
+
+Association Drives:
+  - driver: Driver
+  - hoists: list of Hoist
+
+Association Helps:
+  - helper: optional Driver
+  - helped: list of Hoist

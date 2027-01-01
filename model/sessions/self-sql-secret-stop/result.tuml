@@ -1,0 +1,258 @@
+Model Sql, version 1.
+> The part of SQL that qed writes (step 54d): a PostgreSQL schema, as its
+> statements. The `sql-postgres` cartridge makes it from a platform model
+> with a transformation written in qed (`model/transformations/sql.tuml`),
+> and the printing grammar `model/grammar/sql.print.ebnf` spells it, as
+> `qed export --alf` does for Alf. Every decision (tables, types, keys,
+> allowed values, comments) was made by the lowering; names are already
+> spelled for SQL (`credit_limit`).
+
+A Script has:
+> A schema: tables first, then the references between them (so tables
+> may refer to each other in any order), then the comments.
+  - service: text
+    > The service the schema is for, named in the comment at the top
+    > (`-- @generated … for the service `shop``).
+  - profile: text
+    > The profile it was generated for, named there too.
+  - tables: list of CreateTable
+  - references: list of Reference
+  - comments: list of Comment
+
+A CreateTable has:
+> `CREATE TABLE "order" (…);`: its columns, then its primary key.
+  - name: text
+  - columns: one or more ColumnDefinition
+  - key: PrimaryKey
+  - one owner: optional text
+    > The name of the constraint that exactly one of the owners' keys is
+    > set (`"load_one_owner"`), for the table of a class whose objects
+    > belong to one of two owners.
+  - owners: list of text
+    > The columns of that constraint, the owners' keys: `CHECK
+    > (num_nonnulls("floor_id", "wall_id") = 1)`.
+
+A ColumnDefinition has:
+> `"currency" text NOT NULL CHECK ("currency" IN ('EUR', 'USD'))`.
+  - name: text
+  - type name: text
+    > `uuid`, `text`, `varchar`, `bigint`, `numeric`, `boolean`.
+  - length: optional integer
+    > The most characters of a `varchar(80)`.
+  - array: boolean
+    > An array of values of the type (`bigint[]`): a bounded list.
+  - required: boolean
+    > `NOT NULL`: a value is always there.
+  - default: optional text
+    > A string literal (`DEFAULT 'Draft'`).
+  - checks: list of Check
+
+Rule "lengths are positive" for a ColumnDefinition:
+  the length is absent or the length is at least 1.
+> `varchar(0)` holds nothing.
+
+A Check is abstract and has:
+> A check constraint on one column.
+  - column: text
+
+A CardinalityCheck is a kind of Check and has:
+> `CHECK (cardinality("readings") <= 8)`: an array holds at most so many
+> values.
+  - limit: integer
+
+A ValuesCheck is a kind of Check and has:
+> `CHECK ("currency" IN ('EUR', 'USD'))`: the only values a column may
+> hold.
+  - values: one or more text
+
+An ArrayValuesCheck is a kind of Check and has:
+> `CHECK ("tags" <@ ARRAY['A', 'B']::text[])`: the only values each
+> element of an array may hold.
+  - values: one or more text
+
+A PrimaryKey has:
+> `CONSTRAINT "order_pkey" PRIMARY KEY ("id")`.
+  - name: text
+  - columns: one or more text
+
+A Reference has:
+> `ALTER TABLE "order" ADD CONSTRAINT "order_customer_id_fkey" FOREIGN
+> KEY ("customer_id") REFERENCES "customer" ("id");`, and the index that
+> keeps joins by the column fast.
+  - table: text
+  - name: text
+  - column: text
+  - target: text
+    > The referenced table.
+  - target column: text
+    > The referenced column: the target's key.
+  - cascade: boolean
+    > `ON DELETE CASCADE`: the row goes with the row it refers to.
+  - index: optional text
+    > The name of the index on the column; absent when the column is
+    > the table's key, which has one.
+
+A Comment has:
+> `COMMENT ON COLUMN "customer"."blocked" IS '…';`, or on the table
+> when it names no column.
+  - table: text
+  - column: optional text
+  - text: text
+
+A LengthCheck is a kind of Check and has:
+> `CHECK (char_length("code") >= 3)`: a text holds at least so many
+> characters.
+  - minimum: integer
+
+A FewestCheck is a kind of Check and has:
+> `CHECK (cardinality("tags") >= 1)`: an array holds at least so many
+> values.
+  - minimum: integer
+
+A PatternCheck is a kind of Check and has:
+> `CHECK ("run" ~ '^(?:[A-Z]-[0-9]{2})$')`: a text matches its format
+> whole, written as a regular expression that PostgreSQL reads as the
+> other targets do (`qed_cartridge_api::pattern`).
+  - pattern: text
+
+A RangeCheck is a kind of Check and has:
+> `CHECK ("ratio" > 0 AND "ratio" <= 1)`: a number lies within the
+> range of its attribute, a bound excluded or not; a range with one
+> bound checks it alone (`CHECK ("utilisation" >= 0)`).
+  - minimum: optional text
+    > A number as SQL writes it: `0`, `-40`, `0.05`. None: no lower
+    > bound.
+  - maximum: optional text
+    > None: no upper bound.
+  - minimum excluded: boolean
+  - maximum excluded: boolean
+
+An ArrayRangeCheck is a kind of Check and has:
+> `CHECK (0 <= ALL ("readings") AND 99 >= ALL ("readings"))`: each
+> value of an array lies within the range of its attribute; a range
+> with one bound checks it alone (`CHECK (0 <= ALL ("factors"))`).
+  - minimum: optional text
+    > None: no lower bound.
+  - maximum: optional text
+    > None: no upper bound.
+  - minimum excluded: boolean
+  - maximum excluded: boolean
+
+A Migration has:
+> The statements that turn the schema of one version of a model into that
+> of another, in one transaction: all of them happen, or none.
+  - service: text
+  - old version: integer
+    > The version the database must hold.
+  - new version: integer
+  - statements: list of Statement
+
+A Statement is abstract.
+> One change of a schema, or of the rows it holds.
+
+A RenameTable is a kind of Statement and has:
+> `ALTER TABLE "order" RENAME TO "purchase";`
+  - table: text
+  - new name: text
+
+A RenameColumn is a kind of Statement and has:
+  - table: text
+  - column: text
+  - new name: text
+
+A RenameConstraint is a kind of Statement and has:
+  - table: text
+  - constraint: text
+  - new name: text
+
+A RenameIndex is a kind of Statement and has:
+  - index: text
+  - new name: text
+
+A NewTable is a kind of Statement and has:
+  - definition: CreateTable
+
+A DropTable is a kind of Statement and has:
+  - table: text
+
+A NewColumn is a kind of Statement and has:
+> `ALTER TABLE "order" ADD COLUMN "note" text;`
+  - table: text
+  - definition: ColumnDefinition
+
+A DropColumn is a kind of Statement and has:
+  - table: text
+  - column: text
+
+A FillColumn is a kind of Statement and has:
+> `UPDATE "order" SET "priority" = 0;`: the value of every row there is.
+  - table: text
+  - column: text
+  - value: text
+    > As SQL writes it.
+
+A ReplaceValue is a kind of Statement and has:
+> `UPDATE "order" SET "currency" = 'Euro' WHERE "currency" = 'EUR';`, or
+> in each array of the column.
+  - table: text
+  - column: text
+  - array: boolean
+  - old value: text
+  - new value: text
+
+A ChangeType is a kind of Statement and has:
+> `ALTER TABLE "order" ALTER COLUMN "total" TYPE numeric;`
+  - table: text
+  - column: text
+  - type name: text
+  - length: optional integer
+  - array: boolean
+  - conversion: optional text
+    > How each value is converted, as SQL writes it; none: as PostgreSQL
+    > assigns one, which refuses a value that does not fit.
+
+A SetRequired is a kind of Statement and has:
+> `ALTER TABLE "order" ALTER COLUMN "note" SET NOT NULL;`, or `DROP`.
+  - table: text
+  - column: text
+  - required: boolean
+
+A SetDefault is a kind of Statement and has:
+  - table: text
+  - column: text
+  - default: optional text
+    > None: there is none any more.
+
+A NewCheck is a kind of Statement and has:
+  - table: text
+  - constraint: text
+  - definition: Check
+
+A NewOwnerCheck is a kind of Statement and has:
+> That exactly one of the owners' keys is set.
+  - table: text
+  - constraint: text
+  - owners: one or more text
+
+A DropConstraint is a kind of Statement and has:
+  - table: text
+  - constraint: text
+
+A DropIndex is a kind of Statement and has:
+  - index: text
+
+A NewReference is a kind of Statement and has:
+  - definition: Reference
+
+A Describe is a kind of Statement and has:
+> `COMMENT ON COLUMN "order"."note" IS '…';`, or `IS NULL`.
+  - table: text
+  - column: optional text
+  - text: optional text
+
+An Undecided is a kind of Statement and has:
+> What only a person can decide: it stops the migration, and nothing of
+> it happens, until somebody writes statements in its place. With a table,
+> only where that one has rows.
+  - question: text
+  - table: optional text

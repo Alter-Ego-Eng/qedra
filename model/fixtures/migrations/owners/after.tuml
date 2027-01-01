@@ -1,0 +1,18 @@
+Model Yard, version 2.
+
+A Floor has:
+  - number: integer from 0 to 9
+
+A Wall has:
+  - side: text of at most 9 characters
+
+A Load belongs to a Floor or a Wall and has:
+  - weight: integer from 0 to 900
+
+Association Supports:
+  - floor: optional Floor
+  - loads: list of Load
+
+Association Carries:
+  - wall: optional Wall
+  - loads: list of Load

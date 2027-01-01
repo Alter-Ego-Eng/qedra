@@ -1,0 +1,1 @@
+Let a migration stop only where a table has rows: a secret that is new cannot be made for the objects that are there (step 64c).

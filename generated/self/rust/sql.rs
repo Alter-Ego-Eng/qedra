@@ -269,9 +269,11 @@ pub enum Statement {
         text: Option<String>,
     },
     /// What only a person can decide: it stops the migration, and nothing of
-    /// it happens, until somebody writes statements in its place.
+    /// it happens, until somebody writes statements in its place. With a table,
+    /// only where that one has rows.
     Undecided {
         question: String,
+        table: Option<String>,
     },
 }
 

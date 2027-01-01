@@ -1,0 +1,15 @@
+Model Desk, version 2.
+
+A Ticket has:
+> Something to do, by somebody.
+  - title: optional text of at least 1 and at most 40 characters
+  - due: date
+    > The last day.
+  - effort: decimal from 0 to 9
+
+State machine Life for a Ticket:
+  - states: Waiting (initial), Open, Closed (final)
+  - on wait, Open becomes Waiting
+  - on reopen, Waiting becomes Open
+  - on close, Open becomes Closed
+  - on close, Waiting becomes Closed
