@@ -1832,3 +1832,22 @@ sessions), or coded by hand, with a reason for each group. The first figures are
 refuses a growing number of coded tests: more tests are good, and a limit would reward writing fewer. What
 is refused is a test that no group accounts for. Experiment: the three figures before and after step 65h,
 beside the coverage that each origin reaches alone.
+
+## 2027-01-01: scenarios are run by the gate, not only turned into tests (step 65h)
+
+- A scenario must come true on the model before any test is made from it, run by the semantics that the
+  procedures are proved to refine. So a test made from one can fail only because of the code, and an
+  accepted example refuses a later change that contradicts it.
+- Refused is told apart from wrong: a value outside its range or a broken rule is an error of the
+  scenario, never a refusal. Otherwise a badly written example would pass for the wrong reason.
+- The semantics gives a fixed value to expressions that fixed-size targets refuse. A scenario that would
+  read one is refused (`Scenarios.covered`), since it could come true by that value.
+- Left out: several objects, texts, and operations called in a condition.
+
+## 2027-01-01: other human languages connect to the sentences, not to English (step 75d)
+
+English is one way of writing the structure of the sentences. A second language written as a translation into
+English would lose what English does not mark (gender, agreement), would point errors at a text nobody
+wrote, and would put two translations between a text and its model. What is shared, for maintenance, is the
+structure, the model, the gate and the generators. Experiment: the lines a second language adds, and how
+many sentences must change in the shared layer before it can be added.

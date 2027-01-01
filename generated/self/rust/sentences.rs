@@ -33,6 +33,8 @@ pub const DECLARED: &[&str] = &[
     "HolderLine",
     "StateGroup",
     "ActionLine",
+    "GivenText",
+    "StepLine",
 ];
 
 /// A model as qed's language prints it (step 56a): its head, then its
@@ -247,6 +249,18 @@ pub enum Block {
     },
     /// `A text has at most 200 characters unless it says otherwise.`
     TextMaximum { length: i64 },
+    /// `Scenario "no more rounds than were given" for a Change, checking
+    /// "QED-SRS-1 rounds within the limit":`, what is given, then its steps,
+    /// one a line.
+    ScenarioDeclaration {
+        name: String,
+        article: String,
+        class_name: String,
+        checking: Vec<String>,
+        given: Vec<GivenText>,
+        steps: Vec<StepLine>,
+        description: Option<String>,
+    },
 }
 
 /// A value of an enumeration with its other names: `Eco (also called
@@ -525,6 +539,29 @@ pub struct ActionLine {
     pub leaving: bool,
     pub state: String,
     pub effects: Vec<Effect>,
+    pub description: Option<String>,
+}
+
+/// `the limit is equal to 3`, in the first line of a scenario.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GivenText {
+    pub name: String,
+    pub value: Expr,
+}
+
+/// `on check with 1 as the errors and 0 as the lacks, then it is Proposing
+/// and the round is equal to 1`, or `after 30 seconds, then it is refused`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StepLine {
+    /// The time that passes, in milliseconds.
+    pub after: Option<i64>,
+    pub event: Option<String>,
+    pub args: Vec<GivenText>,
+    pub refused: bool,
+    pub state: Option<String>,
+    pub holds: Option<Expr>,
     pub description: Option<String>,
 }
 

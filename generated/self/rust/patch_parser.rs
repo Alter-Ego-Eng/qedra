@@ -182,6 +182,13 @@ fn r_operation(r: &mut Reader, p: &mut OperationParts) -> Result<(), Error> {
             p.what = Some("requirement".to_string());
             r.word(class::TUML_REQUIREMENT, &mut p.name)?;
             r.symbol(Tok::Period)?;
+        } else if r.is_at(1, "scenario") {
+            p.kind = Some(OperationKind::Removal);
+            r.keyword("Remove")?;
+            r.keyword("scenario")?;
+            p.what = Some("scenario".to_string());
+            r.word(class::TUML_SCENARIO, &mut p.name)?;
+            r.symbol(Tok::Period)?;
         } else if r.is_at(1, "from") {
             p.kind = Some(OperationKind::RemovalOfItems);
             r.keyword("Remove")?;

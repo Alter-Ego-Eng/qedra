@@ -33,6 +33,7 @@ operation returns Operation =
   | #Removal "Remove" what="operation" name=TUML_OPERATION ? glue ? "." ? newline ?
   | #Removal "Remove" what="query" name=TUML_QUERY ? glue ? "." ? newline ?
   | #Removal "Remove" what="requirement" name=TUML_REQUIREMENT ? glue ? "." ? newline ?
+  | #Removal "Remove" what="scenario" name=TUML_SCENARIO ? glue ? "." ? newline ?
   | #RemovalOfItems "Remove" "from" items_removed
   | #Removal "Remove" what=ABSENT name=TUML_ELEMENT ? glue ? "." ? newline ? ;
 

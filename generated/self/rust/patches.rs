@@ -47,7 +47,7 @@ pub enum Operation {
     /// `Change:` and instances whose values and links listed replace theirs.
     Change { declarations: Vec<String> },
     /// `Remove Customer.`, `Remove operation parse level.`, `Remove
-    /// requirement "never overdose".`
+    /// requirement "never overdose".`, `Remove scenario "no more rounds".`
     Removal { what: Option<String>, name: String },
     /// `Remove from an Order:` and the items removed, one per line after `-`.
     RemovalOfItems { target: String, items: Vec<String> },

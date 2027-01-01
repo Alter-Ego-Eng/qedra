@@ -1,0 +1,28 @@
+(* Module `scenarios` of qed's languages (step 65h). Scenarios: what happens
+   to one object, step by step, in the words of its state machine. *)
+? uses name, small_article, description, condition, clause, and_rest, quantified, duration ?
+
+(* `Scenario "no more rounds than were given" for a Change, checking
+   "QED-SRS-1 rounds within the limit":`, what is given, then one step a
+   line. *)
+scenario = "Scenario" STRING "for" small_article UPPER scenario_rest ;
+
+scenario_rest = [ "," "checking" STRING { "and" STRING } ] ":" [ description ] "-" ( "given" given { "and" given } "-" step | step ) { "-" step } ;
+
+(* A value of the object before the first step. *)
+given = "the" name "is" "equal" "to" said_value ;
+
+(* `on check with 1 as the errors and 0 as the lacks, then it is
+   Proposing`, `after 30 seconds, then it is refused`. Without `then`, the
+   event is accepted. *)
+step = ( "on" name [ "with" step_value { "and" step_value } ] | "after" duration ) [ "," "then" outcome ] [ description ] ;
+
+step_value = said_value "as" "the" name ;
+
+(* `it is Checking and the round is equal to 1`: what follows the state is
+   joined by `and`, so an `or` stands in parentheses. *)
+outcome = "it" "is" ( "refused" | UPPER [ "and" ( quantified | clause [ and_rest ] ) ] ) | condition ;
+
+(* A value as it is, never computed; a measure in the unit of its
+   attribute, as in an instance. *)
+said_value = [ "negative" ] NUMBER | "true" | "false" | UPPER ;

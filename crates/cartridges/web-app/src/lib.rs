@@ -370,6 +370,7 @@ fn reached(model: &Model, application: &Value) -> Model {
         requirements: Vec::new(),
         instances: Vec::new(),
         rights: Vec::new(),
+        scenarios: Vec::new(),
         ..model.clone()
     }
 }

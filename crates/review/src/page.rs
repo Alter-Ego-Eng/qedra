@@ -478,6 +478,7 @@ fn section(kind: ElementKind) -> u8 {
         | ElementKind::Operation
         | ElementKind::Query
         | ElementKind::Requirement
+        | ElementKind::Scenario
         | ElementKind::Code
         | ElementKind::Instance
         | ElementKind::Actor => 0,

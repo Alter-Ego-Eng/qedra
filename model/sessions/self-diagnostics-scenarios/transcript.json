@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-scenarios/before.tuml",
+  "change": "The gate checks scenarios: what they name, the values they give, and that they come true on the model (roadmap step 65h).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  A ModelRule is one of:\n    - SCName\n      > Element: scenario.\n      > Proof: exact.\n      > the name is an identifier, and no two scenarios share it\n    - SCClass\n      > Element: scenario.\n      > Proof: sound.\n      > the class is one a scenario can run: it has a state machine and no\n      > superclass, each of its attributes is a whole number, a truth value,\n      > a value of an enumeration or a list of these with a most, and its\n      > transitions call only operations whose cases the model says\n    - SCChecking\n      > Element: scenario.\n      > Proof: exact.\n      > every requirement the scenario checks is a requirement of the model\n    - SCGiven\n      > Element: scenario.\n      > Proof: sound.\n      > what is given sets attributes of the class, each once, to values of\n      > their type and range; every attribute then has a value, and the\n      > rules of the class hold of the object\n    - SCStep\n      > Element: scenario.\n      > Proof: sound.\n      > the event is one of the state machine, and each of its parameters has\n      > one value, of its type and range\n    - SCExpect\n      > Element: scenario.\n      > Proof: sound.\n      > the state is one of the state machine, and what must hold is a\n      > condition on the attributes of the class; a refused step says neither,\n      > since nothing changes\n    - SCHolds\n      > Element: scenario.\n      > Proof: sound.\n      > the scenario comes true: run by the semantics of the state machine,\n      > each step is accepted, or refused where the scenario says so, and what\n      > it says holds after it\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

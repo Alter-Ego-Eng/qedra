@@ -166,6 +166,7 @@ pub fn apply_among(
                 preferences: Vec::new(),
                 actors: Vec::new(),
                 rights: Vec::new(),
+                scenarios: Vec::new(),
             },
             directory_of(file).join(file_name(&mv.to)),
             true,

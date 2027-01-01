@@ -25,7 +25,8 @@ inductive Matter where
     the condition of a transition, a range taken away, a value no longer
     secret or personal. -/
   | SafetyRule
-  /-- A requirement: its words, what it refines, what meets it. -/
+  /-- A requirement: its words, what it refines, what meets it; and a
+    scenario, which says what must happen. -/
   | RequirementChange
   /-- Who an actor is, or what an actor may do. -/
   | RightChange
@@ -97,7 +98,7 @@ def Matter.description : Matter → _root_.String
   | .AnyChange => "Every change, one of wording too: descriptions are read by people\nand by agents."
   | .AnyMeaning => "Every change but one of wording only."
   | .SafetyRule => "A rule is changed or removed, or something else that protected is:\nthe condition of a transition, a range taken away, a value no longer\nsecret or personal."
-  | .RequirementChange => "A requirement: its words, what it refines, what meets it."
+  | .RequirementChange => "A requirement: its words, what it refines, what meets it; and a\nscenario, which says what must happen."
   | .RightChange => "Who an actor is, or what an actor may do."
   | .PersonalData => "An attribute or a kind of text that is personal data or a secret,\nbefore the change or after it, and a right on what holds one."
   | .StoredData => "Stored values must be converted, or are lost."

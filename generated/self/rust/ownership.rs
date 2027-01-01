@@ -41,7 +41,8 @@ pub enum Matter {
     /// the condition of a transition, a range taken away, a value no longer
     /// secret or personal.
     SafetyRule,
-    /// A requirement: its words, what it refines, what meets it.
+    /// A requirement: its words, what it refines, what meets it; and a
+    /// scenario, which says what must happen.
     RequirementChange,
     /// Who an actor is, or what an actor may do.
     RightChange,
@@ -105,7 +106,9 @@ impl Matter {
             Self::SafetyRule => {
                 "A rule is changed or removed, or something else that protected is:\nthe condition of a transition, a range taken away, a value no longer\nsecret or personal."
             }
-            Self::RequirementChange => "A requirement: its words, what it refines, what meets it.",
+            Self::RequirementChange => {
+                "A requirement: its words, what it refines, what meets it; and a\nscenario, which says what must happen."
+            }
             Self::RightChange => "Who an actor is, or what an actor may do.",
             Self::PersonalData => {
                 "An attribute or a kind of text that is personal data or a secret,\nbefore the change or after it, and a right on what holds one."

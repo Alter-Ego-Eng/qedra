@@ -213,6 +213,23 @@ pub fn lower(model: &Model) -> Model {
     };
     l.walk(&mut json, &Params::new());
     let mut m: Model = serde_json::from_value(json).expect("lowering keeps the IR's shape");
+    // The values of a scenario's steps, as the event's parameters are (those
+    // given to attributes are assignments, placed above).
+    for s in &mut m.scenarios {
+        let class = m.classes.iter().find(|c| c.id == s.class);
+        let Some(sm) = class.and_then(|c| c.statemachine.as_ref()) else {
+            continue;
+        };
+        for step in &mut s.steps {
+            let of = sm.transitions.iter().find(|t| t.event.name == step.event);
+            for a in &mut step.args {
+                let p = of.and_then(|t| t.event.params.iter().find(|p| p.name == a.name));
+                if let Some(d) = p.and_then(|p| p.decimals) {
+                    a.value = scaled_expr(&a.value, d as u32);
+                }
+            }
+        }
+    }
     for a in m.classes.iter_mut().flat_map(|c| c.attrs.iter_mut()) {
         let Some(d) = a.decimals else { continue };
         if let Some(u) = &mut a.unit {

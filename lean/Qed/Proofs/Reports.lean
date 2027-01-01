@@ -303,4 +303,17 @@ theorem actors_tells (m : Model) : Tells [SCreator, SActor, SHolder, SRight] (Ac
 theorem sensitive_tells (m : Model) : Tells [SSensitive, RSecret] (Sensitive.check m) :=
   tells_report (by tells [Sensitive.taskCheck])
 
+theorem scenarios_tells (m : Model) : Tells [SCName, SCClass, SCChecking, SCGiven, SCStep, SCExpect,
+    SCHolds] (Scenarios.check m) := by
+  unfold Scenarios.check
+  refine tells_append (tells_append (tells_append (tells_append (tells_append (tells_append
+    ?_ ?_) ?_) ?_) ?_) ?_) ?_
+  · exact tells_report (by tells [Scenarios.nameCheck])
+  · exact tells_report (by tells [Scenarios.classCheck])
+  · exact tells_report (by tells [Scenarios.checkingCheck])
+  · exact tells_report (by tells [Scenarios.givenCheck])
+  · exact tells_report (by tells [Scenarios.stepCheck])
+  · exact tells_report (by tells [Scenarios.expectCheck])
+  · exact tells_report (by tells [Scenarios.holdsCheck])
+
 end Qed.Proofs

@@ -146,6 +146,20 @@ classDiagram
     caller: optional text
     description: optional text
   }
+  class StepValue {
+    name: text
+  }
+  class ScenarioStep {
+    event: text
+    after: optional integer
+    refused: boolean
+    description: optional text
+  }
+  class Scenario {
+    id: identifier
+    name: text
+    description: optional text
+  }
   Model *-- "*" Enum : enums
   Model *-- "*" Class : classes
   Model *-- "*" Association : associations
@@ -158,6 +172,7 @@ classDiagram
   Model *-- "*" TextFormat : formats
   Model *-- "*" Actor : actors
   Model *-- "*" Right : rights
+  Model *-- "*" Scenario : scenarios
   Enum *-- "*" EnumLiteral : literals
   Class --> "0..1" Class : superclass
   Class *-- "*" Attribute : attrs
@@ -211,6 +226,14 @@ classDiagram
   Right --> "0..1" Class : class
   Right --> "0..1" AssociationEnd : owner end
   Right --> "0..1" Query : query
+  StepValue *-- "1" Expr : value
+  ScenarioStep *-- "*" StepValue : args
+  ScenarioStep --> "*" State : states
+  ScenarioStep *-- "0..1" Expr : holds
+  Scenario --> "1" Class : class
+  Scenario --> "*" Requirement : checking
+  Scenario *-- "*" Assignment : given
+  Scenario *-- "1..*" ScenarioStep : steps
   click CodeKind href "#codekind" "What an element defined in code is, at the structure level."
   click Model href "#model" "A whole model: one package of enumerations, classes and associations."
   click Attribute href "#attribute" "A property of a class: a value, or a reference to another class."
@@ -226,6 +249,9 @@ classDiagram
   click Actor href "#actor" "A role of the people or systems that use what the model describes"
   click Holder href "#holder" "Who holds an actor: on an object of a class, the caller whose identity"
   click Right href "#right" "What an actor may do (UML's use case, associated with its actor): the"
+  click StepValue href "#stepvalue" "The value a step gives to a parameter of its event: #96;1 as the errors#96;."
+  click ScenarioStep href "#scenariostep" "One event of a scenario and what holds after it: #96;on propose, then it is"
+  click Scenario href "#scenario" "What happens to one object, step by step, in the words of its model: a"
 ```
 
 ## AttrKind
@@ -337,6 +363,11 @@ Attributes:
 
   The most characters of a text that says nothing itself (`A text has
   at most 200 characters unless it says otherwise.`).
+
+- **scenarios**: list of Scenario
+
+  What happens to one object, step by step, checked against the state
+  machine of its class (step 65h).
 
 Rules:
 
@@ -1054,6 +1085,101 @@ Attributes:
   (`with the caller as the wanted`); none: any value.
 
 - **description**: optional text
+
+## StepValue
+
+*Class.*
+
+The value a step gives to a parameter of its event: `1 as the errors`.
+
+Attributes:
+
+- **name**: text
+
+- **value**: Expr
+
+  A literal.
+
+## ScenarioStep
+
+*Class.*
+
+One event of a scenario and what holds after it: `on propose, then it is
+Checking and the round is equal to 1`.
+
+Attributes:
+
+- **event**: text
+
+- **args**: list of StepValue
+
+  One for each parameter of the event.
+
+- **after**: optional integer
+
+  `after 30 seconds`: the milliseconds that pass, where the step is no
+  event; its event is then `time passes`, and qed lowers it with the
+  timed transitions of the machine.
+
+- **refused**: boolean
+
+  `then it is refused`: no transition takes the event, and nothing
+  changes. Of any other step, the event is accepted.
+
+- **states**: list of references to State
+
+  `then it is Checking`: the state the object is in after the step.
+  More than one once a machine with states inside others is made flat:
+  the object is in one of those inside the state said.
+
+- **holds**: optional Expr
+
+  A condition on the object after the step.
+
+- **description**: optional text
+
+## Scenario
+
+*Class.*
+
+What happens to one object, step by step, in the words of its model: a
+test that is part of the model. The gate runs it, by the semantics of
+the state machine, and refuses a model on which it does not come true.
+
+Attributes:
+
+- **id**: identifier
+
+- **name**: text
+
+- **class**: reference to Class
+
+  Its object is a new one of this class.
+
+- **checking**: list of references to Requirement
+
+  The requirements it checks.
+
+- **given**: list of Assignment
+
+  The values the object has before the first step, where they are not
+  the initial ones; each a literal.
+
+- **steps**: one or more ScenarioStep
+
+- **description**: optional text
+
+Rules:
+
+- **the name of a scenario is an identifier**: the name starts with a lowercase letter and the name has only letters and digits.
+
+  Like `itemCount`: no markup or other stray character reaches generated
+  code (catalogue entry SC.Name).
+
+- **a value is set once before the first step**: the targets of the given are distinct.
+
+  Two values of one attribute would leave it to chance (catalogue entry
+  SC.Given).
 
 ## Requirements
 

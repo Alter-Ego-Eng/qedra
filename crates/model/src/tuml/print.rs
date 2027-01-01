@@ -71,6 +71,7 @@ pub enum ElementKind {
     Operation,
     Query,
     Requirement,
+    Scenario,
     /// An element defined in code, known at the structure level.
     Code,
     /// An instance: `The House Courtyard has:`.
@@ -106,6 +107,7 @@ impl ElementKind {
             ElementKind::Operation => "operation",
             ElementKind::Query => "query",
             ElementKind::Requirement => "requirement",
+            ElementKind::Scenario => "scenario",
             ElementKind::Code => "element defined in code",
             ElementKind::Instance => "instance",
             ElementKind::Slot => "value",

@@ -568,13 +568,49 @@ theorem SCreator : Sound errors ModelRule.SCreator fun m =>
 theorem SSensitive : Sound errors ModelRule.SSensitive fun m =>
     (∀ a, Sensitive.Task.mark a ∈ Sensitive.tasks m → Sensitive.markOk a = true)
     ∧ ∀ e p, Sensitive.Task.param e p ∈ Sensitive.tasks m → Sensitive.paramOk p = true :=
-  fun _ h => ⟨fun _ ht => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ ht, fun _ _ ht => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ ht⟩
+  fun _ h => ⟨fun _ ht => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 _ ht, fun _ _ ht => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 _ ht⟩
 
 /-- The model names a secret nowhere but where it is declared. -/
 theorem RSecret : Sound errors ModelRule.RSecret fun m =>
     ∀ a, Sensitive.Task.secret a ∈ Sensitive.tasks m →
     ¬ QedJson.Json.Says Sensitive.declares a.id (QedJson.toJson m) :=
-  fun _ h => fun _ ht => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 _ ht
+  fun _ h => fun _ ht => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 _ ht
+
+/-- A scenario has a name of its own, an identifier. -/
+theorem SCName : Exact errors ModelRule.SCName fun m =>
+    ∀ s ∈ m.scenarios.toList, Scenarios.NameOk m s :=
+  ⟨fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, exact_SCName⟩
+
+/-- What `Scenarios.classFault` asks of the class a scenario runs. -/
+theorem SCClass : Sound errors ModelRule.SCClass fun m =>
+    ∀ s ∈ m.scenarios.toList, Scenarios.classFault m s = none :=
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+
+/-- Every requirement a scenario checks is one of the model. -/
+theorem SCChecking : Exact errors ModelRule.SCChecking fun m =>
+    ∀ s ∈ m.scenarios.toList, Scenarios.CheckingOk m s :=
+  ⟨fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, exact_SCChecking⟩
+
+/-- What `Scenarios.givenFault` asks of the object a scenario starts with. -/
+theorem SCGiven : Sound errors ModelRule.SCGiven fun m =>
+    ∀ s ∈ m.scenarios.toList, Scenarios.givenFault m s = none :=
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+
+/-- What `Scenarios.stepFault` asks of each event and its values. -/
+theorem SCStep : Sound errors ModelRule.SCStep fun m =>
+    ∀ s ∈ m.scenarios.toList, Scenarios.stepsFault m s = none :=
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+
+/-- What `Scenarios.expectFault` asks of what a step expects. -/
+theorem SCExpect : Sound errors ModelRule.SCExpect fun m =>
+    ∀ s ∈ m.scenarios.toList, Scenarios.expectsFault m s = none :=
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+
+/-- Every scenario comes true: run by the semantics of the model, each step does
+what the scenario says. -/
+theorem SCHolds : Sound errors ModelRule.SCHolds fun m =>
+    ∀ s ∈ m.scenarios.toList, Scenarios.ComesTrue m s :=
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 
 /-- A derived value uses only those written before it. -/
 theorem EDerivedOrder : Sound Derived.order ModelRule.EDerivedOrder fun m =>

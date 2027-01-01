@@ -39,7 +39,27 @@ inductive Val where
   | lit (id : Id)
   | text (s : String)
   | list (xs : List Val)
-  deriving Repr, BEq, Inhabited
+  deriving Repr, Inhabited
+
+mutual
+/-- Two values are the same. Written out, for the equality Lean derives for a
+type that holds lists of itself is opaque: a proof about scenarios, which
+compare values, would say nothing of it. -/
+def Val.same : Val → Val → Bool
+  | .int a, .int b => a == b
+  | .bool a, .bool b => a == b
+  | .lit a, .lit b => a == b
+  | .text a, .text b => a == b
+  | .list xs, .list ys => Val.sameAll xs ys
+  | _, _ => false
+
+def Val.sameAll : List Val → List Val → Bool
+  | [], [] => true
+  | x :: xs, y :: ys => Val.same x y && Val.sameAll xs ys
+  | _, _ => false
+end
+
+instance : BEq Val := ⟨Val.same⟩
 
 /-- An object: its state and the value of each attribute. -/
 structure Obj where

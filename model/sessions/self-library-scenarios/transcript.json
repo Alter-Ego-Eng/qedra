@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-library-scenarios/before.tuml",
+  "change": "A change may be about a scenario (roadmap step 65h).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Library, version 1.\n\nAdd:\n  An ElementKind is one of:\n    - Scenario\n      > A scenario: what happens to one object, step by step.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

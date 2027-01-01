@@ -63,6 +63,9 @@ ActorId = NewType("ActorId", str)
 RightId = NewType("RightId", str)
 """The identifier of a Right."""
 
+ScenarioId = NewType("ScenarioId", str)
+"""The identifier of a Scenario."""
+
 TextFormatId = NewType("TextFormatId", str)
 """The identifier of a TextFormat."""
 
@@ -337,6 +340,10 @@ class Model:
     text_maximum: int | None = None
     """The most characters of a text that says nothing itself (`A text has at most
     200 characters unless it says otherwise.`).
+    """
+    scenarios: tuple[Scenario, ...] = ()
+    """What happens to one object, step by step, checked against the state machine of
+    its class (step 65h).
     """
 
 
@@ -814,6 +821,70 @@ class Right:
     """The parameter of the query that must be the caller's identity (`with the
     caller as the wanted`); none: any value.
     """
+    description: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StepValue:
+    """The value a step gives to a parameter of its event: `1 as the errors`."""
+
+    __pydantic_config__ = CONFIG
+
+    name: str
+    value: Expr
+    """A literal."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ScenarioStep:
+    """One event of a scenario and what holds after it: `on propose, then it is
+    Checking and the round is equal to 1`.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    event: str
+    args: tuple[StepValue, ...] = ()
+    """One for each parameter of the event."""
+    after: int | None = None
+    """`after 30 seconds`: the milliseconds that pass, where the step is no event;
+    its event is then `time passes`, and qed lowers it with the timed transitions of
+    the machine.
+    """
+    refused: bool
+    """`then it is refused`: no transition takes the event, and nothing changes. Of
+    any other step, the event is accepted.
+    """
+    states: tuple[StateId, ...] = ()
+    """`then it is Checking`: the state the object is in after the step. More than
+    one once a machine with states inside others is made flat: the object is in one
+    of those inside the state said.
+    """
+    holds: Expr | None = None
+    """A condition on the object after the step."""
+    description: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Scenario:
+    """What happens to one object, step by step, in the words of its model: a test
+    that is part of the model. The gate runs it, by the semantics of the state
+    machine, and refuses a model on which it does not come true.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    id: ScenarioId
+    name: str
+    class_: ClassId
+    """Its object is a new one of this class."""
+    checking: tuple[RequirementId, ...] = ()
+    """The requirements it checks."""
+    given: tuple[Assignment, ...] = ()
+    """The values the object has before the first step, where they are not the
+    initial ones; each a literal.
+    """
+    steps: Annotated[tuple[ScenarioStep, ...], MinLen(1)]
     description: str | None = None
 
 

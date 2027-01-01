@@ -82,8 +82,9 @@ block returns Block =
   | #AssociationDeclaration association_declaration
   | #QueryDeclaration query_declaration
   | #RequirementDeclaration requirement_declaration
+  | #ScenarioDeclaration scenario_declaration
   | #PreferenceDeclaration preference_declaration
-  | ? expected a declaration ("A", "An", "Rule", "Preference", "State machine", "Association", "Operation", "Query", "Requirement" or "The") ? ;
+  | ? expected a declaration ("A", "An", "Rule", "Preference", "State machine", "Association", "Operation", "Query", "Requirement", "Scenario" or "The") ? ;
 
 (* `A text has at most 200 characters unless it says otherwise.`: the most
    characters of the texts that say nothing themselves. *)
@@ -685,6 +686,35 @@ requirement_declaration returns RequirementDeclaration =
       ? indent ? "-" items+=TUML_TRACE ? newline ? { "-" items+=TUML_TRACE ? newline ? } ? dedent ?
     | ? glue ? "." ? newline ? [ description=TUML_DESCRIPTION ? newline ? ]
     | ? expected ":" or "." ? ) ;
+
+(* `Scenario "no more rounds than were given" for a Change, checking
+   "QED-SRS-1 rounds within the limit":`, what is given, then its steps,
+   one a line (step 65h). *)
+scenario_declaration returns ScenarioDeclaration =
+    "Scenario" ? expected the scenario name in quotes ? name=TUML_QUOTED_WORDS "for" article=TUML_SMALL_ARTICLE ? expected a class name ? className=TUML_UPPER
+    [ ? glue ? "," "checking" checking+=TUML_REQUIREMENT_NAME { "and" checking+=TUML_REQUIREMENT_NAME } ] ? glue ? ":" ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ]
+    ? indent ? [ "-" "given" given+=given_text { "and" given+=given_text } ? newline ? ]
+    "-" steps+=step_line { "-" steps+=step_line } ? dedent ? ;
+
+(* `the limit is equal to 3`. *)
+given_text returns GivenText =
+    "the" ? expected an attribute name ? name=TUML_WORDS "is" "equal" "to" value=factor ;
+
+(* `on check with 1 as the errors and 0 as the lacks, then it is Proposing
+   and the round is equal to 1`, `after 30 seconds, then it is refused`. *)
+step_line returns StepLine =
+    ( "after" after=TUML_DURATION
+    | "on" ? expected an event name ? event=TUML_WORDS [ "with" args+=step_value { "and" args+=step_value } ] )
+    [ ? glue ? "," "then" step_outcome ] ? newline ?
+    ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
+
+step_value returns GivenText =
+    value=factor "as" "the" ? expected a parameter name ? name=TUML_WORDS ;
+
+step_outcome returns StepLine =
+    "it" "is" ( refused?="refused" | ? expected a state name ? state=TUML_LAST [ "and" holds=case_condition ] )
+  | holds=condition ;
 
 (* `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,
    held by:` and who holds it, one a line (step 36). *)

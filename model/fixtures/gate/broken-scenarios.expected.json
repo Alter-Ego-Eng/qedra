@@ -1,0 +1,121 @@
+[
+  {
+    "element": "scenario.Capital",
+    "hint": "name each scenario with words such as \"a pump that runs dry\"",
+    "message": "the name \" capital\" is not one of its own, of lowercase words",
+    "rule": "SC.Name",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.twice",
+    "hint": "name each scenario with words such as \"a pump that runs dry\"",
+    "message": "the name \"twice\" is not one of its own, of lowercase words",
+    "rule": "SC.Name",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.noMachine",
+    "hint": "write scenarios for a class with a state machine, whose attributes are whole numbers, truth values or values of enumerations",
+    "message": "the scenario \"no machine\" cannot be run: Plain has no state machine, so nothing happens to it",
+    "rule": "SC.Class",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.noSuchRequirement",
+    "hint": "name a requirement of the model, or write it",
+    "message": "the scenario \"no such requirement\" checks a requirement the model does not have",
+    "rule": "SC.Checking",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.noMachine",
+    "hint": "give each attribute without an initial value one that its range and the rules allow",
+    "message": "the scenario \"no machine\" cannot start: \"Lamp.limit\" is not an attribute of Plain",
+    "rule": "SC.Given",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.givenTooMuch",
+    "hint": "give each attribute without an initial value one that its range and the rules allow",
+    "message": "the scenario \"given too much\" cannot start: the value given to the limit is not of its type or is outside its range",
+    "rule": "SC.Given",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.nothingGiven",
+    "hint": "give each attribute without an initial value one that its range and the rules allow",
+    "message": "the scenario \"nothing given\" cannot start: the limit has no value: it has no initial one, and none is given",
+    "rule": "SC.Given",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.noMachine",
+    "hint": "write an event of the state machine, with a value for each parameter",
+    "message": "in the scenario \"no machine\", no transition of Plain is on \"press\"",
+    "rule": "SC.Step",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.valueOutOfRange",
+    "hint": "write an event of the state machine, with a value for each parameter",
+    "message": "in the scenario \"value out of range\", the value of the step of \"raise\" is not of its type or is outside its range",
+    "rule": "SC.Step",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.noSuchEvent",
+    "hint": "write an event of the state machine, with a value for each parameter",
+    "message": "in the scenario \"no such event\", no transition of Lamp is on \"explode\"",
+    "rule": "SC.Step",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.noMachine",
+    "hint": "expect a state of the machine, a condition on the attributes, or that the step is refused",
+    "message": "in the scenario \"no machine\", what \"press\" leads to is not a state of Plain",
+    "rule": "SC.Expect",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.refusedAndMore",
+    "hint": "expect a state of the machine, a condition on the attributes, or that the step is refused",
+    "message": "in the scenario \"refused and more\", \"raise\" is refused, so nothing changes: no state or condition can be expected of it",
+    "rule": "SC.Expect",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.noSuchState",
+    "hint": "expect a state of the machine, a condition on the attributes, or that the step is refused",
+    "message": "in the scenario \"no such state\", what \"raise\" leads to is not a state of Lamp",
+    "rule": "SC.Expect",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.conditionNotTrue",
+    "hint": "expect a state of the machine, a condition on the attributes, or that the step is refused",
+    "message": "in the scenario \"condition not true\", what must hold after \"raise\" is not a true/false condition on Lamp",
+    "rule": "SC.Expect",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.wrongState",
+    "hint": "correct the scenario if it asks for the wrong thing, or the state machine if it does the wrong thing",
+    "message": "the scenario \"wrong state\" does not come true: step 2, \"raise\", leads to Bright, not to Off",
+    "rule": "SC.Holds",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.acceptedNotRefused",
+    "hint": "correct the scenario if it asks for the wrong thing, or the state machine if it does the wrong thing",
+    "message": "the scenario \"accepted not refused\" does not come true: step 2, \"raise\", is accepted, not refused; it leaves the state Bright, the level 2, the limit 3, the colour Green, the locked false, the seen a list of 1",
+    "rule": "SC.Holds",
+    "severity": "Error"
+  },
+  {
+    "element": "scenario.refusedNotAccepted",
+    "hint": "correct the scenario if it asks for the wrong thing, or the state machine if it does the wrong thing",
+    "message": "the scenario \"refused not accepted\" does not come true: step 3, \"raise\", is refused: nothing happens on it in the state Bright",
+    "rule": "SC.Holds",
+    "severity": "Error"
+  }
+]

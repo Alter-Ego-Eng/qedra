@@ -138,6 +138,7 @@ pub(super) fn canonical(doc: &Document, used: &[Model]) -> (Document, Vec<Error>
                     }
                 }
             }
+            Decl::Scenario(s) => fix(&mut s.context),
             Decl::Instance(i) => fix(&mut i.class),
             Decl::Preference(p) => fix(&mut p.context),
             Decl::Actor(a) => a

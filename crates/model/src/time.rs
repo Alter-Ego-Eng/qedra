@@ -29,7 +29,7 @@
 
 use crate::ir::{
     Assignment, AttrKind, Attribute, BinaryOp, Event, Expr, Model, Multiplicity, Parameter,
-    PrimType, Range, StateAction, StateMachine, Transition, TypeRef, UnaryOp,
+    PrimType, Range, StateAction, StateMachine, StepValue, Transition, TypeRef, UnaryOp,
 };
 use crate::tuml::names::{TICK, Way, last_segment, transition_id};
 
@@ -291,6 +291,16 @@ fn nested(class: &str, attrs: &mut Vec<Attribute>, sm: &mut StateMachine, longes
 /// returned unchanged.
 pub fn lower(model: &Model) -> Model {
     let mut m = model.clone();
+    // `after 30 seconds` in a scenario: that much time passes, at once.
+    for step in m.scenarios.iter_mut().flat_map(|s| &mut s.steps) {
+        if let Some(value) = step.after.take() {
+            step.event = TICK.to_string();
+            step.args = vec![StepValue {
+                name: ELAPSED.to_string(),
+                value: Expr::IntLit { value },
+            }];
+        }
+    }
     for c in &mut m.classes {
         let Some(sm) = &mut c.statemachine else {
             continue;

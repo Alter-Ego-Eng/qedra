@@ -121,6 +121,12 @@ review page, next to the hazards:
 The documentation page (`qed render`) has a section per requirement and a
 traceability table (requirement, what it refines, what meets it).
 
+## Scenarios that answer for a requirement
+
+A [scenario](language.md#scenarios) is an example of the requirement in steps,
+and names it with `checking`. The gate runs it on the model, so a change that
+contradicts it is refused.
+
 ## Limits
 
 - Requirements are written in the model. Importing them from ReqIF, DOORS

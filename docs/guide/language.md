@@ -2062,6 +2062,72 @@ is refused until the requirement is updated too: no change leaves a
 requirement pointing at nothing. [Requirements and
 traceability](requirements.md) shows what qed does with them.
 
+## Scenarios
+
+A scenario says what happens to one object, step by step, in the words of
+its state machine. It is an example that must come true: the gate runs it on
+the model, and refuses a model on which it does not.
+
+```tuml
+Model Tank, version 1.
+
+A Tank has:
+  - level: integer from 0 to 100, initially 0
+  - limit: integer from 1 to 100
+
+State machine Filling for a Tank:
+  - states: Open (initial), Closed
+  - on fill with amount (integer from 1 to 50), Open becomes Open if the level plus the amount is at most the limit and the level is at most 50, then set the level to the level plus the amount
+  - on close, Open becomes Closed
+
+Requirement "SRS-1 no overflow" for a Tank:
+> A tank never holds more than its limit.
+  - on fill, Open becomes Open
+
+Scenario "a tank that is full takes no more" for a Tank, checking "SRS-1 no overflow":
+> What does not fit is refused, and the level stays.
+  - given the limit is equal to 60
+  - on fill with 40 as the amount, then it is Open and the level is equal to 40
+  - on fill with 30 as the amount, then it is refused
+  - on close, then it is Closed and the level is equal to 40
+  - on fill with 1 as the amount, then it is refused
+```
+
+- **`checking`** names the requirements the scenario answers for. It may be
+  left out.
+- **`given`** sets attributes before the first step. The others have their
+  initial value, and a list starts empty; an attribute with no initial value
+  must be given one. The rules of the class hold of the object it starts with.
+- **`on EVENT`** is written as in the state machine, with a value for each
+  parameter by its name. `after 30 seconds` lets time pass.
+- **`then`** says what is so after the step: `it is STATE`, `it is STATE and`
+  a condition, a condition alone, or `it is refused`. Without `then`, the step
+  must still be accepted.
+
+`it is refused` means that no condition of the transitions holds, or that
+nothing happens on the event in that state; the object is then unchanged. A
+value outside its range, or a rule that would be broken, is an error of its
+own, so a scenario never passes by accident. Values are written as they are, a
+measure in the unit of its attribute.
+
+A scenario that does not come true is an error with the step, what was expected
+and what happens:
+
+```text
+SC.Holds: the scenario "a tank that is full takes no more" does not come true: step 3, "fill", is accepted, not refused; …
+```
+
+So a later change that contradicts an accepted scenario is refused, by its
+name. A patch adds a scenario with `Add:`, replaces it with `Replace:`, and
+removes it with `Remove scenario "a tank that is full takes no more".`
+
+A scenario is about one object of a class with a state machine, without a
+superclass, whose attributes are whole numbers, truth values, values of
+enumerations, or lists of these with a most. Its condition cannot call an
+operation. qed turns the scenarios of its own processes into Rust tests
+([qed on itself](self-hosting.md)); the other targets do not make tests from
+them yet, and `qed conform` still derives its tests from the state machine.
+
 ## Tolerant reading
 
 Every construct has one canonical spelling, and that is what `qed fmt`

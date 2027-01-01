@@ -28,6 +28,7 @@ pub(super) const WITH_VOCABULARY: &[&str] = &[
     "parameter",
     "preference_items",
     "requirement_rest",
+    "scenario_rest",
     "selection",
     "value",
 ];
@@ -50,6 +51,7 @@ pub(super) fn operations(vocabulary: Option<&Model>) -> Module {
             "bridge",
             "query",
             "requirement",
+            "scenario",
             "code_element",
             "preference",
             "machine_head",
@@ -73,6 +75,7 @@ pub(super) fn operations(vocabulary: Option<&Model>) -> Module {
             "parameter",
             "preference_items",
             "requirement_rest",
+            "scenario_rest",
             "selection",
             "value",
         ],
@@ -155,6 +158,14 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
             lit("."),
         ]));
     }
+    // Only a model with scenarios has scenarios to remove.
+    if vocabulary.is_none_or(|m| !m.scenarios.is_empty()) {
+        operations.push(seq(vec![
+            phrase("Remove scenario"),
+            r("removable_scenario"),
+            lit("."),
+        ]));
+    }
     operations.push(seq(vec![phrase("Remove from"), r("removal")]));
     // Declarations to another model (a patch of its own; step 32b).
     operations.push(seq(vec![
@@ -200,6 +211,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
                 r("bridge"),
                 r("query"),
                 r("requirement"),
+                r("scenario"),
                 r("code_element"),
                 r("instance"),
                 r("preference"),
@@ -229,6 +241,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
                     r("bridge"),
                     r("query"),
                     r("requirement"),
+                    r("scenario"),
                     r("code_element"),
                     r("instance"),
                     r("preference"),
@@ -238,6 +251,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
             ("removable_operation", r("name")),
             ("removable_query", r("name")),
             ("removable_requirement", r("STRING")),
+            ("removable_scenario", r("STRING")),
             (
                 "removal",
                 alt(vec![

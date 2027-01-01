@@ -328,6 +328,36 @@ pub(crate) struct RequirementDeclarationParts {
     pub(crate) items: Vec<read::TumlTrace>,
 }
 
+/// What is read of a part ScenarioDeclaration.
+#[derive(Default)]
+pub(crate) struct ScenarioDeclarationParts {
+    pub(crate) name: Option<read::TumlQuotedWords>,
+    pub(crate) class_name: Option<read::TumlUpper>,
+    pub(crate) checking: Vec<read::TumlRequirementName>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) given: Vec<<GivenTextParts as Made>::Object>,
+    pub(crate) steps: Vec<<StepLineParts as Made>::Object>,
+}
+
+/// What is read of a part GivenText.
+#[derive(Default)]
+pub(crate) struct GivenTextParts {
+    pub(crate) name: Option<read::TumlWords>,
+    pub(crate) value: Option<read::Factor>,
+}
+
+/// What is read of a part StepLine.
+#[derive(Default)]
+pub(crate) struct StepLineParts {
+    pub(crate) after: Option<read::TumlDuration>,
+    pub(crate) event: Option<read::TumlWords>,
+    pub(crate) args: Vec<<GivenTextParts as Made>::Object>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) refused: bool,
+    pub(crate) state: Option<read::TumlLast>,
+    pub(crate) holds: Option<read::CaseCondition>,
+}
+
 /// What is read of a part PreferenceDeclaration.
 #[derive(Default)]
 pub(crate) struct PreferenceDeclarationParts {
@@ -456,10 +486,12 @@ pub(crate) fn read_block(r: &mut Reader) -> Result<read::Block, Error> {
         read_query_declaration(r)
     } else if r.is_word("Requirement") {
         read_requirement_declaration(r)
+    } else if r.is_word("Scenario") {
+        read_scenario_declaration(r)
     } else if r.is_word("Preference") {
         read_preference_declaration(r)
     } else {
-        Err(r.error_value("a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\" or \"The\")"))
+        Err(r.error_value("a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\", \"Scenario\" or \"The\")"))
     }
 }
 
@@ -1587,6 +1619,111 @@ pub(crate) fn read_requirement_declaration(r: &mut Reader) -> Result<<Requiremen
     parts.made(r, at)
 }
 
+pub(crate) fn read_scenario_declaration(r: &mut Reader) -> Result<<ScenarioDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ScenarioDeclarationParts::default();
+    let p = &mut parts;
+    r.word("Scenario")?;
+    p.name = Some(r.tuml_quoted_words("the scenario name in quotes")?);
+    r.word_before_article("for")?;
+    r.tuml_small_article()?;
+    p.class_name = Some(r.tuml_upper("a class name")?);
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("checking")?;
+        p.checking.push(r.tuml_requirement_name()?);
+        while r.is_word("and") {
+            r.bump();
+            p.checking.push(r.tuml_requirement_name()?);
+        }
+    }
+    r.punct(Tok::Colon)?;
+    p.description = r.description();
+    if r.at(&Tok::Dash) && r.is_word_at(1, "given") {
+        r.bump();
+        r.bump();
+        p.given.push(read_given_text(r)?);
+        while r.is_word("and") {
+            r.bump();
+            p.given.push(read_given_text(r)?);
+        }
+    }
+    r.item(read_step_line, &mut p.steps)?;
+    while r.at(&Tok::Dash) {
+        r.item(read_step_line, &mut p.steps)?;
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_given_text(r: &mut Reader) -> Result<<GivenTextParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = GivenTextParts::default();
+    let p = &mut parts;
+    r.word("the")?;
+    p.name = Some(r.tuml_words("an attribute name", NAME_ENDS, &[&[End::Word("is"), End::Word("equal")]])?);
+    r.word("is")?;
+    r.word("equal")?;
+    r.word("to")?;
+    p.value = Some(Reader::factor(r)?);
+    parts.made(r, at)
+}
+
+pub(crate) fn read_step_line(r: &mut Reader) -> Result<<StepLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = StepLineParts::default();
+    let p = &mut parts;
+    if r.is_word("after") {
+        r.bump();
+        p.after = Some(r.tuml_duration()?);
+    } else if r.is_word("on") {
+        r.bump();
+        p.event = Some(r.tuml_words("an event name", NAME_ENDS, &[&[End::Class(class::TUML_DESCRIPTION)], &[End::Word("with"), End::Any]])?);
+        if r.is_word("with") {
+            r.bump();
+            p.args.push(read_step_value(r)?);
+            while r.is_word("and") {
+                r.bump();
+                p.args.push(read_step_value(r)?);
+            }
+        }
+    } else {
+        return Err(r.error_value("\"after\" or \"on\""));
+    }
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("then")?;
+        if r.is_word("it") {
+            r.bump();
+            r.word("is")?;
+            if r.is_word("refused") {
+                r.bump();
+                p.refused = true;
+            } else {
+                p.state = Some(r.tuml_last("a state name")?);
+                if r.is_word("and") {
+                    r.bump();
+                    p.holds = Some(Reader::case_condition(r)?);
+                }
+            }
+        } else {
+            p.holds = Some(Reader::condition(r)?);
+        }
+    }
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+pub(crate) fn read_step_value(r: &mut Reader) -> Result<<GivenTextParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = GivenTextParts::default();
+    let p = &mut parts;
+    p.value = Some(Reader::factor(r)?);
+    r.word("as")?;
+    r.word("the")?;
+    p.name = Some(r.tuml_words("a parameter name", NAME_ENDS, &[])?);
+    parts.made(r, at)
+}
+
 pub(crate) fn read_preference_declaration(r: &mut Reader) -> Result<<PreferenceDeclarationParts as Made>::Object, Error> {
     let at = r.pos();
     let mut parts = PreferenceDeclarationParts::default();
@@ -1730,4 +1867,4 @@ fn read_format_declaration_or_class_declaration(r: &mut Reader) -> Result<<Class
 }
 
 /// The words a block begins with.
-pub(crate) const BLOCK_STARTS: &[&str] = &["A", "Operation", "An", "The", "Rule", "State", "Association", "Query", "Requirement", "Preference"];
+pub(crate) const BLOCK_STARTS: &[&str] = &["A", "Operation", "An", "The", "Rule", "State", "Association", "Query", "Requirement", "Scenario", "Preference"];

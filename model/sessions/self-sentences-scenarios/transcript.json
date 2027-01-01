@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-scenarios/before.tuml",
+  "change": "Print and read scenarios: their object, what is given, and one step a line (roadmap step 65h).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nAdd:\n  A GivenText has:\n  > `the limit is equal to 3`, in the first line of a scenario.\n    - name: text\n    - value: Expr\n\n  A StepLine has:\n  > `on check with 1 as the errors and 0 as the lacks, then it is Proposing\n  > and the round is equal to 1`, or `after 30 seconds, then it is refused`.\n    - after: optional integer\n      > The time that passes, in milliseconds.\n    - event: optional text\n    - args: list of GivenText\n    - refused: boolean\n    - state: optional text\n    - holds: optional Expr\n    - description: optional text\n\n  A ScenarioDeclaration is a kind of Block and has:\n  > `Scenario \"no more rounds than were given\" for a Change, checking\n  > \"QED-SRS-1 rounds within the limit\":`, what is given, then its steps,\n  > one a line.\n    - name: text\n    - article: text\n    - class name: text\n    - checking: list of text\n      > The names of the requirements it checks.\n    - given: list of GivenText\n    - steps: one or more StepLine\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -658,12 +658,50 @@ pub enum ModelRule {
     /// transition `when finished` without a condition, nor takes its event by
     /// a transition of a state further inside without one
     SMPassed,
+    /// Element: scenario.
+    /// Proof: exact.
+    /// the name is an identifier, and no two scenarios share it
+    SCName,
+    /// Element: scenario.
+    /// Proof: sound.
+    /// the class is one a scenario can run: it has a state machine and no
+    /// superclass, each of its attributes is a whole number, a truth value,
+    /// a value of an enumeration or a list of these with a most, and its
+    /// transitions call only operations whose cases the model says
+    SCClass,
+    /// Element: scenario.
+    /// Proof: exact.
+    /// every requirement the scenario checks is a requirement of the model
+    SCChecking,
+    /// Element: scenario.
+    /// Proof: sound.
+    /// what is given sets attributes of the class, each once, to values of
+    /// their type and range; every attribute then has a value, and the
+    /// rules of the class hold of the object
+    SCGiven,
+    /// Element: scenario.
+    /// Proof: sound.
+    /// the event is one of the state machine, and each of its parameters has
+    /// one value, of its type and range
+    SCStep,
+    /// Element: scenario.
+    /// Proof: sound.
+    /// the state is one of the state machine, and what must hold is a
+    /// condition on the attributes of the class; a refused step says neither,
+    /// since nothing changes
+    SCExpect,
+    /// Element: scenario.
+    /// Proof: sound.
+    /// the scenario comes true: run by the semantics of the state machine,
+    /// each step is accepted, or refused where the scenario says so, and what
+    /// it says holds after it
+    SCHolds,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 111] = [
+    pub const ALL: [Self; 118] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -775,6 +813,13 @@ impl ModelRule {
         Self::SMSequence,
         Self::SMEntered,
         Self::SMPassed,
+        Self::SCName,
+        Self::SCClass,
+        Self::SCChecking,
+        Self::SCGiven,
+        Self::SCStep,
+        Self::SCExpect,
+        Self::SCHolds,
     ];
 
     /// The value's name in the model.
@@ -891,6 +936,13 @@ impl ModelRule {
             Self::SMSequence => "SMSequence",
             Self::SMEntered => "SMEntered",
             Self::SMPassed => "SMPassed",
+            Self::SCName => "SCName",
+            Self::SCClass => "SCClass",
+            Self::SCChecking => "SCChecking",
+            Self::SCGiven => "SCGiven",
+            Self::SCStep => "SCStep",
+            Self::SCExpect => "SCExpect",
+            Self::SCHolds => "SCHolds",
         }
     }
 
@@ -1227,6 +1279,27 @@ impl ModelRule {
             }
             Self::SMPassed => {
                 "Element: transition; a warning.\nProof: true finding.\nthe transition can be taken from some state an object may be in\nbetween two events: every state it leaves is not left at once by a\ntransition `when finished` without a condition, nor takes its event by\na transition of a state further inside without one"
+            }
+            Self::SCName => {
+                "Element: scenario.\nProof: exact.\nthe name is an identifier, and no two scenarios share it"
+            }
+            Self::SCClass => {
+                "Element: scenario.\nProof: sound.\nthe class is one a scenario can run: it has a state machine and no\nsuperclass, each of its attributes is a whole number, a truth value,\na value of an enumeration or a list of these with a most, and its\ntransitions call only operations whose cases the model says"
+            }
+            Self::SCChecking => {
+                "Element: scenario.\nProof: exact.\nevery requirement the scenario checks is a requirement of the model"
+            }
+            Self::SCGiven => {
+                "Element: scenario.\nProof: sound.\nwhat is given sets attributes of the class, each once, to values of\ntheir type and range; every attribute then has a value, and the\nrules of the class hold of the object"
+            }
+            Self::SCStep => {
+                "Element: scenario.\nProof: sound.\nthe event is one of the state machine, and each of its parameters has\none value, of its type and range"
+            }
+            Self::SCExpect => {
+                "Element: scenario.\nProof: sound.\nthe state is one of the state machine, and what must hold is a\ncondition on the attributes of the class; a refused step says neither,\nsince nothing changes"
+            }
+            Self::SCHolds => {
+                "Element: scenario.\nProof: sound.\nthe scenario comes true: run by the semantics of the state machine,\neach step is accepted, or refused where the scenario says so, and what\nit says holds after it"
             }
         }
     }

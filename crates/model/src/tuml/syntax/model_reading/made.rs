@@ -9,11 +9,11 @@ use crate::model_parser::{
     ActionLineParts, ActorDeclarationParts, AssociationDeclarationParts, AttributeLineParts,
     CaseLineParts, ClassDeclarationParts, CodeDeclarationParts, DerivedDeclarationParts,
     DocumentParts, EffectKind, EffectParts, EndLineParts, EnumerationParts, EnumerationValueParts,
-    FormatDeclarationParts, HeadParts, HolderLineParts, InstanceDeclarationParts,
+    FormatDeclarationParts, GivenTextParts, HeadParts, HolderLineParts, InstanceDeclarationParts,
     OperationDeclarationParts, ParameterTextParts, PreferenceDeclarationParts,
     QueryDeclarationParts, ReadingLineParts, RequirementDeclarationParts, RightDeclarationParts,
-    RuleDeclarationParts, SlotLineParts, StateGroupParts, StateLineParts,
-    StateMachineDeclarationParts, TextMaximumParts, TransitionLineParts,
+    RuleDeclarationParts, ScenarioDeclarationParts, SlotLineParts, StateGroupParts, StateLineParts,
+    StateMachineDeclarationParts, StepLineParts, TextMaximumParts, TransitionLineParts,
 };
 
 /// What a compiled parser always reads before it makes a part.
@@ -538,6 +538,52 @@ impl Made for RequirementDeclarationParts {
             items: self.items,
             description: self.description,
         })))
+    }
+}
+
+impl Made for ScenarioDeclarationParts {
+    type Object = Decl;
+    #[inline]
+    fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
+        let (name, name_pos) = self.name.expect(READ);
+        Ok(Decl::Scenario(Box::new(ScenarioDecl {
+            name,
+            name_pos,
+            context: self.class_name.expect(READ),
+            checking: self.checking,
+            given: self.given,
+            steps: self.steps,
+            description: self.description,
+        })))
+    }
+}
+
+/// A value given to an attribute, or to a parameter of an event.
+impl Made for GivenTextParts {
+    type Object = (Name, Expr);
+    #[inline]
+    fn made(self, _: &mut Reader, _: Pos) -> Result<(Name, Expr), Error> {
+        Ok((self.name.expect(READ), self.value.expect(READ)))
+    }
+}
+
+impl Made for StepLineParts {
+    type Object = StepDecl;
+    #[inline]
+    fn made(self, _: &mut Reader, _: Pos) -> Result<StepDecl, Error> {
+        let (event, after) = match (self.event, self.after) {
+            (None, Some((ms, pos))) => (time_passes(pos), Some(ms)),
+            (event, _) => (event.expect(READ), None),
+        };
+        Ok(StepDecl {
+            event,
+            after,
+            args: self.args,
+            refused: self.refused,
+            state: self.state,
+            holds: self.holds,
+            description: self.description,
+        })
     }
 }
 

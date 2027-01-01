@@ -54,7 +54,8 @@ impl Cartridge for SelfCartridge {
                 + &meta.rust_ops()?
                 + &meta.rust_rules()?
                 + &meta.rust_queries()?
-                + &meta.rust_machines()?,
+                + &meta.rust_machines()?
+                + &meta.rust_scenarios()?,
         )?;
         out.emit(format!("lean/QedSelf/{module}.lean"), meta.lean()?)?;
         // The sentences' printing grammar, compiled (step 56a).
@@ -897,6 +898,40 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    /// A scenario is a test of the methods made from its machine: what is
+    /// given, each event with its values, and what must hold after it. Time
+    /// that passes, and a class without states, are refused.
+    #[test]
+    fn scenarios_are_tests_of_the_generated_process() {
+        let text = "Model M, version 1.\n\nA Run has:\n  - count: integer from 0 to 9, initially 0\n\nState machine Life for a Run:\n  - states: Idle (initial), Busy\n  - on start with n (integer from 1 to 9), Idle becomes Busy, then set the count to the n\n\nRequirement \"R-1 busy\".\n> It starts.\n\nScenario \"it starts once\" for a Run, checking \"R-1 busy\":\n> Once only.\n  - given the count is equal to 2\n  - on start with 3 as the n, then it is Busy and the count is equal to 3\n  - on start with 4 as the n, then it is refused\n\nScenario \"it just starts\" for a Run:\n  - on start with 1 as the n\n";
+        let lowered = machines::lower(&qed_model::tuml::parse(text).unwrap()).unwrap();
+        let rust = Meta::new(&lowered).unwrap().rust_scenarios().unwrap();
+        for line in [
+            "    /// Scenario \"it starts once\".\n    /// Once only.\n    ///\n    /// Checks \"R-1 busy\".\n    #[test]\n    fn it_starts_once() {\n",
+            "        let mut it = Run {\n            count: 2,\n            ..Run::initial()\n        };\n",
+            "        assert!(it.start(3), \"step 1, start: accepted\");\n        assert_eq!(it.life, Life::Busy, \"step 1, start\");\n        assert!(it.count == 3, \"step 1, start: {it:?}\");\n",
+            "        let before = it.clone();\n        assert!(!it.start(4), \"step 2, start: refused\");\n        assert_eq!(it, before, \"step 2, start: nothing changes\");\n",
+            "    fn it_just_starts() {\n        let mut it = Run::initial();\n        assert!(it.start(1), \"step 1, start: accepted\");\n    }\n",
+        ] {
+            assert!(rust.contains(line), "{line}\n{rust}");
+        }
+        let refused = |change: fn(&mut Model)| {
+            let mut model = lowered.clone();
+            change(&mut model);
+            match Meta::new(&model).unwrap().rust_scenarios() {
+                Err(CartridgeError::Unsupported { reason, .. }) => reason,
+                other => panic!("{other:?}"),
+            }
+        };
+        let time = refused(|m| m.scenarios[0].steps[0].after = Some(1000));
+        assert!(time.contains("time that passes"), "{time}");
+        let states = refused(|m| m.classes[0].statemachine = None);
+        assert!(states.contains("a class without states"), "{states}");
+        let none = "Model M, version 1.\n\nA Run has:\n  - count: integer\n";
+        let model = qed_model::tuml::parse(none).unwrap();
+        assert_eq!(Meta::new(&model).unwrap().rust_scenarios().unwrap(), "");
     }
 
     /// Queries the self cartridge does not generate yet are refused with

@@ -494,3 +494,33 @@ An ActionLine has:
   - state: text
   - effects: one or more Effect
   - description: optional text
+
+A GivenText has:
+> `the limit is equal to 3`, in the first line of a scenario.
+  - name: text
+  - value: Expr
+
+A StepLine has:
+> `on check with 1 as the errors and 0 as the lacks, then it is Proposing
+> and the round is equal to 1`, or `after 30 seconds, then it is refused`.
+  - after: optional integer
+    > The time that passes, in milliseconds.
+  - event: optional text
+  - args: list of GivenText
+  - refused: boolean
+  - state: optional text
+  - holds: optional Expr
+  - description: optional text
+
+A ScenarioDeclaration is a kind of Block and has:
+> `Scenario "no more rounds than were given" for a Change, checking
+> "QED-SRS-1 rounds within the limit":`, what is given, then its steps,
+> one a line.
+  - name: text
+  - article: text
+  - class name: text
+  - checking: list of text
+    > The names of the requirements it checks.
+  - given: list of GivenText
+  - steps: one or more StepLine
+  - description: optional text

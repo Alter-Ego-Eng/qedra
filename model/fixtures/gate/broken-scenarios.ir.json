@@ -1,0 +1,1954 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [
+    {
+      "abstract": false,
+      "attrs": [
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.level",
+          "initial": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "level",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.limit",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "limit",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": -2,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.colour",
+          "initial": {
+            "EnumLit": {
+              "literal": "Colour.Red"
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "colour",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "EnumTypeRef": {
+              "target": "Colour"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.locked",
+          "initial": {
+            "BoolLit": {
+              "value": false
+            }
+          },
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 1,
+            "upper": 1
+          },
+          "name": "locked",
+          "namedKind": null,
+          "range": null,
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Bool"
+            }
+          },
+          "unit": null
+        },
+        {
+          "creator": false,
+          "decimals": null,
+          "defaultLength": false,
+          "description": null,
+          "format": null,
+          "id": "Lamp.seen",
+          "initial": null,
+          "kind": "Value",
+          "length": null,
+          "minimumLength": null,
+          "multiplicity": {
+            "lower": 0,
+            "upper": 2
+          },
+          "name": "seen",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 9,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "synonyms": [],
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "derived": [],
+      "description": null,
+      "id": "Lamp",
+      "invariants": [
+        {
+          "description": null,
+          "expr": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Le",
+              "rhs": {
+                "IntLit": {
+                  "value": 9
+                }
+              }
+            }
+          },
+          "id": "Lamp.withinTheLimit",
+          "name": "withinTheLimit",
+          "params": []
+        }
+      ],
+      "name": "Lamp",
+      "owners": [],
+      "statemachine": {
+        "description": null,
+        "id": "Lamp.Life",
+        "initial": "Lamp.Life.Off",
+        "name": "Life",
+        "states": [
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Life.Off",
+            "innerInitial": null,
+            "name": "Off",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Life.On",
+            "innerInitial": "Lamp.Life.Dim",
+            "name": "On",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": true,
+            "id": "Lamp.Life.Broken",
+            "innerInitial": null,
+            "name": "Broken",
+            "parent": null,
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Life.Dim",
+            "innerInitial": null,
+            "name": "Dim",
+            "parent": "Lamp.Life.On",
+            "synonyms": []
+          },
+          {
+            "description": null,
+            "entry": null,
+            "exit": null,
+            "final": false,
+            "id": "Lamp.Life.Bright",
+            "innerInitial": null,
+            "name": "Bright",
+            "parent": "Lamp.Life.On",
+            "synonyms": []
+          }
+        ],
+        "transitions": [
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [
+              {
+                "target": "Lamp.colour",
+                "value": {
+                  "ParamRef": {
+                    "name": "tint"
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "press",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "defaultLength": false,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "tint",
+                  "namedKind": null,
+                  "range": null,
+                  "sensitivity": null,
+                  "type": {
+                    "EnumTypeRef": {
+                      "target": "Colour"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Lamp.locked"
+                      }
+                    },
+                    "op": "Eq",
+                    "rhs": {
+                      "BoolLit": {
+                        "value": false
+                      }
+                    }
+                  }
+                },
+                "op": "And",
+                "rhs": {
+                  "Binary": {
+                    "lhs": {
+                      "Count": {
+                        "list": "Lamp.seen"
+                      }
+                    },
+                    "op": "Lt",
+                    "rhs": {
+                      "IntLit": {
+                        "value": 2
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "id": "Lamp.Life[Off->On on press]",
+            "source": "Lamp.Life.Off",
+            "stays": false,
+            "target": "Lamp.Life.On",
+            "updates": [
+              {
+                "op": "Append",
+                "target": "Lamp.seen",
+                "value": {
+                  "AttrRef": {
+                    "attr": "Lamp.level"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [
+              {
+                "target": "Lamp.level",
+                "value": {
+                  "Binary": {
+                    "lhs": {
+                      "AttrRef": {
+                        "attr": "Lamp.level"
+                      }
+                    },
+                    "op": "Add",
+                    "rhs": {
+                      "ParamRef": {
+                        "name": "step"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "event": {
+              "name": "raise",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "defaultLength": false,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "step",
+                  "namedKind": null,
+                  "range": {
+                    "decimals": null,
+                    "max": 5,
+                    "maxExcluded": false,
+                    "min": 1,
+                    "minExcluded": false,
+                    "unbounded": null
+                  },
+                  "sensitivity": null,
+                  "type": {
+                    "PrimTypeRef": {
+                      "prim": "Int"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": {
+              "Binary": {
+                "lhs": {
+                  "AttrRef": {
+                    "attr": "Lamp.level"
+                  }
+                },
+                "op": "Le",
+                "rhs": {
+                  "IntLit": {
+                    "value": 4
+                  }
+                }
+              }
+            },
+            "id": "Lamp.Life[Dim->Bright on raise]",
+            "source": "Lamp.Life.Dim",
+            "stays": false,
+            "target": "Lamp.Life.Bright",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "press",
+              "params": [
+                {
+                  "capacity": null,
+                  "decimals": null,
+                  "defaultLength": false,
+                  "fewest": null,
+                  "format": null,
+                  "length": null,
+                  "minimumLength": null,
+                  "name": "tint",
+                  "namedKind": null,
+                  "range": null,
+                  "sensitivity": null,
+                  "type": {
+                    "EnumTypeRef": {
+                      "target": "Colour"
+                    }
+                  },
+                  "unit": null
+                }
+              ]
+            },
+            "guard": null,
+            "id": "Lamp.Life[On->Off on press]",
+            "source": "Lamp.Life.On",
+            "stays": false,
+            "target": "Lamp.Life.Off",
+            "updates": []
+          },
+          {
+            "after": null,
+            "afterwards": null,
+            "calls": [],
+            "completion": false,
+            "description": null,
+            "effect": [],
+            "event": {
+              "name": "drop",
+              "params": []
+            },
+            "guard": null,
+            "id": "Lamp.Life[On->Broken on drop]",
+            "source": "Lamp.Life.On",
+            "stays": false,
+            "target": "Lamp.Life.Broken",
+            "updates": []
+          }
+        ]
+      },
+      "superclass": null,
+      "synonyms": []
+    },
+    {
+      "abstract": false,
+      "attrs": [],
+      "derived": [],
+      "description": null,
+      "id": "Plain",
+      "invariants": [],
+      "name": "Plain",
+      "owners": [],
+      "statemachine": null,
+      "superclass": null,
+      "synonyms": []
+    }
+  ],
+  "declared": [],
+  "description": "Scenarios of every form (step 65h): what is given, values passed, time that\npasses, states inside another, a list, and steps that are refused.",
+  "enums": [
+    {
+      "description": null,
+      "id": "Colour",
+      "literals": [
+        {
+          "description": null,
+          "id": "Colour.Red",
+          "name": "Red",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Colour.Green",
+          "name": "Green",
+          "synonyms": []
+        }
+      ],
+      "name": "Colour"
+    }
+  ],
+  "formats": [],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "BrokenScenarios",
+  "operations": [],
+  "preferences": [],
+  "queries": [],
+  "requirements": [
+    {
+      "context": "Lamp",
+      "description": "It gives light when it is pressed.",
+      "id": "requirement.R-1 light",
+      "name": "R-1 light",
+      "refines": [],
+      "satisfiedBy": [
+        "Lamp.Life[Off->On on press]"
+      ]
+    }
+  ],
+  "rights": [],
+  "scenarios": [
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.itComesTrue",
+      "name": "itComesTrue",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.Capital",
+      "name": "Capital",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.twice",
+      "name": "twice",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.twice",
+      "name": "twice",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Plain",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.noMachine",
+      "name": "noMachine",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [
+        "requirement.R-9 gone"
+      ],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.noSuchRequirement",
+      "name": "noSuchRequirement",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 12
+            }
+          }
+        }
+      ],
+      "id": "scenario.givenTooMuch",
+      "name": "givenTooMuch",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [],
+      "id": "scenario.nothingGiven",
+      "name": "nothingGiven",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.valueOutOfRange",
+      "name": "valueOutOfRange",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 6
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.noSuchEvent",
+      "name": "noSuchEvent",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "explode",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.refusedAndMore",
+      "name": "refusedAndMore",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": true,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.noSuchState",
+      "name": "noSuchState",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Gone"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.conditionNotTrue",
+      "name": "conditionNotTrue",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "IntLit": {
+              "value": 1
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.wrongState",
+      "name": "wrongState",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Off"
+          ]
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.acceptedNotRefused",
+      "name": "acceptedNotRefused",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": null,
+          "refused": true,
+          "states": []
+        }
+      ]
+    },
+    {
+      "checking": [],
+      "class": "Lamp",
+      "description": null,
+      "given": [
+        {
+          "target": "Lamp.limit",
+          "value": {
+            "IntLit": {
+              "value": 3
+            }
+          }
+        }
+      ],
+      "id": "scenario.refusedNotAccepted",
+      "name": "refusedNotAccepted",
+      "steps": [
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "tint",
+              "value": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "press",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.colour"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "EnumLit": {
+                  "literal": "Colour.Green"
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.On"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        },
+        {
+          "after": null,
+          "args": [
+            {
+              "name": "step",
+              "value": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          ],
+          "description": null,
+          "event": "raise",
+          "holds": {
+            "Binary": {
+              "lhs": {
+                "AttrRef": {
+                  "attr": "Lamp.level"
+                }
+              },
+              "op": "Eq",
+              "rhs": {
+                "IntLit": {
+                  "value": 2
+                }
+              }
+            }
+          },
+          "refused": false,
+          "states": [
+            "Lamp.Life.Bright"
+          ]
+        }
+      ]
+    }
+  ],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

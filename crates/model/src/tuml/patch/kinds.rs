@@ -27,6 +27,7 @@ pub(crate) fn kind(d: &Decl) -> &'static str {
         Decl::Operation { .. } => "an operation",
         Decl::Query(_) => "a query",
         Decl::Requirement(_) => "a requirement",
+        Decl::Scenario(_) => "a scenario",
         Decl::Derived { .. } => "a derived value",
         Decl::Code { .. } => "an element defined in code",
         Decl::Instance(_) => "an instance",
@@ -92,12 +93,14 @@ pub(crate) fn written_as(doc: &Document, d: &Decl) -> Option<usize> {
 }
 
 /// Whether a declaration goes with the class of that name when it is
-/// removed: its rules, its state machine, its derived values and queries.
+/// removed: its rules, its state machine, its derived values, queries and
+/// scenarios.
 pub(crate) fn belongs_to(d: &Decl, class: &str) -> bool {
     match d {
         Decl::Rule { context, .. }
         | Decl::StateMachine { context, .. }
         | Decl::Derived { context, .. } => context.text == class,
+        Decl::Scenario(s) => s.context.text == class,
         Decl::Query(q) => [&q.selects, &q.context]
             .into_iter()
             .flatten()
@@ -119,6 +122,7 @@ pub(crate) fn position(d: &Decl) -> Pos {
         Decl::TextMaximum { pos, .. } | Decl::Code { pos, .. } => *pos,
         Decl::Query(q) => q.name.pos,
         Decl::Requirement(r) => r.name_pos,
+        Decl::Scenario(s) => s.name_pos,
         Decl::Instance(i) => i.name.pos,
         Decl::Preference(p) => p.name_pos,
         Decl::Actor(a) => a.name.pos,

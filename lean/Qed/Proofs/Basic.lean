@@ -72,7 +72,7 @@ theorem gate_accepted {m : Model} (h : errors m = []) : Spec m := by
       ++ Library.check m ++ Coherence.check m ++ Post.check m ++ Queries.check m
       ++ Requirements.check m ++ Ends.check m ++ InstanceGate.check m ++ UnitGate.check m
       ++ PreferenceGate.check m ++ FormatGate.check m ++ Containment.check m ++ Owners.check m
-      ++ Actors.check m ++ Sensitive.check m) → d ∈ gate m :=
+      ++ Actors.check m ++ Sensitive.check m ++ Scenarios.check m) → d ∈ gate m :=
     fun d hd => List.mem_eraseDups.mpr hd
   simp only [List.mem_append] at inGate
   refine ⟨Names.sound m (part_silent h (names_tells m) fun d hd => inGate d ?_),
@@ -94,7 +94,8 @@ theorem gate_accepted {m : Model} (h : errors m = []) : Spec m := by
     Containment.sound m (part_silent h (containment_tells m) fun d hd => inGate d ?_),
     Owners.sound m (part_silent h (owners_tells m) fun d hd => inGate d ?_),
     Actors.sound m (part_silent h (actors_tells m) fun d hd => inGate d ?_),
-    Sensitive.sound m (part_silent h (sensitive_tells m) fun d hd => inGate d ?_)⟩
+    Sensitive.sound m (part_silent h (sensitive_tells m) fun d hd => inGate d ?_),
+    Scenarios.sound m (part_silent h (scenarios_tells m) fun d hd => inGate d ?_)⟩
   case refine_14 =>
     intro t ht
     cases hc : InstanceGate.taskCheck m t with

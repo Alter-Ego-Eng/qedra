@@ -2,6 +2,8 @@
 //! machines, associations, actors and rights (before step 56b), kept for
 //! the tests only, as [`super::declarations`].
 
+use super::super::classes::lowercase_words;
+use super::super::machines::time_passes;
 use super::super::*;
 
 impl Parser<'_> {
@@ -71,6 +73,126 @@ impl Parser<'_> {
             items,
             description,
         })))
+    }
+
+    /// The name of a scenario, in quotes, and where it is.
+    pub(super) fn scenario_name(&mut self) -> Result<(String, Pos), Error> {
+        let pos = self.pos();
+        let Tok::Str(name) = self.peek().clone() else {
+            return self.error("the scenario name in quotes");
+        };
+        self.bump();
+        if !lowercase_words(&name) {
+            return Err(Error::at(
+                pos,
+                "a scenario name is lowercase words separated by single spaces",
+            ));
+        }
+        Ok((name, pos))
+    }
+
+    /// `Scenario "NAME" for a CLASS[, checking "R" and "S"]:`, what is given,
+    /// and a step a line (step 65h).
+    pub(super) fn scenario(&mut self) -> Result<Decl, Error> {
+        self.word("Scenario")?;
+        let (name, name_pos) = self.scenario_name()?;
+        self.word("for")?;
+        self.lower_article()?;
+        let context = self.upper("a class name")?;
+        let mut checking = Vec::new();
+        if self.at(&Tok::Comma) {
+            self.bump();
+            self.word("checking")?;
+            loop {
+                let pos = self.pos();
+                checking.push((self.requirement_name()?, pos));
+                if !self.eat_word("and") {
+                    break;
+                }
+            }
+        }
+        self.punct(Tok::Colon)?;
+        let description = self.description();
+        let mut given = Vec::new();
+        self.punct(Tok::Dash)?;
+        if self.eat_word("given") {
+            loop {
+                self.word("the")?;
+                let attribute = self.name("an attribute name")?;
+                self.word("is")?;
+                self.word("equal")?;
+                self.word("to")?;
+                given.push((attribute, self.factor()?));
+                if !self.eat_word("and") {
+                    break;
+                }
+            }
+            self.punct(Tok::Dash)?;
+        }
+        let mut steps = vec![self.step()?];
+        while self.at(&Tok::Dash) {
+            self.bump();
+            steps.push(self.step()?);
+        }
+        Ok(Decl::Scenario(Box::new(ScenarioDecl {
+            name,
+            name_pos,
+            context,
+            checking,
+            given,
+            steps,
+            description,
+        })))
+    }
+
+    /// `on EVENT with V as the P and …, then it is STATE and CONDITION`.
+    fn step(&mut self) -> Result<StepDecl, Error> {
+        let mut args = Vec::new();
+        let (event, after) = if self.eat_word("after") {
+            let (ms, pos) = self.tuml_duration()?;
+            (time_passes(pos), Some(ms))
+        } else {
+            self.word("on")?;
+            let event = self.name("an event name")?;
+            if self.eat_word("with") {
+                loop {
+                    let value = self.factor()?;
+                    self.word("as")?;
+                    self.word("the")?;
+                    args.push((self.name("a parameter name")?, value));
+                    if !self.eat_word("and") {
+                        break;
+                    }
+                }
+            }
+            (event, None)
+        };
+        let (mut refused, mut state, mut holds) = (false, None, None);
+        if self.at(&Tok::Comma) {
+            self.bump();
+            self.word("then")?;
+            if self.eat_word("it") {
+                self.word("is")?;
+                refused = self.eat_word("refused");
+                if !refused {
+                    state = Some(self.upper("a state name")?);
+                    if self.eat_word("and") {
+                        holds = Some(self.condition()?);
+                    }
+                }
+            } else {
+                holds = Some(self.condition()?);
+            }
+        }
+        Ok(StepDecl {
+            event,
+            after,
+            args,
+            refused,
+            state,
+            holds,
+            description: self.description(),
+        })
     }
 
     /// Lowercase words up to `of` (not included): a name in a query's result.

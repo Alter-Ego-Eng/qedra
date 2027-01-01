@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-ownership-scenarios/before.tuml",
+  "change": "A scenario is owned as a requirement is: a change of one changes what the model promises (roadmap step 65h).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Ownership, version 1.\n\nReplace:\n  A Matter is one of:\n  > What a change is about, as a need names it. It is read from the changes\n  > `qed diff` finds; one change may be about several matters.\n    - AnyChange\n      > Every change, one of wording too: descriptions are read by people\n      > and by agents.\n    - AnyMeaning\n      > Every change but one of wording only.\n    - SafetyRule\n      > A rule is changed or removed, or something else that protected is:\n      > the condition of a transition, a range taken away, a value no longer\n      > secret or personal.\n    - RequirementChange\n      > A requirement: its words, what it refines, what meets it; and a\n      > scenario, which says what must happen.\n    - RightChange\n      > Who an actor is, or what an actor may do.\n    - PersonalData\n      > An attribute or a kind of text that is personal data or a secret,\n      > before the change or after it, and a right on what holds one.\n    - StoredData\n      > Stored values must be converted, or are lost.\n    - InterfaceChange\n      > Whoever calls the system sees another interface, or another model\n      > uses the element.\n    - WiderRange\n      > An attribute may hold values that it could not hold before.\n    - Behaviour\n      > What happens on an event, a state, or what an operation gives.\n    - Removal\n      > The element is no longer there.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

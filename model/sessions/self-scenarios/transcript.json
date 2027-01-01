@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-scenarios/before.tuml",
+  "change": "A model says scenarios: what happens to one object of a class, step by step, in the words of its state machine (roadmap step 65h).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Qed, version 1.\n\nAdd:\n  A Model has:\n    - scenarios: list of Scenario\n      > What happens to one object, step by step, checked against the state\n      > machine of its class (step 65h).\n\n  A StepValue has:\n  > The value a step gives to a parameter of its event: `1 as the errors`.\n    - name: text\n    - value: Expr\n      > A literal.\n\n  A ScenarioStep has:\n  > One event of a scenario and what holds after it: `on propose, then it is\n  > Checking and the round is equal to 1`.\n    - event: text\n    - args: list of StepValue\n      > One for each parameter of the event.\n    - after: optional integer\n      > `after 30 seconds`: the milliseconds that pass, where the step is no\n      > event; its event is then `time passes`, and qed lowers it with the\n      > timed transitions of the machine.\n    - refused: boolean\n      > `then it is refused`: no transition takes the event, and nothing\n      > changes. Of any other step, the event is accepted.\n    - states: list of references to State\n      > `then it is Checking`: the state the object is in after the step.\n      > More than one once a machine with states inside others is made flat:\n      > the object is in one of those inside the state said.\n    - holds: optional Expr\n      > A condition on the object after the step.\n    - description: optional text\n\n  A Scenario has:\n  > What happens to one object, step by step, in the words of its model: a\n  > test that is part of the model. The gate runs it, by the semantics of\n  > the state machine, and refuses a model on which it does not come true.\n    - id: identifier\n    - name: text\n    - class: reference to Class\n      > Its object is a new one of this class.\n    - checking: list of references to Requirement\n      > The requirements it checks.\n    - given: list of Assignment\n      > The values the object has before the first step, where they are not\n      > the initial ones; each a literal.\n    - steps: one or more ScenarioStep\n    - description: optional text\n\n  Rule \"the name of a scenario is an identifier\" for a Scenario:\n    the name starts with a lowercase letter and the name has only letters and digits.\n  > Like `itemCount`: no markup or other stray character reaches generated\n  > code (catalogue entry SC.Name).\n\n  Rule \"a value is set once before the first step\" for a Scenario:\n    the targets of the given are distinct.\n  > Two values of one attribute would leave it to chance (catalogue entry\n  > SC.Given).\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

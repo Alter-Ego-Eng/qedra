@@ -1,0 +1,1 @@
+A scenario is owned as a requirement is: a change of one changes what the model promises (roadmap step 65h).

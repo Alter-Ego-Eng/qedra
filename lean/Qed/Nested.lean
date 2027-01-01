@@ -416,7 +416,11 @@ def flatten (m : Model) : Model :=
     classes := m.classes.map flatClass
     requirements := m.requirements.map fun r =>
       { r with satisfiedBy := (((machines m).filter isNested).foldl
-          (fun ids sm => ids.flatMap (standsFor sm)) r.satisfiedBy.toList).toArray } }
+          (fun ids sm => ids.flatMap (standsFor sm)) r.satisfiedBy.toList).toArray }
+    scenarios := m.scenarios.map fun s =>
+      { s with steps := s.steps.map fun st =>
+        { st with states := (((machines m).filter isNested).foldl
+            (fun ids sm => ids.flatMap (standsFor sm)) st.states.toList).toArray } } }
 
 def anyNested (m : Model) : Bool := (machines m).any isNested
 

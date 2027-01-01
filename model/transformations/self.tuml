@@ -61,6 +61,7 @@ Make a Model from a Model:
   - declared: the declared of the model
   - queries: the queries of the model
   - requirements: the requirements of the model
+  - scenarios: the scenarios of the model
   - instances: the instances of the model
   - preferences: the preferences of the model
   - formats: the formats of the model

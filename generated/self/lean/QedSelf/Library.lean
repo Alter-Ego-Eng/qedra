@@ -483,6 +483,8 @@ inductive ElementKind where
   | Actor
   /-- What an actor may do. -/
   | Right
+  /-- A scenario: what happens to one object, step by step. -/
+  | Scenario
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ElementKind where
@@ -510,6 +512,7 @@ instance : ToJson ElementKind where
     | .Preference => .str "Preference"
     | .Actor => .str "Actor"
     | .Right => .str "Right"
+    | .Scenario => .str "Scenario"
 
 instance : FromJson ElementKind where
   fromJson?
@@ -536,11 +539,12 @@ instance : FromJson ElementKind where
     | .str "Preference" => .ok .Preference
     | .str "Actor" => .ok .Actor
     | .str "Right" => .ok .Right
+    | .str "Scenario" => .ok .Scenario
     | _ => .error "expected a ElementKind"
 
 /-- Every value, in the order of the model. -/
 def ElementKind.all : _root_.List ElementKind :=
-  [.WholeModel, .Enumeration, .TextKind, .Choice, .Class, .Attribute, .DerivedValue, .Rule, .StateMachine, .State, .StateAction, .Transition, .Association, .AssociationEnd, .Operation, .Query, .Requirement, .CodeElement, .Instance, .InstanceValue, .Preference, .Actor, .Right]
+  [.WholeModel, .Enumeration, .TextKind, .Choice, .Class, .Attribute, .DerivedValue, .Rule, .StateMachine, .State, .StateAction, .Transition, .Association, .AssociationEnd, .Operation, .Query, .Requirement, .CodeElement, .Instance, .InstanceValue, .Preference, .Actor, .Right, .Scenario]
 
 /-- The value's name in the model. -/
 def ElementKind.name : ElementKind → _root_.String
@@ -567,6 +571,7 @@ def ElementKind.name : ElementKind → _root_.String
   | .Preference => "Preference"
   | .Actor => "Actor"
   | .Right => "Right"
+  | .Scenario => "Scenario"
 
 /-- The value's description in the model (empty if it has none). -/
 def ElementKind.description : ElementKind → _root_.String
@@ -593,6 +598,7 @@ def ElementKind.description : ElementKind → _root_.String
   | .Preference => "A preference."
   | .Actor => "Who has rights."
   | .Right => "What an actor may do."
+  | .Scenario => "A scenario: what happens to one object, step by step."
 
 /-- What a change of a bound or a condition does to what it lets through. -/
 inductive Strictness where

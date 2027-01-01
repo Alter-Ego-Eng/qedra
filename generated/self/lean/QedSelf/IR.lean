@@ -827,6 +827,105 @@ instance : FromJson Right where
       caller := (← j.getWith (Json.toOption fromJson?) "caller"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
 
+/-- The value a step gives to a parameter of its event: `1 as the errors`. -/
+structure StepValue where
+  name : String
+  /-- A literal. -/
+  value : Expr
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson StepValue where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("value", toJson x.value)]
+
+instance : FromJson StepValue where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      value := (← j.getWith fromJson? "value") }
+
+/-- One event of a scenario and what holds after it: `on propose, then it is
+  Checking and the round is equal to 1`. -/
+structure ScenarioStep where
+  event : String
+  /-- One for each parameter of the event. -/
+  args : Array StepValue
+  /-- `after 30 seconds`: the milliseconds that pass, where the step is no
+    event; its event is then `time passes`, and qed lowers it with the
+    timed transitions of the machine. -/
+  after : Option Int
+  /-- `then it is refused`: no transition takes the event, and nothing
+    changes. Of any other step, the event is accepted. -/
+  refused : Bool
+  /-- `then it is Checking`: the state the object is in after the step.
+    More than one once a machine with states inside others is made flat:
+    the object is in one of those inside the state said. -/
+  states : Array Id
+  /-- A condition on the object after the step. -/
+  holds : Option Expr
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ScenarioStep where
+  toJson x := .obj #[
+    ("event", toJson x.event),
+    ("args", (Json.ofArray toJson) x.args),
+    ("after", (Json.ofOption toJson) x.after),
+    ("refused", toJson x.refused),
+    ("states", (Json.ofArray toJson) x.states),
+    ("holds", (Json.ofOption toJson) x.holds),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson ScenarioStep where
+  fromJson? j := do
+    return {
+      event := (← j.getWith fromJson? "event"),
+      args := (← j.getWith (Json.toArray fromJson?) "args"),
+      after := (← j.getWith (Json.toOption fromJson?) "after"),
+      refused := (← j.getWith fromJson? "refused"),
+      states := (← j.getWith (Json.toArray fromJson?) "states"),
+      holds := (← j.getWith (Json.toOption fromJson?) "holds"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
+/-- What happens to one object, step by step, in the words of its model: a
+  test that is part of the model. The gate runs it, by the semantics of
+  the state machine, and refuses a model on which it does not come true. -/
+structure Scenario where
+  id : Id
+  name : String
+  /-- Its object is a new one of this class. -/
+  «class» : Id
+  /-- The requirements it checks. -/
+  checking : Array Id
+  /-- The values the object has before the first step, where they are not
+    the initial ones; each a literal. -/
+  «given» : Array Assignment
+  steps : Array ScenarioStep
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Scenario where
+  toJson x := .obj #[
+    ("id", toJson x.id),
+    ("name", toJson x.name),
+    ("class", toJson x.«class»),
+    ("checking", (Json.ofArray toJson) x.checking),
+    ("given", (Json.ofArray toJson) x.«given»),
+    ("steps", (Json.ofArray toJson) x.steps),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson Scenario where
+  fromJson? j := do
+    return {
+      id := (← j.getWith fromJson? "id"),
+      name := (← j.getWith fromJson? "name"),
+      «class» := (← j.getWith fromJson? "class"),
+      checking := (← j.getWith (Json.toArray fromJson?) "checking"),
+      «given» := (← j.getWith (Json.toArray fromJson?) "given"),
+      steps := (← j.getWith (Json.toArray fromJson?) "steps"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
 /-- A whole model: one package of enumerations, classes and associations. -/
 structure Model where
   /-- Version of the IR format, not of the model. -/
@@ -875,6 +974,9 @@ structure Model where
   /-- The most characters of a text that says nothing itself (`A text has
     at most 200 characters unless it says otherwise.`). -/
   textMaximum : Option Int
+  /-- What happens to one object, step by step, checked against the state
+    machine of its class (step 65h). -/
+  scenarios : Array Scenario
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Model where
@@ -897,7 +999,8 @@ instance : ToJson Model where
     ("formats", (Json.ofArray toJson) x.formats),
     ("actors", (Json.ofArray toJson) x.actors),
     ("rights", (Json.ofArray toJson) x.rights),
-    ("textMaximum", (Json.ofOption toJson) x.textMaximum)]
+    ("textMaximum", (Json.ofOption toJson) x.textMaximum),
+    ("scenarios", (Json.ofArray toJson) x.scenarios)]
 
 instance : FromJson Model where
   fromJson? j := do
@@ -920,7 +1023,8 @@ instance : FromJson Model where
       formats := (← j.getWith (Json.toArray fromJson?) "formats"),
       actors := (← j.getWith (Json.toArray fromJson?) "actors"),
       rights := (← j.getWith (Json.toArray fromJson?) "rights"),
-      textMaximum := (← j.getWith (Json.toOption fromJson?) "textMaximum") }
+      textMaximum := (← j.getWith (Json.toOption fromJson?) "textMaximum"),
+      scenarios := (← j.getWith (Json.toArray fromJson?) "scenarios") }
 
 /-- A gate finding, phrased with model words. -/
 structure Diagnostic where
@@ -1152,6 +1256,26 @@ def Actor.theNameOfAnActorIsAnIdentifier (x : Actor) : Prop :=
 
 instance (x : Actor) : Decidable (Actor.theNameOfAnActorIsAnIdentifier x) := by
   unfold Actor.theNameOfAnActorIsAnIdentifier; infer_instance
+
+/-- Rule "the name of a scenario is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
+
+  Like `itemCount`: no markup or other stray character reaches generated
+  code (catalogue entry SC.Name). -/
+def Scenario.theNameOfAScenarioIsAnIdentifier (x : Scenario) : Prop :=
+  ((QedRules.lowercaseFirst x.name = true) ∧ (QedRules.lettersAndDigits x.name = true))
+
+instance (x : Scenario) : Decidable (Scenario.theNameOfAScenarioIsAnIdentifier x) := by
+  unfold Scenario.theNameOfAScenarioIsAnIdentifier; infer_instance
+
+/-- Rule "a value is set once before the first step": the targets of the given are distinct.
+
+  Two values of one attribute would leave it to chance (catalogue entry
+  SC.Given). -/
+def Scenario.aValueIsSetOnceBeforeTheFirstStep (x : Scenario) : Prop :=
+  ((x.«given».toList.map fun y => y.target)).Nodup
+
+instance (x : Scenario) : Decidable (Scenario.aValueIsSetOnceBeforeTheFirstStep x) := by
+  unfold Scenario.aValueIsSetOnceBeforeTheFirstStep; infer_instance
 
 /-! ## Queries -/
 

@@ -29,6 +29,7 @@ mod document;
 mod machines;
 
 mod requirements;
+mod scenarios;
 
 mod collected;
 mod queries;

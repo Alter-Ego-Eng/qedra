@@ -146,6 +146,9 @@ pub enum Decl {
     },
     Query(Box<QueryDecl>),
     Requirement(Box<RequirementDecl>),
+    /// `Scenario "NAME" for a CLASS:`, what is given, then its steps, one a
+    /// line (step 65h).
+    Scenario(Box<ScenarioDecl>),
     /// `The NAME of a CLASS is VALUE.`: a derived value.
     Derived {
         name: Name,
@@ -258,6 +261,34 @@ pub struct RequirementDecl {
     pub description: Option<String>,
 }
 
+/// `Scenario "NAME" for a CLASS[, checking "R" and …]:`, then `- given the
+/// ATTRIBUTE is equal to VALUE and …` and the steps.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScenarioDecl {
+    pub name: String,
+    pub name_pos: Pos,
+    pub context: Ident,
+    /// The requirements it checks.
+    pub checking: Vec<(String, Pos)>,
+    pub given: Vec<(Name, Expr)>,
+    pub steps: Vec<StepDecl>,
+    pub description: Option<String>,
+}
+
+/// `on EVENT with V as the P and …, then it is STATE and CONDITION`, or
+/// `after 30 seconds, then it is refused`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StepDecl {
+    pub event: Name,
+    pub after: Option<i64>,
+    /// Each parameter and its value.
+    pub args: Vec<(Name, Expr)>,
+    pub refused: bool,
+    pub state: Option<Ident>,
+    pub holds: Option<Expr>,
+    pub description: Option<String>,
+}
+
 /// A model element that meets a requirement, as a requirement names it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TraceItem {
@@ -361,6 +392,8 @@ pub enum Op {
     RemoveQuery(Name),
     /// `Remove requirement "never overdose".`
     RemoveRequirement(String, Pos),
+    /// `Remove scenario "a second patch is accepted".`
+    RemoveScenario(String, Pos),
     /// `Remove from an Order:` / `Remove from a Currency:` followed by items.
     RemoveFromType { ty: Ident, items: Vec<TypeItem> },
     /// `Remove from Courtyard:` followed by the values of an instance.

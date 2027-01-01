@@ -42,6 +42,7 @@ pub const CLASSES: &[&str] = &[
     "TUML_MACHINE_ITEM",
     "TUML_SLOT",
     "TUML_TYPE_ITEM",
+    "TUML_SCENARIO",
 ];
 
 /// The number of each class, as a compiled parser names it.
@@ -60,6 +61,7 @@ pub(crate) mod class {
     pub const TUML_MACHINE_ITEM: usize = 11;
     pub const TUML_SLOT: usize = 12;
     pub const TUML_TYPE_ITEM: usize = 13;
+    pub const TUML_SCENARIO: usize = 14;
 }
 use class::*;
 
@@ -78,6 +80,7 @@ struct Parts {
     idents: Vec<Ident>,
     names: Vec<Name>,
     requirement: Option<(String, Pos)>,
+    scenario: Option<(String, Pos)>,
     machine: Option<(Ident, Ident)>,
     instance: Option<Ident>,
     ty: Option<Ident>,
@@ -186,6 +189,10 @@ impl Made for OperationParts {
             OperationKind::Removal => match self.what.as_deref() {
                 Some("operation") => Op::RemoveOperation(parts.names.pop().expect("a name read")),
                 Some("query") => Op::RemoveQuery(parts.names.pop().expect("a name read")),
+                Some("scenario") => {
+                    let (name, pos) = parts.scenario.take().expect("a scenario read");
+                    Op::RemoveScenario(name, pos)
+                }
                 Some(_) => {
                     let (name, pos) = parts.requirement.take().expect("a requirement read");
                     Op::RemoveRequirement(name, pos)
@@ -436,6 +443,9 @@ impl<'t> Reader<'t> {
             TUML_REQUIREMENT => {
                 let pos = p.pos();
                 parts.requirement = Some((p.requirement_name()?, pos));
+            }
+            TUML_SCENARIO => {
+                parts.scenario = Some(p.tuml_quoted_words("the scenario name in quotes")?);
             }
             TUML_DECLARATION => {
                 // Most operations have one declaration: room for one

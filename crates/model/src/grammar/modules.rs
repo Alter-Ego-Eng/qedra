@@ -22,7 +22,7 @@ mod target;
 /// [`crate::tuml::fix::TOLERATED`]) and `? time units ?` (the units of a
 /// duration, [`crate::tuml::names::UNITS`]). The modules that depend on a
 /// model's names (a patch's) or on the target metamodel stay in Rust.
-const FILES: [(&str, &str); 11] = [
+const FILES: [(&str, &str); 12] = [
     (
         "model",
         include_str!("../../../../model/grammar/qed/model.ebnf"),
@@ -46,6 +46,10 @@ const FILES: [(&str, &str); 11] = [
     (
         "machines",
         include_str!("../../../../model/grammar/qed/machines.ebnf"),
+    ),
+    (
+        "scenarios",
+        include_str!("../../../../model/grammar/qed/scenarios.ebnf"),
     ),
     (
         "associations",
@@ -157,6 +161,7 @@ pub fn modules(start: Start, vocabulary: Option<&Model>) -> Vec<Module> {
             "types",
             "instances",
             "machines",
+            "scenarios",
             "associations",
             "conditions",
             "values",

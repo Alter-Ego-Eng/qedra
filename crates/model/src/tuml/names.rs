@@ -130,6 +130,13 @@ impl Way {
     }
 }
 
+/// The identifier of a scenario from its name as written: `a second patch`
+/// is `scenario.aSecondPatch`.
+pub fn scenario_id(name: &str) -> String {
+    let words: Vec<String> = name.split(' ').map(str::to_string).collect();
+    format!("scenario.{}", camel(&words))
+}
+
 /// The identifier of a transition: `Pump.Control[Idle->Running on start]`,
 /// `Pump.Control[Alarmed->Idle after 30 seconds]` for a timed one,
 /// `Pump.Control[Running->Idle when finished]` for one of a finished state,

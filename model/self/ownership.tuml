@@ -18,7 +18,8 @@ A Matter is one of:
     > the condition of a transition, a range taken away, a value no longer
     > secret or personal.
   - RequirementChange
-    > A requirement: its words, what it refines, what meets it.
+    > A requirement: its words, what it refines, what meets it; and a
+    > scenario, which says what must happen.
   - RightChange
     > Who an actor is, or what an actor may do.
   - PersonalData

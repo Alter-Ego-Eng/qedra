@@ -422,6 +422,23 @@ const MALFORMED: &[&str] = &[
     "Model M, version 1.\nQuery all pumps:\n  each Pump\n",
     "Model M, version 1.\nRequirement safe:\n  - Pump\n",
     "Model M, version 1.\nPreference \"x\" a Room:\n  true.\n",
+    // Scenarios (step 65h).
+    "Model M, version 1.\nScenario a for a Pump:\n  - on start\n",
+    "Model M, version 1.\nScenario \"A b\" for a Pump:\n  - on start\n",
+    "Model M, version 1.\nScenario \"a b\" a Pump:\n  - on start\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump\n  - on start\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump, checking:\n  - on start\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - given the x is 3\n  - on start\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - given the x is equal to 3\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - start\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - on start with 3\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - on start with 3 as x\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - on start then it is On\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - on start, then it On\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - on start, then it is on\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - on start, then it is On and\n",
+    "Model M, version 1.\nScenario \"a b\" for a Pump:\n  - after 3, then it is On\n",
     // Several errors, each in its declaration.
     "Model M, version 1.\nA Pump has:\n  - rate integer\nA Valve has:\n  - Flow: integer\nThe double of a Pump is.\nA Tank has:\n  - level: integer\n",
 ];

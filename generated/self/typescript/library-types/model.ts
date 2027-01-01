@@ -236,6 +236,8 @@ export const ElementKind = choice("ElementKind", {
   Actor: "Actor",
   /** What an actor may do. */
   Right: "Right",
+  /** A scenario: what happens to one object, step by step. */
+  Scenario: "Scenario",
 });
 
 /** What a change of a bound or a condition does to what it lets through. */

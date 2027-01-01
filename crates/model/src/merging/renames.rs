@@ -276,7 +276,10 @@ fn reworded(text: &str, r: &Rename) -> Option<String> {
         _ if from.starts_with(char::is_uppercase) => (from.to_string(), to.to_string()),
         _ => (words(from), words(to)),
     };
-    let quoted = matches!(r.class.as_str(), "Invariant" | "Preference" | "Requirement");
+    let quoted = matches!(
+        r.class.as_str(),
+        "Invariant" | "Preference" | "Requirement" | "Scenario"
+    );
     let list: Vec<&str> = from.split(' ').collect();
     let mut lines: Vec<String> = text.split('\n').map(str::to_string).collect();
     for i in (0..tokens.len()).rev() {

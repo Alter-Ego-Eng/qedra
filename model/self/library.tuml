@@ -163,6 +163,8 @@ An ElementKind is one of:
     > Who has rights.
   - Right
     > What an actor may do.
+  - Scenario
+    > A scenario: what happens to one object, step by step.
 
 A Strictness is one of:
 > What a change of a bound or a condition does to what it lets through.

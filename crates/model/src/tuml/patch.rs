@@ -17,6 +17,7 @@ mod machines;
 mod other_names;
 mod preferences;
 mod roles;
+mod scenarios;
 
 pub(super) use kinds::{belongs_to, kind, position, top_name, written_as};
 use kinds::{code_decl_for, same_code};
@@ -108,6 +109,7 @@ pub fn apply_all(mut doc: Document, patch: &Patch) -> (Document, Vec<Error>) {
                 }
                 None => note(Err(no_requirement(&doc, name, *pos))),
             },
+            Op::RemoveScenario(name, pos) => note(scenarios::remove(&mut doc, name, *pos)),
             Op::RemoveFromType { ty, items } => {
                 for item in items {
                     note(remove_from_type(&mut doc, ty, item));
@@ -558,6 +560,7 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
             }
             doc.decls.push(d.clone());
         }
+        Decl::Scenario(s) => scenarios::add(doc, s)?,
         Decl::Requirement(r) => match find_requirement(doc, &r.name) {
             // `Add:` on an existing requirement adds what it refines and
             // the elements that meet it.
@@ -662,10 +665,13 @@ fn replace(doc: &mut Document, d: &Decl) -> Result<(), Error> {
     match d {
         Decl::Preference(_) => return preferences::replace(doc, d),
         Decl::Actor(_) | Decl::Right(_) => return roles::replace(doc, d),
+        Decl::Scenario(s) => return scenarios::replace(doc, s),
         _ => {}
     }
     let (found, pos, what) = match d {
-        Decl::Preference(_) | Decl::Actor(_) | Decl::Right(_) => unreachable!("replaced above"),
+        Decl::Preference(_) | Decl::Actor(_) | Decl::Right(_) | Decl::Scenario(_) => {
+            unreachable!("replaced above")
+        }
         Decl::Instance(i) => (
             instances::find(doc, &i.name.text),
             i.name.pos,

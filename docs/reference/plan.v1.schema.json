@@ -646,6 +646,11 @@
           "const": "Right",
           "description": "What an actor may do.",
           "type": "string"
+        },
+        {
+          "const": "Scenario",
+          "description": "A scenario: what happens to one object, step by step.",
+          "type": "string"
         }
       ]
     },

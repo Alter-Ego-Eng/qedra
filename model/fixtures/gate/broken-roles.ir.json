@@ -567,6 +567,7 @@
       "query": "query.projectsNamed"
     }
   ],
+  "scenarios": [],
   "textMaximum": null,
   "uses": [],
   "version": 1

@@ -298,6 +298,17 @@ A nurse, a surveyor and a controls engineer do not speak of classes and attribut
   are generated for the pack's sentences as for the core.
 - **75d. Other human languages.** The same model read and printed in Italian, German or French, with the IR
   unchanged: a lexicon per language, checked for one spelling per meaning.
+  Each language is connected to the structure of the sentences (`model/self/sentences.tuml`), never to the
+  English text: English is one way of writing that structure, and becomes the first language, not the one the
+  others pass through.
+  - First, what is English in the shared layer (articles, plurals, the words of a name) moves into the
+    lexicon of English; a lexicon of Italian also holds gender and agreement.
+  - For each language, printing a model and reading it back gives the identical IR.
+  - A check lists the sentences a language cannot say yet; they are shown in English and marked, never left
+    out.
+  - Diagnostics are said in the language of the text, at the sentence that was written.
+  - Names have a label per language, and generated code keeps one identifier. Descriptions stay in the
+    language they were written in.
 
 **Done when:** two packs written by people of the domain, and one model read in two human languages with
 identical IR.

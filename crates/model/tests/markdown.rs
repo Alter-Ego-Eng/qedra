@@ -162,7 +162,7 @@ fn stray_and_unknown_markers_are_errors() {
     // A heading's text is model text: a free title would be lost by `qed fmt`.
     assert_eq!(
         error("## Customers\n"),
-        "line 3, column 4: expected a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\" or \"The\"), found \"Customers\""
+        "line 3, column 4: expected a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\", \"Scenario\" or \"The\"), found \"Customers\""
     );
     assert_eq!(
         error("####### Customers\n"),

@@ -84,6 +84,7 @@ pub(crate) fn what(d: &Decl) -> String {
         Decl::Rule { name, context, .. } => format!("the {kind} \"{name}\" of {}", context.text),
         Decl::Preference(p) => format!("the {kind} \"{}\" of {}", p.name, p.context.text),
         Decl::Requirement(r) => format!("the {kind} \"{}\"", r.name),
+        Decl::Scenario(s) => format!("the {kind} \"{}\"", s.name),
         Decl::StateMachine { name, context, .. } => {
             format!("the {kind} {} of {}", name.text, context.text)
         }
@@ -131,6 +132,9 @@ fn named(doc: &Document, op: &Op) -> Vec<(usize, Pos)> {
             &|d| matches!(d, Decl::Requirement(r) if r.name == *name),
             *pos,
         ),
+        Op::RemoveScenario(name, pos) => {
+            all(&|d| matches!(d, Decl::Scenario(s) if s.name == *name), *pos)
+        }
         Op::RemoveFromType { ty, items } => items
             .iter()
             .flat_map(|item| {

@@ -693,6 +693,13 @@
           },
           "type": "array"
         },
+        "scenarios": {
+          "description": "What happens to one object, step by step, checked against the state\nmachine of its class (step 65h).",
+          "items": {
+            "$ref": "#/$defs/Scenario"
+          },
+          "type": "array"
+        },
         "textMaximum": {
           "description": "The most characters of a text that says nothing itself (`A text has\nat most 200 characters unless it says otherwise.`).",
           "format": "int64",
@@ -731,7 +738,8 @@
         "preferences",
         "formats",
         "actors",
-        "rights"
+        "rights",
+        "scenarios"
       ],
       "title": "Model",
       "type": "object"
@@ -1064,6 +1072,134 @@
         "id",
         "actor",
         "actions"
+      ],
+      "type": "object"
+    },
+    "Scenario": {
+      "additionalProperties": false,
+      "description": "What happens to one object, step by step, in the words of its model: a\ntest that is part of the model. The gate runs it, by the semantics of\nthe state machine, and refuses a model on which it does not come true.",
+      "properties": {
+        "checking": {
+          "description": "The requirements it checks.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "class": {
+          "description": "Its object is a new one of this class.",
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "given": {
+          "description": "The values the object has before the first step, where they are not\nthe initial ones; each a literal.",
+          "items": {
+            "$ref": "machines.v1.schema.json#/$defs/Assignment"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/ScenarioStep"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "class",
+        "checking",
+        "given",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "ScenarioStep": {
+      "additionalProperties": false,
+      "description": "One event of a scenario and what holds after it: `on propose, then it is\nChecking and the round is equal to 1`.",
+      "properties": {
+        "after": {
+          "description": "`after 30 seconds`: the milliseconds that pass, where the step is no\nevent; its event is then `time passes`, and qed lowers it with the\ntimed transitions of the machine.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "args": {
+          "description": "One for each parameter of the event.",
+          "items": {
+            "$ref": "#/$defs/StepValue"
+          },
+          "type": "array"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "event": {
+          "type": "string"
+        },
+        "holds": {
+          "anyOf": [
+            {
+              "$ref": "expressions.v1.schema.json#/$defs/Expr"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A condition on the object after the step."
+        },
+        "refused": {
+          "description": "`then it is refused`: no transition takes the event, and nothing\nchanges. Of any other step, the event is accepted.",
+          "type": "boolean"
+        },
+        "states": {
+          "description": "`then it is Checking`: the state the object is in after the step.\nMore than one once a machine with states inside others is made flat:\nthe object is in one of those inside the state said.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "event",
+        "args",
+        "refused",
+        "states"
+      ],
+      "type": "object"
+    },
+    "StepValue": {
+      "additionalProperties": false,
+      "description": "The value a step gives to a parameter of its event: `1 as the errors`.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "expressions.v1.schema.json#/$defs/Expr",
+          "description": "A literal."
+        }
+      },
+      "required": [
+        "name",
+        "value"
       ],
       "type": "object"
     }

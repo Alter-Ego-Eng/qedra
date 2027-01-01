@@ -205,6 +205,7 @@ impl Names {
                 "removable_operation",
                 "removable_query",
                 "removable_requirement",
+                "removable_scenario",
             ]),
             ("RemovalOfItems", "target") => self.all(&["removal"]),
             ("Move", "names") | ("Refusal", "elements") => self.all(&["removable"]),

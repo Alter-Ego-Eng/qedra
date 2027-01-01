@@ -310,6 +310,13 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `SM.Sequence` | transition or state | what an event does in turn (leaving states, the transition, entering states) reads only values it knows: no action reads or changes an attribute that an earlier action of the same event set to the result of an operation outside the model or one that may refuse, or reads a list that an earlier action changed | sound |
 | `SM.Entered` | state | entering the states a new object starts in only gives its attributes values known beforehand: an object is made with them | sound |
 | `SM.Passed` (warning) | transition | the transition can be taken from some state an object may be in between two events: every state it leaves is not left at once by a transition `when finished` without a condition, nor takes its event by a transition of a state further inside without one | true finding |
+| `SC.Name` | scenario | the name is an identifier, and no two scenarios share it | exact |
+| `SC.Class` | scenario | the class is one a scenario can run: it has a state machine and no superclass, each of its attributes is a whole number, a truth value, a value of an enumeration or a list of these with a most, and its transitions call only operations whose cases the model says | sound |
+| `SC.Checking` | scenario | every requirement the scenario checks is a requirement of the model | exact |
+| `SC.Given` | scenario | what is given sets attributes of the class, each once, to values of their type and range; every attribute then has a value, and the rules of the class hold of the object | sound |
+| `SC.Step` | scenario | the event is one of the state machine, and each of its parameters has one value, of its type and range | sound |
+| `SC.Expect` | scenario | the state is one of the state machine, and what must hold is a condition on the attributes of the class; a refused step says neither, since nothing changes | sound |
+| `SC.Holds` | scenario | the scenario comes true: run by the semantics of the state machine, each step is accepted, or refused where the scenario says so, and what it says holds after it | sound |
 <!-- end qed rules -->
 
 Typing rules for expressions (`HasType` in `lean/Qed/Gate/Expressions.lean`):

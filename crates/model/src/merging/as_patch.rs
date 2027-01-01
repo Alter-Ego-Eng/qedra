@@ -112,6 +112,7 @@ fn removals(now: &Cut, after: &BTreeMap<String, String>) -> Result<Vec<Operation
             Decl::Rule { context, .. }
             | Decl::Derived { context, .. }
             | Decl::StateMachine { context, .. } => Some(context.text.as_str()),
+            Decl::Scenario(s) => Some(s.context.text.as_str()),
             Decl::Query(q) => q
                 .selects
                 .as_ref()
@@ -132,6 +133,7 @@ fn removals(now: &Cut, after: &BTreeMap<String, String>) -> Result<Vec<Operation
             Decl::Operation { name, .. } => whole(Some("operation"), name.words.join(" ")),
             Decl::Query(q) => whole(Some("query"), q.name.words.join(" ")),
             Decl::Requirement(r) => whole(Some("requirement"), format!("\"{}\"", r.name)),
+            Decl::Scenario(s) => whole(Some("scenario"), format!("\"{}\"", s.name)),
             Decl::Rule { name, .. } => of(c, format!("Rule \"{name}\"")),
             Decl::Derived { name, .. } => of(c, format!("the {}", name.words.join(" "))),
             Decl::StateMachine { name, .. } => of(c, format!("State machine {}", name.text)),

@@ -551,7 +551,10 @@ fn matters(pair: &Pair, m: &Made) -> BTreeSet<&'static str> {
             out.insert(m.name());
         }
     };
-    put(kind(&[K::Requirement]), Matter::RequirementChange);
+    put(
+        kind(&[K::Requirement, K::Scenario]),
+        Matter::RequirementChange,
+    );
     put(kind(&[K::Right, K::Actor]), Matter::RightChange);
     put(c.alteration == Alteration::Removed, Matter::Removal);
     put(personal(pair, m), Matter::PersonalData);

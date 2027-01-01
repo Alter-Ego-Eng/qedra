@@ -91,6 +91,7 @@ pub(crate) fn key(d: &Decl) -> String {
         Decl::Operation { name, .. } => format!("operation {}", words(name)),
         Decl::Query(q) => format!("query {}", words(&q.name)),
         Decl::Requirement(r) => format!("requirement \"{}\"", r.name),
+        Decl::Scenario(s) => format!("scenario \"{}\"", s.name),
         Decl::Instance(i) => format!("instance {}", i.name.text),
         Decl::Preference(p) => format!("preference {} \"{}\"", p.context.text, p.name),
         Decl::Actor(a) => format!("actor {}", a.name.text),

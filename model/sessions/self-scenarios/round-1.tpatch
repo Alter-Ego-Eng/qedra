@@ -1,0 +1,60 @@
+Patch for Qed, version 1.
+
+Add:
+  A Model has:
+    - scenarios: list of Scenario
+      > What happens to one object, step by step, checked against the state
+      > machine of its class (step 65h).
+
+  A StepValue has:
+  > The value a step gives to a parameter of its event: `1 as the errors`.
+    - name: text
+    - value: Expr
+      > A literal.
+
+  A ScenarioStep has:
+  > One event of a scenario and what holds after it: `on propose, then it is
+  > Checking and the round is equal to 1`.
+    - event: text
+    - args: list of StepValue
+      > One for each parameter of the event.
+    - after: optional integer
+      > `after 30 seconds`: the milliseconds that pass, where the step is no
+      > event; its event is then `time passes`, and qed lowers it with the
+      > timed transitions of the machine.
+    - refused: boolean
+      > `then it is refused`: no transition takes the event, and nothing
+      > changes. Of any other step, the event is accepted.
+    - states: list of references to State
+      > `then it is Checking`: the state the object is in after the step.
+      > More than one once a machine with states inside others is made flat:
+      > the object is in one of those inside the state said.
+    - holds: optional Expr
+      > A condition on the object after the step.
+    - description: optional text
+
+  A Scenario has:
+  > What happens to one object, step by step, in the words of its model: a
+  > test that is part of the model. The gate runs it, by the semantics of
+  > the state machine, and refuses a model on which it does not come true.
+    - id: identifier
+    - name: text
+    - class: reference to Class
+      > Its object is a new one of this class.
+    - checking: list of references to Requirement
+      > The requirements it checks.
+    - given: list of Assignment
+      > The values the object has before the first step, where they are not
+      > the initial ones; each a literal.
+    - steps: one or more ScenarioStep
+    - description: optional text
+
+  Rule "the name of a scenario is an identifier" for a Scenario:
+    the name starts with a lowercase letter and the name has only letters and digits.
+  > Like `itemCount`: no markup or other stray character reaches generated
+  > code (catalogue entry SC.Name).
+
+  Rule "a value is set once before the first step" for a Scenario:
+    the targets of the given are distinct.
+  > Two values of one attribute would leave it to chance (catalogue entry
+  > SC.Given).

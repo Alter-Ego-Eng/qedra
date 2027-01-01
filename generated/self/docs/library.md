@@ -702,6 +702,7 @@ What kind of element of a model a change is about.
 - `Preference`: A preference.
 - `Actor`: Who has rights.
 - `Right`: What an actor may do.
+- `Scenario`: A scenario: what happens to one object, step by step.
 
 ### `Strictness`
 

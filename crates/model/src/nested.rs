@@ -73,6 +73,10 @@ pub fn flatten(model: &Model) -> Model {
                 let ids = r.satisfied_by.iter();
                 r.satisfied_by = ids.flat_map(|id| nest.stands_for(&flat, id)).collect();
             }
+            for s in m.scenarios.iter_mut().flat_map(|s| &mut s.steps) {
+                let ids = s.states.iter();
+                s.states = ids.flat_map(|id| nest.stands_for(&flat, id)).collect();
+            }
             c.statemachine = Some(flat);
         }
     }

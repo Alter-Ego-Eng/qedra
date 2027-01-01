@@ -130,6 +130,7 @@ pub(crate) fn kind(k: ElementKind) -> Of {
         ElementKind::Operation => Of::Operation,
         ElementKind::Query => Of::Query,
         ElementKind::Requirement => Of::Requirement,
+        ElementKind::Scenario => Of::Scenario,
         ElementKind::Code => Of::CodeElement,
         ElementKind::Instance => Of::Instance,
         ElementKind::Slot => Of::InstanceValue,

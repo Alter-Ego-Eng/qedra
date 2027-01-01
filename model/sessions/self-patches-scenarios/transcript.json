@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-patches-scenarios/before.tuml",
+  "change": "A patch can remove a scenario: say so where a removal is described (roadmap step 65h).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Patches, version 1.\n\nReplace:\n  A Removal is a kind of Operation and has:\n  > `Remove Customer.`, `Remove operation parse level.`, `Remove\n  > requirement \"never overdose\".`, `Remove scenario \"no more rounds\".`\n    - what: optional text\n      > `operation`, `query`, `requirement` or `scenario`; none for a\n      > class, an enumeration or an association.\n    - name: text\n      > As written: `Customer`, `parse level`, `\"never overdose\"`.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

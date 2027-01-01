@@ -250,6 +250,19 @@ pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
             r("requirement_rest"),
         ]));
     }
+    let mut scenarios: Vec<G> = Vec::new();
+    for s in &m.scenarios {
+        let name = lit(&format!("\"{}\"", crate::tuml::names::words(&s.name)));
+        scenarios.push(name.clone());
+        heads.push(seq(vec![
+            lit("Scenario"),
+            name,
+            lit("for"),
+            r("small_article"),
+            lit(crate::tuml::names::last_segment(&s.class)),
+            r("scenario_rest"),
+        ]));
+    }
     if !m.instances.is_empty() {
         heads.push(r("instance"));
     }
@@ -266,6 +279,9 @@ pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
     }
     if !requirements.is_empty() {
         rules.push(("removable_requirement", alt(requirements)));
+    }
+    if !scenarios.is_empty() {
+        rules.push(("removable_scenario", alt(scenarios)));
     }
     rules
 }

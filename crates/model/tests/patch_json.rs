@@ -242,7 +242,7 @@ fn with_a_vocabulary_the_schema_has_the_names_of_the_model() {
     let free: serde_json::Value = serde_json::from_str(&json_schema(None)).unwrap();
     assert!(
         free.to_string()
-            .contains(r#"{"enum":["operation","query","requirement"],"type":"string"}"#)
+            .contains(r#"{"enum":["operation","query","requirement","scenario"],"type":"string"}"#)
     );
 }
 

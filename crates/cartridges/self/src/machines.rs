@@ -173,6 +173,94 @@ impl<'m> Meta<'m> {
         Ok(s)
     }
 
+    /// The scenarios of the model as Rust tests of the methods made from its
+    /// machines (step 65h). What they expect is what the model says, which the
+    /// gate found true of the model: the tests check the code.
+    pub(super) fn rust_scenarios(&self) -> Result<String, CartridgeError> {
+        if self.model.scenarios.is_empty() {
+            return Ok(String::new());
+        }
+        let words = qed_model::tuml::names::words;
+        let mut s = String::from(
+            "\n/// The scenarios of the model, each a test of the code above.\n#[cfg(test)]\n#[rustfmt::skip]\nmod scenarios {\n    use super::*;\n",
+        );
+        for sc in &self.model.scenarios {
+            let machines = self.machines();
+            let Some((c, sm)) = machines.into_iter().find(|(c, _)| c.id == sc.class) else {
+                return Err(unsupported(&sc.id, "a scenario of a class without states"));
+            };
+            let field = rust_ident(&snake(&state_attr(sm)));
+            s.push_str(&format!("\n    /// Scenario \"{}\".\n", words(&sc.name)));
+            for line in sc.description.iter().flat_map(|d| d.lines()) {
+                s.push_str(format!("    /// {line}").trim_end());
+                s.push('\n');
+            }
+            for r in &sc.checking {
+                let name = r.strip_prefix("requirement.").unwrap_or(r);
+                s.push_str(&format!("    ///\n    /// Checks \"{name}\".\n"));
+            }
+            s.push_str(&format!(
+                "    #[test]\n    fn {}() {{\n",
+                rust_ident(&snake(&sc.name))
+            ));
+            let start = format!("{}::initial()", c.name);
+            if sc.given.is_empty() {
+                s.push_str(&format!("        let mut it = {start};\n"));
+            } else {
+                let mut given = String::new();
+                for g in &sc.given {
+                    let a = self.member_attr(&g.target, &sc.id)?;
+                    let v = bare(self.rust_term(c, &g.value, &sc.id)?);
+                    given.push_str(&format!(
+                        "            {}: {v},\n",
+                        rust_ident(&snake(&a.name))
+                    ));
+                }
+                s.push_str(&format!(
+                    "        let mut it = {} {{\n{given}            ..{start}\n        }};\n",
+                    c.name
+                ));
+            }
+            for (i, st) in sc.steps.iter().enumerate() {
+                let n = i + 1;
+                let event = words(&st.event);
+                if st.after.is_some() {
+                    return Err(unsupported(&sc.id, "time that passes in a process"));
+                }
+                let args: Vec<String> = (st.args.iter())
+                    .map(|a| self.rust_term(c, &a.value, &sc.id).map(bare))
+                    .collect::<Result<_, _>>()?;
+                let call = format!("it.{}({})", rust_ident(&snake(&st.event)), args.join(", "));
+                if st.refused {
+                    s.push_str(&format!(
+                        "        let before = it.clone();\n        assert!(!{call}, \"step {n}, {event}: refused\");\n        assert_eq!(it, before, \"step {n}, {event}: nothing changes\");\n"
+                    ));
+                    continue;
+                }
+                s.push_str(&format!(
+                    "        assert!({call}, \"step {n}, {event}: accepted\");\n"
+                ));
+                if let Some(state) = st.states.first() {
+                    s.push_str(&format!(
+                        "        assert_eq!(it.{field}, {}::{}, \"step {n}, {event}\");\n",
+                        sm.name,
+                        Self::state_name(sm, state)
+                    ));
+                }
+                if let Some(e) = &st.holds {
+                    // The condition reads the object of the test.
+                    let holds = bare(self.rust_term(c, e, &sc.id)?).replace("self.", "it.");
+                    s.push_str(&format!(
+                        "        assert!({holds}, \"step {n}, {event}: {{it:?}}\");\n"
+                    ));
+                }
+            }
+            s.push_str("    }\n");
+        }
+        s.push_str("}\n");
+        Ok(s)
+    }
+
     /// Each machine as Lean: the object as it starts, and a function per
     /// event giving the object after its first transition whose state and
     /// condition hold, or none.

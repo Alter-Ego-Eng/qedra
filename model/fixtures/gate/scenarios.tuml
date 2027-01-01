@@ -1,0 +1,44 @@
+Model Lamps, version 1.
+> Scenarios of every form (step 65h): what is given, values passed, time that
+> passes, states inside another, a list, and steps that are refused.
+
+A Colour is one of: Red, Green.
+
+A Lamp has:
+  - level: integer from 0 to 9, initially 0
+  - limit: integer from negative 2 to 9
+  - colour: Colour, initially Red
+  - locked: boolean, initially false
+  - seen: list of at most 2 integer from 0 to 9
+
+Rule "within the limit" for a Lamp:
+  the level is at most 9.
+
+State machine Life for a Lamp:
+  - states: Off (initial), On, Broken (final)
+  - inside On: Dim (initial), Bright
+  - on press with tint (Colour), Off becomes On if the locked is equal to false and the number of the seen is less than 2, then set the colour to the tint and add the level to the seen
+  - on raise with step (integer from 1 to 5), Dim becomes Bright if the level is at most 4, then set the level to the level plus the step
+  - after 30 seconds, Bright becomes Dim
+  - on press with tint (Colour), On becomes Off
+  - on drop, On becomes Broken
+
+Requirement "R-1 light" for a Lamp:
+> It gives light when it is pressed.
+  - on press, Off becomes On
+
+Scenario "a locked lamp stays off" for a Lamp, checking "R-1 light":
+> Nothing happens to it.
+  - given the locked is equal to true and the limit is equal to negative 1
+  - on press with Green as the tint, then it is refused
+    > It is locked.
+  - on drop, then it is refused
+
+Scenario "it dims after a while" for a Lamp:
+  - given the limit is equal to 3
+  - on press with Green as the tint, then it is On and the colour is equal to Green
+  - on raise with 2 as the step, then it is Bright and the level is equal to 2
+  - after 10 seconds, then it is Bright
+  - after 30 seconds, then it is Dim
+  - on press with Red as the tint, then the level is equal to 2
+  - on press with Red as the tint, then the number of the seen is equal to 2

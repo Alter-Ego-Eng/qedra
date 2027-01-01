@@ -38,6 +38,9 @@ pub const DECLARED: &[&str] = &[
     "Actor",
     "Holder",
     "Right",
+    "StepValue",
+    "ScenarioStep",
+    "Scenario",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -184,6 +187,9 @@ pub struct Model {
     /// The most characters of a text that says nothing itself (`A text has
     /// at most 200 characters unless it says otherwise.`).
     pub text_maximum: Option<i64>,
+    /// What happens to one object, step by step, checked against the state
+    /// machine of its class (step 65h).
+    pub scenarios: Vec<Scenario>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -586,6 +592,58 @@ pub struct Right {
     pub description: Option<String>,
 }
 
+/// The value a step gives to a parameter of its event: `1 as the errors`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StepValue {
+    pub name: String,
+    /// A literal.
+    pub value: Expr,
+}
+
+/// One event of a scenario and what holds after it: `on propose, then it is
+/// Checking and the round is equal to 1`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScenarioStep {
+    pub event: String,
+    /// One for each parameter of the event.
+    pub args: Vec<StepValue>,
+    /// `after 30 seconds`: the milliseconds that pass, where the step is no
+    /// event; its event is then `time passes`, and qed lowers it with the
+    /// timed transitions of the machine.
+    pub after: Option<i64>,
+    /// `then it is refused`: no transition takes the event, and nothing
+    /// changes. Of any other step, the event is accepted.
+    pub refused: bool,
+    /// `then it is Checking`: the state the object is in after the step.
+    /// More than one once a machine with states inside others is made flat:
+    /// the object is in one of those inside the state said.
+    pub states: Vec<Id>,
+    /// A condition on the object after the step.
+    pub holds: Option<Expr>,
+    pub description: Option<String>,
+}
+
+/// What happens to one object, step by step, in the words of its model: a
+/// test that is part of the model. The gate runs it, by the semantics of
+/// the state machine, and refuses a model on which it does not come true.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Scenario {
+    pub id: Id,
+    pub name: String,
+    /// Its object is a new one of this class.
+    pub class: Id,
+    /// The requirements it checks.
+    pub checking: Vec<Id>,
+    /// The values the object has before the first step, where they are not
+    /// the initial ones; each a literal.
+    pub given: Vec<Assignment>,
+    pub steps: Vec<ScenarioStep>,
+    pub description: Option<String>,
+}
+
 /// Operation "resolves".
 ///
 /// Whether a type names a built-in type, an enumeration or a class of the
@@ -738,6 +796,22 @@ impl Actor {
     /// Rule "the name of an actor is an identifier": the name starts with a capital letter and the name has only letters and digits.
     pub fn the_name_of_an_actor_is_an_identifier(&self) -> bool {
         crate::rule_terms::capital_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
+    }
+}
+
+#[rustfmt::skip]
+impl Scenario {
+    /// Rule "the name of a scenario is an identifier": the name starts with a lowercase letter and the name has only letters and digits.
+    pub fn the_name_of_a_scenario_is_an_identifier(&self) -> bool {
+        crate::rule_terms::lowercase_first(&self.name) && crate::rule_terms::letters_and_digits(&self.name)
+    }
+}
+
+#[rustfmt::skip]
+impl Scenario {
+    /// Rule "a value is set once before the first step": the targets of the given are distinct.
+    pub fn a_value_is_set_once_before_the_first_step(&self) -> bool {
+        crate::rule_terms::distinct(self.given.iter().map(|y| &y.target))
     }
 }
 

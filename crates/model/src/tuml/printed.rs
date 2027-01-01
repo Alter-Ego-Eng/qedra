@@ -355,6 +355,10 @@ pub fn elements(model: &Model) -> Result<Vec<Element>, PrintError> {
         let t = whole(part(&r.id, w.requirement_declaration(b, &bare), p)?);
         push(&r.id, &r.id, ElementKind::Requirement, t, &r.description);
     }
+    for (s, b) in model.scenarios.iter().zip(&bare.scenarios) {
+        let t = whole(part(&s.id, w.scenario_declaration(b), p)?);
+        push(&s.id, &s.id, ElementKind::Scenario, t, &s.description);
+    }
     // A preference for a class of a model this one uses.
     for (x, b) in model.preferences.iter().zip(&bare.preferences) {
         if !model.classes.iter().any(|c| c.id == x.class) {

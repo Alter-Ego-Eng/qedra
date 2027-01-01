@@ -108,7 +108,8 @@ def parts (m : Model) : List (List ModelRule × List Diagnostic) :=
    ([PName, PCondition, PWeight, PSource, PConflict, PFix], PreferenceGate.check m),
    ([SFormat, SIdentifier, RTextBounds, RFormat, RKind, RListMinimum], FormatGate.check m),
    ([SContainment], Containment.check m), ([SOwners, IOwner], Owners.check m),
-   ([SCreator, SActor, SHolder, SRight], Actors.check m), ([SSensitive, RSecret], Sensitive.check m)]
+   ([SCreator, SActor, SHolder, SRight], Actors.check m), ([SSensitive, RSecret], Sensitive.check m),
+   ([SCName, SCClass, SCChecking, SCGiven, SCStep, SCExpect, SCHolds], Scenarios.check m)]
 
 /-- A diagnostic of a rule comes from a part that reports the rule. -/
 theorem part_of {m : Model} {d : Diagnostic} {r : ModelRule} (hd : d ∈ gate m)
@@ -123,8 +124,8 @@ theorem part_of {m : Model} {d : Diagnostic} {r : ModelRule} (hd : d ∈ gate m)
   have put : ∀ {rs : List ModelRule} {ds : List Diagnostic}, (rs, ds) ∈ parts m → Rules rs ds →
       d ∈ ds → ∃ p ∈ parts m, d ∈ p.2 ∧ r ∈ p.1 :=
     fun hp h hd => ⟨_, hp, hd, rule_in h hd⟩
-  rcases hd with (((((((((((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
-    | h) | h) | h) | h) | h) | h) | h
+  rcases hd with ((((((((((((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
+    | h) | h) | h) | h) | h) | h) | h) | h
   · exact put (by simp [parts]) (told_rules (names_tells m)) h
   · exact put (by simp [parts]) (told_rules (structure_tells m)) h
   · exact put (by simp [parts]) (told_rules (machines_tells m)) h
@@ -146,6 +147,7 @@ theorem part_of {m : Model} {d : Diagnostic} {r : ModelRule} (hd : d ∈ gate m)
   · exact put (by simp [parts]) (told_rules (owners_tells m)) h
   · exact put (by simp [parts]) (told_rules (actors_tells m)) h
   · exact put (by simp [parts]) (told_rules (sensitive_tells m)) h
+  · exact put (by simp [parts]) (told_rules (scenarios_tells m)) h
 
 theorem in_gate {m : Model} {d : Diagnostic} (h : d ∈ errors m) : d ∈ gate m :=
   (List.mem_filter.mp h).1
@@ -404,6 +406,58 @@ theorem exact_RQOrder : Complete errors RQOrder fun m =>
     ∀ x ∈ Requirements.refinements m, x.2.2 ∈ x.1.map (·.id) := by
   intro m d hd hr
   says requirements_says (from_part hd hr (by homes) : d ∈ Requirements.check m), hr
+
+/-- What a report of one of the scenarios' exact rules says. -/
+theorem scenarios_say {m : Model} {d : Diagnostic} (hd : d ∈ Scenarios.check m) :
+    (d.rule = Rule.code SCName → ¬ ∀ s ∈ m.scenarios.toList, Scenarios.NameOk m s)
+    ∧ (d.rule = Rule.code SCChecking → ¬ ∀ s ∈ m.scenarios.toList, Scenarios.CheckingOk m s) := by
+  obtain ⟨s, hs, h⟩ : ∃ s ∈ m.scenarios.toList, Scenarios.nameCheck m s = some d
+      ∨ Scenarios.checkingCheck m s = some d
+      ∨ ∃ r ∈ [SCClass, SCGiven, SCStep, SCExpect, SCHolds], d.rule = Rule.code r := by
+    simp only [Scenarios.check, List.mem_append, or_assoc] at hd
+    rcases hd with hd | hd | hd | hd | hd | hd | hd <;>
+      obtain ⟨s, hs, h⟩ := List.mem_filterMap.mp hd
+    · exact ⟨s, hs, .inl h⟩
+    · unfold Scenarios.classCheck at h
+      split at h
+      · cases h
+      · simp only [Option.some.injEq] at h; subst h; exact ⟨s, hs, .inr (.inr ⟨_, by simp, rfl⟩)⟩
+    · exact ⟨s, hs, .inr (.inl h)⟩
+    · unfold Scenarios.givenCheck at h
+      split at h
+      · cases h
+      · simp only [Option.some.injEq] at h; subst h; exact ⟨s, hs, .inr (.inr ⟨_, by simp, rfl⟩)⟩
+    · unfold Scenarios.stepCheck at h
+      split at h
+      · cases h
+      · simp only [Option.some.injEq] at h; subst h; exact ⟨s, hs, .inr (.inr ⟨_, by simp, rfl⟩)⟩
+    · unfold Scenarios.expectCheck at h
+      split at h
+      · cases h
+      · simp only [Option.some.injEq] at h; subst h; exact ⟨s, hs, .inr (.inr ⟨_, by simp, rfl⟩)⟩
+    · unfold Scenarios.holdsCheck at h
+      rw [← require_some h]; exact ⟨s, hs, .inr (.inr ⟨_, by simp, rfl⟩)⟩
+  rcases h with h | h | ⟨r, hr, h⟩
+  · unfold Scenarios.nameCheck at h
+    have he : d.rule = Rule.code SCName := by rw [← require_some h]; rfl
+    exact ⟨fun _ hp => require_not h (hp s hs),
+      fun hc => absurd (code_inj (he.symm.trans hc)) (by decide)⟩
+  · unfold Scenarios.checkingCheck at h
+    have he : d.rule = Rule.code SCChecking := by rw [← require_some h]; rfl
+    exact ⟨fun hc => absurd (code_inj (he.symm.trans hc)) (by decide),
+      fun _ hp => require_not h (hp s hs)⟩
+  · refine ⟨fun hc => ?_, fun hc => ?_⟩ <;>
+      (have he := code_inj (h.symm.trans hc); subst he; exact absurd hr (by decide))
+
+theorem exact_SCName : Complete errors SCName fun m =>
+    ∀ s ∈ m.scenarios.toList, Scenarios.NameOk m s := by
+  intro m d hd hr
+  exact (scenarios_say (from_part hd hr (by homes) : d ∈ Scenarios.check m)).1 hr
+
+theorem exact_SCChecking : Complete errors SCChecking fun m =>
+    ∀ s ∈ m.scenarios.toList, Scenarios.CheckingOk m s := by
+  intro m d hd hr
+  exact (scenarios_say (from_part hd hr (by homes) : d ∈ Scenarios.check m)).2 hr
 
 theorem names_says {m : Model} {d : Diagnostic} (hd : d ∈ Names.check m) :
     (d.rule = Rule.code SIdentifier ∧ ¬ ∀ n ∈ Names.named m, Names.ValidName n)

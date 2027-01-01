@@ -638,6 +638,44 @@ A ModelRule is one of:
     > between two events: every state it leaves is not left at once by a
     > transition `when finished` without a condition, nor takes its event by
     > a transition of a state further inside without one
+  - SCName
+    > Element: scenario.
+    > Proof: exact.
+    > the name is an identifier, and no two scenarios share it
+  - SCClass
+    > Element: scenario.
+    > Proof: sound.
+    > the class is one a scenario can run: it has a state machine and no
+    > superclass, each of its attributes is a whole number, a truth value,
+    > a value of an enumeration or a list of these with a most, and its
+    > transitions call only operations whose cases the model says
+  - SCChecking
+    > Element: scenario.
+    > Proof: exact.
+    > every requirement the scenario checks is a requirement of the model
+  - SCGiven
+    > Element: scenario.
+    > Proof: sound.
+    > what is given sets attributes of the class, each once, to values of
+    > their type and range; every attribute then has a value, and the
+    > rules of the class hold of the object
+  - SCStep
+    > Element: scenario.
+    > Proof: sound.
+    > the event is one of the state machine, and each of its parameters has
+    > one value, of its type and range
+  - SCExpect
+    > Element: scenario.
+    > Proof: sound.
+    > the state is one of the state machine, and what must hold is a
+    > condition on the attributes of the class; a refused step says neither,
+    > since nothing changes
+  - SCHolds
+    > Element: scenario.
+    > Proof: sound.
+    > the scenario comes true: run by the semantics of the state machine,
+    > each step is accepted, or refused where the scenario says so, and what
+    > it says holds after it
 
 A PlatformRule is one of:
 > The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the

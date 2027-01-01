@@ -226,6 +226,8 @@ class ElementKind(str, enum.Enum):
     """Who has rights."""
     Right = "Right"
     """What an actor may do."""
+    Scenario = "Scenario"
+    """A scenario: what happens to one object, step by step."""
 
     __str__ = str.__str__
 

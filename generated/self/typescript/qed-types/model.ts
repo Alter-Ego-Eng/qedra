@@ -132,6 +132,11 @@ export type RightId = Branded<string, "RightId">;
 
 export const RightId: Named<RightId, string> = named("RightId", text);
 
+/** The identifier of a Scenario. */
+export type ScenarioId = Branded<string, "ScenarioId">;
+
+export const ScenarioId: Named<ScenarioId, string> = named("ScenarioId", text);
+
 /** The identifier of a TextFormat. */
 export type TextFormatId = Branded<string, "TextFormatId">;
 
@@ -440,6 +445,11 @@ export interface Model {
    * 200 characters unless it says otherwise.`).
    */
   readonly textMaximum: bigint | null;
+  /**
+   * What happens to one object, step by step, checked against the state machine
+   * of its class (step 65h).
+   */
+  readonly scenarios: readonly Scenario[];
 }
 
 export const Model: Maker<
@@ -460,6 +470,7 @@ export const Model: Maker<
   | "actors"
   | "rights"
   | "textMaximum"
+  | "scenarios"
 > = record("Model", () => ({
   irVersion: bigInteger,
   name: text,
@@ -480,6 +491,7 @@ export const Model: Maker<
   actors: list(Actor),
   rights: list(Right),
   textMaximum: optional(bigInteger),
+  scenarios: list(Scenario),
 }));
 
 /** An Enum. */
@@ -1188,6 +1200,93 @@ export const Right: Maker<
   caller: optional(text),
   description: optional(text),
 }));
+
+/** The value a step gives to a parameter of its event: `1 as the errors`. */
+export interface StepValue {
+  readonly name: string;
+  /** A literal. */
+  readonly value: Expr;
+}
+
+export const StepValue: Maker<StepValue> = record("StepValue", () => ({
+  name: text,
+  value: Expr,
+}));
+
+/**
+ * One event of a scenario and what holds after it: `on propose, then it is
+ * Checking and the round is equal to 1`.
+ */
+export interface ScenarioStep {
+  readonly event: string;
+  /** One for each parameter of the event. */
+  readonly args: readonly StepValue[];
+  /**
+   * `after 30 seconds`: the milliseconds that pass, where the step is no event;
+   * its event is then `time passes`, and qed lowers it with the timed
+   * transitions of the machine.
+   */
+  readonly after: bigint | null;
+  /**
+   * `then it is refused`: no transition takes the event, and nothing changes.
+   * Of any other step, the event is accepted.
+   */
+  readonly refused: boolean;
+  /**
+   * `then it is Checking`: the state the object is in after the step. More than
+   * one once a machine with states inside others is made flat: the object is in
+   * one of those inside the state said.
+   */
+  readonly states: readonly StateId[];
+  /** A condition on the object after the step. */
+  readonly holds: Expr | null;
+  readonly description: string | null;
+}
+
+export const ScenarioStep: Maker<
+  ScenarioStep,
+  "args" | "after" | "states" | "holds" | "description"
+> = record("ScenarioStep", () => ({
+  event: text,
+  args: list(StepValue),
+  after: optional(bigInteger),
+  refused: truth,
+  states: list(StateId),
+  holds: optional(Expr),
+  description: optional(text),
+}));
+
+/**
+ * What happens to one object, step by step, in the words of its model: a test
+ * that is part of the model. The gate runs it, by the semantics of the state
+ * machine, and refuses a model on which it does not come true.
+ */
+export interface Scenario {
+  readonly id: ScenarioId;
+  readonly name: string;
+  /** Its object is a new one of this class. */
+  readonly class: ClassId;
+  /** The requirements it checks. */
+  readonly checking: readonly RequirementId[];
+  /**
+   * The values the object has before the first step, where they are not the
+   * initial ones; each a literal.
+   */
+  readonly given: readonly Assignment[];
+  readonly steps: readonly ScenarioStep[];
+  readonly description: string | null;
+}
+
+export const Scenario: Maker<Scenario, "checking" | "given" | "description"> =
+  record("Scenario", () => ({
+    id: ScenarioId,
+    name: text,
+    class: ClassId,
+    checking: list(RequirementId),
+    given: list(Assignment),
+    steps: limited(list(ScenarioStep), shortest(1)),
+    description: optional(text),
+  }));
 
 /** A Multiplicity. */
 export interface Multiplicity {

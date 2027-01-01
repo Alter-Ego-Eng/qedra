@@ -1,0 +1,6 @@
+Patch for Library, version 1.
+
+Add:
+  An ElementKind is one of:
+    - Scenario
+      > A scenario: what happens to one object, step by step.

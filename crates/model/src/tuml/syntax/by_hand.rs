@@ -204,6 +204,11 @@ impl Parser<'_> {
             self.punct(Tok::Period)?;
             return Ok(Op::RemoveRequirement(name, pos));
         }
+        if self.eat_word("scenario") {
+            let (name, pos) = self.scenario_name()?;
+            self.punct(Tok::Period)?;
+            return Ok(Op::RemoveScenario(name, pos));
+        }
         if !self.eat_word("from") {
             let name = self.upper("the name of a class, enumeration or association")?;
             self.punct(Tok::Period)?;
