@@ -10,11 +10,20 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { RecordOf, Schema } from "../model/values.ts";
 import type { SettingsForm } from "./declare.ts";
-import { type Asked, Form, type Refused } from "./form.tsx";
+import { type Asked, Form, type Refused, type Ticked, ticks } from "./form.tsx";
 import { Facts, Waiting } from "./lists.tsx";
 import type { Outcome } from "./service.ts";
-import { usePage, useSheet } from "./state.ts";
-import { has, inControl, recordOf, shape, textOf, valueOf } from "./values.ts";
+import { namesOf } from "./names.ts";
+import { elementsOf, usePage, useSheet } from "./state.ts";
+import {
+  has,
+  inControl,
+  listOf,
+  recordOf,
+  shape,
+  textOf,
+  valueOf,
+} from "./values.ts";
 
 /** The class of an object a value holds. */
 function classIn(type: Schema<unknown> | null, name: string): RecordOf {
@@ -34,8 +43,9 @@ export function SettingsFormPart({
 }: {
   readonly part: SettingsForm;
 }): ReactNode {
-  const { client, speech, shown, happen, announce } = usePage();
-  const { document, id, mayChange, resettled } = useSheet();
+  const page = usePage();
+  const { client, speech, shown, happen, announce } = page;
+  const { document, id, version, mayChange, resettled } = useSheet();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [round, setRound] = useState(0);
 
@@ -71,9 +81,44 @@ export function SettingsFormPart({
   const kept = valueOf(answer, part.holds);
   // The labels are those of what is sent, for whoever only reads too.
   const record = classIn(part.saves.takes, part.given);
+  /** The elements that may be ticked for a value, with their names. */
+  const among = new Map<string, readonly Ticked[]>(
+    part.picks.map(({ value, elements: list, telling, fits }) => {
+      const names = namesOf(list, version, document, page);
+      const keep = new Set(listOf(kept, value).map(String));
+      const here = elementsOf(list, version)
+        .filter((one) => {
+          const may = telling === null || fits.includes(textOf(one, telling));
+          return may || keep.has(textOf(one, list.key));
+        })
+        .map((one) => textOf(one, list.key));
+      // One that is kept and not in this version can be seen, and left out.
+      const gone = [...keep].filter((key) => !here.includes(key));
+      return [
+        value,
+        [
+          ...here.map((key) => ({ key, name: names.get(key) ?? key })),
+          ...gone.map((key) => ({ key, name: speech.say("notHere", key) })),
+        ],
+      ];
+    }),
+  );
   if (!mayChange) {
+    const called = Object.fromEntries(
+      [...among].map(([value, all]) => [
+        value,
+        listOf(kept, value).map(
+          (key) => all.find((one) => one.key === key)?.name ?? String(key),
+        ),
+      ]),
+    );
     return part.values.some((name) => has(kept, name)) ? (
-      <Facts object={kept} record={record} names={part.values} explained />
+      <Facts
+        object={{ ...(kept as object), ...called }}
+        record={record}
+        names={part.values}
+        explained
+      />
     ) : (
       <p className="quiet">{speech.say("none")}</p>
     );
@@ -82,12 +127,18 @@ export function SettingsFormPart({
     record
       .fields()
       .filter((one) => one.name === name)
-      .map((field) => ({ field, element: `${record.name}.${field.name}` })),
+      .map((field) => {
+        const of = among.get(name);
+        const element = `${record.name}.${field.name}`;
+        return of ? { field, element, among: of } : { field, element };
+      }),
   );
   const held = Object.fromEntries(
-    asks.map(({ field, element }) => [
+    asks.map(({ field, element, among: of }) => [
       field.name,
-      inControl(valueOf(kept, field.name), shown.measures[element]),
+      of
+        ? ticks(listOf(kept, field.name).map(String), of)
+        : inControl(valueOf(kept, field.name), shown.measures[element]),
     ]),
   );
   const keys = new Map(record.fields().map((one) => [one.name, one.key]));
@@ -98,7 +149,7 @@ export function SettingsFormPart({
   ): Promise<Refused> {
     if (changed.length === 0) return speech.say("unchanged");
     const given = Object.fromEntries([
-      // Lists are not given here, and are not sent; the model wants them.
+      // A list that is not changed is not sent; the model wants it.
       ...record
         .fields()
         .filter((one) => shape(one.of).many)

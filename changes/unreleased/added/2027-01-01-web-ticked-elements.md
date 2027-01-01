@@ -1,0 +1,1 @@
+- **Web applications:** a `SettingsForm` has a box to tick for each element where a value is a list of them, such as the rooms that are heated (`SettingsPick`), with those that may be ticked told by one of their values ([guide](docs/guide/web-applications.md#values-kept-for-all-versions)).

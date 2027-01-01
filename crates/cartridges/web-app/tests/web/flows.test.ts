@@ -733,6 +733,66 @@ test("what is kept for all versions is given one by one", async ({
   });
 });
 
+test("the rooms a value is for are ticked", async ({ page, house, url }) => {
+  house.assumed = { warm_rooms: ["r2", "r9"] };
+  await open(page, house, url);
+  const form = part(page, "What the heating is reckoned with");
+  const rooms = form.getByRole("group", { name: "Warm rooms" });
+  const box = (name: string) => rooms.getByRole("checkbox", { name });
+  const keep = form.getByRole("button", { name: "Keep" });
+  const last = (): object =>
+    JSON.parse(
+      house.asked
+        .filter(
+          (one) => one.method === "POST" && one.path.endsWith("/assumptions"),
+        )
+        .at(-1)?.body ?? "{}",
+    ) as object;
+  // One that is kept and not in this version can be seen, and left out.
+  await expect(rooms.getByRole("checkbox")).toHaveCount(5);
+  await expect(box("Living room")).toBeChecked();
+  await expect(box("r9, which is not in this version")).toBeChecked();
+  await expect(rooms).toContainText("Those kept warm at night too.");
+
+  // What is ticked and put back is no change.
+  await box("Kitchen").check();
+  await box("Kitchen").uncheck();
+  await keep.click();
+  await expect(form).toContainText("Nothing is different from what is kept.");
+
+  await box("Kitchen").check();
+  await keep.click();
+  await expect(rooms).toContainText("Tick from 0 to 2.");
+  await expect(rooms).toBeFocused();
+  await fine(page, "settings-ticked");
+  await box("r9, which is not in this version").uncheck();
+  await keep.click();
+  await expect(page.getByText("Kept: warm_rooms.")).toBeAttached();
+  expect(last()).toEqual({
+    base: "s0",
+    assumptions: { warm_rooms: ["r1", "r2"] },
+  });
+  await expect(rooms.getByRole("checkbox")).toHaveCount(4);
+
+  // With none, the value is taken back.
+  await box("Kitchen").uncheck();
+  await box("Living room").uncheck();
+  await keep.click();
+  await expect.poll(last).toEqual({
+    base: "s1",
+    assumptions: { warm_rooms: null },
+  });
+
+  // Who may only look reads the names.
+  house.assumed = { warm_rooms: ["r1", "r9"] };
+  await page.context().clearCookies();
+  await page.goto("about:blank");
+  await open(page, house, url, "vera");
+  await expect(form.locator("dd").first()).toHaveText(
+    "Kitchen, r9, which is not in this version",
+  );
+});
+
 test("who may only look reads what is kept", async ({ page, house, url }) => {
   await open(page, house, url, "vera");
   const form = part(page, "What the heating is reckoned with");

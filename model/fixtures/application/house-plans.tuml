@@ -176,6 +176,8 @@ An Assumptions has:
     > The place whose weather is used.
   - cooled: optional boolean
     > Whether the rooms are cooled in summer.
+  - warm rooms: list of at most 2 text of at most 40 characters
+    > Those kept warm at night too.
   - remarks: list of at most 5 text of at most 80 characters
 
 A KeptAssumptions has:

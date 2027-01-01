@@ -517,18 +517,24 @@ export interface Assumptions extends CheckedObject<"Assumptions"> {
   readonly weather: string | null;
   /** Whether the rooms are cooled in summer. */
   readonly cooled: boolean | null;
+  /** Those kept warm at night too. */
+  readonly warmRooms: readonly string[];
   readonly remarks: readonly string[];
 }
 
 export const Assumptions: Maker<
   Assumptions,
-  "inside" | "weather" | "cooled" | "remarks"
+  "inside" | "weather" | "cooled" | "warmRooms" | "remarks"
 > = record("Assumptions", () => ({
   inside: optional(
     limited(decimal, atLeast(new Decimal("5")), atMost(new Decimal("30"))),
   ),
   weather: optional(limited(text, longest(64))),
   cooled: optional(truth),
+  warmRooms: keyed(
+    "warm_rooms",
+    limited(list(limited(text, longest(40))), longest(2)),
+  ),
   remarks: limited(list(limited(text, longest(80))), longest(5)),
 }));
 

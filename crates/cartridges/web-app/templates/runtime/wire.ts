@@ -169,7 +169,9 @@ export function partly(
     [key]: Object.fromEntries(
       changed.map((name) => {
         const { key: of } = called(part, name);
-        return [of, held[of] ?? null];
+        const value = held[of] ?? null;
+        // A list with nothing in it is taken back, as it is read when absent.
+        return [of, Array.isArray(value) && value.length === 0 ? null : value];
       }),
     ),
   };

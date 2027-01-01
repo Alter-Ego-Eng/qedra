@@ -17,12 +17,103 @@ import type { Data, Field, Limit } from "../model/values.ts";
 import type { Measure } from "./declare.ts";
 import type { Outcome } from "./service.ts";
 import { usePage } from "./state.ts";
-import { type Shape, bounds, read, shape, start } from "./values.ts";
+import { type Shape, bounds, read, shape, sizes, start } from "./values.ts";
 
 /** A value somebody writes: its field, and its element in the model. */
 export interface Asked {
   readonly field: Field;
   readonly element: string;
+  /** For a list of elements: those somebody may tick. */
+  readonly among?: readonly Ticked[];
+}
+
+export interface Ticked {
+  readonly key: string;
+  readonly name: string;
+}
+
+/** The keys that are ticked, in the text of their control. */
+const ticked = (text: string): readonly string[] =>
+  text === "" ? [] : (JSON.parse(text) as string[]);
+
+/** That text, the same for the same keys in any order; none, as nothing
+ * written. */
+export function ticks(
+  keys: readonly string[],
+  among: readonly Ticked[],
+): string {
+  const at = new Map(among.map((one, n) => [one.key, n]));
+  const place = (key: string): number => at.get(key) ?? among.length;
+  const all = [...new Set(keys)].sort(
+    (a, b) => place(a) - place(b) || (a < b ? -1 : 1),
+  );
+  return all.length === 0 ? "" : JSON.stringify(all);
+}
+
+/** A box for each element; one that is kept and not there any more stays,
+ * and can be left out. */
+function Ticks({
+  asked,
+  among,
+  text,
+  problem,
+  change,
+}: {
+  readonly asked: Asked;
+  readonly among: readonly Ticked[];
+  readonly text: string;
+  readonly problem: string | null;
+  readonly change: (text: string) => void;
+}): ReactNode {
+  const { speech } = usePage();
+  const id = useId();
+  const keys = ticked(text);
+  const gone = keys
+    .filter((key) => !among.some((one) => one.key === key))
+    .map((key) => ({ key, name: speech.say("notHere", key) }));
+  const help = speech.of(`${asked.element}.help`);
+  return (
+    <fieldset
+      className="field ticks"
+      name={asked.field.name}
+      tabIndex={-1}
+      aria-describedby={
+        `${help === null ? "" : `${id}-help `}${problem === null ? "" : `${id}-wrong`}`.trim() ||
+        undefined
+      }
+    >
+      <legend>{speech.named(asked.element)}</legend>
+      <ul>
+        {[...among, ...gone].map((one) => (
+          <li key={one.key}>
+            <label>
+              <input
+                type="checkbox"
+                checked={keys.includes(one.key)}
+                onChange={(e) => {
+                  const rest = keys.filter((key) => key !== one.key);
+                  change(
+                    ticks(e.target.checked ? [...rest, one.key] : rest, among),
+                  );
+                }}
+              />{" "}
+              {one.name}
+            </label>
+          </li>
+        ))}
+      </ul>
+      {help === null ? null : (
+        <p className="help" id={`${id}-help`}>
+          {help}
+        </p>
+      )}
+      {problem === null ? null : (
+        <p className="wrong" id={`${id}-wrong`}>
+          {problem}
+        </p>
+      )}
+    </fieldset>
+  );
 }
 
 /** What is written in controls, by the names of their values. */
@@ -252,7 +343,16 @@ export function Form({
     const values: { [name: string]: unknown } = {};
     const found: { [name: string]: string } = {};
     for (const each of asks) {
-      const { field, element } = each;
+      const { field, element, among } = each;
+      if (among) {
+        const keys = ticked(now(each));
+        const { fewest, most } = sizes(shape(field.of));
+        // With none the value is taken back, whatever its least number.
+        if (keys.length > 0 && (keys.length < fewest || keys.length > most)) {
+          found[field.name] = speech.say("tickSome", fewest, most);
+        } else values[field.name] = keys;
+        continue;
+      }
       const one = read(
         shape(field.of),
         now(each),
@@ -306,24 +406,26 @@ export function Form({
       }}
     >
       {children}
-      {asks.map((asked) => (
-        <Control
-          key={asked.field.name}
-          asked={asked}
-          text={now(asked)}
-          problem={problems[asked.field.name] ?? null}
-          change={(text) => {
-            // What is put back as it was is not written: it follows what is
-            // kept, whoever changes that.
-            const { name } = asked.field;
-            setWritten((all) => {
-              const rest = Object.entries(all).filter(([one]) => one !== name);
-              if (text !== first(asked)) rest.push([name, text]);
-              return Object.fromEntries(rest);
-            });
-          }}
-        />
-      ))}
+      {asks.map((asked) => {
+        const text = now(asked);
+        const problem = problems[asked.field.name] ?? null;
+        const change = (next: string): void => {
+          // What is put back as it was is not written: it follows what is
+          // kept, whoever changes that.
+          const { name } = asked.field;
+          setWritten((all) => {
+            const rest = Object.entries(all).filter(([one]) => one !== name);
+            if (next !== first(asked)) rest.push([name, next]);
+            return Object.fromEntries(rest);
+          });
+        };
+        const props = { asked, text, problem, change };
+        return asked.among ? (
+          <Ticks key={asked.field.name} {...props} among={asked.among} />
+        ) : (
+          <Control key={asked.field.name} {...props} />
+        );
+      })}
       {whole === null ? null : <Wrong why={whole} line={line} />}
       <p className="actions">
         <button type="submit" aria-disabled={busy}>

@@ -395,7 +395,12 @@ export class House {
     const given = JSON.parse(text) as { assumptions: object };
     const { base } = fromData(AssumptionsRequest, { plan, ...given });
     if (base !== `s${this.settled}`) throw new Outdated();
-    const next = { ...this.assumed, ...given.assumptions };
+    const next: { [name: string]: unknown } = {
+      ...this.assumed,
+      ...given.assumptions,
+    };
+    // A list that is taken back has nothing in it.
+    next["warm_rooms"] ??= [];
     if (fromData(Assumptions, next).weather === "Atlantis") {
       throw new Refused("No weather is known there.", "weather");
     }

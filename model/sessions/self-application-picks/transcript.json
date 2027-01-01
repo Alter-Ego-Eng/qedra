@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-application-picks/before.tuml",
+  "change": "Let a form of kept values hold a list of elements of the document, which somebody ticks: the rooms that are heated, say.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Application, version 1.\n\nAdd:\n  A SettingsPick has:\n  > A value of a form of kept values that names elements of the document: a\n  > box to tick for each. With none ticked, the value is taken back.\n    - id: optional identifier\n    - value: text\n      > One of the `values` of the form: a list of texts, each the key of an\n      > element.\n    - elements: reference to ElementList\n    - telling: optional text\n      > The value of an element that tells whether it may be ticked; none: any\n      > may.\n    - fits: list of text\n      > What that value is for those that may.\n\n  A SettingsForm has:\n    - picks: list of SettingsPick\n      > Which of the `values` are lists of elements.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

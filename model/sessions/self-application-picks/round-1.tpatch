@@ -1,0 +1,20 @@
+Patch for Application, version 1.
+
+Add:
+  A SettingsPick has:
+  > A value of a form of kept values that names elements of the document: a
+  > box to tick for each. With none ticked, the value is taken back.
+    - id: optional identifier
+    - value: text
+      > One of the `values` of the form: a list of texts, each the key of an
+      > element.
+    - elements: reference to ElementList
+    - telling: optional text
+      > The value of an element that tells whether it may be ticked; none: any
+      > may.
+    - fits: list of text
+      > What that value is for those that may.
+
+  A SettingsForm has:
+    - picks: list of SettingsPick
+      > Which of the `values` are lists of elements.

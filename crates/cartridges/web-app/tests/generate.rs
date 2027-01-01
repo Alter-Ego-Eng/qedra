@@ -224,6 +224,31 @@ fn what_an_application_gets_wrong_is_refused() {
             "write both, with `elements`, or neither",
         ),
         (
+            "  - telling: \"use\"\n  - fits: \"Living\", \"Kitchen\", \"Bedroom\" and",
+            "  - telling: \"height\"\n  - fits: \"Living\", \"Kitchen\", \"Bedroom\" and",
+            "`height`, which is no value of an element",
+        ),
+        (
+            "  - elements: Rooms\n  - telling: \"use\"\n  - fits: \"Living\", \"Kitchen\", \"Bedroom\" and",
+            "  - elements: Rooms\n  - fits: \"Living\", \"Kitchen\", \"Bedroom\" and",
+            "those that may be ticked: write both, or neither",
+        ),
+        (
+            "  - button: \"Keep\"\n  - picks: WarmRooms",
+            "  - button: \"Keep\"",
+            "a list of elements needs a `SettingsPick`",
+        ),
+        (
+            "value: \"warm rooms\"",
+            "value: \"weather\"",
+            "no control writes `warm rooms` yet",
+        ),
+        (
+            "\"inside\", \"weather\", \"cooled\" and \"warm rooms\"",
+            "\"inside\", \"weather\" and \"cooled\"",
+            "`warm rooms` of its picks is none of its `values`",
+        ),
+        (
             "\"left out\" and \"terms\"",
             "\"left out\" and \"price\"",
             "`price`, which is no value of a version",
@@ -366,7 +391,7 @@ fn what_an_application_gets_wrong_is_refused() {
             "`said`, which is no value of what saving answers",
         ),
         (
-            "values: \"inside\", \"weather\" and \"cooled\"",
+            "values: \"inside\", \"weather\", \"cooled\" and \"warm rooms\"",
             "values: \"inside\" and \"outside\"",
             "`outside`, which is no value of the object `given`",
         ),

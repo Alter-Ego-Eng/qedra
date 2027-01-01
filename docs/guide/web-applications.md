@@ -341,6 +341,18 @@ The SettingsForm ReckonedWith has:
 - When somebody else was first, the service refuses with the document's `outdated status`. The page then shows what
   is kept now, keeps what was written over it, and says so.
 - After a change, every `AnswerView` of the screen is asked again: its answer rests on these values.
+- **A list of elements** is ticked: a value that is a list of texts, each the key of an element, has a `SettingsPick`
+  that says of which `ElementList`, and with `telling` and `fits` which of them may be ticked. An element that is
+  kept and not in the version shown is there by its key, and can be left out. With none ticked, `null` is sent.
+
+  ```text
+  The SettingsPick WarmRooms has:
+    - value: "warm rooms"
+    - elements: Rooms
+    - telling: "use"
+    - fits: "Living", "Kitchen", "Bedroom" and "Bath"
+  ```
+
 - Whoever may not change the document reads the values. An optional true or false is a choice of three: yes, no,
   or not said.
 

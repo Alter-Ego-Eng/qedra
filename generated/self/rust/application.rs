@@ -30,6 +30,7 @@ pub const DECLARED: &[&str] = &[
     "AnswerTable",
     "AnswerColumn",
     "AnswerColour",
+    "SettingsPick",
 ];
 
 /// An application in a browser over the operations of a service. There is
@@ -426,6 +427,7 @@ pub enum ViewComponent {
         told: String,
         values: Vec<String>,
         button: String,
+        picks: Vec<SettingsPick>,
     },
 }
 
@@ -545,6 +547,23 @@ pub struct AnswerColour {
     /// A value beside it, or else of the row, that is true or false. Where it
     /// is false, the element has no value.
     pub condition: Option<String>,
+}
+
+/// A value of a form of kept values that names elements of the document: a
+/// box to tick for each. With none ticked, the value is taken back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SettingsPick {
+    pub id: Option<Id>,
+    /// One of the `values` of the form: a list of texts, each the key of an
+    /// element.
+    pub value: String,
+    pub elements: Id,
+    /// The value of an element that tells whether it may be ticked; none: any
+    /// may.
+    pub telling: Option<String>,
+    /// What that value is for those that may.
+    pub fits: Vec<String>,
 }
 
 #[rustfmt::skip]

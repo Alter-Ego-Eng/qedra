@@ -224,6 +224,16 @@ export interface SettingsForm extends Part {
   /** What was saved, in words. */
   readonly told: string;
   readonly values: readonly string[];
+  readonly picks: readonly SettingsPick[];
+}
+
+/** A value that is a list of elements, which somebody ticks. */
+export interface SettingsPick {
+  readonly value: string;
+  readonly elements: ElementList;
+  /** The value of an element that tells whether it may be ticked. */
+  readonly telling: string | null;
+  readonly fits: readonly string[];
 }
 
 export interface HistoryList extends Part {
@@ -360,6 +370,8 @@ export interface PageWords {
   readonly takeFile: string;
   readonly unchanged: string;
   readonly overtaken: string;
+  readonly tickSome: string;
+  readonly notHere: string;
   readonly noValue: string;
   /** Before a line about the fault, to copy; `{0}` is the application. */
   readonly report: string;

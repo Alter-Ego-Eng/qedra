@@ -455,8 +455,15 @@ The SettingsForm ReckonedWith has:
   - saves: SetAssumptions
   - given: "assumptions"
   - told: "done"
-  - values: "inside", "weather" and "cooled"
+  - values: "inside", "weather", "cooled" and "warm rooms"
   - button: "Keep"
+  - picks: WarmRooms
+
+The SettingsPick WarmRooms has:
+  - value: "warm rooms"
+  - elements: Rooms
+  - telling: "use"
+  - fits: "Living", "Kitchen", "Bedroom" and "Bath"
 
 The HistoryList Versions has:
   - title: "History"

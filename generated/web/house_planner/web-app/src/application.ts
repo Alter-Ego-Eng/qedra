@@ -576,7 +576,15 @@ export const ReckonedWith: page.SettingsForm = {
   state: "state",
   given: "assumptions",
   told: "done",
-  values: ["inside", "weather", "cooled"],
+  values: ["inside", "weather", "cooled", "warmRooms"],
+  picks: [
+    {
+      value: "warmRooms",
+      elements: Rooms,
+      telling: "use",
+      fits: ["Living", "Kitchen", "Bedroom", "Bath"],
+    },
+  ],
 };
 
 export const SheetToTake: page.AnswerView = {
@@ -941,6 +949,8 @@ export const words = {
   "Assumptions.weather.help": "The place whose weather is used.",
   "Assumptions.cooled": "Cooled",
   "Assumptions.cooled.help": "Whether the rooms are cooled in summer.",
+  "Assumptions.warmRooms": "Warm rooms",
+  "Assumptions.warmRooms.help": "Those kept warm at night too.",
   "Assumptions.remarks": "Remarks",
   "KeptAssumptions.state": "State",
   "KeptAssumptions.state.help": "Compared for equality only.",
