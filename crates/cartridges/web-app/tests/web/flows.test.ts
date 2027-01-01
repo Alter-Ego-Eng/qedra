@@ -736,7 +736,8 @@ test("what is kept for all versions is given one by one", async ({
 test("who may only look reads what is kept", async ({ page, house, url }) => {
   await open(page, house, url, "vera");
   const form = part(page, "What the heating is reckoned with");
-  await expect(form.locator("dd")).toHaveText(["20"]);
+  // With the unit, which the description says.
+  await expect(form.locator("dd")).toHaveText(["20", "Degrees Celsius."]);
   await expect(form.getByRole("button", { name: "Keep" })).toHaveCount(0);
   house.assumed = { remarks: [] };
   await page.reload();

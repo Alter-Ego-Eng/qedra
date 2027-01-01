@@ -73,7 +73,7 @@ export function SettingsFormPart({
   const record = classIn(part.saves.takes, part.given);
   if (!mayChange) {
     return part.values.some((name) => has(kept, name)) ? (
-      <Facts object={kept} record={record} names={part.values} />
+      <Facts object={kept} record={record} names={part.values} explained />
     ) : (
       <p className="quiet">{speech.say("none")}</p>
     );

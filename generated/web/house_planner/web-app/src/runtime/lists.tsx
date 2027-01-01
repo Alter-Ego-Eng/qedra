@@ -475,19 +475,25 @@ export function DetailsViewPart({
 }
 
 /** Values of an object by their names, those it has: a list of objects line by
- * line. */
+ * line. `explained`: each with what the model says of it, its unit say. */
 export function Facts({
   object,
   record,
   names,
+  explained = false,
 }: {
   readonly object: unknown;
   readonly record: RecordOf;
   readonly names: readonly string[];
+  readonly explained?: boolean;
 }): ReactNode {
   const { speech } = usePage();
   const there = names.filter((name) => has(object, name));
   if (there.length === 0) return null;
+  const help = (name: string): ReactNode => {
+    const said = explained ? speech.of(`${record.name}.${name}.help`) : null;
+    return said === null ? null : <dd className="help">{said}</dd>;
+  };
   const rows = (name: string): ReactNode => {
     const field = record.fields().find((one) => one.name === name);
     const of = field === undefined ? undefined : shape(field.of).of;
@@ -518,6 +524,7 @@ export function Facts({
         <div key={name}>
           <dt>{speech.named(`${record.name}.${name}`)}</dt>
           <dd>{rows(name)}</dd>
+          {help(name)}
         </div>
       ))}
     </dl>
