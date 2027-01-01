@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-fix-removal/before.tuml",
+  "change": "The help of qed fix says that a name to remove is never guessed in a patch: the wrong element would go (step 65j).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nReplace:\n  The Command Fix has:\n  > Apply the [fixes](../reference/diagnostics.md#fixes) that are the\n  > only plausible ones (a misspelled name with one nearest name of the\n  > right kind) to the model, or to the patch (a name to remove is never\n  > guessed); then list the problems left, with suggested fixes.\n  > `--dry-run` prints the fixed text instead of writing it\n    - words: \"fix\"\n    - synopsis: \"MODEL.tuml [--patch PATCH] [--dry-run]\"\n    - summary: \"apply the fixes that are the only plausible ones (a misspelled name with one nearest name of the right kind) to the model, or to the patch (a name to remove is never guessed); then list the problems left, with suggested fixes\"\n    - arguments: ArgModelFile\n    - flags: FlagPatch and FlagDryRun\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

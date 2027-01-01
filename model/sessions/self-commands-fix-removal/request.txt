@@ -1,0 +1,1 @@
+The help of qed fix says that a name to remove is never guessed in a patch: the wrong element would go (step 65j).

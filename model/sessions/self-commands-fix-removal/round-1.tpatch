@@ -1,0 +1,14 @@
+Patch for Commands, version 1.
+
+Replace:
+  The Command Fix has:
+  > Apply the [fixes](../reference/diagnostics.md#fixes) that are the
+  > only plausible ones (a misspelled name with one nearest name of the
+  > right kind) to the model, or to the patch (a name to remove is never
+  > guessed); then list the problems left, with suggested fixes.
+  > `--dry-run` prints the fixed text instead of writing it
+    - words: "fix"
+    - synopsis: "MODEL.tuml [--patch PATCH] [--dry-run]"
+    - summary: "apply the fixes that are the only plausible ones (a misspelled name with one nearest name of the right kind) to the model, or to the patch (a name to remove is never guessed); then list the problems left, with suggested fixes"
+    - arguments: ArgModelFile
+    - flags: FlagPatch and FlagDryRun
