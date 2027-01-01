@@ -1,0 +1,1 @@
+- Docs: the installation and packaging pages name the container image as it is published, `ghcr.io/alter-ego-eng/qedra`.

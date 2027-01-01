@@ -5,7 +5,7 @@ Goal: one command to install, on Linux, macOS and Windows.
 | Channel | Content | Status |
 | --- | --- | --- |
 | GitHub Releases | `qed` and the compiled Lean gate `qed-check`, side by side, per platform (Linux x86-64, macOS arm64, Windows x86-64), with SHA-256 checksums | workflow ready (`.github/workflows/release.yml`) |
-| Container image | `qed` with `qed-check`, for CI: `ghcr.io/alter-ego-eng/qed` | workflow ready (`Dockerfile`) |
+| Container image | `qed` with `qed-check`, for CI: `ghcr.io/alter-ego-eng/qedra` | workflow ready (`Dockerfile`) |
 | `cargo install qedra` | the `qed` command; the gate from a release archive or built with `lake` | after the first release to crates.io |
 | `pip install qedra`, `npm install qedra` | qed as a library ([guide](guide/library.md)), the gate inside: Linux x86-64 and arm64, macOS arm64 and x86-64, Windows x86-64 | workflow ready (`.github/workflows/packages.yml`) |
 | Homebrew, winget | thin wrappers around the release archives | after the first release |

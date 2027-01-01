@@ -32,7 +32,7 @@ qedra-0.4.0-x86_64-unknown-linux-gnu/qed language --check
 ## Container image
 
 ```sh
-docker run --rm -v "$PWD:/work" ghcr.io/alter-ego-eng/qed check model/domain/pump.tuml
+docker run --rm -v "$PWD:/work" ghcr.io/alter-ego-eng/qedra check model/domain/pump.tuml
 ```
 
 See [Packaging and releases](packaging.md) for how releases are made.
