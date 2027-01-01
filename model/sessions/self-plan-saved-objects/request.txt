@@ -1,0 +1,1 @@
+Say for each class of a device whether what older firmware saved of it can still be read (step 64b).

@@ -1,0 +1,40 @@
+Patch for Plan, version 1.
+
+Add:
+  A Legibility is one of:
+  > What the bytes of an object that older firmware saved say to the new
+  > one, when it reads them as they are.
+    - Legible
+      > What they said before, and it is allowed.
+    - Restricted
+      > What they said before; a value may not be allowed any more.
+    - Misread
+      > Something else, or not enough: they must be converted first.
+    - Abandoned
+      > Nothing: the class is not there any more.
+    - Unsaved
+      > The class is new: none was saved.
+
+  A Difficulty is one of:
+    - PlaceOther
+      > A field is at another place among the bytes.
+    - NumberOther
+      > A value is written as another number.
+    - UnitOther
+      > A field counts in another unit.
+
+  A SavedObject has:
+  > A class as the generated code of a device holds it in memory. The
+  > firmware around it may save these bytes; qed does not see whether it
+  > does.
+    - name: text
+      > Its name before the change; of a new one, its name.
+    - now: optional text
+      > Its new name, when it has another one.
+    - legibility: Legibility
+    - differences: list of Meeting
+
+  A PlannedProfile has:
+    - saved: list of SavedObject
+      > What older firmware may have saved, in the order of the classes;
+      > empty for a profile without C for a device.

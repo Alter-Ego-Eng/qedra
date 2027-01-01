@@ -446,6 +446,21 @@
           "const": "ConditionOther",
           "description": "An event, or a query, has another condition.",
           "type": "string"
+        },
+        {
+          "const": "PlaceOther",
+          "description": "A field is at another place among the bytes.",
+          "type": "string"
+        },
+        {
+          "const": "NumberOther",
+          "description": "A value is written as another number.",
+          "type": "string"
+        },
+        {
+          "const": "UnitOther",
+          "description": "A field counts in another unit.",
+          "type": "string"
         }
       ]
     },
@@ -813,6 +828,36 @@
       ],
       "type": "object"
     },
+    "Legibility": {
+      "description": "What the bytes of an object that older firmware saved say to the new\none, when it reads them as they are.",
+      "oneOf": [
+        {
+          "const": "Legible",
+          "description": "What they said before, and it is allowed.",
+          "type": "string"
+        },
+        {
+          "const": "Restricted",
+          "description": "What they said before; a value may not be allowed any more.",
+          "type": "string"
+        },
+        {
+          "const": "Misread",
+          "description": "Something else, or not enough: they must be converted first.",
+          "type": "string"
+        },
+        {
+          "const": "Abandoned",
+          "description": "Nothing: the class is not there any more.",
+          "type": "string"
+        },
+        {
+          "const": "Unsaved",
+          "description": "The class is new: none was saved.",
+          "type": "string"
+        }
+      ]
+    },
     "Location": {
       "additionalProperties": false,
       "description": "A place in a text.",
@@ -1096,12 +1141,20 @@
             "$ref": "#/$defs/CalledRoute"
           },
           "type": "array"
+        },
+        "saved": {
+          "description": "What older firmware may have saved, in the order of the classes;\nempty for a profile without C for a device.",
+          "items": {
+            "$ref": "#/$defs/SavedObject"
+          },
+          "type": "array"
         }
       },
       "required": [
         "name",
         "files",
-        "routes"
+        "routes",
+        "saved"
       ],
       "type": "object"
     },
@@ -1247,6 +1300,38 @@
           "type": "string"
         }
       ]
+    },
+    "SavedObject": {
+      "additionalProperties": false,
+      "description": "A class as the generated code of a device holds it in memory. The\nfirmware around it may save these bytes; qed does not see whether it\ndoes.",
+      "properties": {
+        "differences": {
+          "items": {
+            "$ref": "#/$defs/Meeting"
+          },
+          "type": "array"
+        },
+        "legibility": {
+          "$ref": "#/$defs/Legibility"
+        },
+        "name": {
+          "description": "Its name before the change; of a new one, its name.",
+          "type": "string"
+        },
+        "now": {
+          "description": "Its new name, when it has another one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "legibility",
+        "differences"
+      ],
+      "type": "object"
     },
     "Severity": {
       "description": "How grave a problem is.",

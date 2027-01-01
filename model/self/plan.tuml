@@ -104,6 +104,26 @@ A Difficulty is one of:
     > A rule is new, or another one: a change may break it.
   - ConditionOther
     > An event, or a query, has another condition.
+  - PlaceOther
+    > A field is at another place among the bytes.
+  - NumberOther
+    > A value is written as another number.
+  - UnitOther
+    > A field counts in another unit.
+
+A Legibility is one of:
+> What the bytes of an object that older firmware saved say to the new
+> one, when it reads them as they are.
+  - Legible
+    > What they said before, and it is allowed.
+  - Restricted
+    > What they said before; a value may not be allowed any more.
+  - Misread
+    > Something else, or not enough: they must be converted first.
+  - Abandoned
+    > Nothing: the class is not there any more.
+  - Unsaved
+    > The class is new: none was saved.
 
 A Plan has:
 > What a change will do on a project as it stands.
@@ -202,6 +222,9 @@ A PlannedProfile has:
   - routes: list of CalledRoute
     > What old clients of the service meet, in the order of the routes;
     > empty for a profile without a service.
+  - saved: list of SavedObject
+    > What older firmware may have saved, in the order of the classes;
+    > empty for a profile without C for a device.
 
 A PlannedFile has:
   - path: text
@@ -295,3 +318,14 @@ A CalledRoute has:
     > What may be refused of what it sends.
   - reading: list of Meeting
     > What is not as before in what it reads.
+
+A SavedObject has:
+> A class as the generated code of a device holds it in memory. The
+> firmware around it may save these bytes; qed does not see whether it
+> does.
+  - name: text
+    > Its name before the change; of a new one, its name.
+  - now: optional text
+    > Its new name, when it has another one.
+  - legibility: Legibility
+  - differences: list of Meeting

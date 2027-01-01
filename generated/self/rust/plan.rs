@@ -22,6 +22,7 @@ pub const DECLARED: &[&str] = &[
     "Fate",
     "Standing",
     "Difficulty",
+    "Legibility",
     "Plan",
     "Obstacle",
     "PlannedPatch",
@@ -37,6 +38,7 @@ pub const DECLARED: &[&str] = &[
     "StoredElement",
     "Meeting",
     "CalledRoute",
+    "SavedObject",
 ];
 
 /// Whether the change can be made. Whether it may be made is a decision of
@@ -325,12 +327,18 @@ pub enum Difficulty {
     RuleOther,
     /// An event, or a query, has another condition.
     ConditionOther,
+    /// A field is at another place among the bytes.
+    PlaceOther,
+    /// A value is written as another number.
+    NumberOther,
+    /// A field counts in another unit.
+    UnitOther,
 }
 
 impl Difficulty {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 12] = [
         Self::FieldGone,
         Self::FieldNeeded,
         Self::TypeOther,
@@ -340,6 +348,9 @@ impl Difficulty {
         Self::MayBeNull,
         Self::RuleOther,
         Self::ConditionOther,
+        Self::PlaceOther,
+        Self::NumberOther,
+        Self::UnitOther,
     ];
 
     /// The value's name in the model.
@@ -354,6 +365,9 @@ impl Difficulty {
             Self::MayBeNull => "MayBeNull",
             Self::RuleOther => "RuleOther",
             Self::ConditionOther => "ConditionOther",
+            Self::PlaceOther => "PlaceOther",
+            Self::NumberOther => "NumberOther",
+            Self::UnitOther => "UnitOther",
         }
     }
 
@@ -373,6 +387,59 @@ impl Difficulty {
             Self::MayBeNull => "A field that always had a value may have none.",
             Self::RuleOther => "A rule is new, or another one: a change may break it.",
             Self::ConditionOther => "An event, or a query, has another condition.",
+            Self::PlaceOther => "A field is at another place among the bytes.",
+            Self::NumberOther => "A value is written as another number.",
+            Self::UnitOther => "A field counts in another unit.",
+        }
+    }
+}
+
+/// What the bytes of an object that older firmware saved say to the new
+/// one, when it reads them as they are.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Legibility {
+    /// What they said before, and it is allowed.
+    Legible,
+    /// What they said before; a value may not be allowed any more.
+    Restricted,
+    /// Something else, or not enough: they must be converted first.
+    Misread,
+    /// Nothing: the class is not there any more.
+    Abandoned,
+    /// The class is new: none was saved.
+    Unsaved,
+}
+
+impl Legibility {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 5] = [
+        Self::Legible,
+        Self::Restricted,
+        Self::Misread,
+        Self::Abandoned,
+        Self::Unsaved,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Legible => "Legible",
+            Self::Restricted => "Restricted",
+            Self::Misread => "Misread",
+            Self::Abandoned => "Abandoned",
+            Self::Unsaved => "Unsaved",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Legible => "What they said before, and it is allowed.",
+            Self::Restricted => "What they said before; a value may not be allowed any more.",
+            Self::Misread => "Something else, or not enough: they must be converted first.",
+            Self::Abandoned => "Nothing: the class is not there any more.",
+            Self::Unsaved => "The class is new: none was saved.",
         }
     }
 }
@@ -494,6 +561,9 @@ pub struct PlannedProfile {
     /// What old clients of the service meet, in the order of the routes;
     /// empty for a profile without a service.
     pub routes: Vec<CalledRoute>,
+    /// What older firmware may have saved, in the order of the classes;
+    /// empty for a profile without C for a device.
+    pub saved: Vec<SavedObject>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -611,4 +681,18 @@ pub struct CalledRoute {
     pub sending: Vec<Meeting>,
     /// What is not as before in what it reads.
     pub reading: Vec<Meeting>,
+}
+
+/// A class as the generated code of a device holds it in memory. The
+/// firmware around it may save these bytes; qed does not see whether it
+/// does.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SavedObject {
+    /// Its name before the change; of a new one, its name.
+    pub name: String,
+    /// Its new name, when it has another one.
+    pub now: Option<String>,
+    pub legibility: Legibility,
+    pub differences: Vec<Meeting>,
 }

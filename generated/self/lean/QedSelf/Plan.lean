@@ -300,6 +300,12 @@ inductive Difficulty where
   | RuleOther
   /-- An event, or a query, has another condition. -/
   | ConditionOther
+  /-- A field is at another place among the bytes. -/
+  | PlaceOther
+  /-- A value is written as another number. -/
+  | NumberOther
+  /-- A field counts in another unit. -/
+  | UnitOther
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Difficulty where
@@ -313,6 +319,9 @@ instance : ToJson Difficulty where
     | .MayBeNull => .str "MayBeNull"
     | .RuleOther => .str "RuleOther"
     | .ConditionOther => .str "ConditionOther"
+    | .PlaceOther => .str "PlaceOther"
+    | .NumberOther => .str "NumberOther"
+    | .UnitOther => .str "UnitOther"
 
 instance : FromJson Difficulty where
   fromJson?
@@ -325,11 +334,14 @@ instance : FromJson Difficulty where
     | .str "MayBeNull" => .ok .MayBeNull
     | .str "RuleOther" => .ok .RuleOther
     | .str "ConditionOther" => .ok .ConditionOther
+    | .str "PlaceOther" => .ok .PlaceOther
+    | .str "NumberOther" => .ok .NumberOther
+    | .str "UnitOther" => .ok .UnitOther
     | _ => .error "expected a Difficulty"
 
 /-- Every value, in the order of the model. -/
 def Difficulty.all : _root_.List Difficulty :=
-  [.FieldGone, .FieldNeeded, .TypeOther, .ValueRefused, .ValueUnheard, .LimitsNarrower, .MayBeNull, .RuleOther, .ConditionOther]
+  [.FieldGone, .FieldNeeded, .TypeOther, .ValueRefused, .ValueUnheard, .LimitsNarrower, .MayBeNull, .RuleOther, .ConditionOther, .PlaceOther, .NumberOther, .UnitOther]
 
 /-- The value's name in the model. -/
 def Difficulty.name : Difficulty → _root_.String
@@ -342,6 +354,9 @@ def Difficulty.name : Difficulty → _root_.String
   | .MayBeNull => "MayBeNull"
   | .RuleOther => "RuleOther"
   | .ConditionOther => "ConditionOther"
+  | .PlaceOther => "PlaceOther"
+  | .NumberOther => "NumberOther"
+  | .UnitOther => "UnitOther"
 
 /-- The value's description in the model (empty if it has none). -/
 def Difficulty.description : Difficulty → _root_.String
@@ -354,6 +369,61 @@ def Difficulty.description : Difficulty → _root_.String
   | .MayBeNull => "A field that always had a value may have none."
   | .RuleOther => "A rule is new, or another one: a change may break it."
   | .ConditionOther => "An event, or a query, has another condition."
+  | .PlaceOther => "A field is at another place among the bytes."
+  | .NumberOther => "A value is written as another number."
+  | .UnitOther => "A field counts in another unit."
+
+/-- What the bytes of an object that older firmware saved say to the new
+  one, when it reads them as they are. -/
+inductive Legibility where
+  /-- What they said before, and it is allowed. -/
+  | Legible
+  /-- What they said before; a value may not be allowed any more. -/
+  | Restricted
+  /-- Something else, or not enough: they must be converted first. -/
+  | Misread
+  /-- Nothing: the class is not there any more. -/
+  | Abandoned
+  /-- The class is new: none was saved. -/
+  | Unsaved
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Legibility where
+  toJson
+    | .Legible => .str "Legible"
+    | .Restricted => .str "Restricted"
+    | .Misread => .str "Misread"
+    | .Abandoned => .str "Abandoned"
+    | .Unsaved => .str "Unsaved"
+
+instance : FromJson Legibility where
+  fromJson?
+    | .str "Legible" => .ok .Legible
+    | .str "Restricted" => .ok .Restricted
+    | .str "Misread" => .ok .Misread
+    | .str "Abandoned" => .ok .Abandoned
+    | .str "Unsaved" => .ok .Unsaved
+    | _ => .error "expected a Legibility"
+
+/-- Every value, in the order of the model. -/
+def Legibility.all : _root_.List Legibility :=
+  [.Legible, .Restricted, .Misread, .Abandoned, .Unsaved]
+
+/-- The value's name in the model. -/
+def Legibility.name : Legibility → _root_.String
+  | .Legible => "Legible"
+  | .Restricted => "Restricted"
+  | .Misread => "Misread"
+  | .Abandoned => "Abandoned"
+  | .Unsaved => "Unsaved"
+
+/-- The value's description in the model (empty if it has none). -/
+def Legibility.description : Legibility → _root_.String
+  | .Legible => "What they said before, and it is allowed."
+  | .Restricted => "What they said before; a value may not be allowed any more."
+  | .Misread => "Something else, or not enough: they must be converted first."
+  | .Abandoned => "Nothing: the class is not there any more."
+  | .Unsaved => "The class is new: none was saved."
 
 structure Obstacle where
   problem : Problem
@@ -553,6 +623,33 @@ instance : FromJson CalledRoute where
       sending := (← j.getWith (Json.toArray fromJson?) "sending"),
       reading := (← j.getWith (Json.toArray fromJson?) "reading") }
 
+/-- A class as the generated code of a device holds it in memory. The
+  firmware around it may save these bytes; qed does not see whether it
+  does. -/
+structure SavedObject where
+  /-- Its name before the change; of a new one, its name. -/
+  name : String
+  /-- Its new name, when it has another one. -/
+  now : Option String
+  legibility : Legibility
+  differences : Array Meeting
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson SavedObject where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("now", (Json.ofOption toJson) x.now),
+    ("legibility", toJson x.legibility),
+    ("differences", (Json.ofArray toJson) x.differences)]
+
+instance : FromJson SavedObject where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      now := (← j.getWith (Json.toOption fromJson?) "now"),
+      legibility := (← j.getWith fromJson? "legibility"),
+      differences := (← j.getWith (Json.toArray fromJson?) "differences") }
+
 /-- What generating the code of a target again writes. Everything is
   generated in memory and compared with the files that are there. -/
 structure PlannedProfile where
@@ -569,6 +666,9 @@ structure PlannedProfile where
   /-- What old clients of the service meet, in the order of the routes;
     empty for a profile without a service. -/
   routes : Array CalledRoute
+  /-- What older firmware may have saved, in the order of the classes;
+    empty for a profile without C for a device. -/
+  saved : Array SavedObject
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PlannedProfile where
@@ -578,7 +678,8 @@ instance : ToJson PlannedProfile where
     ("refusal", (Json.ofOption toJson) x.refusal),
     ("earlierRefusal", (Json.ofOption toJson) x.earlierRefusal),
     ("files", (Json.ofArray toJson) x.files),
-    ("routes", (Json.ofArray toJson) x.routes)]
+    ("routes", (Json.ofArray toJson) x.routes),
+    ("saved", (Json.ofArray toJson) x.saved)]
 
 instance : FromJson PlannedProfile where
   fromJson? j := do
@@ -588,7 +689,8 @@ instance : FromJson PlannedProfile where
       refusal := (← j.getWith (Json.toOption fromJson?) "refusal"),
       earlierRefusal := (← j.getWith (Json.toOption fromJson?) "earlierRefusal"),
       files := (← j.getWith (Json.toArray fromJson?) "files"),
-      routes := (← j.getWith (Json.toArray fromJson?) "routes") }
+      routes := (← j.getWith (Json.toArray fromJson?) "routes"),
+      saved := (← j.getWith (Json.toArray fromJson?) "saved") }
 
 /-- A requirement that the change concerns: what gave evidence for it was
   made for another model. -/

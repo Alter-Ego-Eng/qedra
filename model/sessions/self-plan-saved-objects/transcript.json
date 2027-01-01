@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-plan-saved-objects/before.tuml",
+  "change": "Say for each class of a device whether what older firmware saved of it can still be read (step 64b).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Plan, version 1.\n\nAdd:\n  A Legibility is one of:\n  > What the bytes of an object that older firmware saved say to the new\n  > one, when it reads them as they are.\n    - Legible\n      > What they said before, and it is allowed.\n    - Restricted\n      > What they said before; a value may not be allowed any more.\n    - Misread\n      > Something else, or not enough: they must be converted first.\n    - Abandoned\n      > Nothing: the class is not there any more.\n    - Unsaved\n      > The class is new: none was saved.\n\n  A Difficulty is one of:\n    - PlaceOther\n      > A field is at another place among the bytes.\n    - NumberOther\n      > A value is written as another number.\n    - UnitOther\n      > A field counts in another unit.\n\n  A SavedObject has:\n  > A class as the generated code of a device holds it in memory. The\n  > firmware around it may save these bytes; qed does not see whether it\n  > does.\n    - name: text\n      > Its name before the change; of a new one, its name.\n    - now: optional text\n      > Its new name, when it has another one.\n    - legibility: Legibility\n    - differences: list of Meeting\n\n  A PlannedProfile has:\n    - saved: list of SavedObject\n      > What older firmware may have saved, in the order of the classes;\n      > empty for a profile without C for a device.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -261,12 +261,37 @@ who sends, and a new value of an enumeration who reads. Not found: a rule of ano
 one, the queries that answer with one value and not with objects, and interfaces that are no HTTP API (a C
 header, a WIT world), which are in the list of generated files as interfaces.
 
+## Saved by older firmware
+
+The C that qed generates for a device saves nothing, but the firmware around it may: it copies the bytes of
+a structure to its memory and reads them back after an update. For a profile that generates C the plan
+compares the structure of each class before and after (`saved` of the profile in the JSON, `Saved by older
+firmware` in the lists). The bytes of a class are `Legible` as they are, `Restricted` (they say what they said,
+and a value may not be allowed any more), `Misread` (they must be converted first), `Abandoned` (the class
+is gone) or `Unsaved` (it is new):
+
+```text
+Saved by older firmware:
+- Tank: must be converted before it is read; the field level is at another place (byte 0 becomes byte
+2); the field limit has another type (uint8_t becomes uint16_t); Fill of mode is another number (1
+becomes 2)
+```
+
+Two small changes do this in silence. A structure has its widest fields first, so a range that needs a wider
+type moves the fields beside it. Values of an enumeration and states are numbered in their order, so one put
+between others gives those after it other numbers: put a new one last, and what was saved still holds.
+
+It follows the generated header, and a test compares the two. Places are counted without the padding before
+an enumeration, whose size is the choice of the compiler, so a field told as moved may be where it was. Not
+told: whether the firmware saves anything, and other changes of a compiler or its options. The Rust for a
+device is not compared, since Rust promises no order of the fields of a structure.
+
 ## Compared with Terraform
 
 | Terraform | Here |
 | --- | --- |
 | The plan compares the configuration with what is deployed | It compares with the models and the files of the project. What really runs, and which version, qed does not read yet (step 64d) |
-| It says what happens to each resource: created, changed in place, replaced, destroyed | It says it of each generated file. Of each stored element it says what becomes of it, and of each route of a service what an old client meets |
+| It says what happens to each resource: created, changed in place, replaced, destroyed | It says it of each generated file. Of each stored element it says what becomes of it, of each route of a service what an old client meets, and of each class of a device whether what was saved can be read |
 | `apply` changes the infrastructure | `apply` writes models and generated files. Migrations of stored data, and how to go back, are step 64c; deploying is not done by a plan |
 | A saved plan is applied as it is, and refused when the state has moved on | The same. The file is computed again rather than trusted |
 | Changes outside Terraform are found (drift) | Edits of generated files are found, and nothing outside the project |

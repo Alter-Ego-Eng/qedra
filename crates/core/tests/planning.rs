@@ -523,3 +523,48 @@ fn a_plan_says_what_an_old_client_of_the_service_meets() {
     assert!(!report.contains("/health"), "{report}");
     summary::markdown(&p).unwrap();
 }
+
+#[test]
+fn a_plan_says_what_older_firmware_saved_still_says() {
+    let model = "Model Tank, version 1.\n\nA Mode is one of: Off, Fill, Drain.\n\nA Tank has:\n  - level: integer from 0 to 200, initially 0\n  - mode: Mode, initially Off\n\nA Valve has:\n  - open: boolean, initially false\n";
+    let new = model.replace("Off, Fill", "Off, Rinse, Fill");
+    let ws = Workspace::new([("m.tuml", model)]);
+    let around = Around {
+        holds: &|_| None,
+        judge: &|_| Ok(None),
+    };
+    let gate = Says("[]".into());
+    let lexicon = Lexicon::load();
+    let tools = Tools {
+        gate: Some(&gate),
+        lexicon: &lexicon,
+        generic_hints: false,
+        programs: None,
+    };
+    let target = |name: &str| {
+        let text = std::fs::read_to_string(format!("{ROOT}/profiles/{name}.toml")).unwrap();
+        Target {
+            called: name.into(),
+            profile: qed_mda::Profile::parse(&text).unwrap(),
+            text,
+            named: true,
+        }
+    };
+    let targets = [target("local"), target("embedded")];
+    let to = To::State(&new, &[]);
+    let p = planning::plan(&ws, "m.tuml", to, false, &targets, &around, &tools)
+        .unwrap()
+        .plan;
+    // A service saves no such bytes.
+    assert!(p.profiles[0].saved.is_empty());
+    assert_eq!(p.profiles[1].saved.len(), 2);
+    let report = summary::report(&p).unwrap();
+    for line in [
+        "Saved by older firmware:",
+        "- Tank: must be converted before it is read; Fill of mode is another number (1 becomes 2); Drain of mode is another number (2 becomes 3); Rinse of mode is a new value",
+    ] {
+        assert!(report.contains(line), "{line}\n{report}");
+    }
+    assert!(!report.contains("- Valve:"), "{report}");
+    summary::markdown(&p).unwrap();
+}

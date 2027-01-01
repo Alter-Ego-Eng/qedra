@@ -7,7 +7,7 @@ import QedSelf.Plan
 namespace Qed.Summary
 
 open QedJson (Json ToJson FromJson toJson fromJson?)
-export Qed.Plan (Id Decimal Ruling Verification Unknown Fate Standing Difficulty Plan Obstacle PlannedPatch PlannedModel Relocation PlannedChange PlannedProfile PlannedFile TouchedRequirement Check Origin Source StoredElement Meeting CalledRoute)
+export Qed.Plan (Id Decimal Ruling Verification Unknown Fate Standing Difficulty Legibility Plan Obstacle PlannedPatch PlannedModel Relocation PlannedChange PlannedProfile PlannedFile TouchedRequirement Check Origin Source StoredElement Meeting CalledRoute SavedObject)
 
 
 structure Name where

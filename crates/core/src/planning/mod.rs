@@ -11,8 +11,8 @@ use qed_model::library::{Alteration, Change, Correction, ElementKind, Problem, S
 use qed_model::ownership::Enforcement;
 use qed_model::plan::{
     CalledRoute, Check, Obstacle, Origin, Plan, PlannedChange, PlannedFile, PlannedModel,
-    PlannedPatch, PlannedProfile, Relocation, Ruling, Source, TouchedRequirement, Unknown,
-    Verification,
+    PlannedPatch, PlannedProfile, Relocation, Ruling, SavedObject, Source, TouchedRequirement,
+    Unknown, Verification,
 };
 use qed_model::tuml::{self, original, patch_json};
 use qed_model::{canonical, lowering, rules};
@@ -27,6 +27,7 @@ use crate::owning::{self, Judged};
 use crate::{Asked as GateAsked, Error, Result, Workspace, contract, several, sha256};
 
 pub mod lines;
+mod saved;
 pub mod summary;
 
 /// What a kept plan says it is.
@@ -625,14 +626,19 @@ fn generated(
             name: t.called.clone(),
             digest: Some(sha256::hex(t.text.as_bytes())),
         });
+        let both = there && new.refusal.is_none() && old.refusal.is_none();
         let mut out = PlannedProfile {
             name: p.name.clone(),
             directory: new.directory.clone().or(old.directory.clone()),
             refusal: new.refusal.clone(),
             earlier_refusal: old.refusal.clone(),
             files: Vec::new(),
-            routes: match there && new.refusal.is_none() && old.refusal.is_none() {
+            routes: match both {
                 true => routes((before, after), &plan.file, p)?,
+                false => Vec::new(),
+            },
+            saved: match both {
+                true => saved_objects((before, after), &plan.file, p)?,
                 false => Vec::new(),
             },
         };
@@ -682,12 +688,7 @@ fn routes(
     if !p.cartridges.iter().any(|c| c == "rust-axum") {
         return Ok(Vec::new());
     }
-    let flat = |ws: &Workspace| -> Result<Model> {
-        let used = ws.used(file, &ws.text(file)?)?;
-        let whole = tuml::workspace::compose(&ws.model(file)?, &used);
-        Ok(lowering::lower(&whole))
-    };
-    let (old, new) = (flat(before)?, flat(after)?);
+    let (old, new) = (flat(before, file)?, flat(after, file)?);
     let comparison = qed_review::compare(&old, &new).map_err(Error::unread)?;
     let on = |m: &Model| qed_mda::lower(m, p).map_err(|e| Error::Fault(e.to_string()));
     let platforms = Platforms {
@@ -696,6 +697,28 @@ fn routes(
         will: &on(&new)?,
     };
     Ok(callers::routes(&comparison, platforms))
+}
+
+/// What older firmware saved, for a profile that generates C for a device.
+fn saved_objects(
+    (before, after): (&Workspace, &Workspace),
+    file: &str,
+    p: &Profile,
+) -> Result<Vec<SavedObject>> {
+    if !p.cartridges.iter().any(|c| c == "c-embedded") {
+        return Ok(Vec::new());
+    }
+    let (old, new) = (flat(before, file)?, flat(after, file)?);
+    let comparison = qed_review::compare(&old, &new).map_err(Error::unread)?;
+    saved::saved(&comparison).map_err(|e| Error::Fault(e.to_string()))
+}
+
+/// A model with those it uses, as generators read it: states inside others
+/// made flat.
+fn flat(ws: &Workspace, file: &str) -> Result<Model> {
+    let used = ws.used(file, &ws.text(file)?)?;
+    let whole = tuml::workspace::compose(&ws.model(file)?, &used);
+    Ok(lowering::lower(&whole))
 }
 
 /// The tests and proofs of the files that change.
