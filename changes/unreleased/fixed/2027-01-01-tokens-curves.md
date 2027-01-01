@@ -1,0 +1,1 @@
+- **Design tokens:** a cubic Bézier curve whose times (the first and the third number) are not from 0 to 1 is refused, as DTCG has it, where it was accepted.

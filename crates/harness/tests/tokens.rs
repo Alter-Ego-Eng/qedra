@@ -201,3 +201,194 @@ fn aliases_cycles_and_colours_are_checked() {
     assert_eq!(first["element"], "color.button");
     assert!(first["location"]["line"].as_u64().unwrap() > 1);
 }
+
+/// The report on a file with these contents, and whether it passed.
+fn told(name: &str, contents: &str) -> (bool, String) {
+    let file = scratch(name).join("own.tokens.json");
+    std::fs::write(&file, contents).unwrap();
+    let out = qed(&["lift", "--tokens", file.to_str().unwrap(), "--check"]);
+    (out.status.success(), text(&out))
+}
+
+/// Each mistake in the value of a token is told at the token, with what is
+/// wrong: nothing is guessed, and nothing wrong goes through.
+#[test]
+fn a_value_that_does_not_fit_its_type_is_told() {
+    for (n, (kind, value, said)) in [
+        ("color", r#""red""#, "\"red\" is not a colour (#rrggbb)"),
+        (
+            "color",
+            r##""#12345g""##,
+            "has characters that are not hexadecimal digits",
+        ),
+        ("color", "7", "a colour is a string or an object"),
+        (
+            "color",
+            "{}",
+            "a colour object needs `colorSpace` and `components`",
+        ),
+        (
+            "color",
+            r#"{"colorSpace": "oklch", "components": [0.7, 0.1, 200]}"#,
+            "the colour space \"oklch\" is read only with its `hex` fallback",
+        ),
+        (
+            "color",
+            r#"{"colorSpace": "srgb", "components": [0.5, 2, 0]}"#,
+            "three components, each from 0 to 1",
+        ),
+        (
+            "color",
+            r#"{"colorSpace": "srgb", "components": [0, 0, 0], "alpha": 50}"#,
+            "the alpha is not a number from 0 to 1",
+        ),
+        (
+            "dimension",
+            r#""16pt""#,
+            "the unit \"pt\" is not one of px, rem",
+        ),
+        ("dimension", r#""16""#, "the unit is missing"),
+        ("dimension", r#""widepx""#, "does not start with a number"),
+        (
+            "dimension",
+            r#"{"value": "16", "unit": "px"}"#,
+            "the value is not a number",
+        ),
+        ("dimension", "16", "it is no number with a unit"),
+        (
+            "duration",
+            r#""2min""#,
+            "the unit \"min\" is not one of ms, s",
+        ),
+        (
+            "number",
+            r#""7""#,
+            "it is written otherwise than as a number",
+        ),
+        (
+            "fontFamily",
+            "[]",
+            "a font family is a name or a list of names",
+        ),
+        (
+            "fontWeight",
+            "1001",
+            "a font weight is a number from 1 to 1000 or a name",
+        ),
+        (
+            "cubicBezier",
+            "[0, 0, 1]",
+            "a cubic Bézier curve is four numbers",
+        ),
+        (
+            "cubicBezier",
+            "[1.2, 0, 0.5, 1]",
+            "the first and the third number of a curve are from 0 to 1",
+        ),
+        (
+            "colour",
+            r##""#123456""##,
+            "the type \"colour\" is not a DTCG type",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let file = format!("{{\n  \"own\": {{ \"$type\": \"{kind}\", \"$value\": {value} }}\n}}\n");
+        let (passed, t) = told(&format!("value-{n}"), &file);
+        assert!(!passed && t.contains(said), "{kind} {value}: {t}");
+        assert!(
+            t.contains("own.tokens.json:2:3: error["),
+            "{kind} {value}: {t}"
+        );
+    }
+}
+
+/// Every form in which a value may be written is read, and written in one.
+#[test]
+fn each_form_of_a_value_is_written_in_one() {
+    for (n, (kind, value, written)) in [
+        ("color", r##""#1af""##, "#11aaff"),
+        ("color", r##""#1af8""##, "#11aaff88"),
+        ("color", r##""#11AAFF80""##, "#11aaff80"),
+        (
+            "color",
+            r##"{"colorSpace": "oklch", "components": [0.7, 0.1, 200], "hex": "#336699", "alpha": 0.5}"##,
+            "#33669980",
+        ),
+        ("dimension", r#"{"value": 1.5, "unit": "rem"}"#, "1.5rem"),
+        ("dimension", "0", "0px"),
+        ("duration", r#""200 ms""#, "200ms"),
+        ("number", "1.25", "1.25"),
+        ("fontFamily", r#""Inter""#, "Inter"),
+        ("fontWeight", r#""bold""#, "bold"),
+        ("cubicBezier", "[0.2, -0.5, 1, 1.5]", "[0.2,-0.5,1,1.5]"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let file = scratch(&format!("form-{n}")).join("own.tokens.json");
+        let contents =
+            format!("{{\"own\": {{\"$type\": \"{kind}\", \"$value\": {value}}}}}");
+        std::fs::write(&file, contents).unwrap();
+        let out = qed(&["lift", "--tokens", file.to_str().unwrap()]);
+        let t = text(&out);
+        assert!(out.status.success(), "{kind} {value}: {t}");
+        let line = format!("  - value: \"{written}\"\n");
+        assert!(t.contains(&line), "{kind} {value}: {t}");
+    }
+}
+
+/// A file that is laid out otherwise, and pairs that say too little.
+#[test]
+fn groups_names_and_pairs_are_told() {
+    let pairs = |list: &str| {
+        format!(
+            "{{\"$extensions\": {{\"org.qedra.contrast\": {list}}}, \"ink\": {{\"$type\": \"color\", \"$value\": \"#000\"}}, \"paper\": {{\"$type\": \"color\", \"$value\": \"#fff\"}}}}"
+        )
+    };
+    let pair = |more: &str| {
+        pairs(&format!(
+            "[{{\"text\": \"{{ink}}\", \"background\": \"{{paper}}\"{more}}}]"
+        ))
+    };
+    for (n, (contents, said)) in [
+        ("[]".to_string(), "a DTCG file is a JSON object"),
+        ("{".to_string(), "own.tokens.json: EOF"),
+        (
+            r#"{"own": 7}"#.to_string(),
+            "error[DT.Value] own: neither a group nor a token",
+        ),
+        (pairs("7"), "the contrast pairs are not a list"),
+        (
+            pairs(r#"[{"text": "{ink}"}]"#),
+            "a pair needs a `text` and a `background` token",
+        ),
+        (
+            pair(", \"minimum\": 22"),
+            "the minimum is not a ratio from 1 to 21",
+        ),
+        (
+            pair(", \"minimum\": 3"),
+            "the minimum 3:1 is below WCAG 2.2's 4.5:1 for normal text",
+        ),
+        (
+            pair(", \"large\": true, \"minimum\": 2.5"),
+            "the minimum 2.5:1 is below WCAG 2.2's 3:1 for large text",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (passed, t) = told(&format!("layout-{n}"), &contents);
+        assert!(!passed && t.contains(said), "{contents}: {t}");
+    }
+    // More than is needed may be asked for; black on white has the most.
+    let (passed, t) = told("layout-more", &pair(", \"minimum\": 21"));
+    assert!(passed, "{t}");
+    // A name that an alias could not say is a warning.
+    let dotted = r##"{"a.b": {"$type": "color", "$value": "#000"}}"##;
+    let (passed, t) = told("layout-name", dotted);
+    assert!(passed && t.contains("warning[DT.Name]"), "{t}");
+    assert!(t.contains("rename it, for example \"a-b\""), "{t}");
+}

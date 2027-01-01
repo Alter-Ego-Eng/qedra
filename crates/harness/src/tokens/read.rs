@@ -489,7 +489,7 @@ fn measure(v: &Value, units: &[&str]) -> Result<String, String> {
             (n, s[i..].trim().to_string())
         }
         Value::Number(n) if *n == serde_json::Number::from(0) => (0.0, units[0].to_string()),
-        _ => return Err("a number with a unit".into()),
+        _ => return Err("it is no number with a unit, such as \"16px\"".into()),
     };
     if !units.contains(&unit.as_str()) {
         return Err(format!(
@@ -519,7 +519,12 @@ pub fn value(kind: &str, v: &Value) -> Result<(String, Option<Rgba>), String> {
         }
         "dimension" => (measure(v, &["px", "rem"])?, None),
         "duration" => (measure(v, &["ms", "s"])?, None),
-        "number" => (v.as_f64().map(number).ok_or("a number")?, None),
+        "number" => (
+            v.as_f64()
+                .map(number)
+                .ok_or("it is written otherwise than as a number")?,
+            None,
+        ),
         "fontFamily" => match v {
             Value::String(s) => (s.clone(), None),
             Value::Array(a) if !a.is_empty() && a.iter().all(Value::is_string) => {
@@ -536,7 +541,14 @@ pub fn value(kind: &str, v: &Value) -> Result<(String, Option<Rgba>), String> {
             _ => return Err("a font weight is a number from 1 to 1000 or a name".into()),
         },
         "cubicBezier" => match v.as_array() {
-            Some(a) if a.len() == 4 && a.iter().all(Value::is_number) => (compact(), None),
+            Some(a) if a.len() == 4 && a.iter().all(Value::is_number) => {
+                // The first and the third are times, of the whole as 1.
+                let time = |n: usize| a[n].as_f64().is_some_and(|x| (0.0..=1.0).contains(&x));
+                if !time(0) || !time(2) {
+                    return Err("the first and the third number of a curve are from 0 to 1".into());
+                }
+                (compact(), None)
+            }
             _ => return Err("a cubic Bézier curve is four numbers".into()),
         },
         _ => (compact(), None),
