@@ -425,6 +425,97 @@ def Legibility.description : Legibility → _root_.String
   | .Abandoned => "Nothing: the class is not there any more."
   | .Unsaved => "The class is new: none was saved."
 
+/-- What a step of a migration does to a table or a column of it. -/
+inductive StepKind where
+  | TableCreated
+  | TableRenamed
+  | TableDropped
+  | KeyChanged
+  | ColumnAdded
+  | ColumnRenamed
+  | ColumnDropped
+  | ColumnRequired
+  | ColumnOptional
+  | TypeChanged
+  | MeaningChanged
+  | ValuesRenamed
+  | CheckChanged
+  | SecretNeeded
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson StepKind where
+  toJson
+    | .TableCreated => .str "TableCreated"
+    | .TableRenamed => .str "TableRenamed"
+    | .TableDropped => .str "TableDropped"
+    | .KeyChanged => .str "KeyChanged"
+    | .ColumnAdded => .str "ColumnAdded"
+    | .ColumnRenamed => .str "ColumnRenamed"
+    | .ColumnDropped => .str "ColumnDropped"
+    | .ColumnRequired => .str "ColumnRequired"
+    | .ColumnOptional => .str "ColumnOptional"
+    | .TypeChanged => .str "TypeChanged"
+    | .MeaningChanged => .str "MeaningChanged"
+    | .ValuesRenamed => .str "ValuesRenamed"
+    | .CheckChanged => .str "CheckChanged"
+    | .SecretNeeded => .str "SecretNeeded"
+
+instance : FromJson StepKind where
+  fromJson?
+    | .str "TableCreated" => .ok .TableCreated
+    | .str "TableRenamed" => .ok .TableRenamed
+    | .str "TableDropped" => .ok .TableDropped
+    | .str "KeyChanged" => .ok .KeyChanged
+    | .str "ColumnAdded" => .ok .ColumnAdded
+    | .str "ColumnRenamed" => .ok .ColumnRenamed
+    | .str "ColumnDropped" => .ok .ColumnDropped
+    | .str "ColumnRequired" => .ok .ColumnRequired
+    | .str "ColumnOptional" => .ok .ColumnOptional
+    | .str "TypeChanged" => .ok .TypeChanged
+    | .str "MeaningChanged" => .ok .MeaningChanged
+    | .str "ValuesRenamed" => .ok .ValuesRenamed
+    | .str "CheckChanged" => .ok .CheckChanged
+    | .str "SecretNeeded" => .ok .SecretNeeded
+    | _ => .error "expected a StepKind"
+
+/-- Every value, in the order of the model. -/
+def StepKind.all : _root_.List StepKind :=
+  [.TableCreated, .TableRenamed, .TableDropped, .KeyChanged, .ColumnAdded, .ColumnRenamed, .ColumnDropped, .ColumnRequired, .ColumnOptional, .TypeChanged, .MeaningChanged, .ValuesRenamed, .CheckChanged, .SecretNeeded]
+
+/-- The value's name in the model. -/
+def StepKind.name : StepKind → _root_.String
+  | .TableCreated => "TableCreated"
+  | .TableRenamed => "TableRenamed"
+  | .TableDropped => "TableDropped"
+  | .KeyChanged => "KeyChanged"
+  | .ColumnAdded => "ColumnAdded"
+  | .ColumnRenamed => "ColumnRenamed"
+  | .ColumnDropped => "ColumnDropped"
+  | .ColumnRequired => "ColumnRequired"
+  | .ColumnOptional => "ColumnOptional"
+  | .TypeChanged => "TypeChanged"
+  | .MeaningChanged => "MeaningChanged"
+  | .ValuesRenamed => "ValuesRenamed"
+  | .CheckChanged => "CheckChanged"
+  | .SecretNeeded => "SecretNeeded"
+
+/-- The value's description in the model (empty if it has none). -/
+def StepKind.description : StepKind → _root_.String
+  | .TableCreated => ""
+  | .TableRenamed => ""
+  | .TableDropped => ""
+  | .KeyChanged => ""
+  | .ColumnAdded => ""
+  | .ColumnRenamed => ""
+  | .ColumnDropped => ""
+  | .ColumnRequired => ""
+  | .ColumnOptional => ""
+  | .TypeChanged => ""
+  | .MeaningChanged => ""
+  | .ValuesRenamed => ""
+  | .CheckChanged => ""
+  | .SecretNeeded => ""
+
 structure Obstacle where
   problem : Problem
   /-- What the rule asks for, in the words of the catalogue of rules. -/
@@ -650,6 +741,72 @@ instance : FromJson SavedObject where
       legibility := (← j.getWith fromJson? "legibility"),
       differences := (← j.getWith (Json.toArray fromJson?) "differences") }
 
+structure MigrationStep where
+  kind : StepKind
+  table : String
+  /-- None for a step that is about the table. -/
+  column : Option String
+  old : Option String
+  new : Option String
+  /-- Whether going back gives the values there were; otherwise it gives
+    their place alone, or is to be decided too. -/
+  restored : Bool
+  /-- What a person must decide: until then the migration stops when a row
+    depends on it, and changes nothing. -/
+  question : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson MigrationStep where
+  toJson x := .obj #[
+    ("kind", toJson x.kind),
+    ("table", toJson x.table),
+    ("column", (Json.ofOption toJson) x.column),
+    ("old", (Json.ofOption toJson) x.old),
+    ("new", (Json.ofOption toJson) x.new),
+    ("restored", toJson x.restored),
+    ("question", (Json.ofOption toJson) x.question)]
+
+instance : FromJson MigrationStep where
+  fromJson? j := do
+    return {
+      kind := (← j.getWith fromJson? "kind"),
+      table := (← j.getWith fromJson? "table"),
+      column := (← j.getWith (Json.toOption fromJson?) "column"),
+      old := (← j.getWith (Json.toOption fromJson?) "old"),
+      new := (← j.getWith (Json.toOption fromJson?) "new"),
+      restored := (← j.getWith fromJson? "restored"),
+      question := (← j.getWith (Json.toOption fromJson?) "question") }
+
+/-- How a database of the model before becomes one of the model after. -/
+structure PlannedMigration where
+  /-- The version of the model that the database must hold. -/
+  oldVersion : Int
+  newVersion : Int
+  /-- In the order in which they happen. -/
+  steps : Array MigrationStep
+  /-- The statements, in one transaction. -/
+  forward : String
+  /-- Those that undo them. -/
+  back : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson PlannedMigration where
+  toJson x := .obj #[
+    ("oldVersion", toJson x.oldVersion),
+    ("newVersion", toJson x.newVersion),
+    ("steps", (Json.ofArray toJson) x.steps),
+    ("forward", toJson x.forward),
+    ("back", toJson x.back)]
+
+instance : FromJson PlannedMigration where
+  fromJson? j := do
+    return {
+      oldVersion := (← j.getWith fromJson? "oldVersion"),
+      newVersion := (← j.getWith fromJson? "newVersion"),
+      steps := (← j.getWith (Json.toArray fromJson?) "steps"),
+      forward := (← j.getWith fromJson? "forward"),
+      back := (← j.getWith fromJson? "back") }
+
 /-- What generating the code of a target again writes. Everything is
   generated in memory and compared with the files that are there. -/
 structure PlannedProfile where
@@ -669,6 +826,9 @@ structure PlannedProfile where
   /-- What older firmware may have saved, in the order of the classes;
     empty for a profile without C for a device. -/
   saved : Array SavedObject
+  /-- None for a profile without a database, and when its schema stays as
+    it is. -/
+  migration : Option PlannedMigration
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson PlannedProfile where
@@ -679,7 +839,8 @@ instance : ToJson PlannedProfile where
     ("earlierRefusal", (Json.ofOption toJson) x.earlierRefusal),
     ("files", (Json.ofArray toJson) x.files),
     ("routes", (Json.ofArray toJson) x.routes),
-    ("saved", (Json.ofArray toJson) x.saved)]
+    ("saved", (Json.ofArray toJson) x.saved),
+    ("migration", (Json.ofOption toJson) x.migration)]
 
 instance : FromJson PlannedProfile where
   fromJson? j := do
@@ -690,7 +851,8 @@ instance : FromJson PlannedProfile where
       earlierRefusal := (← j.getWith (Json.toOption fromJson?) "earlierRefusal"),
       files := (← j.getWith (Json.toArray fromJson?) "files"),
       routes := (← j.getWith (Json.toArray fromJson?) "routes"),
-      saved := (← j.getWith (Json.toArray fromJson?) "saved") }
+      saved := (← j.getWith (Json.toArray fromJson?) "saved"),
+      migration := (← j.getWith (Json.toOption fromJson?) "migration") }
 
 /-- A requirement that the change concerns: what gave evidence for it was
   made for another model. -/

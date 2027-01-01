@@ -240,7 +240,48 @@ what is stored of it (`stored` in the JSON, `Stored data` in the lists), those t
 | `Kept` | counted at the end | all that was allowed still is |
 
 It is found in the two models alone. For a `Doubtful` one, whether a value is refused depends on the data, which
-qed does not see. A migration is not written yet (step 64c).
+qed does not see. How a database gets there is its [migration](#migration-of-the-database).
+
+## Migration of the database
+
+For a profile with a PostgreSQL database the plan says how a database of the old model becomes one of the
+new, and back (`migration` of the profile in the JSON, `Migration of the database` in the lists):
+
+```text
+Migration of the database:
+- book.shelf is dropped with its values; going back does not restore it
+- member is renamed (now reader)
+- book.life has values with another name (Lost becomes Missing)
+- book.language is a new column
+- book.origin is a new column; to decide: which value of "origin" the rows of "book" that are there get
+```
+
+The JSON has the statements too, `forward` and `back`, each one transaction: all of it happens, or nothing.
+Write them to files, read them, and run them with `psql`:
+
+```sh
+qed plan old.tuml new.tuml --profile local --out plan.json
+jq -r '.profiles[0].migration.forward' plan.json > forward.sql
+jq -r '.profiles[0].migration.back' plan.json > back.sql
+```
+
+- **A rename is a rename.** A class, an attribute, a state or a value with another name keeps its rows. qed
+  finds renames as [the review](review.md) does; where two are possible it does not guess, and the old one is
+  dropped. Read the list for that before you run anything.
+- **Nothing is cut, rounded or made up.** A new attribute gets its initial value in the rows that are there.
+  Without one, or where a row does not fit any more, the migration stops and the plan has a question
+  (`to decide`). A change that no statement can make exactly, such as another unit, stops always, until
+  somebody writes statements in the place of `RAISE EXCEPTION`.
+- **Going back** gives the old schema. It restores the values too, unless the plan says that it does not. What
+  was written into new tables and columns in the meantime is lost with them.
+- **The version.** A migration starts only from the version of the model it was made for. A patch does not
+  change the version, and with the same number a service does not see that its database is an old one. The plan
+  says so: write the new number in the first line of the model.
+
+`scripts/check-migrations.py` runs them on a real PostgreSQL: after `forward` the database has the same tables,
+checks, keys, indexes and comments as one made new, and after `back` those it had, with its rows. Not done
+yet: a service does not run a migration by itself when it starts, and there is none without downtime, for
+Firestore, or for data that is not in the database.
 
 ## Clients written before
 
@@ -292,7 +333,7 @@ device is not compared, since Rust promises no order of the fields of a structur
 | --- | --- |
 | The plan compares the configuration with what is deployed | It compares with the models and the files of the project. What really runs, and which version, qed does not read yet (step 64d) |
 | It says what happens to each resource: created, changed in place, replaced, destroyed | It says it of each generated file. Of each stored element it says what becomes of it, of each route of a service what an old client meets, and of each class of a device whether what was saved can be read |
-| `apply` changes the infrastructure | `apply` writes models and generated files. Migrations of stored data, and how to go back, are step 64c; deploying is not done by a plan |
+| `apply` changes the infrastructure | `apply` writes models and generated files. The statements that change a database, and those to go back, are in the plan; running them, and deploying, is not done by it |
 | A saved plan is applied as it is, and refused when the state has moved on | The same. The file is computed again rather than trusted |
 | Changes outside Terraform are found (drift) | Edits of generated files are found, and nothing outside the project |
 

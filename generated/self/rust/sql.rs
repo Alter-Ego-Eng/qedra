@@ -20,6 +20,8 @@ pub const DECLARED: &[&str] = &[
     "PrimaryKey",
     "Reference",
     "Comment",
+    "Migration",
+    "Statement",
 ];
 
 /// A schema: tables first, then the references between them (so tables
@@ -152,6 +154,125 @@ pub struct Comment {
     pub table: String,
     pub column: Option<String>,
     pub text: String,
+}
+
+/// The statements that turn the schema of one version of a model into that
+/// of another, in one transaction: all of them happen, or none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Migration {
+    pub service: String,
+    /// The version the database must hold.
+    pub old_version: i64,
+    pub new_version: i64,
+    pub statements: Vec<Statement>,
+}
+
+/// One change of a schema, or of the rows it holds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum Statement {
+    /// `ALTER TABLE "order" RENAME TO "purchase";`
+    RenameTable {
+        table: String,
+        new_name: String,
+    },
+    RenameColumn {
+        table: String,
+        column: String,
+        new_name: String,
+    },
+    RenameConstraint {
+        table: String,
+        constraint: String,
+        new_name: String,
+    },
+    RenameIndex {
+        index: String,
+        new_name: String,
+    },
+    NewTable {
+        definition: CreateTable,
+    },
+    DropTable {
+        table: String,
+    },
+    /// `ALTER TABLE "order" ADD COLUMN "note" text;`
+    NewColumn {
+        table: String,
+        definition: ColumnDefinition,
+    },
+    DropColumn {
+        table: String,
+        column: String,
+    },
+    /// `UPDATE "order" SET "priority" = 0;`: the value of every row there is.
+    FillColumn {
+        table: String,
+        column: String,
+        value: String,
+    },
+    /// `UPDATE "order" SET "currency" = 'Euro' WHERE "currency" = 'EUR';`, or
+    /// in each array of the column.
+    ReplaceValue {
+        table: String,
+        column: String,
+        array: bool,
+        old_value: String,
+        new_value: String,
+    },
+    /// `ALTER TABLE "order" ALTER COLUMN "total" TYPE numeric;`
+    ChangeType {
+        table: String,
+        column: String,
+        type_name: String,
+        length: Option<i64>,
+        array: bool,
+        conversion: Option<String>,
+    },
+    /// `ALTER TABLE "order" ALTER COLUMN "note" SET NOT NULL;`, or `DROP`.
+    SetRequired {
+        table: String,
+        column: String,
+        required: bool,
+    },
+    SetDefault {
+        table: String,
+        column: String,
+        default: Option<String>,
+    },
+    NewCheck {
+        table: String,
+        constraint: String,
+        definition: Check,
+    },
+    /// That exactly one of the owners' keys is set.
+    NewOwnerCheck {
+        table: String,
+        constraint: String,
+        owners: Vec<String>,
+    },
+    DropConstraint {
+        table: String,
+        constraint: String,
+    },
+    DropIndex {
+        index: String,
+    },
+    NewReference {
+        definition: Reference,
+    },
+    /// `COMMENT ON COLUMN "order"."note" IS '…';`, or `IS NULL`.
+    Describe {
+        table: String,
+        column: Option<String>,
+        text: Option<String>,
+    },
+    /// What only a person can decide: it stops the migration, and nothing of
+    /// it happens, until somebody writes statements in its place.
+    Undecided {
+        question: String,
+    },
 }
 
 #[rustfmt::skip]

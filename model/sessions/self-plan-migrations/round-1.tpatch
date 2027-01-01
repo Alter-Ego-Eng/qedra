@@ -1,0 +1,50 @@
+Patch for Plan, version 1.
+
+Add:
+  A StepKind is one of:
+  > What a step of a migration does to a table or a column of it.
+    - TableCreated
+    - TableRenamed
+    - TableDropped
+    - KeyChanged
+    - ColumnAdded
+    - ColumnRenamed
+    - ColumnDropped
+    - ColumnRequired
+    - ColumnOptional
+    - TypeChanged
+    - MeaningChanged
+    - ValuesRenamed
+    - CheckChanged
+    - SecretNeeded
+
+  A MigrationStep has:
+    - kind: StepKind
+    - table: text
+    - column: optional text
+      > None for a step that is about the table.
+    - old: optional text
+    - new: optional text
+    - restored: boolean
+      > Whether going back gives the values there were; otherwise it gives
+      > their place alone, or is to be decided too.
+    - question: optional text
+      > What a person must decide: until then the migration stops when a row
+      > depends on it, and changes nothing.
+
+  A PlannedMigration has:
+  > How a database of the model before becomes one of the model after.
+    - old version: integer
+      > The version of the model that the database must hold.
+    - new version: integer
+    - steps: list of MigrationStep
+      > In the order in which they happen.
+    - forward: text
+      > The statements, in one transaction.
+    - back: text
+      > Those that undo them.
+
+  A PlannedProfile has:
+    - migration: optional PlannedMigration
+      > None for a profile without a database, and when its schema stays as
+      > it is.

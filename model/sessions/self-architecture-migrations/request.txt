@@ -1,0 +1,1 @@
+Say that a plan asks the SQL cartridge for the migration of a database (step 64c).

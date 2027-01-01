@@ -83,7 +83,7 @@ pub async fn migrate(pool: &Pool) -> Result<(), Box<dyn Error>> {
             if version != MODEL_VERSION {
                 let message = format!(
                     "the database holds version {version} of the model, not {MODEL_VERSION}: \
-                     migrations are not generated yet"
+                     run the migration of `qed plan` first"
                 );
                 return Err(message.into());
             }

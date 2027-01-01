@@ -246,6 +246,117 @@ instance : FromJson Script where
       references := (← j.getWith (Json.toArray fromJson?) "references"),
       comments := (← j.getWith (Json.toArray fromJson?) "comments") }
 
+/-- One change of a schema, or of the rows it holds. -/
+inductive Statement where
+  /-- `ALTER TABLE "order" RENAME TO "purchase";` -/
+  | RenameTable (table : String) (newName : String)
+  | RenameColumn (table : String) (column : String) (newName : String)
+  | RenameConstraint (table : String) (constraint : String) (newName : String)
+  | RenameIndex (index : String) (newName : String)
+  | NewTable (definition : CreateTable)
+  | DropTable (table : String)
+  /-- `ALTER TABLE "order" ADD COLUMN "note" text;` -/
+  | NewColumn (table : String) (definition : ColumnDefinition)
+  | DropColumn (table : String) (column : String)
+  /-- `UPDATE "order" SET "priority" = 0;`: the value of every row there is. -/
+  | FillColumn (table : String) (column : String) (value : String)
+  /-- `UPDATE "order" SET "currency" = 'Euro' WHERE "currency" = 'EUR';`, or
+    in each array of the column. -/
+  | ReplaceValue (table : String) (column : String) (array : Bool) (oldValue : String) (newValue : String)
+  /-- `ALTER TABLE "order" ALTER COLUMN "total" TYPE numeric;` -/
+  | ChangeType (table : String) (column : String) (typeName : String) (length : Option Int) (array : Bool) (conversion : Option String)
+  /-- `ALTER TABLE "order" ALTER COLUMN "note" SET NOT NULL;`, or `DROP`. -/
+  | SetRequired (table : String) (column : String) (required : Bool)
+  | SetDefault (table : String) (column : String) (default : Option String)
+  | NewCheck (table : String) (constraint : String) (definition : Check)
+  /-- That exactly one of the owners' keys is set. -/
+  | NewOwnerCheck (table : String) (constraint : String) (owners : Array String)
+  | DropConstraint (table : String) (constraint : String)
+  | DropIndex (index : String)
+  | NewReference (definition : Reference)
+  /-- `COMMENT ON COLUMN "order"."note" IS '…';`, or `IS NULL`. -/
+  | Describe (table : String) (column : Option String) (text : Option String)
+  /-- What only a person can decide: it stops the migration, and nothing of
+    it happens, until somebody writes statements in its place. -/
+  | Undecided (question : String)
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+def Statement.toJsonImpl : Statement → Json
+  | .RenameTable table newName => .obj #[("RenameTable", .obj #[("table", toJson table), ("newName", toJson newName)])]
+  | .RenameColumn table column newName => .obj #[("RenameColumn", .obj #[("table", toJson table), ("column", toJson column), ("newName", toJson newName)])]
+  | .RenameConstraint table constraint newName => .obj #[("RenameConstraint", .obj #[("table", toJson table), ("constraint", toJson constraint), ("newName", toJson newName)])]
+  | .RenameIndex index newName => .obj #[("RenameIndex", .obj #[("index", toJson index), ("newName", toJson newName)])]
+  | .NewTable definition => .obj #[("NewTable", .obj #[("definition", toJson definition)])]
+  | .DropTable table => .obj #[("DropTable", .obj #[("table", toJson table)])]
+  | .NewColumn table definition => .obj #[("NewColumn", .obj #[("table", toJson table), ("definition", toJson definition)])]
+  | .DropColumn table column => .obj #[("DropColumn", .obj #[("table", toJson table), ("column", toJson column)])]
+  | .FillColumn table column value => .obj #[("FillColumn", .obj #[("table", toJson table), ("column", toJson column), ("value", toJson value)])]
+  | .ReplaceValue table column array oldValue newValue => .obj #[("ReplaceValue", .obj #[("table", toJson table), ("column", toJson column), ("array", toJson array), ("oldValue", toJson oldValue), ("newValue", toJson newValue)])]
+  | .ChangeType table column typeName length array conversion => .obj #[("ChangeType", .obj #[("table", toJson table), ("column", toJson column), ("typeName", toJson typeName), ("length", (Json.ofOption toJson) length), ("array", toJson array), ("conversion", (Json.ofOption toJson) conversion)])]
+  | .SetRequired table column required => .obj #[("SetRequired", .obj #[("table", toJson table), ("column", toJson column), ("required", toJson required)])]
+  | .SetDefault table column default => .obj #[("SetDefault", .obj #[("table", toJson table), ("column", toJson column), ("default", (Json.ofOption toJson) default)])]
+  | .NewCheck table constraint definition => .obj #[("NewCheck", .obj #[("table", toJson table), ("constraint", toJson constraint), ("definition", toJson definition)])]
+  | .NewOwnerCheck table constraint owners => .obj #[("NewOwnerCheck", .obj #[("table", toJson table), ("constraint", toJson constraint), ("owners", (Json.ofArray toJson) owners)])]
+  | .DropConstraint table constraint => .obj #[("DropConstraint", .obj #[("table", toJson table), ("constraint", toJson constraint)])]
+  | .DropIndex index => .obj #[("DropIndex", .obj #[("index", toJson index)])]
+  | .NewReference definition => .obj #[("NewReference", .obj #[("definition", toJson definition)])]
+  | .Describe table column text => .obj #[("Describe", .obj #[("table", toJson table), ("column", (Json.ofOption toJson) column), ("text", (Json.ofOption toJson) text)])]
+  | .Undecided question => .obj #[("Undecided", .obj #[("question", toJson question)])]
+
+instance : ToJson Statement := ⟨Statement.toJsonImpl⟩
+
+partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
+  let (tag, body) ← j.variant
+  match tag with
+  | "RenameTable" => return .RenameTable (← body.getWith fromJson? "table") (← body.getWith fromJson? "newName")
+  | "RenameColumn" => return .RenameColumn (← body.getWith fromJson? "table") (← body.getWith fromJson? "column") (← body.getWith fromJson? "newName")
+  | "RenameConstraint" => return .RenameConstraint (← body.getWith fromJson? "table") (← body.getWith fromJson? "constraint") (← body.getWith fromJson? "newName")
+  | "RenameIndex" => return .RenameIndex (← body.getWith fromJson? "index") (← body.getWith fromJson? "newName")
+  | "NewTable" => return .NewTable (← body.getWith fromJson? "definition")
+  | "DropTable" => return .DropTable (← body.getWith fromJson? "table")
+  | "NewColumn" => return .NewColumn (← body.getWith fromJson? "table") (← body.getWith fromJson? "definition")
+  | "DropColumn" => return .DropColumn (← body.getWith fromJson? "table") (← body.getWith fromJson? "column")
+  | "FillColumn" => return .FillColumn (← body.getWith fromJson? "table") (← body.getWith fromJson? "column") (← body.getWith fromJson? "value")
+  | "ReplaceValue" => return .ReplaceValue (← body.getWith fromJson? "table") (← body.getWith fromJson? "column") (← body.getWith fromJson? "array") (← body.getWith fromJson? "oldValue") (← body.getWith fromJson? "newValue")
+  | "ChangeType" => return .ChangeType (← body.getWith fromJson? "table") (← body.getWith fromJson? "column") (← body.getWith fromJson? "typeName") (← body.getWith (Json.toOption fromJson?) "length") (← body.getWith fromJson? "array") (← body.getWith (Json.toOption fromJson?) "conversion")
+  | "SetRequired" => return .SetRequired (← body.getWith fromJson? "table") (← body.getWith fromJson? "column") (← body.getWith fromJson? "required")
+  | "SetDefault" => return .SetDefault (← body.getWith fromJson? "table") (← body.getWith fromJson? "column") (← body.getWith (Json.toOption fromJson?) "default")
+  | "NewCheck" => return .NewCheck (← body.getWith fromJson? "table") (← body.getWith fromJson? "constraint") (← body.getWith fromJson? "definition")
+  | "NewOwnerCheck" => return .NewOwnerCheck (← body.getWith fromJson? "table") (← body.getWith fromJson? "constraint") (← body.getWith (Json.toArray fromJson?) "owners")
+  | "DropConstraint" => return .DropConstraint (← body.getWith fromJson? "table") (← body.getWith fromJson? "constraint")
+  | "DropIndex" => return .DropIndex (← body.getWith fromJson? "index")
+  | "NewReference" => return .NewReference (← body.getWith fromJson? "definition")
+  | "Describe" => return .Describe (← body.getWith fromJson? "table") (← body.getWith (Json.toOption fromJson?) "column") (← body.getWith (Json.toOption fromJson?) "text")
+  | "Undecided" => return .Undecided (← body.getWith fromJson? "question")
+  | t => throw s!"unknown Statement variant {t}"
+
+instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩
+
+/-- The statements that turn the schema of one version of a model into that
+  of another, in one transaction: all of them happen, or none. -/
+structure Migration where
+  service : String
+  /-- The version the database must hold. -/
+  oldVersion : Int
+  newVersion : Int
+  statements : Array Statement
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Migration where
+  toJson x := .obj #[
+    ("service", toJson x.service),
+    ("oldVersion", toJson x.oldVersion),
+    ("newVersion", toJson x.newVersion),
+    ("statements", (Json.ofArray toJson) x.statements)]
+
+instance : FromJson Migration where
+  fromJson? j := do
+    return {
+      service := (← j.getWith fromJson? "service"),
+      oldVersion := (← j.getWith fromJson? "oldVersion"),
+      newVersion := (← j.getWith fromJson? "newVersion"),
+      statements := (← j.getWith (Json.toArray fromJson?) "statements") }
+
 /-- The column of every kind. -/
 def Check.column : Check → String
   | .CardinalityCheck column .. => column

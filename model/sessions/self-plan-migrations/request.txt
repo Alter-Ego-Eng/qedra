@@ -1,0 +1,1 @@
+Say in a plan how the database gets from the old schema to the new one and back, what going back does not restore, and what a person must decide (step 64c).

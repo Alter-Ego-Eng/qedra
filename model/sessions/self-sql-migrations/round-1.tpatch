@@ -1,0 +1,119 @@
+Patch for Sql, version 1.
+
+Add:
+  A Migration has:
+  > The statements that turn the schema of one version of a model into that
+  > of another, in one transaction: all of them happen, or none.
+    - service: text
+    - old version: integer
+      > The version the database must hold.
+    - new version: integer
+    - statements: list of Statement
+
+  A Statement is abstract.
+  > One change of a schema, or of the rows it holds.
+
+  A RenameTable is a kind of Statement and has:
+  > `ALTER TABLE "order" RENAME TO "purchase";`
+    - table: text
+    - new name: text
+
+  A RenameColumn is a kind of Statement and has:
+    - table: text
+    - column: text
+    - new name: text
+
+  A RenameConstraint is a kind of Statement and has:
+    - table: text
+    - constraint: text
+    - new name: text
+
+  A RenameIndex is a kind of Statement and has:
+    - index: text
+    - new name: text
+
+  A NewTable is a kind of Statement and has:
+    - definition: CreateTable
+
+  A DropTable is a kind of Statement and has:
+    - table: text
+
+  A NewColumn is a kind of Statement and has:
+  > `ALTER TABLE "order" ADD COLUMN "note" text;`
+    - table: text
+    - definition: ColumnDefinition
+
+  A DropColumn is a kind of Statement and has:
+    - table: text
+    - column: text
+
+  A FillColumn is a kind of Statement and has:
+  > `UPDATE "order" SET "priority" = 0;`: the value of every row there is.
+    - table: text
+    - column: text
+    - value: text
+      > As SQL writes it.
+
+  A ReplaceValue is a kind of Statement and has:
+  > `UPDATE "order" SET "currency" = 'Euro' WHERE "currency" = 'EUR';`, or
+  > in each array of the column.
+    - table: text
+    - column: text
+    - array: boolean
+    - old value: text
+    - new value: text
+
+  A ChangeType is a kind of Statement and has:
+  > `ALTER TABLE "order" ALTER COLUMN "total" TYPE numeric;`
+    - table: text
+    - column: text
+    - type name: text
+    - length: optional integer
+    - array: boolean
+    - conversion: optional text
+      > How each value is converted, as SQL writes it; none: as PostgreSQL
+      > assigns one, which refuses a value that does not fit.
+
+  A SetRequired is a kind of Statement and has:
+  > `ALTER TABLE "order" ALTER COLUMN "note" SET NOT NULL;`, or `DROP`.
+    - table: text
+    - column: text
+    - required: boolean
+
+  A SetDefault is a kind of Statement and has:
+    - table: text
+    - column: text
+    - default: optional text
+      > None: there is none any more.
+
+  A NewCheck is a kind of Statement and has:
+    - table: text
+    - constraint: text
+    - definition: Check
+
+  A NewOwnerCheck is a kind of Statement and has:
+  > That exactly one of the owners' keys is set.
+    - table: text
+    - constraint: text
+    - owners: one or more text
+
+  A DropConstraint is a kind of Statement and has:
+    - table: text
+    - constraint: text
+
+  A DropIndex is a kind of Statement and has:
+    - index: text
+
+  A NewReference is a kind of Statement and has:
+    - definition: Reference
+
+  A Describe is a kind of Statement and has:
+  > `COMMENT ON COLUMN "order"."note" IS '…';`, or `IS NULL`.
+    - table: text
+    - column: optional text
+    - text: optional text
+
+  An Undecided is a kind of Statement and has:
+  > What only a person can decide: it stops the migration, and nothing of
+  > it happens, until somebody writes statements in its place.
+    - question: text

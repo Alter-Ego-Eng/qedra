@@ -23,6 +23,7 @@ pub const DECLARED: &[&str] = &[
     "Standing",
     "Difficulty",
     "Legibility",
+    "StepKind",
     "Plan",
     "Obstacle",
     "PlannedPatch",
@@ -39,6 +40,8 @@ pub const DECLARED: &[&str] = &[
     "Meeting",
     "CalledRoute",
     "SavedObject",
+    "MigrationStep",
+    "PlannedMigration",
 ];
 
 /// Whether the change can be made. Whether it may be made is a decision of
@@ -444,6 +447,86 @@ impl Legibility {
     }
 }
 
+/// What a step of a migration does to a table or a column of it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum StepKind {
+    TableCreated,
+    TableRenamed,
+    TableDropped,
+    KeyChanged,
+    ColumnAdded,
+    ColumnRenamed,
+    ColumnDropped,
+    ColumnRequired,
+    ColumnOptional,
+    TypeChanged,
+    MeaningChanged,
+    ValuesRenamed,
+    CheckChanged,
+    SecretNeeded,
+}
+
+impl StepKind {
+    /// Every value, in the order of the model.
+    #[rustfmt::skip]
+    pub const ALL: [Self; 14] = [
+        Self::TableCreated,
+        Self::TableRenamed,
+        Self::TableDropped,
+        Self::KeyChanged,
+        Self::ColumnAdded,
+        Self::ColumnRenamed,
+        Self::ColumnDropped,
+        Self::ColumnRequired,
+        Self::ColumnOptional,
+        Self::TypeChanged,
+        Self::MeaningChanged,
+        Self::ValuesRenamed,
+        Self::CheckChanged,
+        Self::SecretNeeded,
+    ];
+
+    /// The value's name in the model.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::TableCreated => "TableCreated",
+            Self::TableRenamed => "TableRenamed",
+            Self::TableDropped => "TableDropped",
+            Self::KeyChanged => "KeyChanged",
+            Self::ColumnAdded => "ColumnAdded",
+            Self::ColumnRenamed => "ColumnRenamed",
+            Self::ColumnDropped => "ColumnDropped",
+            Self::ColumnRequired => "ColumnRequired",
+            Self::ColumnOptional => "ColumnOptional",
+            Self::TypeChanged => "TypeChanged",
+            Self::MeaningChanged => "MeaningChanged",
+            Self::ValuesRenamed => "ValuesRenamed",
+            Self::CheckChanged => "CheckChanged",
+            Self::SecretNeeded => "SecretNeeded",
+        }
+    }
+
+    /// The value's description in the model (empty if it has none).
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::TableCreated => "",
+            Self::TableRenamed => "",
+            Self::TableDropped => "",
+            Self::KeyChanged => "",
+            Self::ColumnAdded => "",
+            Self::ColumnRenamed => "",
+            Self::ColumnDropped => "",
+            Self::ColumnRequired => "",
+            Self::ColumnOptional => "",
+            Self::TypeChanged => "",
+            Self::MeaningChanged => "",
+            Self::ValuesRenamed => "",
+            Self::CheckChanged => "",
+            Self::SecretNeeded => "",
+        }
+    }
+}
+
 /// What a change will do on a project as it stands.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -564,6 +647,9 @@ pub struct PlannedProfile {
     /// What older firmware may have saved, in the order of the classes;
     /// empty for a profile without C for a device.
     pub saved: Vec<SavedObject>,
+    /// None for a profile without a database, and when its schema stays as
+    /// it is.
+    pub migration: Option<PlannedMigration>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -695,4 +781,36 @@ pub struct SavedObject {
     pub now: Option<String>,
     pub legibility: Legibility,
     pub differences: Vec<Meeting>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MigrationStep {
+    pub kind: StepKind,
+    pub table: String,
+    /// None for a step that is about the table.
+    pub column: Option<String>,
+    pub old: Option<String>,
+    pub new: Option<String>,
+    /// Whether going back gives the values there were; otherwise it gives
+    /// their place alone, or is to be decided too.
+    pub restored: bool,
+    /// What a person must decide: until then the migration stops when a row
+    /// depends on it, and changes nothing.
+    pub question: Option<String>,
+}
+
+/// How a database of the model before becomes one of the model after.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PlannedMigration {
+    /// The version of the model that the database must hold.
+    pub old_version: i64,
+    pub new_version: i64,
+    /// In the order in which they happen.
+    pub steps: Vec<MigrationStep>,
+    /// The statements, in one transaction.
+    pub forward: String,
+    /// Those that undo them.
+    pub back: String,
 }

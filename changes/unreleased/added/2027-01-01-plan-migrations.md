@@ -1,0 +1,1 @@
+- **`qed plan`:** the migration of a PostgreSQL database, and the way back, with what going back does not restore and what a person must decide. It is one transaction that stops rather than lose, cut or make up a value (step 64c).

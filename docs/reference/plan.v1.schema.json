@@ -910,6 +910,53 @@
       ],
       "type": "object"
     },
+    "MigrationStep": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "description": "None for a step that is about the table.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/StepKind"
+        },
+        "new": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "question": {
+          "description": "What a person must decide: until then the migration stops when a row\ndepends on it, and changes nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "restored": {
+          "description": "Whether going back gives the values there were; otherwise it gives\ntheir place alone, or is to be decided too.",
+          "type": "boolean"
+        },
+        "table": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "table",
+        "restored"
+      ],
+      "type": "object"
+    },
     "Obstacle": {
       "additionalProperties": false,
       "properties": {
@@ -1057,6 +1104,44 @@
       ],
       "type": "object"
     },
+    "PlannedMigration": {
+      "additionalProperties": false,
+      "description": "How a database of the model before becomes one of the model after.",
+      "properties": {
+        "back": {
+          "description": "Those that undo them.",
+          "type": "string"
+        },
+        "forward": {
+          "description": "The statements, in one transaction.",
+          "type": "string"
+        },
+        "newVersion": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "oldVersion": {
+          "description": "The version of the model that the database must hold.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "steps": {
+          "description": "In the order in which they happen.",
+          "items": {
+            "$ref": "#/$defs/MigrationStep"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "oldVersion",
+        "newVersion",
+        "steps",
+        "forward",
+        "back"
+      ],
+      "type": "object"
+    },
     "PlannedModel": {
       "additionalProperties": false,
       "properties": {
@@ -1124,6 +1209,17 @@
             "$ref": "#/$defs/PlannedFile"
           },
           "type": "array"
+        },
+        "migration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlannedMigration"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None for a profile without a database, and when its schema stays as\nit is."
         },
         "name": {
           "type": "string"
@@ -1479,6 +1575,26 @@
         "text"
       ],
       "type": "object"
+    },
+    "StepKind": {
+      "description": "What a step of a migration does to a table or a column of it.",
+      "enum": [
+        "TableCreated",
+        "TableRenamed",
+        "TableDropped",
+        "KeyChanged",
+        "ColumnAdded",
+        "ColumnRenamed",
+        "ColumnDropped",
+        "ColumnRequired",
+        "ColumnOptional",
+        "TypeChanged",
+        "MeaningChanged",
+        "ValuesRenamed",
+        "CheckChanged",
+        "SecretNeeded"
+      ],
+      "type": "string"
     },
     "StoredElement": {
       "additionalProperties": false,

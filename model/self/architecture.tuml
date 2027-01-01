@@ -368,7 +368,7 @@ The Part Core has:
   - path: "crates/core"
   - making: Handwritten
   - models: "model/self/library.tuml", "model/self/ownership.tuml", "model/self/plan.tuml", "model/self/summary.tuml", "model/transformations/plan-summary.tuml" and "model/grammar/summary.print.ebnf"
-  - uses: "crates/ask", "crates/cartridge-api", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/records", "crates/review" and "crates/transform"
+  - uses: "crates/ask", "crates/cartridge-api", "crates/cartridges/sql-postgres", "crates/codegen", "crates/evaluate", "crates/mda", "crates/model", "crates/records", "crates/review" and "crates/transform"
 
 The Part PythonRuntime has:
 > The hand-written runtime of the Python binding (step 60b), which the

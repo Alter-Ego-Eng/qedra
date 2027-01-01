@@ -23,6 +23,7 @@ records = ["dep:qed-records"]
 qed-model.workspace = true
 qed-ask.workspace = true
 qed-cartridge-api.workspace = true
+qed-cartridge-sql-postgres.workspace = true
 qed-codegen.workspace = true
 qed-evaluate.workspace = true
 qed-mda.workspace = true

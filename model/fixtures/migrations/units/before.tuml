@@ -1,0 +1,4 @@
+Model Rods, version 1.
+
+A Rod has:
+  - span: measure in millimetres from 0 to 9000

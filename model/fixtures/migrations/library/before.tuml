@@ -1,0 +1,25 @@
+Model Library, version 1.
+
+A Genre is one of: Novel, Essay, Poetry.
+
+A Member has:
+> Somebody who borrows.
+  - name: text of at most 80 characters
+  - points: integer from 0 to 100, initially 0
+    > Given for books brought back in time.
+
+A Book has:
+  - title: text of at most 60 characters
+  - genre: Genre
+  - pages: integer from 1 to 5000
+  - shelf: optional text of at most 10 characters
+
+State machine Life for a Book:
+  - states: Here (initial), Lent, Lost
+  - on lend, Here becomes Lent
+  - on give back, Lent becomes Here
+  - on lose, Lent becomes Lost
+
+Association Borrowing:
+  - member: Member
+  - books: list of Book

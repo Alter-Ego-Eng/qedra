@@ -5,14 +5,15 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use qed_cartridge_sql_postgres::migration::{self, Side, Sides};
 use qed_mda::Profile;
 use qed_model::ir::Model;
 use qed_model::library::{Alteration, Change, Correction, ElementKind, Problem, Severity, Stake};
 use qed_model::ownership::Enforcement;
 use qed_model::plan::{
-    CalledRoute, Check, Obstacle, Origin, Plan, PlannedChange, PlannedFile, PlannedModel,
-    PlannedPatch, PlannedProfile, Relocation, Ruling, SavedObject, Source, TouchedRequirement,
-    Unknown, Verification,
+    CalledRoute, Check, Obstacle, Origin, Plan, PlannedChange, PlannedFile, PlannedMigration,
+    PlannedModel, PlannedPatch, PlannedProfile, Relocation, Ruling, SavedObject, Source,
+    TouchedRequirement, Unknown, Verification,
 };
 use qed_model::tuml::{self, original, patch_json};
 use qed_model::{canonical, lowering, rules};
@@ -637,6 +638,10 @@ fn generated(
                 true => routes((before, after), &plan.file, p)?,
                 false => Vec::new(),
             },
+            migration: match both {
+                true => migration((before, after), &plan.file, p)?,
+                false => None,
+            },
             saved: match both {
                 true => saved_objects((before, after), &plan.file, p)?,
                 false => Vec::new(),
@@ -697,6 +702,28 @@ fn routes(
         will: &on(&new)?,
     };
     Ok(callers::routes(&comparison, platforms))
+}
+
+/// What changes the database, for a profile that has one.
+fn migration(
+    (before, after): (&Workspace, &Workspace),
+    file: &str,
+    p: &Profile,
+) -> Result<Option<PlannedMigration>> {
+    if !p.cartridges.iter().any(|c| c == "sql-postgres") {
+        return Ok(None);
+    }
+    let (old, new) = (flat(before, file)?, flat(after, file)?);
+    let comparison = qed_review::compare(&old, &new).map_err(Error::unread)?;
+    let on = |m: &Model| qed_mda::lower(m, p).map_err(|e| Error::Fault(e.to_string()));
+    let (was, followed, will) = (on(&old)?, on(&comparison.followed)?, on(&new)?);
+    let side = |model, platform| Side { model, platform };
+    migration::migration(Sides {
+        was: side(&old, &was),
+        followed: side(&comparison.followed, &followed),
+        will: side(&new, &will),
+    })
+    .map_err(|e| Error::Fault(e.to_string()))
 }
 
 /// What older firmware saved, for a profile that generates C for a device.

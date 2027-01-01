@@ -1,0 +1,9 @@
+Model Meters, version 4.
+
+A Colour is one of: Green, Red.
+
+A Meter has:
+  - reading: decimal from 0 to 1000
+  - factor: text of at most 30 characters
+  - label: text of at most 20 characters
+  - colour: Colour, initially Red

@@ -25,6 +25,8 @@ use qed_model::sql::{Check, Script};
 use qed_model::transformation::Transformation;
 use qed_model::tuml;
 
+pub mod migration;
+
 pub struct SqlPostgres;
 
 impl Cartridge for SqlPostgres {
@@ -80,11 +82,17 @@ pub fn schema(p: &Platform) -> Result<String, CartridgeError> {
 /// The schema, with the checks of the lower bounds and the formats of the
 /// model's attributes on the columns that store them.
 pub fn schema_of(p: &Platform, model: &Model) -> Result<String, CartridgeError> {
-    let mut script = script(p)?;
-    bounds(&mut script, p, model)?;
+    let script = script_of(p, model)?;
     let fail = |e: String| CartridgeError::Transformation(format!("sql-postgres: {e}"));
     let value = serde_json::to_value(&script).map_err(|e| fail(e.to_string()))?;
     print(&GRAMMAR, "script", &value).map_err(fail)
+}
+
+/// The schema as SQL's metamodel holds it, with every check.
+fn script_of(p: &Platform, model: &Model) -> Result<Script, CartridgeError> {
+    let mut script = script(p)?;
+    bounds(&mut script, p, model)?;
+    Ok(script)
 }
 
 /// The largest count PostgreSQL reads in a regular expression (`{n,m}`).

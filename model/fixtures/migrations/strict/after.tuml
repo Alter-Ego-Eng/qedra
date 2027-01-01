@@ -1,0 +1,6 @@
+Model Lab, version 2.
+
+A Sample has:
+  - weight: integer from 0 to 50
+  - note: text of at most 40 characters
+  - origin: text of at most 30 characters

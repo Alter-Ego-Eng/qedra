@@ -3,7 +3,7 @@
 Asked by the maintainer on 2026-12-27: something like Terraform's *plan*, to see the impact of a
 patch before it is applied.
 
-**Status: 64a done (2026-12-28); 64b done (2026-12-31 for stored data and for clients of a service, 2027-01-01 for what a device saved); 64e done for changes and hazards, open for approvals; the rest planned.**
+**Status: 64a done (2026-12-28); 64b done (2026-12-31 for stored data and for clients of a service, 2027-01-01 for what a device saved); 64c done for PostgreSQL; 64e done for changes and hazards, open for approvals; the rest planned.**
 
 ## What there is
 
@@ -63,6 +63,13 @@ affected; it does not say what is kept, converted or lost.
   functions of fixed-size targets, whose headers are told as interfaces that change.
 - **64c. Migrations in the plan.** With step 40h: the migration and its reversal, and what
   cannot be reversed.
+
+  **Done for PostgreSQL** (2027-01-01; [guide](../guide/plan.md#migration-of-the-database)): the two schemas as
+  they are made for an empty database, compared (`crates/cartridges/sql-postgres/src/migration.rs`); each step
+  holds its statements in both directions, typed by [`sql.tuml`](../../model/self/sql.tuml). What a person must
+  decide stops the migration. `scripts/check-migrations.py` runs every one on a real PostgreSQL. Left: changes
+  without downtime (expand and contract), other databases, a service that runs its migrations, and a
+  version of the model that a patch can raise.
 - **64d. Against what runs.** Which version of a model is deployed, read from where it runs (a
   database's own record of it, an endpoint), so that the plan is from there and not from the last commit.
   Reading only; running things is step 30.

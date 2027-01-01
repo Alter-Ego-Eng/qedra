@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-plan-migrations/before.tuml",
+  "change": "Say in a plan how the database gets from the old schema to the new one and back, what going back does not restore, and what a person must decide (step 64c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Plan, version 1.\n\nAdd:\n  A StepKind is one of:\n  > What a step of a migration does to a table or a column of it.\n    - TableCreated\n    - TableRenamed\n    - TableDropped\n    - KeyChanged\n    - ColumnAdded\n    - ColumnRenamed\n    - ColumnDropped\n    - ColumnRequired\n    - ColumnOptional\n    - TypeChanged\n    - MeaningChanged\n    - ValuesRenamed\n    - CheckChanged\n    - SecretNeeded\n\n  A MigrationStep has:\n    - kind: StepKind\n    - table: text\n    - column: optional text\n      > None for a step that is about the table.\n    - old: optional text\n    - new: optional text\n    - restored: boolean\n      > Whether going back gives the values there were; otherwise it gives\n      > their place alone, or is to be decided too.\n    - question: optional text\n      > What a person must decide: until then the migration stops when a row\n      > depends on it, and changes nothing.\n\n  A PlannedMigration has:\n  > How a database of the model before becomes one of the model after.\n    - old version: integer\n      > The version of the model that the database must hold.\n    - new version: integer\n    - steps: list of MigrationStep\n      > In the order in which they happen.\n    - forward: text\n      > The statements, in one transaction.\n    - back: text\n      > Those that undo them.\n\n  A PlannedProfile has:\n    - migration: optional PlannedMigration\n      > None for a profile without a database, and when its schema stays as\n      > it is.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

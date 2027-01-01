@@ -240,7 +240,8 @@ identity provider out.
 ## Limits today
 
 - The schema is created when the database is empty. A service for a newer
-  model version refuses to start on an older database; migrations come later.
+  model version refuses to start on an older database. The statements that change it
+  are in the [plan](plan.md#migration-of-the-database) of the change; you run them.
 - Rules and conditions cannot use optional attributes yet. Generation refuses
   them and names the element.
 - Lists of values need a maximum (`list of at most N`): they are stored as

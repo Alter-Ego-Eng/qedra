@@ -1,0 +1,1 @@
+INSERT INTO "sample" ("id", "weight", "note") VALUES ('00000000-0000-0000-0000-000000000001', 80, NULL);
