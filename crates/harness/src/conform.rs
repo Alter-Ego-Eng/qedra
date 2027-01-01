@@ -18,6 +18,7 @@ use std::collections::BTreeSet;
 
 use qed_model::ir::Model;
 use qed_model::tuml;
+use qed_sim::scenarios::{Ran, Verdict};
 use qed_sim::{Limits, Sim};
 
 use crate::Result;
@@ -69,6 +70,7 @@ pub fn run(dir: &str, args: &[&str]) -> Result<()> {
     let prefix = qed_cartridge_api::rust::snake(&model.name);
     let mut differ = false;
     let mut fired: BTreeSet<String> = BTreeSet::new();
+    let mut ran: Vec<Ran> = Vec::new();
     // What runs: the source through its binding, the generated `no_std`
     // Rust (DIR holds its Cargo.toml), or the generated C.
     let lang = match &binding {
@@ -107,25 +109,14 @@ pub fn run(dir: &str, args: &[&str]) -> Result<()> {
             Some(d) => {
                 differ = true;
                 println!("{}: the {lang} differs from the model after:", sim.name());
-                for e in &d.events {
-                    println!("  {e}");
-                }
-                // The labels line up: `model: `, `C:     `, `Python:`.
-                println!(
-                    "  model: {}\n  {:<7}{}",
-                    d.model,
-                    format!("{lang}:"),
-                    if lang == "Python" {
-                        format!(" {}", d.code)
-                    } else {
-                        d.code.clone()
-                    }
-                );
-                println!(
-                    "  (each line: outcome, state index, then every value in the order of the class)"
-                );
+                print!("{}", told(&d, lang));
             }
         }
+        for s in &r.scenarios {
+            differ |= matches!(s.verdict, Verdict::Differs(_));
+            print!("{}", scenario(sim.name(), s, lang));
+        }
+        ran.extend(r.scenarios);
     }
     if learn {
         let b = binding
@@ -140,13 +131,50 @@ pub fn run(dir: &str, args: &[&str]) -> Result<()> {
             println!("learned machines: {f}");
         }
     }
-    for line in coverage(&model, &fired) {
+    for line in coverage(&model, &fired, &ran) {
         println!("{line}");
     }
     if differ {
         return Err(format!("the {lang} does not conform to the model").into());
     }
     Ok(())
+}
+
+/// Where the code and the model differ: the events, and the two lines.
+fn told(d: &qed_sim::c::Difference, lang: &str) -> String {
+    let events: String = d.events.iter().map(|e| format!("  {e}\n")).collect();
+    // The labels line up: `model: `, `C:     `, `Python:`.
+    let code = if lang == "Python" {
+        format!(" {}", d.code)
+    } else {
+        d.code.clone()
+    };
+    format!(
+        "{events}  model: {}\n  {:<7}{code}\n  (each line: outcome, state index, then every value in the order of the class)\n",
+        d.model,
+        format!("{lang}:"),
+    )
+}
+
+/// What came of a scenario, by its name and the requirements it checks.
+fn scenario(class: &str, s: &Ran, lang: &str) -> String {
+    let quoted: Vec<String> = s.checking.iter().map(|r| format!("\"{r}\"")).collect();
+    let checking = if quoted.is_empty() {
+        String::new()
+    } else {
+        format!(", checking {}", quoted.join(" and "))
+    };
+    let head = format!("{class}: scenario \"{}\"{checking}", s.name);
+    match &s.verdict {
+        Verdict::Holds => format!("{head}: comes true on the {lang} ({} steps)\n", s.steps),
+        Verdict::Differs(d) => {
+            format!(
+                "{head}: does not come true on the {lang}, which differs after:\n{}",
+                told(d, lang)
+            )
+        }
+        Verdict::NotRun(why) => format!("{head}: not run: {why}\n"),
+    }
 }
 
 /// Learn what the hand-written code of one class does, and compare it with
@@ -243,7 +271,7 @@ fn learn_class(
 /// What the tests exercised of each requirement: the transitions of the
 /// elements that meet it that fired. Rules, values and queries are checked
 /// after every step, so a requirement they meet is checked on every step.
-pub fn coverage(model: &Model, fired: &BTreeSet<String>) -> Vec<String> {
+pub fn coverage(model: &Model, fired: &BTreeSet<String>, ran: &[Ran]) -> Vec<String> {
     let mut out = Vec::new();
     for r in &model.requirements {
         let evidence = qed_review::evidence(model, r);
@@ -266,6 +294,15 @@ pub fn coverage(model: &Model, fired: &BTreeSet<String>) -> Vec<String> {
         }
         if every_step {
             parts.push("checked after every step".into());
+        }
+        let checks = ran.iter().filter(|s| s.checking.contains(&r.name));
+        let (come, other): (Vec<&Ran>, Vec<&Ran>) =
+            checks.partition(|s| s.verdict == Verdict::Holds);
+        if !come.is_empty() {
+            parts.push(format!("{} of its scenarios came true", come.len()));
+        }
+        if !other.is_empty() {
+            parts.push(format!("{} did not, or was not run", other.len()));
         }
         if parts.is_empty() {
             let details = model

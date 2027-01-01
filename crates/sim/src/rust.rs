@@ -10,10 +10,12 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::process::Command;
 
+use qed_cartridge_api::bounded::Kind;
 use qed_cartridge_api::rust::{ident, pascal, snake};
 
 use crate::c::{Difference, Report, first_difference, tests};
 use crate::process::{COMPILE_LIMIT, run_within};
+use crate::scenarios;
 use crate::{Limits, Sim};
 
 /// The crate name of a `Cargo.toml` (`pump-model` → `pump_model`).
@@ -43,6 +45,27 @@ pub fn driver(sim: &Sim<'_>, krate: &str) -> Result<String, String> {
         let _ = writeln!(
             s,
             "impl Arg for {t} {{\n    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]\n    fn arg(v: i64) -> Self {{\n        v as {t}\n    }}\n}}"
+        );
+    }
+    // A value of an enumeration is its index among the literals.
+    let kinds = sim.class().events.iter().flat_map(|e| &e.kinds);
+    let mut named: Vec<&str> = kinds
+        .filter_map(|k| match k {
+            Kind::EnumKind { enumeration } => Some(enumeration.as_str()),
+            _ => None,
+        })
+        .collect();
+    named.sort_unstable();
+    named.dedup();
+    for e in sim.model.enums.iter().filter(|e| named.contains(&&*e.id)) {
+        let name = pascal(&e.name);
+        let values: Vec<String> = (e.literals.iter())
+            .map(|l| format!("{name}::{}", pascal(&l.name)))
+            .collect();
+        let _ = writeln!(
+            s,
+            "impl Arg for {name} {{\n    fn arg(v: i64) -> Self {{\n        let all = [{}];\n        all[usize::try_from(v).expect(\"an index\")]\n    }}\n}}",
+            values.join(", ")
         );
     }
     let _ = write!(
@@ -86,7 +109,12 @@ pub fn driver(sim: &Sim<'_>, krate: &str) -> Result<String, String> {
 /// crate in `dir` (its `Cargo.toml` and `src/lib.rs`).
 pub fn conform(sim: &Sim<'_>, dir: &Path, limits: Limits) -> Result<Report, String> {
     let t = tests(sim, limits);
-    let difference = run(sim, dir, &t.cases)?;
+    let no_start = "it starts from given values, and the fields of the generated Rust are private";
+    let (difference, scenarios) = with_driver(sim, dir, |exe| {
+        let command = || Command::new(exe);
+        let scenarios = scenarios::run(sim, &command, Some(no_start), &str::to_string)?;
+        Ok((first_difference(exe, &t.cases)?, scenarios))
+    })?;
     Ok(Report {
         tests: t.cases.len(),
         steps: t.cases.iter().map(|(_, e)| e.len()).sum(),
@@ -94,6 +122,7 @@ pub fn conform(sim: &Sim<'_>, dir: &Path, limits: Limits) -> Result<Report, Stri
         fired_ids: t.fired_ids.clone(),
         transitions: t.transitions,
         difference,
+        scenarios,
     })
 }
 
@@ -104,6 +133,16 @@ pub fn run(
     dir: &Path,
     cases: &[(String, Vec<String>)],
 ) -> Result<Option<Difference>, String> {
+    with_driver(sim, dir, |exe| first_difference(exe, cases))
+}
+
+/// What `job` gives of the generated `no_std` Rust crate in `dir`, compiled
+/// with its driver.
+fn with_driver<T>(
+    sim: &Sim<'_>,
+    dir: &Path,
+    job: impl FnOnce(&Path) -> Result<T, String>,
+) -> Result<T, String> {
     let manifest = std::fs::read_to_string(dir.join("Cargo.toml"))
         .map_err(|e| format!("{}: {e}", dir.join("Cargo.toml").display()))?;
     let krate = crate_name(&manifest).ok_or("Cargo.toml names no package")?;
@@ -146,7 +185,7 @@ pub fn run(
                 String::from_utf8_lossy(&out.stderr)
             ));
         }
-        first_difference(&exe, cases)
+        job(&exe)
     })();
     let _ = std::fs::remove_dir_all(&work);
     result

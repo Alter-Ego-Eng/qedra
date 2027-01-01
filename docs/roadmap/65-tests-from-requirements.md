@@ -88,6 +88,7 @@ Parts, after 65a to 65f:
   already work from a table (the diagnostics catalogue, the recorded sessions, the golden models).
   **First part done 2027-01-01**: [scenarios](65h-scenarios.md) of one object with a state machine, run by
   the gate, and the change loop of qed tested by eight of them.
+  **Next, proposed 2027-01-01**: [examples](65k-examples.md) of an operation or a format, a line each.
 - **65i, the fixed point of tests.** As for the code: regenerating the tests of qed from its models
   reproduces the committed ones byte for byte, and a test said in a model cannot be edited as text.
 

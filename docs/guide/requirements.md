@@ -125,7 +125,45 @@ traceability table (requirement, what it refines, what meets it).
 
 A [scenario](language.md#scenarios) is an example of the requirement in steps,
 and names it with `checking`. The gate runs it on the model, so a change that
-contradicts it is refused.
+contradicts it is refused. `qed conform` runs it on the code, beside the tests
+it derives, and reports it by name and by requirement. For this cooler:
+
+```tuml
+Model Cooler, version 1.
+
+A Fan has:
+  - speed: integer from 0 to 9, initially 0
+
+State machine Life for a Fan:
+  - states: Off (initial), On
+  - on press with step (integer from 1 to 5), Off becomes On, then set the speed to the step
+  - after 30 seconds, On becomes Off
+
+Requirement "R-1 rest".
+> A fan nobody touches stops.
+
+Scenario "it goes off by itself" for a Fan, checking "R-1 rest":
+  - on press with 2 as the step, then it is On and the speed is equal to 2
+  - after 30 seconds, then it is Off
+```
+
+the C that waits a millisecond too long is found, and by which requirement:
+
+```text
+Fan: scenario "it goes off by itself", checking "R-1 rest": does not come true on the C, which differs after:
+  init
+  press 2
+  time_passes 30000
+  model: ok 0 2
+  C:     refused 1 2
+  (each line: outcome, state index, then every value in the order of the class)
+requirement "R-1 rest": 1 did not, or was not run
+```
+
+The model gives the whole expected line, so every value is compared, and not
+only those the scenario names. A scenario that starts from `given` values runs
+on the generated C; on the generated Rust, whose fields are private, and on
+code of your own it is reported as not run.
 
 ## Limits
 

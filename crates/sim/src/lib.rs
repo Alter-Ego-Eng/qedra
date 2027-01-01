@@ -27,6 +27,7 @@ pub mod process;
 pub mod python;
 pub mod rust;
 pub mod rust_source;
+pub mod scenarios;
 
 use std::collections::BTreeSet;
 

@@ -18,7 +18,7 @@ use std::process::Command;
 use qed_cartridge_api::rust::snake;
 use qed_model::binding::{Binding, Results};
 
-use crate::c::{Report, coarse, first_difference_of, tests};
+use crate::c::{Report, coarse, foreign_results, tests};
 use crate::{Limits, Sim};
 
 fn ident(name: &str) -> Result<&str, String> {
@@ -173,13 +173,15 @@ pub fn conform(sim: &Sim<'_>, dir: &Path, b: &Binding, limits: Limits) -> Result
             *e = coarse(e, &b.results);
         }
     }
-    let result = build(sim, dir, b).and_then(|p| first_difference_of(p.command(), &t.cases));
+    let p = build(sim, dir, b)?;
+    let (difference, scenarios) = foreign_results(sim, &p, b, &t)?;
     Ok(Report {
         tests: t.cases.len(),
         steps: t.cases.iter().map(|(_, e)| e.len()).sum(),
         fired: t.fired,
         fired_ids: t.fired_ids.clone(),
         transitions: t.transitions,
-        difference: result?,
+        difference,
+        scenarios,
     })
 }

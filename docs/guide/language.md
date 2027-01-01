@@ -2125,8 +2125,9 @@ A scenario is about one object of a class with a state machine, without a
 superclass, whose attributes are whole numbers, truth values, values of
 enumerations, or lists of these with a most. Its condition cannot call an
 operation. qed turns the scenarios of its own processes into Rust tests
-([qed on itself](self-hosting.md)); the other targets do not make tests from
-them yet, and `qed conform` still derives its tests from the state machine.
+([qed on itself](self-hosting.md)), and `qed conform` runs those of your model
+on the generated C and Rust, or on code of your own
+([requirements](requirements.md#scenarios-that-answer-for-a-requirement)).
 
 ## Tolerant reading
 

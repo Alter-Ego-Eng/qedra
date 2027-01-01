@@ -59,7 +59,7 @@ own process), then the embedded C. The expected results are the model's, so the 
 4. The measure of step 65g before and after, and what was hard to say.
 5. Only then the other families. Those of commands and of the language are not about a state machine: a
    table of examples (a text and what is read from it, files and what a command writes) is another form,
-   to be designed from what step 4 shows.
+   to be designed from what step 4 shows: [examples](65k-examples.md), proposed.
 
 ## What was measured (point 4)
 
@@ -71,16 +71,19 @@ The tests of qed, by where they come from, before and after:
 | said in a model (recorded sessions) | 264 | 272 |
 | coded by hand | 1,425 | 1,429 |
 
-The four new hand-written tests check scenarios themselves. One test of some 50 lines became eight scenarios,
-and a short one stays. Few other tests of qed are
-about a state machine, so scenarios alone will not move these figures: that is for the table of examples of
-point 5. What they change now is for the models of others, whose behaviour is a state machine more often.
+The new hand-written tests check scenarios themselves. One test of some 50 lines became eight scenarios, and a
+short one stays. Few other tests of qed are about a state machine, so scenarios alone will not move these
+figures: that is for the tables of point 5. What they change now is for the models of others, whose behaviour
+is a state machine more often.
 
 Hard to say, or not said:
 
 - An event with a value outside its range: the gate refuses a scenario that gives one. It stays by hand.
 - Several steps at once (`it refuses everything now`): each refused event is a line of its own.
-- Only the `self` cartridge makes tests from scenarios. The embedded C comes next.
+
+Since then, `qed conform` runs the scenarios of a model on the generated C and Rust and on code bound to a
+model (C, Python, Rust), and tells each by its name and its requirements. Where the code cannot be given the
+values of `given` (private fields, bound code), the scenario is told as not run.
 
 ## What it does not say
 

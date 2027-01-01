@@ -336,10 +336,11 @@ Two more things have no comment:
 - a query's contract says that it writes at most as many values as the list
   can hold, and not which.
 
-The tests derived from the model (`qed conform`) compare all of these with the
-model after every step, and `qed agree` proves them, with another tool that
-reads no contract: whatever an integrator's function gives, the rounds, the
-lists and the queries ([The C and the circuit do the same](agreement.md)).
+The tests derived from the model and its [scenarios](language.md#scenarios)
+(`qed conform`) compare all of these with the model after every step, and `qed
+agree` proves them, with another tool that reads no contract: whatever an
+integrator's function gives, the rounds, the lists and the queries ([The C and
+the circuit do the same](agreement.md)).
 
 **How much the contracts ask for is measured**, not claimed: `qed-bench
 proofs` makes every small mistake of a fixed list in the code, one at a time
