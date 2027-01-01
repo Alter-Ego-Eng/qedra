@@ -1,0 +1,1 @@
+Say what the change loop does as scenarios, in place of the test written by hand (roadmap step 65h).

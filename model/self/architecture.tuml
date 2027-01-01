@@ -534,3 +534,8 @@ The TestGroup GateTests has:
   - paths: "lean"
   - origin: Coded
   - reason: "examples that Lean's kernel checks beside the proofs"
+
+The TestGroup ProcessScenarios has:
+  - paths: "generated/self"
+  - origin: Derived
+  - reason: "the scenarios of qed's own processes, which the gate found true of the model, run on the code made from it"

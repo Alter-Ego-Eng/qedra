@@ -1,0 +1,129 @@
+Model Process, version 1.
+
+A Change has:
+> One run of the change loop (`qed change`, step 27): a source proposes
+> patches for a requested change, qed checks each against the grammar and
+> the gates, and answers a refused one with every problem, until a patch
+> passes, the source says that the change cannot be done, or the rounds run
+> out. The model file is written only once the change is accepted: a patch
+> that passes and that the project's policy lets nobody make alone waits
+> for its approvals (step 61f).
+  - round: integer from 0 to 20, initially 0
+    > The rounds proposed so far.
+  - limit: integer from 1 to 20, initially 3
+    > The most rounds the source is given (`--rounds`).
+
+Rule "rounds stay within the limit" for a Change:
+  the round is at most the limit.
+> A source is never asked for more patches than it was given rounds.
+
+State machine Progress for a Change:
+> Where the run of the loop is. A checked patch is accepted exactly when
+> the grammar and the gates report no error and the policy asks for no
+> approval.
+  - states: Proposing (initial), Checking, Accepted (final), Abandoned (final), Refused (final), Awaiting (final)
+  - on propose, Proposing becomes Checking if the round is less than the limit and the round is at most 19, then set the round to the round plus 1
+  - on check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000), Checking becomes Accepted if the errors is equal to 0 and the lacks is equal to 0
+  - on check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000), Checking becomes Awaiting if the errors is equal to 0 and the lacks is greater than 0
+    > The patch passes the gate, and the policy says who must approve it.
+  - on check with errors (integer from 0 to 10000) and lacks (integer from 0 to 10000), Checking becomes Proposing if the errors is greater than 0
+  - on exhaust, Proposing becomes Abandoned if the round is equal to the limit
+  - on run out, Proposing becomes Abandoned
+  - on refuse, Checking becomes Refused
+    > The proposal is an answer that says no, with its reason (step 63b).
+
+Requirement "QED-SYS-1 a change ends".
+> A change requested of qed ends, and changes the model only when it is
+> right: a source is asked for a bounded number of patches, and the model
+> is written only once a patch passes the grammar and the gates (system
+> requirement of qed itself, step 27).
+
+Requirement "QED-SRS-1 rounds within the limit" for a Change, refining "QED-SYS-1 a change ends":
+> A source is asked for one patch per round, and for no more rounds than
+> it was given; when they run out, the change is abandoned.
+  - Rule "rounds stay within the limit"
+  - the round
+  - the limit
+  - on propose, Proposing becomes Checking
+  - on exhaust, Proposing becomes Abandoned
+  - on run out, Proposing becomes Abandoned
+
+Requirement "QED-SRS-2 written only when accepted" for a Change, refining "QED-SYS-1 a change ends":
+> A patch with any error, of the grammar or of a gate, goes back to the
+> source with every problem; only a patch with none ends the change with a
+> new model, and nothing moves after.
+  - on check, Checking becomes Accepted
+  - on check, Checking becomes Proposing
+  - state Accepted
+  - state Abandoned
+
+Requirement "QED-SRS-6 a refusal is an answer" for a Change, refining "QED-SYS-1 a change ends":
+> A source may answer that the change cannot be done, and why: the change
+> ends there, in the round it was given in, with the model unchanged and
+> the reason told, and is neither accepted nor asked for again.
+  - on refuse, Checking becomes Refused
+  - state Refused
+
+Requirement "QED-SRS-7 a grammar is not a permission" for a Change, refining "QED-SYS-1 a change ends":
+> A patch that passes the grammar and the gates, but that the project's
+> policy lets nobody make alone, ends the change without being accepted:
+> what it needs, and from whom, is told, and the model is not written
+> unless the policy says so (steps 61f and 63d).
+  - on check, Checking becomes Awaiting
+  - state Awaiting
+
+Scenario "a second patch is accepted" for a Change, checking "QED-SRS-2 written only when accepted":
+> The first patch has errors and goes back; the next one has none.
+  - on propose, then it is Checking and the round is equal to 1
+  - on check with 3 as the errors and 0 as the lacks, then it is Proposing
+  - on propose, then the round is equal to 2
+  - on check with 0 as the errors and 0 as the lacks, then it is Accepted and the round is equal to 2
+
+Scenario "nothing moves after a patch is accepted" for a Change, checking "QED-SRS-2 written only when accepted":
+  - on propose
+  - on check with 0 as the errors and 0 as the lacks, then it is Accepted
+  - on propose, then it is refused
+  - on check with 0 as the errors and 0 as the lacks, then it is refused
+  - on run out, then it is refused
+
+Scenario "one patch at a time" for a Change, checking "QED-SRS-1 rounds within the limit":
+> Nothing is checked before a patch is proposed, nor two at once.
+  - on check with 0 as the errors and 0 as the lacks, then it is refused
+  - on propose
+  - on propose, then it is refused
+
+Scenario "no more rounds than were given" for a Change, checking "QED-SRS-1 rounds within the limit":
+  - given the limit is equal to 2
+  - on exhaust, then it is refused
+    > Rounds are left.
+  - on propose
+  - on check with 3 as the errors and 0 as the lacks
+  - on propose, then the round is equal to 2
+  - on check with 1 as the errors and 0 as the lacks, then it is Proposing
+  - on propose, then it is refused
+  - on exhaust, then it is Abandoned
+  - on run out, then it is refused
+
+Scenario "the source has no more patches" for a Change, checking "QED-SRS-1 rounds within the limit":
+  - on run out, then it is Abandoned and the round is equal to 0
+  - on propose, then it is refused
+
+Scenario "the source says no" for a Change, checking "QED-SRS-6 a refusal is an answer":
+> The answer ends the change in the round it was given in.
+  - on refuse, then it is refused
+  - on propose
+  - on refuse, then it is Refused and the round is equal to 1
+  - on propose, then it is refused
+  - on check with 0 as the errors and 0 as the lacks, then it is refused
+  - on run out, then it is refused
+
+Scenario "a patch that lacks an approval" for a Change, checking "QED-SRS-7 a grammar is not a permission":
+  - on propose
+  - on check with 0 as the errors and 2 as the lacks, then it is Awaiting
+  - on propose, then it is refused
+  - on check with 0 as the errors and 0 as the lacks, then it is refused
+  - on refuse, then it is refused
+
+Scenario "errors go back before approvals are asked for" for a Change, checking "QED-SRS-7 a grammar is not a permission":
+  - on propose
+  - on check with 1 as the errors and 2 as the lacks, then it is Proposing

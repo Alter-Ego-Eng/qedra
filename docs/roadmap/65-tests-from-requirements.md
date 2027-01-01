@@ -86,7 +86,8 @@ Parts, after 65a to 65f:
   outcome, requirement it checks); the controlled language, its grammar and its printer follow, and the
   existing hand-written tests are lifted into it one family at a time, starting with the ones that
   already work from a table (the diagnostics catalogue, the recorded sessions, the golden models).
-  Proposed 2027-01-01, with how it reads: [scenarios](65h-scenarios.md).
+  **First part done 2027-01-01**: [scenarios](65h-scenarios.md) of one object with a state machine, run by
+  the gate, and the change loop of qed tested by eight of them.
 - **65i, the fixed point of tests.** As for the code: regenerating the tests of qed from its models
   reproduces the committed ones byte for byte, and a test said in a model cannot be edited as text.
 

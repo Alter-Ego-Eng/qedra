@@ -9,7 +9,14 @@ use qed_model::ir::Model;
 use std::path::Path;
 
 /// Where the tests of qed are.
-const ROOTS: [&str; 5] = ["bindings", "components", "crates", "lean", "model/sessions"];
+const ROOTS: [&str; 6] = [
+    "bindings",
+    "components",
+    "crates",
+    "generated/self",
+    "lean",
+    "model/sessions",
+];
 
 /// Where tests come from, in the order of the model, with what is said of it.
 const ORIGINS: [(&str, &str); 3] = [

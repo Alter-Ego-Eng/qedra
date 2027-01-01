@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-scenarios/before.tuml",
+  "change": "Count the tests made from the scenarios of qed's own processes as derived (roadmap step 65h).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nAdd:\n  The TestGroup ProcessScenarios has:\n    - paths: \"generated/self\"\n    - origin: Derived\n    - reason: \"the scenarios of qed's own processes, which the gate found true of the model, run on the code made from it\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

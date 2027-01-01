@@ -646,58 +646,20 @@ fn generated_queries_agree_with_the_gate_on_every_fixture() {
     );
 }
 
-/// The change loop of `model/self/process.tuml` (step 27), generated: the
-/// events fire as its transitions say, and the round limit is a guard
-/// (QED-SRS-1 rounds within the limit, QED-SRS-2 written only when
-/// accepted).
+/// A count outside its range fires nothing in the generated change loop
+/// (`model/self/process.tuml`): no scenario can say it, since the gate
+/// refuses one that gives such a value. What the loop does is said by the
+/// scenarios of the model, made into tests beside the code (step 65h;
+/// QED-SRS-1 rounds within the limit, QED-SRS-2 written only when accepted,
+/// QED-SRS-6 a refusal is an answer, QED-SRS-7 a grammar is not a permission).
 #[test]
-fn the_generated_change_loop_follows_its_state_machine() {
+fn the_generated_change_loop_takes_no_count_outside_its_range() {
     use tuml::process::{Change, Progress};
-    let mut run = Change {
-        limit: 2,
-        ..Change::initial()
-    };
-    assert_eq!((run.round, run.progress.clone()), (0, Progress::Proposing));
-    assert!(!run.check(0, 0), "nothing to check before a proposal");
-    assert!(!run.exhaust(), "rounds are left");
+    let mut run = Change::initial();
     assert!(run.propose());
-    assert!(!run.propose(), "one proposal at a time");
-    assert!(run.check(3, 0), "errors: the source proposes again");
-    assert_eq!(run.progress, Progress::Proposing);
-    assert!(run.propose());
-    assert_eq!(run.round, 2);
-    assert!(
-        !run.check(-1, 0) && !run.check(10_001, 0),
-        "a count outside its range"
-    );
+    assert!(!run.check(-1, 0) && !run.check(10_001, 0));
     assert_eq!(run.progress, Progress::Checking);
-    assert!(run.check(1, 0));
-    assert!(!run.propose(), "the limit is reached");
-    assert!(run.exhaust());
-    assert_eq!(run.progress, Progress::Abandoned);
-    assert!(
-        !run.propose() && !run.run_out(),
-        "an abandoned run stays so"
-    );
-    // An answer that says no ends the run (QED-SRS-6 a refusal is an answer).
-    let mut run = Change::initial();
-    assert!(!run.refuse(), "nothing to answer before a proposal");
-    assert!(run.propose() && run.refuse());
-    assert_eq!((run.round, run.progress.clone()), (1, Progress::Refused));
-    assert!(!run.propose() && !run.check(0, 0) && !run.run_out());
-    let mut run = Change::initial();
-    assert!(run.propose() && run.check(0, 0));
-    assert_eq!(run.progress, Progress::Accepted);
     assert!(run.rounds_stay_within_the_limit());
-    // One that passes and lacks an approval is not accepted, and ends the run
-    // (QED-SRS-7 a grammar is not a permission).
-    let mut run = Change::initial();
-    assert!(run.propose() && run.check(0, 2));
-    assert_eq!(run.progress, Progress::Awaiting);
-    assert!(!run.propose() && !run.check(0, 0) && !run.refuse());
-    let mut run = Change::initial();
-    assert!(run.propose() && run.check(1, 2), "errors go back first");
-    assert_eq!(run.progress, Progress::Proposing);
 }
 
 /// Queries of the self metamodels with parameters and orderings (step 27):

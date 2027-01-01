@@ -71,3 +71,59 @@ Requirement "QED-SRS-7 a grammar is not a permission" for a Change, refining "QE
 > unless the policy says so (steps 61f and 63d).
   - on check, Checking becomes Awaiting
   - state Awaiting
+
+Scenario "a second patch is accepted" for a Change, checking "QED-SRS-2 written only when accepted":
+> The first patch has errors and goes back; the next one has none.
+  - on propose, then it is Checking and the round is equal to 1
+  - on check with 3 as the errors and 0 as the lacks, then it is Proposing
+  - on propose, then the round is equal to 2
+  - on check with 0 as the errors and 0 as the lacks, then it is Accepted and the round is equal to 2
+
+Scenario "nothing moves after a patch is accepted" for a Change, checking "QED-SRS-2 written only when accepted":
+  - on propose
+  - on check with 0 as the errors and 0 as the lacks, then it is Accepted
+  - on propose, then it is refused
+  - on check with 0 as the errors and 0 as the lacks, then it is refused
+  - on run out, then it is refused
+
+Scenario "one patch at a time" for a Change, checking "QED-SRS-1 rounds within the limit":
+> Nothing is checked before a patch is proposed, nor two at once.
+  - on check with 0 as the errors and 0 as the lacks, then it is refused
+  - on propose
+  - on propose, then it is refused
+
+Scenario "no more rounds than were given" for a Change, checking "QED-SRS-1 rounds within the limit":
+  - given the limit is equal to 2
+  - on exhaust, then it is refused
+    > Rounds are left.
+  - on propose
+  - on check with 3 as the errors and 0 as the lacks
+  - on propose, then the round is equal to 2
+  - on check with 1 as the errors and 0 as the lacks, then it is Proposing
+  - on propose, then it is refused
+  - on exhaust, then it is Abandoned
+  - on run out, then it is refused
+
+Scenario "the source has no more patches" for a Change, checking "QED-SRS-1 rounds within the limit":
+  - on run out, then it is Abandoned and the round is equal to 0
+  - on propose, then it is refused
+
+Scenario "the source says no" for a Change, checking "QED-SRS-6 a refusal is an answer":
+> The answer ends the change in the round it was given in.
+  - on refuse, then it is refused
+  - on propose
+  - on refuse, then it is Refused and the round is equal to 1
+  - on propose, then it is refused
+  - on check with 0 as the errors and 0 as the lacks, then it is refused
+  - on run out, then it is refused
+
+Scenario "a patch that lacks an approval" for a Change, checking "QED-SRS-7 a grammar is not a permission":
+  - on propose
+  - on check with 0 as the errors and 2 as the lacks, then it is Awaiting
+  - on propose, then it is refused
+  - on check with 0 as the errors and 0 as the lacks, then it is refused
+  - on refuse, then it is refused
+
+Scenario "errors go back before approvals are asked for" for a Change, checking "QED-SRS-7 a grammar is not a permission":
+  - on propose
+  - on check with 1 as the errors and 2 as the lacks, then it is Proposing

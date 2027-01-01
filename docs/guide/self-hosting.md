@@ -550,6 +550,12 @@ patch is the model's (`check_decides` proves it from the generated
 function). The transitions of one event take the same parameters. Events
 with lists, calls or times are refused for now.
 
+What the loop does is said by [scenarios](language.md#scenarios) of
+`process.tuml` (step 65h), such as `Scenario "no more rounds than were given"`.
+The gate runs each on the model, and the `self` cartridge makes a Rust test of
+each, beside the code it tests (`generated/self/rust/process.rs`, module
+`scenarios`).
+
 ### qed's own requirements
 
 qed states what it must meet as requirements of its self models (step 27),

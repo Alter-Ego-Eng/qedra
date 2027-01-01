@@ -162,3 +162,163 @@ impl Change {
         false
     }
 }
+
+/// The scenarios of the model, each a test of the code above.
+#[cfg(test)]
+#[rustfmt::skip]
+mod scenarios {
+    use super::*;
+
+    /// Scenario "a second patch is accepted".
+    /// The first patch has errors and goes back; the next one has none.
+    ///
+    /// Checks "QED-SRS-2 written only when accepted".
+    #[test]
+    fn a_second_patch_is_accepted() {
+        let mut it = Change::initial();
+        assert!(it.propose(), "step 1, propose: accepted");
+        assert_eq!(it.progress, Progress::Checking, "step 1, propose");
+        assert!(it.round == 1, "step 1, propose: {it:?}");
+        assert!(it.check(3, 0), "step 2, check: accepted");
+        assert_eq!(it.progress, Progress::Proposing, "step 2, check");
+        assert!(it.propose(), "step 3, propose: accepted");
+        assert!(it.round == 2, "step 3, propose: {it:?}");
+        assert!(it.check(0, 0), "step 4, check: accepted");
+        assert_eq!(it.progress, Progress::Accepted, "step 4, check");
+        assert!(it.round == 2, "step 4, check: {it:?}");
+    }
+
+    /// Scenario "nothing moves after a patch is accepted".
+    ///
+    /// Checks "QED-SRS-2 written only when accepted".
+    #[test]
+    fn nothing_moves_after_a_patch_is_accepted() {
+        let mut it = Change::initial();
+        assert!(it.propose(), "step 1, propose: accepted");
+        assert!(it.check(0, 0), "step 2, check: accepted");
+        assert_eq!(it.progress, Progress::Accepted, "step 2, check");
+        let before = it.clone();
+        assert!(!it.propose(), "step 3, propose: refused");
+        assert_eq!(it, before, "step 3, propose: nothing changes");
+        let before = it.clone();
+        assert!(!it.check(0, 0), "step 4, check: refused");
+        assert_eq!(it, before, "step 4, check: nothing changes");
+        let before = it.clone();
+        assert!(!it.run_out(), "step 5, run out: refused");
+        assert_eq!(it, before, "step 5, run out: nothing changes");
+    }
+
+    /// Scenario "one patch at a time".
+    /// Nothing is checked before a patch is proposed, nor two at once.
+    ///
+    /// Checks "QED-SRS-1 rounds within the limit".
+    #[test]
+    fn one_patch_at_a_time() {
+        let mut it = Change::initial();
+        let before = it.clone();
+        assert!(!it.check(0, 0), "step 1, check: refused");
+        assert_eq!(it, before, "step 1, check: nothing changes");
+        assert!(it.propose(), "step 2, propose: accepted");
+        let before = it.clone();
+        assert!(!it.propose(), "step 3, propose: refused");
+        assert_eq!(it, before, "step 3, propose: nothing changes");
+    }
+
+    /// Scenario "no more rounds than were given".
+    ///
+    /// Checks "QED-SRS-1 rounds within the limit".
+    #[test]
+    fn no_more_rounds_than_were_given() {
+        let mut it = Change {
+            limit: 2,
+            ..Change::initial()
+        };
+        let before = it.clone();
+        assert!(!it.exhaust(), "step 1, exhaust: refused");
+        assert_eq!(it, before, "step 1, exhaust: nothing changes");
+        assert!(it.propose(), "step 2, propose: accepted");
+        assert!(it.check(3, 0), "step 3, check: accepted");
+        assert!(it.propose(), "step 4, propose: accepted");
+        assert!(it.round == 2, "step 4, propose: {it:?}");
+        assert!(it.check(1, 0), "step 5, check: accepted");
+        assert_eq!(it.progress, Progress::Proposing, "step 5, check");
+        let before = it.clone();
+        assert!(!it.propose(), "step 6, propose: refused");
+        assert_eq!(it, before, "step 6, propose: nothing changes");
+        assert!(it.exhaust(), "step 7, exhaust: accepted");
+        assert_eq!(it.progress, Progress::Abandoned, "step 7, exhaust");
+        let before = it.clone();
+        assert!(!it.run_out(), "step 8, run out: refused");
+        assert_eq!(it, before, "step 8, run out: nothing changes");
+    }
+
+    /// Scenario "the source has no more patches".
+    ///
+    /// Checks "QED-SRS-1 rounds within the limit".
+    #[test]
+    fn the_source_has_no_more_patches() {
+        let mut it = Change::initial();
+        assert!(it.run_out(), "step 1, run out: accepted");
+        assert_eq!(it.progress, Progress::Abandoned, "step 1, run out");
+        assert!(it.round == 0, "step 1, run out: {it:?}");
+        let before = it.clone();
+        assert!(!it.propose(), "step 2, propose: refused");
+        assert_eq!(it, before, "step 2, propose: nothing changes");
+    }
+
+    /// Scenario "the source says no".
+    /// The answer ends the change in the round it was given in.
+    ///
+    /// Checks "QED-SRS-6 a refusal is an answer".
+    #[test]
+    fn the_source_says_no() {
+        let mut it = Change::initial();
+        let before = it.clone();
+        assert!(!it.refuse(), "step 1, refuse: refused");
+        assert_eq!(it, before, "step 1, refuse: nothing changes");
+        assert!(it.propose(), "step 2, propose: accepted");
+        assert!(it.refuse(), "step 3, refuse: accepted");
+        assert_eq!(it.progress, Progress::Refused, "step 3, refuse");
+        assert!(it.round == 1, "step 3, refuse: {it:?}");
+        let before = it.clone();
+        assert!(!it.propose(), "step 4, propose: refused");
+        assert_eq!(it, before, "step 4, propose: nothing changes");
+        let before = it.clone();
+        assert!(!it.check(0, 0), "step 5, check: refused");
+        assert_eq!(it, before, "step 5, check: nothing changes");
+        let before = it.clone();
+        assert!(!it.run_out(), "step 6, run out: refused");
+        assert_eq!(it, before, "step 6, run out: nothing changes");
+    }
+
+    /// Scenario "a patch that lacks an approval".
+    ///
+    /// Checks "QED-SRS-7 a grammar is not a permission".
+    #[test]
+    fn a_patch_that_lacks_an_approval() {
+        let mut it = Change::initial();
+        assert!(it.propose(), "step 1, propose: accepted");
+        assert!(it.check(0, 2), "step 2, check: accepted");
+        assert_eq!(it.progress, Progress::Awaiting, "step 2, check");
+        let before = it.clone();
+        assert!(!it.propose(), "step 3, propose: refused");
+        assert_eq!(it, before, "step 3, propose: nothing changes");
+        let before = it.clone();
+        assert!(!it.check(0, 0), "step 4, check: refused");
+        assert_eq!(it, before, "step 4, check: nothing changes");
+        let before = it.clone();
+        assert!(!it.refuse(), "step 5, refuse: refused");
+        assert_eq!(it, before, "step 5, refuse: nothing changes");
+    }
+
+    /// Scenario "errors go back before approvals are asked for".
+    ///
+    /// Checks "QED-SRS-7 a grammar is not a permission".
+    #[test]
+    fn errors_go_back_before_approvals_are_asked_for() {
+        let mut it = Change::initial();
+        assert!(it.propose(), "step 1, propose: accepted");
+        assert!(it.check(1, 2), "step 2, check: accepted");
+        assert_eq!(it.progress, Progress::Proposing, "step 2, check");
+    }
+}

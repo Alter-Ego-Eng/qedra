@@ -1,6 +1,6 @@
 # Scenarios: tests said in a model (step 65h)
 
-**Status: proposed 2027-01-01. Nothing of it is in the language yet.**
+**Status: accepted 2027-01-01; points 1 to 4 of the order of the work are done.**
 
 A scenario says what happens to one object, step by step, in the words of its model. It is part of the
 model as a rule is: added by a patch, checked by the gate, traced to a requirement, and turned into a test
@@ -60,6 +60,27 @@ own process), then the embedded C. The expected results are the model's, so the 
 5. Only then the other families. Those of commands and of the language are not about a state machine: a
    table of examples (a text and what is read from it, files and what a command writes) is another form,
    to be designed from what step 4 shows.
+
+## What was measured (point 4)
+
+The tests of qed, by where they come from, before and after:
+
+| | Before | After |
+| --- | ---: | ---: |
+| derived from a model | 0 | 8 |
+| said in a model (recorded sessions) | 264 | 272 |
+| coded by hand | 1,425 | 1,429 |
+
+The four new hand-written tests check scenarios themselves. One test of some 50 lines became eight scenarios,
+and a short one stays. Few other tests of qed are
+about a state machine, so scenarios alone will not move these figures: that is for the table of examples of
+point 5. What they change now is for the models of others, whose behaviour is a state machine more often.
+
+Hard to say, or not said:
+
+- An event with a value outside its range: the gate refuses a scenario that gives one. It stays by hand.
+- Several steps at once (`it refuses everything now`): each refused event is a line of its own.
+- Only the `self` cartridge makes tests from scenarios. The embedded C comes next.
 
 ## What it does not say
 
