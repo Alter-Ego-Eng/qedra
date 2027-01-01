@@ -190,6 +190,10 @@
           "to": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
           "made": { "type": "string", "format": "date" },
           "boards": { "type": "array", "maxItems": 9, "items": { "$ref": "#/components/schemas/Board" } },
+          "fittings": {
+            "type": "object", "maxProperties": 9, "propertyNames": { "maxLength": 32 }, "description": "By what they are called.",
+            "additionalProperties": { "$ref": "#/components/schemas/Board" }
+          },
           "grid": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } }
         }
       },

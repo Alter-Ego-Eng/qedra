@@ -315,6 +315,9 @@ export interface Service {
   /** The names of its own JSON, by class (`Room`), value of a class
    * (`Room.byMm`) and value of an enumeration (`Use.Living`). */
   readonly names: { readonly [element: string]: string };
+  /** The lists its own JSON has as one object (`House.materials`), each with
+   * the value of an entry that is its key there (`Material.name`). */
+  readonly keys: { readonly [list: string]: string };
 }
 
 /** `state` becomes `target` on `event`. */

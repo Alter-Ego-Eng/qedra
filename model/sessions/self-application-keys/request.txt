@@ -1,0 +1,1 @@
+Let a service of another make have a list as one object, each entry by its name: the materials of a house, say.

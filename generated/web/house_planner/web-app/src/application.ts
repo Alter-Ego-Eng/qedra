@@ -740,6 +740,7 @@ export const application: page.WebApplication = {
     refusalField: "field",
     foreign: false,
     names: {},
+    keys: {},
   },
   screens: [SignInScreen, PlansScreen, PlanScreen],
 };

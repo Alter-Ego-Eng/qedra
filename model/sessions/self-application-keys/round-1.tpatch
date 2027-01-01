@@ -1,0 +1,13 @@
+Patch for Application, version 1.
+
+Add:
+  A WireKey has:
+  > A list that the JSON of a service has as one object, each entry by its
+  > name (`{"Brick": {…}}`).
+    - element: text
+      > The list (`House.materials`), as the model identifies it.
+    - value: text
+      > The value of an entry that is its key there (`Material.name`): a text.
+
+  An OutsideService has:
+    - keys: list of WireKey

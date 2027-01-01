@@ -21,12 +21,19 @@ A Load is a kind of Change and has:
 A Shelf has:
   - boards: list of at most 9 Board
   - deep: optional decimal from 0.1 to 5
+  - fittings: list of at most 9 ShelfFittings
+    > By what they are called.
   - id: text
   - made: optional date
   - tox: optional decimal
   - wood: ShelfWood
 
 A Board has:
+  - thick: integer from 5 to 9007199254740991
+
+A ShelfFittings has:
+  - name: text of at most 32 characters
+    > What the service holds it by.
   - thick: integer from 5 to 9007199254740991
 
 The ServiceOperation ShelvesChange has:
@@ -58,3 +65,7 @@ The WireName Name5 has:
 The WireName Name6 has:
   - element: "ShelfWood.ScotsPine"
   - name: "scots-pine"
+
+The WireKey Key1 has:
+  - element: "Shelf.fittings"
+  - value: "ShelfFittings.name"

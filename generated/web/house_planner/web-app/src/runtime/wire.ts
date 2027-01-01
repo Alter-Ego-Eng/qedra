@@ -17,6 +17,7 @@ import {
 import type { Service } from "./declare.ts";
 
 type Names = Service["names"];
+type Keys = Service["keys"];
 
 function isObject(data: unknown): data is Data {
   return typeof data === "object" && data !== null && !Array.isArray(data);
@@ -30,6 +31,46 @@ function bare(of: Description): Description {
 /** Whether a value is a list, whatever its limits. */
 function isList(of: Description): boolean {
   return of.is === "list" || ("of" in of && isList(of.of));
+}
+
+/** How the JSON calls the value that is the key of each entry of a list, if the
+ * service has the list as one object. */
+function keyOf(
+  list: Description,
+  key: string | undefined,
+  names: Names,
+): string | undefined {
+  if (key === undefined) return undefined;
+  const held = bare(list);
+  const entry = held.is === "list" ? bare(held.of) : held;
+  const field =
+    entry.is === "record"
+      ? entry.fields().find((one) => `${entry.name}.${one.name}` === key)
+      : undefined;
+  if (!field) throw new TypeError(`no entry has ${key}`);
+  return names[key] ?? field.key;
+}
+
+/** The entries of an object as a list, each with its key among its values. */
+function listed(value: unknown, key: string | undefined): unknown {
+  return key !== undefined && isObject(value)
+    ? Object.entries(value).map(([name, one]) =>
+        isObject(one) ? { ...one, [key]: name } : one,
+      )
+    : value;
+}
+
+/** A list as one object, each entry by its key and without it. */
+function keyed(value: unknown, key: string | undefined): unknown {
+  if (key === undefined) return value;
+  const entries = (value as readonly Data[]).map((one): [string, Data] => {
+    const { [key]: name, ...rest } = one;
+    return [String(name), rest];
+  });
+  if (new Set(entries.map(([name]) => name)).size < entries.length) {
+    throw new TypeError(`two entries have the same ${key}`);
+  }
+  return Object.fromEntries(entries);
 }
 
 /**
@@ -84,6 +125,7 @@ export function received(
   type: Schema<unknown>,
   data: unknown,
   names: Names,
+  keys: Keys,
 ): unknown {
   const record = (of: RecordOf, given: Data): Data => {
     const found: { [key: string]: unknown } = of.variant
@@ -96,7 +138,8 @@ export function received(
         // A list that is left out has nothing in it.
         found[field.key] = [];
       } else if (value !== undefined) {
-        found[field.key] = go(field.of, value);
+        const by = keyOf(field.of, keys[`${of.name}.${field.name}`], names);
+        found[field.key] = go(field.of, listed(value, by));
       }
     }
     return found;
@@ -193,6 +236,7 @@ export function sent(
   type: Schema<unknown>,
   data: unknown,
   names: Names,
+  keys: Keys,
 ): unknown {
   const record = (of: RecordOf, given: Data): Data => {
     const found: { [key: string]: unknown } = of.variant
@@ -202,7 +246,8 @@ export function sent(
       const value = given[field.key];
       if (value === null || value === undefined) continue;
       const key = names[`${of.name}.${field.name}`] ?? field.key;
-      found[key] = go(field.of, value);
+      const by = keyOf(field.of, keys[`${of.name}.${field.name}`], names);
+      found[key] = keyed(go(field.of, value), by);
     }
     return found;
   };

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-application-keys/before.tuml",
+  "change": "Let a service of another make have a list as one object, each entry by its name: the materials of a house, say.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Application, version 1.\n\nAdd:\n  A WireKey has:\n  > A list that the JSON of a service has as one object, each entry by its\n  > name (`{\"Brick\": {…}}`).\n    - element: text\n      > The list (`House.materials`), as the model identifies it.\n    - value: text\n      > The value of an entry that is its key there (`Material.name`): a text.\n\n  An OutsideService has:\n    - keys: list of WireKey\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

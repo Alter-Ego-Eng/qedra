@@ -43,6 +43,10 @@ fn an_operation_becomes_classes_and_an_instance() {
         "  - thick: integer from 5 to 9007199254740991",
         "The ServiceOperation ShelvesChange has:\n> Changes the shelves of a room.\n  - path: \"/shelves/change\"\n  - accepts: \"ShelvesChangeRequest\"\n  - answers: \"Shelf\"",
         "  - element: \"MoveUp\"\n  - name: \"move-up\"",
+        // An object that holds others by name is a list, each with its name.
+        "  - fittings: list of at most 9 ShelfFittings\n    > By what they are called.",
+        "A ShelfFittings has:\n  - name: text of at most 32 characters",
+        "  - element: \"Shelf.fittings\"\n  - value: \"ShelfFittings.name\"",
         "  - element: \"ShelfWood.ScotsPine\"\n  - name: \"scots-pine\"",
     ] {
         assert!(model.contains(said), "{said}\n---\n{model}");

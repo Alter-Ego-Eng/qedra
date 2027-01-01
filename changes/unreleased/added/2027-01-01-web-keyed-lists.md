@@ -1,0 +1,1 @@
+- **Web applications:** `qed lift --openapi` reads an object that holds others by name (`additionalProperties`) as a list, each entry with its name, where it left it out before; `WireKey` tells the page which lists a service writes so ([guide](docs/guide/web-applications.md#a-service-described-by-openapi)).

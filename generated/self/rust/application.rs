@@ -31,6 +31,7 @@ pub const DECLARED: &[&str] = &[
     "AnswerColumn",
     "AnswerColour",
     "SettingsPick",
+    "WireKey",
 ];
 
 /// An application in a browser over the operations of a service. There is
@@ -97,6 +98,7 @@ pub struct OutsideService {
     /// values the model does not have, which are passed over.
     pub foreign: bool,
     pub names: Vec<WireName>,
+    pub keys: Vec<WireKey>,
 }
 
 /// What the JSON of a service calls something, when that is not its name in
@@ -564,6 +566,17 @@ pub struct SettingsPick {
     pub telling: Option<String>,
     /// What that value is for those that may.
     pub fits: Vec<String>,
+}
+
+/// A list that the JSON of a service has as one object, each entry by its
+/// name (`{"Brick": {…}}`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WireKey {
+    /// The list (`House.materials`), as the model identifies it.
+    pub element: String,
+    /// The value of an entry that is its key there (`Material.name`): a text.
+    pub value: String,
 }
 
 #[rustfmt::skip]

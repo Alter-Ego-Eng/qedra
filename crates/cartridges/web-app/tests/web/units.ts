@@ -73,10 +73,13 @@ const names = {
   "Use.Living": "living-room",
 };
 const command = fromData(WidenRoom, { kind: "WidenRoom", room: "r1", by: 30 });
-const wire = sent(Change, toData(Change, command), names);
+const wire = sent(Change, toData(Change, command), names, {});
 assert.deepEqual(wire, { kind: "widen-room", room: "r1", by_CM: 30 });
 assert.deepEqual(
-  fromData(Change, received(Change, { ...(wire as object), more: 1 }, names)),
+  fromData(
+    Change,
+    received(Change, { ...(wire as object), more: 1 }, names, {}),
+  ),
   command,
 );
 const Load = record<
@@ -104,25 +107,59 @@ assert.equal(near("-0.06", 1), "-0.1");
 assert.equal(near("7", 2), "7.00");
 assert.equal(rounded("text", 1), "text");
 
-const load = fromData(Load, received(Load, parsed('{"most": 0.1}'), {}));
+const load = fromData(Load, received(Load, parsed('{"most": 0.1}'), {}, {}));
 assert.equal(load.most.toString(), "0.1");
-assert.deepEqual(sent(Load, toData(Load, load), {}), { most: 0.1 });
+assert.deepEqual(sent(Load, toData(Load, load), {}, {}), { most: 0.1 });
 
 // A list that is left out, or null, has nothing in it.
 const Gaps = record<{ readonly rooms: readonly string[] }, never>(
   "Gaps",
   () => ({ rooms: list(text) }),
 );
-assert.deepEqual(received(Gaps, {}, {}), { rooms: [] });
-assert.deepEqual(received(Gaps, { rooms: null }, {}), { rooms: [] });
-assert.deepEqual(received(Gaps, { rooms: ["r1"] }, {}), { rooms: ["r1"] });
+assert.deepEqual(received(Gaps, {}, {}, {}), { rooms: [] });
+assert.deepEqual(received(Gaps, { rooms: null }, {}, {}), { rooms: [] });
+assert.deepEqual(received(Gaps, { rooms: ["r1"] }, {}, {}), { rooms: ["r1"] });
+
+// A list that the service has as one object, each entry by its name.
+interface Material {
+  readonly name: string;
+  readonly density: Decimal | null;
+}
+const Material = record<Material, "density">("Material", () => ({
+  name: text,
+  density: optional(decimal),
+}));
+const Stock = record<{ readonly all: readonly Material[] }, never>(
+  "Stock",
+  () => ({ all: list(Material) }),
+);
+const byName = { "Stock.all": "Material.name" };
+const held = { all: { Brick: { density: 1800 }, "": {} } };
+const stock = fromData(Stock, received(Stock, held, {}, byName));
+assert.deepEqual(
+  stock.all.map((one) => [one.name, one.density?.toString()]),
+  [
+    ["Brick", "1800"],
+    ["", undefined],
+  ],
+);
+assert.deepEqual(sent(Stock, toData(Stock, stock), {}, byName), held);
+assert.deepEqual(received(Stock, {}, {}, byName), { all: [] });
+assert.throws(
+  () => sent(Stock, { all: [{ name: "a" }, { name: "a" }] }, {}, byName),
+  /two entries have the same name/,
+);
+assert.throws(
+  () => received(Stock, held, {}, { "Stock.all": "Material.id" }),
+  /no entry has Material.id/,
+);
 
 // Its moments may have the offset of any place.
 const At = record<{ readonly at: Moment }, never>("At", () => ({
   at: moment,
 }));
 const moments = (text: string): unknown =>
-  (received(At, { at: text }, {}) as { at: unknown }).at;
+  (received(At, { at: text }, {}, {}) as { at: unknown }).at;
 assert.equal(moments("2026-12-28T00:52:43+00:00"), "2026-12-28T00:52:43Z");
 assert.equal(
   moments("2026-12-28T00:52:43.125+05:30"),
@@ -156,6 +193,7 @@ const service: Service = {
   refusalField: null,
   foreign: true,
   names: { "Load.most": "MOST" },
+  keys: {},
 };
 let body = "";
 let line: string | null = null;

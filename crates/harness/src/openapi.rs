@@ -88,6 +88,10 @@ struct Lift<'v> {
     taken: BTreeSet<String>,
     /// The names of the service that are not those of the model.
     wire: BTreeMap<String, String>,
+    /// The value that is the key, for each class that is an entry of a map.
+    entries: BTreeMap<String, String>,
+    /// That value, for each list that the service writes as a map.
+    keys: BTreeMap<String, String>,
     notes: BTreeSet<String>,
 }
 
@@ -102,6 +106,8 @@ pub fn lift(name: &str, text: &str, operations: &[&str], types: &[&str]) -> Said
         named: BTreeMap::new(),
         taken: BTreeSet::new(),
         wire: BTreeMap::new(),
+        entries: BTreeMap::new(),
+        keys: BTreeMap::new(),
         notes: BTreeSet::new(),
     };
     let mut problems = Vec::new();
@@ -147,6 +153,15 @@ pub fn lift(name: &str, text: &str, operations: &[&str], types: &[&str]) -> Said
             n + 1,
             quoted(element),
             quoted(name)
+        );
+    }
+    for (n, (list, key)) in l.keys.iter().enumerate() {
+        let _ = write!(
+            model,
+            "\nThe WireKey Key{} has:\n  - element: {}\n  - value: {}\n",
+            n + 1,
+            quoted(list),
+            quoted(key)
         );
     }
     // Written as qed writes it, and read by qed before anybody else.
@@ -228,6 +243,11 @@ fn attribute(name: &str) -> String {
         Some(w) if w.starts_with(|c: char| c.is_ascii_lowercase()) => words.join(" "),
         _ => format!("value {}", words.join(" ")).trim_end().to_string(),
     }
+}
+
+fn identifier(words: &str) -> String {
+    let id = class_name(words);
+    format!("{}{}", id[..1].to_ascii_lowercase(), &id[1..])
 }
 
 fn integer(n: i64) -> String {
@@ -437,8 +457,7 @@ impl<'v> Lift<'v> {
 
     /// Keeps what the service calls a value, when the model does not.
     fn wire_name(&mut self, class: &str, name: &str, key: &str) {
-        let id = class_name(name);
-        let id = format!("{}{}", id[..1].to_ascii_lowercase(), &id[1..]);
+        let id = identifier(name);
         if qed_model::naming::snake(&id) != *key {
             self.wire.insert(format!("{class}.{id}"), key.to_string());
         }
@@ -648,6 +667,11 @@ impl<'v> Lift<'v> {
                         name += " again";
                     }
                     self.wire_name(class, &name, key);
+                    let entry = said.rsplit(' ').next().and_then(|c| self.entries.get(c));
+                    if let Some(held) = entry {
+                        let list = format!("{class}.{}", identifier(&name));
+                        self.keys.insert(list, held.clone());
+                    }
                     let optional = (optional || !must) && !said.starts_with("list of");
                     let many = if optional { "optional " } else { "" };
                     let _ = writeln!(out, "  - {name}: {many}{said}");
@@ -656,6 +680,9 @@ impl<'v> Lift<'v> {
                 Err(why) if way == Way::Out && must => return Err(why),
                 Err(why) => self.note(&why, "left out"),
             }
+        }
+        if schema["additionalProperties"].is_object() {
+            self.note(place, "its values of any other name are not said");
         }
         for more in ["patternProperties", "if", "not", "dependentRequired"] {
             if !schema[more].is_null() {
@@ -726,23 +753,104 @@ impl<'v> Lift<'v> {
                 if null || one.starts_with("list of") {
                     return Err(format!("{place}: a list of lists, or of what may be null"));
                 }
-                let least = schema["minItems"].as_u64().unwrap_or(0);
-                match (least, schema["maxItems"].as_u64()) {
-                    (0, None) => format!("list of {one}"),
-                    (0, Some(most)) if most > 1 => format!("list of at most {most} {one}"),
-                    (_, Some(most)) if most > 1 => {
-                        format!("list of at least {least} and at most {most} {one}")
-                    }
-                    _ => {
-                        self.note(place, "the number of its values is not said");
-                        format!("list of {one}")
-                    }
-                }
+                self.list(place, &one, &schema["minItems"], &schema["maxItems"])
             }
-            "object" => self.class(place, schema, name, way)?,
+            "object" => match self.entry(place, schema, name, way)? {
+                Some(one) => {
+                    let (least, most) = (&schema["minProperties"], &schema["maxProperties"]);
+                    self.list(place, &one, least, most)
+                }
+                None => self.class(place, schema, name, way)?,
+            },
             other => return Err(format!("{place}: a value of the type {other}")),
         };
         Ok((said, null))
+    }
+
+    /// A list of something, with how many there may be.
+    fn list(&mut self, place: &str, one: &str, least: &Value, most: &Value) -> String {
+        match (least.as_u64().unwrap_or(0), most.as_u64()) {
+            (0, None) => format!("list of {one}"),
+            (0, Some(most)) if most > 1 => format!("list of at most {most} {one}"),
+            (least, Some(most)) if most > 1 => {
+                format!("list of at least {least} and at most {most} {one}")
+            }
+            _ => {
+                self.note(place, "the number of its values is not said");
+                format!("list of {one}")
+            }
+        }
+    }
+
+    /// The class of the entries of a map: an object that holds others by names
+    /// of any kind (`additionalProperties`). The name is a value of the entry.
+    /// None for any other object.
+    fn entry(
+        &mut self,
+        place: &str,
+        schema: &'v Value,
+        name: &str,
+        way: Way,
+    ) -> Said<Option<String>> {
+        let held = &schema["additionalProperties"];
+        let named = |s: &Value| s["properties"].as_object().is_some_and(|p| !p.is_empty());
+        if named(schema) || schema["allOf"].is_array() {
+            return Ok(None);
+        }
+        let (from, held) = match held["$ref"].as_str() {
+            Some(to) => (
+                to.to_string(),
+                at(self.root, to).ok_or_else(|| format!("{to} is not in the file"))?,
+            ),
+            None => (format!("{place}/additionalProperties"), held),
+        };
+        if !named(held) && !held["allOf"].is_array() {
+            return Ok(None);
+        }
+        // A class of its own: the object has no such name where it is no entry.
+        let own = format!("{place}/additionalProperties as an entry");
+        if let Some((known, before)) = self.named.get(&own).cloned() {
+            if before == Way::Back && way == Way::Out {
+                return Err(format!(
+                    "{place}: it comes and it goes; name the operations that send it first"
+                ));
+            }
+            return Ok(Some(known));
+        }
+        let parts = self.parts(&from, held)?;
+        let taken = |key: &str| {
+            let mut all = parts
+                .iter()
+                .filter_map(|(_, p)| p["properties"].as_object());
+            all.any(|p| p.keys().any(|k| attribute(k) == key))
+        };
+        let key = ["name", "key", "name of the entry"]
+            .into_iter()
+            .find(|key| !taken(key))
+            .ok_or_else(|| format!("{from}: no name is left for its key"))?;
+        let class = self.free(name);
+        self.named.insert(own, (class.clone(), way));
+        let id = format!("{class}.{}", identifier(key));
+        self.entries.insert(class.clone(), id);
+        let at = self.blocks.len();
+        self.blocks.push(String::new());
+        let names = &schema["propertyNames"];
+        let said = if names["enum"].is_array() || names["$ref"].is_string() {
+            self.note(place, "which names it may hold is not said");
+            "text".to_string()
+        } else {
+            self.text(&format!("{place}/propertyNames"), names, &class)?
+        };
+        let mut out = format!("{} {class} has:\n", article(&class));
+        describe(&mut out, "", held["description"].as_str());
+        let _ = writeln!(out, "  - {key}: {said}");
+        describe(&mut out, "    ", Some("What the service holds it by."));
+        let mut seen = BTreeSet::from([key.to_string()]);
+        for (place, part) in parts {
+            out += &self.values(&place, part, &class, way, false, &mut seen)?;
+        }
+        self.blocks[at] = out;
+        Ok(Some(class))
     }
 
     fn whole(&mut self, place: &str, schema: &Value) -> Said<String> {

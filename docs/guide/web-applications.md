@@ -425,6 +425,15 @@ operation, from OpenAPI 3.1. Only what is named, and what it leads to: a service
 hundreds. An `allOf` is one class with the values of each of its parts. `--types NAME...` lifts types alone, from the schemas of the same file or the `$defs` of a
 JSON Schema, for the contract of a component, say.
 
+An object that holds others by name (`additionalProperties`), such as `{"Brick": {"density": 1800}}`, becomes a
+list, each entry with its key among its values, `name`. A `WireKey` says so, and the page translates both ways:
+
+```text
+The WireKey Key1 has:
+  - element: "Stock.materials"
+  - value: "StockMaterials.name"
+```
+
 What a model cannot say is listed with its place in the file (a `pattern`, a list of lists, a
 value of any type). It is left out when it comes from the service or may be absent, and refused when
 the service requires it: `qed` never guesses.
@@ -435,6 +444,7 @@ Such a service has a JSON of its own. Say so, and list the names (the lift write
 The OutsideService PlanService has:
   - foreign: true
   - names: Name1, Name2 and Name3
+  - keys: Key1
   …
 ```
 

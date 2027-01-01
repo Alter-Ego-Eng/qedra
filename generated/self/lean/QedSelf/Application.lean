@@ -84,6 +84,26 @@ instance : FromJson WireName where
       element := (← j.getWith fromJson? "element"),
       name := (← j.getWith fromJson? "name") }
 
+/-- A list that the JSON of a service has as one object, each entry by its
+  name (`{"Brick": {…}}`). -/
+structure WireKey where
+  /-- The list (`House.materials`), as the model identifies it. -/
+  element : String
+  /-- The value of an entry that is its key there (`Material.name`): a text. -/
+  value : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson WireKey where
+  toJson x := .obj #[
+    ("element", toJson x.element),
+    ("value", toJson x.value)]
+
+instance : FromJson WireKey where
+  fromJson? j := do
+    return {
+      element := (← j.getWith fromJson? "element"),
+      value := (← j.getWith fromJson? "value") }
+
 /-- A service that something else implements, behind the page's own domain:
   each operation takes one object and answers one object. Who is signed in is
   the service's to know, by a cookie that the page cannot read. -/
@@ -125,6 +145,7 @@ structure OutsideService where
     values the model does not have, which are passed over. -/
   foreign : Bool
   names : Array WireName
+  keys : Array WireKey
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson OutsideService where
@@ -144,7 +165,8 @@ instance : ToJson OutsideService where
     ("refusalReason", toJson x.refusalReason),
     ("refusalField", (Json.ofOption toJson) x.refusalField),
     ("foreign", toJson x.foreign),
-    ("names", (Json.ofArray toJson) x.names)]
+    ("names", (Json.ofArray toJson) x.names),
+    ("keys", (Json.ofArray toJson) x.keys)]
 
 instance : FromJson OutsideService where
   fromJson? j := do
@@ -164,7 +186,8 @@ instance : FromJson OutsideService where
       refusalReason := (← j.getWith fromJson? "refusalReason"),
       refusalField := (← j.getWith (Json.toOption fromJson?) "refusalField"),
       foreign := (← j.getWith fromJson? "foreign"),
-      names := (← j.getWith (Json.toArray fromJson?) "names") }
+      names := (← j.getWith (Json.toArray fromJson?) "names"),
+      keys := (← j.getWith (Json.toArray fromJson?) "keys") }
 
 /-- A way to list elements together: by floor, by kind, by layer. An element
   is hidden when one of its groups is. -/

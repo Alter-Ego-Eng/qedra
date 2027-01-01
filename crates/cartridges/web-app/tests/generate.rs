@@ -239,6 +239,11 @@ fn what_an_application_gets_wrong_is_refused() {
             "a list of elements needs a `SettingsPick`",
         ),
         (
+            "  - refusal field: \"field\"\n",
+            "  - refusal field: \"field\"\n  - keys: ByName\n\nThe WireKey ByName has:\n  - element: \"Plans.plans\"\n  - value: \"PlanEntry.nothing\"\n",
+            "`Plans.plans` is no list of objects in which `PlanEntry.nothing` is a text",
+        ),
+        (
             "value: \"warm rooms\"",
             "value: \"weather\"",
             "no control writes `warm rooms` yet",

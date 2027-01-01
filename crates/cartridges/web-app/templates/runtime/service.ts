@@ -94,7 +94,7 @@ function wrongWith(cause: unknown): string {
 
 export function client(service: Service): Client {
   let token: string | null = null;
-  const { foreign, names } = service;
+  const { foreign, names, keys } = service;
 
   /** The names of the service, each with the value of the model it is. */
   const own = new Map(
@@ -106,7 +106,7 @@ export function client(service: Service): Client {
 
   const reads = (type: Schema<unknown>, text: string): unknown =>
     foreign
-      ? fromData(type, received(type, parsed(text), names))
+      ? fromData(type, received(type, parsed(text), names, keys))
       : decode(type, text);
 
   /** What a request carries: its address, and what is left for its body. */
@@ -122,7 +122,7 @@ export function client(service: Service): Client {
       return { address: service.path + path, body: encode(takes, value) };
     }
     const all = toData(takes, value);
-    const whole = (foreign ? sent(takes, all, names) : all) as Data;
+    const whole = (foreign ? sent(takes, all, names, keys) : all) as Data;
     const left = new Map(
       Object.entries(changes ? partly(takes, whole, names, changes) : whole),
     );
