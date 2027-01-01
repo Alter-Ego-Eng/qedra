@@ -118,6 +118,19 @@ pub fn run(dir: &str, args: &[&str]) -> Result<()> {
         }
         ran.extend(r.scenarios);
     }
+    let examples = match (&binding, lang) {
+        (None, "C") => qed_sim::examples::on_c(&model, &sims, &dir, &prefix)?,
+        (None, _) => {
+            qed_sim::examples::not_run(&model, "the operations of the generated Rust are private")
+        }
+        (Some(_), _) => {
+            qed_sim::examples::not_run(&model, "operations of hand-written code are not bound yet")
+        }
+    };
+    for x in &examples {
+        differ |= matches!(x.verdict, Verdict::Differs(_));
+        print!("{}", example(x, lang));
+    }
     if learn {
         let b = binding
             .as_ref()
@@ -131,7 +144,7 @@ pub fn run(dir: &str, args: &[&str]) -> Result<()> {
             println!("learned machines: {f}");
         }
     }
-    for line in coverage(&model, &fired, &ran) {
+    for line in coverage(&model, &fired, &ran, &examples) {
         println!("{line}");
     }
     if differ {
@@ -156,14 +169,38 @@ fn told(d: &qed_sim::c::Difference, lang: &str) -> String {
     )
 }
 
-/// What came of a scenario, by its name and the requirements it checks.
-fn scenario(class: &str, s: &Ran, lang: &str) -> String {
-    let quoted: Vec<String> = s.checking.iter().map(|r| format!("\"{r}\"")).collect();
-    let checking = if quoted.is_empty() {
+/// `, checking "R-1" and "R-2"`, or nothing.
+fn checking(names: &[String]) -> String {
+    let quoted: Vec<String> = names.iter().map(|r| format!("\"{r}\"")).collect();
+    if quoted.is_empty() {
         String::new()
     } else {
         format!(", checking {}", quoted.join(" and "))
-    };
+    }
+}
+
+/// What came of the examples of an operation or a kind of text.
+fn example(x: &qed_sim::examples::Ran, lang: &str) -> String {
+    let head = format!("examples of {}{}", x.of, checking(&x.checking));
+    match &x.verdict {
+        Verdict::Holds => format!(
+            "{head}: come true on the {lang} ({} examples)\n",
+            x.examples
+        ),
+        Verdict::Differs(d) => format!(
+            "{head}: do not come true on the {lang}:\n  {}\n  model: {}\n  {:<7}{}\n",
+            d.events.join("\n  "),
+            d.model,
+            format!("{lang}:"),
+            d.code
+        ),
+        Verdict::NotRun(why) => format!("{head}: not run: {why}\n"),
+    }
+}
+
+/// What came of a scenario, by its name and the requirements it checks.
+fn scenario(class: &str, s: &Ran, lang: &str) -> String {
+    let checking = checking(&s.checking);
     let head = format!("{class}: scenario \"{}\"{checking}", s.name);
     match &s.verdict {
         Verdict::Holds => format!("{head}: comes true on the {lang} ({} steps)\n", s.steps),
@@ -271,7 +308,12 @@ fn learn_class(
 /// What the tests exercised of each requirement: the transitions of the
 /// elements that meet it that fired. Rules, values and queries are checked
 /// after every step, so a requirement they meet is checked on every step.
-pub fn coverage(model: &Model, fired: &BTreeSet<String>, ran: &[Ran]) -> Vec<String> {
+pub fn coverage(
+    model: &Model,
+    fired: &BTreeSet<String>,
+    ran: &[Ran],
+    examples: &[qed_sim::examples::Ran],
+) -> Vec<String> {
     let mut out = Vec::new();
     for r in &model.requirements {
         let evidence = qed_review::evidence(model, r);
@@ -303,6 +345,13 @@ pub fn coverage(model: &Model, fired: &BTreeSet<String>, ran: &[Ran]) -> Vec<Str
         }
         if !other.is_empty() {
             parts.push(format!("{} did not, or was not run", other.len()));
+        }
+        let checks = examples.iter().filter(|x| x.checking.contains(&r.name));
+        for x in checks {
+            parts.push(match &x.verdict {
+                Verdict::Holds => format!("the examples of {} came true", x.of),
+                _ => format!("the examples of {} did not, or were not run", x.of),
+            });
         }
         if parts.is_empty() {
             let details = model

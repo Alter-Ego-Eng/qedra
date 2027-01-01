@@ -20,6 +20,7 @@
 pub mod agreement;
 pub mod c;
 pub mod equivalence;
+pub mod examples;
 pub mod faults;
 pub mod learn;
 pub mod meaning;

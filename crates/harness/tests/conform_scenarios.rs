@@ -59,6 +59,10 @@ fn qed(args: &[&str]) -> (bool, String) {
 
 /// The model and what is generated from it, in a directory of the test.
 fn generated(name: &str) -> Option<(PathBuf, String)> {
+    generated_from(name, "cooler", MODEL)
+}
+
+fn generated_from(name: &str, file: &str, text: &str) -> Option<(PathBuf, String)> {
     let gate = std::env::var_os("QED_CHECK").map_or_else(
         || Path::new(ROOT).join("lean/.lake/build/bin/qed-check"),
         PathBuf::from,
@@ -70,8 +74,8 @@ fn generated(name: &str) -> Option<(PathBuf, String)> {
     let dir = std::env::temp_dir().join(format!("qed-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let model = dir.join("cooler.tuml");
-    std::fs::write(&model, MODEL).unwrap();
+    let model = dir.join(format!("{file}.tuml"));
+    std::fs::write(&model, text).unwrap();
     let model = model.to_str().unwrap().to_string();
     let out = dir.join("out");
     let (ok, told) = qed(&[
@@ -139,6 +143,97 @@ fn a_scenario_that_cannot_run_is_told() {
     for line in [
         "\"it goes off by itself\", checking \"R-1 rest\": comes true on the Rust (2 steps)\n",
         "\"a fast fan is not pushed twice\": not run: it starts from given values, and the fields of the generated Rust are private\n",
+    ] {
+        assert!(told.contains(line), "{line}\n{told}");
+    }
+    let _ = std::fs::remove_dir_all(out.parent().unwrap());
+}
+
+/// A model with operations the C has (one that refuses, one of an enumeration
+/// and a truth value), one that no class calls, one somebody else provides,
+/// and a kind of text.
+const GAUGE: &str = r#"Model Gauge, version 1.
+
+A Zone is one of: Safe, Hot.
+
+A RunId is text written as an uppercase letter then "-" then 2 digits.
+
+Operation halved with level (integer from negative 10 to 10) gives integer from 0 to 10 or refuses:
+  - refuses if the level is less than 0
+  - the level if the level is less than 6
+  - 5 otherwise
+
+Operation zone with raw (integer from 0 to 100) and strict (boolean) gives Zone:
+  - Hot if the raw is greater than 50 or the strict is equal to true
+  - Safe otherwise
+
+Operation unused with raw (integer from 0 to 100) gives integer from 0 to 100:
+  - the raw otherwise
+
+Operation median with raw (integer from 0 to 100) gives integer from 0 to 100.
+
+A Gauge has:
+  - level: integer from 0 to 10, initially 0
+  - zone: Zone, initially Safe
+  - middle: integer from 0 to 100, initially 0
+
+State machine Life for a Gauge:
+  - states: On (initial)
+  - on halve with by (integer from negative 10 to 10), On becomes On, then set the level to the result of halved with (the by) or refuse
+  - on look with raw (integer from 0 to 100), On becomes On, then set the zone to the result of zone with (the raw, false)
+  - on filter with raw (integer from 0 to 100), On becomes On, then set the middle to the result of median with (the raw)
+
+Requirement "R-1 halves".
+> A level is halved.
+
+Examples of halved, checking "R-1 halves":
+  - with 4 as the level, it gives 4
+  - with 9 as the level, it gives 5
+  - with negative 1 as the level, it refuses
+
+Examples of zone:
+  - with 50 as the raw and false as the strict, it gives Safe
+  - with 0 as the raw and true as the strict, it gives Hot
+
+Examples of unused:
+  - with 1 as the raw, it gives 1
+
+Examples of median:
+  - with 1 as the raw, it gives 1
+
+Examples of a RunId:
+  - "H-01" is one
+"#;
+
+#[test]
+fn examples_run_on_the_generated_c_and_an_edit_breaks_one() {
+    let Some((out, model)) = generated_from("examples-c", "gauge", GAUGE) else {
+        return;
+    };
+    let dir = out.to_str().unwrap();
+    let (ok, told) = qed(&["conform", dir, "--model", &model]);
+    assert!(ok, "{told}");
+    for line in [
+        "\nexamples of halved, checking \"R-1 halves\": come true on the C (3 examples)\n",
+        "\nexamples of zone: come true on the C (2 examples)\n",
+        "\nexamples of unused: not run: no class calls the operation",
+        "\nexamples of median: not run: the integrator provides the operation",
+        "\nexamples of RunId: not run: the generated C holds no texts\n",
+        "requirement \"R-1 halves\": the examples of halved came true\n",
+    ] {
+        assert!(told.contains(line), "{line}\n{told}");
+    }
+
+    let file = out.join("c-embedded/gauge.c");
+    let c = std::fs::read_to_string(&file).unwrap();
+    let edited = c.replace("level < 0", "level < -1");
+    assert_ne!(c, edited, "{c}");
+    std::fs::write(&file, edited).unwrap();
+    let (ok, told) = qed(&["conform", dir, "--model", &model]);
+    assert!(!ok, "{told}");
+    for line in [
+        "examples of halved, checking \"R-1 halves\": do not come true on the C:\n  halved -1\n  model: refuses\n  C:     -1\n",
+        "requirement \"R-1 halves\": the examples of halved did not, or were not run\n",
     ] {
         assert!(told.contains(line), "{line}\n{told}");
     }

@@ -2188,6 +2188,10 @@ their names, types and ranges, and warns that it did not run them (`EX.Run`):
 they say what whoever provides the operation must give. An operation of a class
 has no examples: write a scenario of the class.
 
+`qed conform` runs the examples of an operation on the generated C
+([requirements](requirements.md#scenarios-that-answer-for-a-requirement)), and
+says of each that it cannot run why.
+
 All the examples of one operation or kind are written together. A patch adds them
 with `Add:`, replaces them all with `Replace:`, and removes them with `Remove
 examples of fault margin.` or `Remove examples of a RunId.`

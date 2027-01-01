@@ -74,9 +74,33 @@ pub fn driver(sim: &Sim<'_>, prefix: &str, header: &str) -> Result<String, Strin
         }
     }
     s.push_str("    printf(\"\\n\");\n}\n\n");
-    // The integrator's functions return the test's results, in order.
-    for op in sim.externals() {
-        let name = format!("{prefix}_{}(", snake(&op));
+    s.push_str(&integrators(&sim.externals(), prefix, header)?);
+    s.push_str(&rules_driver(sim, &obj));
+    s.push_str("int main(void) {\n");
+    let _ = writeln!(
+        s,
+        "    {obj}_t o;\n    char line[4096];\n    memset(&o, 0, sizeof o);\n    while (fgets(line, sizeof line, stdin)) {{\n        char *w = strtok(line, \" \\n\");\n        long a[8] = {{0}};\n        int n = 0;\n        char *t;\n        if (!w) continue;\n        if (strcmp(w, \"=holds\") == 0) {{ holds(); continue; }}\n        if (strcmp(w, \"=object\") == 0) {{ read_object(&o); show({obj}_rules_hold(&o) ? {status}OK : {status}RULE_BROKEN, &o); continue; }}\n        queued = 0; taken = 0;\n        int results = 0;\n        while ((t = strtok(NULL, \" \\n\"))) {{\n            if (strcmp(t, \"|\") == 0) results = 1;\n            else if (results && queued < 16) queue[queued++] = strcmp(t, \"refuse\") == 0 ? REFUSE : strtol(t, NULL, 10);\n            else if (n < 8) a[n++] = strtol(t, NULL, 10);\n        }}\n        (void)a;\n        if (strcmp(w, \"init\") == 0) show({obj}_init(&o), &o);"
+    );
+    for (name, params) in sim.events() {
+        let f = snake(&name);
+        let args: String = (0..params.len())
+            .map(|i| format!(", (int32_t)a[{i}]"))
+            .collect();
+        let _ = writeln!(
+            s,
+            "        else if (strcmp(w, \"{f}\") == 0) show({obj}_{f}(&o{args}), &o);"
+        );
+    }
+    s.push_str("    }\n    return 0;\n}\n");
+    Ok(s)
+}
+
+/// The integrator's functions, by these names: each returns the next result
+/// of the test.
+pub(crate) fn integrators(names: &[String], prefix: &str, header: &str) -> Result<String, String> {
+    let mut s = String::new();
+    for op in names {
+        let name = format!("{prefix}_{}(", snake(op));
         let decl = header
             .lines()
             .find(|l| l.contains(&name) && l.trim_end().ends_with(");"))
@@ -102,23 +126,6 @@ pub fn driver(sim: &Sim<'_>, prefix: &str, header: &str) -> Result<String, Strin
             s.push_str("    return v;\n}\n\n");
         }
     }
-    s.push_str(&rules_driver(sim, &obj));
-    s.push_str("int main(void) {\n");
-    let _ = writeln!(
-        s,
-        "    {obj}_t o;\n    char line[4096];\n    memset(&o, 0, sizeof o);\n    while (fgets(line, sizeof line, stdin)) {{\n        char *w = strtok(line, \" \\n\");\n        long a[8] = {{0}};\n        int n = 0;\n        char *t;\n        if (!w) continue;\n        if (strcmp(w, \"=holds\") == 0) {{ holds(); continue; }}\n        if (strcmp(w, \"=object\") == 0) {{ read_object(&o); show({obj}_rules_hold(&o) ? {status}OK : {status}RULE_BROKEN, &o); continue; }}\n        queued = 0; taken = 0;\n        int results = 0;\n        while ((t = strtok(NULL, \" \\n\"))) {{\n            if (strcmp(t, \"|\") == 0) results = 1;\n            else if (results && queued < 16) queue[queued++] = strcmp(t, \"refuse\") == 0 ? REFUSE : strtol(t, NULL, 10);\n            else if (n < 8) a[n++] = strtol(t, NULL, 10);\n        }}\n        (void)a;\n        if (strcmp(w, \"init\") == 0) show({obj}_init(&o), &o);"
-    );
-    for (name, params) in sim.events() {
-        let f = snake(&name);
-        let args: String = (0..params.len())
-            .map(|i| format!(", (int32_t)a[{i}]"))
-            .collect();
-        let _ = writeln!(
-            s,
-            "        else if (strcmp(w, \"{f}\") == 0) show({obj}_{f}(&o{args}), &o);"
-        );
-    }
-    s.push_str("    }\n    return 0;\n}\n");
     Ok(s)
 }
 
