@@ -247,3 +247,46 @@ fn git_merges_models_once_asked() {
     assert_ne!(run(&dir, &gate, qed, &["check", "model/lamp.tuml"]).0, 0);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// What is no model is merged by lines, as Git would: with its marks where
+/// both changed the same.
+#[test]
+fn what_is_no_model_is_merged_by_lines() {
+    let dir = scratch("lines");
+    let base = "Target C, version 1.\n\none\ntwo\nthree\nfour\nfive\n";
+    for (name, text) in [
+        ("b.tuml", base.to_string()),
+        ("o.tuml", base.replace("one", "ours")),
+        ("t.tuml", base.replace("five", "theirs")),
+        ("c.tuml", base.replace("one", "others")),
+    ] {
+        std::fs::write(dir.join(name), text).unwrap();
+    }
+    let merge = |theirs: &str, more: &[&str]| {
+        let args = [&["merge", "b.tuml", "o.tuml", theirs], more].concat();
+        run(&dir, "/none", env!("CARGO_BIN_EXE_qed"), &args)
+    };
+    let (status, out, err) = merge("t.tuml", &[]);
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(out, base.replace("one", "ours").replace("five", "theirs"));
+    let (status, _, err) = merge("c.tuml", &["--out", "m.tuml"]);
+    assert_eq!(status, 1, "{err}");
+    let merged = std::fs::read_to_string(dir.join("m.tuml")).unwrap();
+    assert!(
+        merged.contains("<<<<<<< ours\nours\n") && merged.contains("others\n>>>>>>> theirs\n"),
+        "{merged}"
+    );
+    // A file that is generated stays ours, and how to make it again is said.
+    let path = ["--generated", "--path", "generated/local/shop/schema.sql"];
+    let (status, _, err) = merge("t.tuml", &[&path[..], &["--out", "g.tuml"]].concat());
+    assert_eq!(status, 0, "{err}");
+    assert!(
+        err.contains("qed gen local --model MODEL (of shop)"),
+        "{err}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("g.tuml")).unwrap(),
+        base.replace("one", "ours")
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
