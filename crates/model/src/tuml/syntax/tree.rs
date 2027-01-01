@@ -149,6 +149,9 @@ pub enum Decl {
     /// `Scenario "NAME" for a CLASS:`, what is given, then its steps, one a
     /// line (step 65h).
     Scenario(Box<ScenarioDecl>),
+    /// `Examples of OPERATION:` or `Examples of a KIND:`, then one a line
+    /// (step 65k).
+    Examples(Box<ExamplesDecl>),
     /// `The NAME of a CLASS is VALUE.`: a derived value.
     Derived {
         name: Name,
@@ -275,6 +278,64 @@ pub struct ScenarioDecl {
     pub description: Option<String>,
 }
 
+/// What examples are of: an operation, or a kind of text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExamplesOf {
+    Operation(Name),
+    Format(Ident),
+}
+
+impl ExamplesOf {
+    /// As it is written after `examples of`.
+    pub fn words(&self) -> String {
+        match self {
+            ExamplesOf::Operation(name) => name.words.join(" "),
+            ExamplesOf::Format(kind) => {
+                let article = crate::naming::article(&kind.text, false);
+                format!("{article} {}", kind.text)
+            }
+        }
+    }
+
+    /// The identifier of the operation or of the kind.
+    pub fn id(&self) -> String {
+        match self {
+            ExamplesOf::Operation(name) => crate::tuml::names::camel(&name.words),
+            ExamplesOf::Format(kind) => kind.text.clone(),
+        }
+    }
+
+    pub fn pos(&self) -> Pos {
+        match self {
+            ExamplesOf::Operation(name) => name.pos,
+            ExamplesOf::Format(kind) => kind.pos,
+        }
+    }
+}
+
+/// `Examples of WHAT[, checking "R" and …]:`, then one a line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExamplesDecl {
+    pub of: ExamplesOf,
+    /// The requirements they check.
+    pub checking: Vec<(String, Pos)>,
+    pub examples: Vec<ExampleDecl>,
+    pub description: Option<String>,
+}
+
+/// `with V as the P and …, it gives V`, `it refuses`, `"TEXT" is one`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExampleDecl {
+    /// Of a kind of text, the text.
+    pub text: Option<(String, Pos)>,
+    /// Each parameter and its value, or the values of its list.
+    pub args: Vec<(Name, Vec<Expr>)>,
+    pub gives: Option<Expr>,
+    /// `it refuses`, or `is not one`.
+    pub refused: bool,
+    pub description: Option<String>,
+}
+
 /// `on EVENT with V as the P and …, then it is STATE and CONDITION`, or
 /// `after 30 seconds, then it is refused`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -394,6 +455,8 @@ pub enum Op {
     RemoveRequirement(String, Pos),
     /// `Remove scenario "a second patch is accepted".`
     RemoveScenario(String, Pos),
+    /// `Remove examples of fault margin.`, `Remove examples of a RunId.`
+    RemoveExamples(ExamplesOf),
     /// `Remove from an Order:` / `Remove from a Currency:` followed by items.
     RemoveFromType { ty: Ident, items: Vec<TypeItem> },
     /// `Remove from Courtyard:` followed by the values of an instance.

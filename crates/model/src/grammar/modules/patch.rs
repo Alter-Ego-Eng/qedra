@@ -23,6 +23,7 @@ pub(super) const WITH_VOCABULARY: &[&str] = &[
     "class_body",
     "condition",
     "end",
+    "examples_rest",
     "format_body",
     "literals",
     "parameter",
@@ -52,6 +53,7 @@ pub(super) fn operations(vocabulary: Option<&Model>) -> Module {
             "query",
             "requirement",
             "scenario",
+            "examples",
             "code_element",
             "preference",
             "machine_head",
@@ -70,6 +72,7 @@ pub(super) fn operations(vocabulary: Option<&Model>) -> Module {
             "class_body",
             "condition",
             "end",
+            "examples_rest",
             "format_body",
             "literals",
             "parameter",
@@ -166,6 +169,13 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
             lit("."),
         ]));
     }
+    if vocabulary.is_none_or(|m| !m.examples.is_empty()) {
+        operations.push(seq(vec![
+            phrase("Remove examples of"),
+            r("removable_examples"),
+            lit("."),
+        ]));
+    }
     operations.push(seq(vec![phrase("Remove from"), r("removal")]));
     // Declarations to another model (a patch of its own; step 32b).
     operations.push(seq(vec![
@@ -212,6 +222,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
                 r("query"),
                 r("requirement"),
                 r("scenario"),
+                r("examples"),
                 r("code_element"),
                 r("instance"),
                 r("preference"),
@@ -242,6 +253,7 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
                     r("query"),
                     r("requirement"),
                     r("scenario"),
+                    r("examples"),
                     r("code_element"),
                     r("instance"),
                     r("preference"),
@@ -252,6 +264,10 @@ fn patch_rules(vocabulary: Option<&Model>) -> Vec<(&'static str, G)> {
             ("removable_query", r("name")),
             ("removable_requirement", r("STRING")),
             ("removable_scenario", r("STRING")),
+            (
+                "removable_examples",
+                alt(vec![seq(vec![r("small_article"), r("UPPER")]), r("name")]),
+            ),
             (
                 "removal",
                 alt(vec![

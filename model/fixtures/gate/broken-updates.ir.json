@@ -343,6 +343,7 @@
   "declared": [],
   "description": "Updates that leave an object its class does not allow, or that say two\nthings at once.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

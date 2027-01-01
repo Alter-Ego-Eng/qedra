@@ -228,6 +228,8 @@ class ElementKind(str, enum.Enum):
     """What an actor may do."""
     Scenario = "Scenario"
     """A scenario: what happens to one object, step by step."""
+    Examples = "Examples"
+    """Examples of an operation or of a kind of text."""
 
     __str__ = str.__str__
 

@@ -459,6 +459,7 @@
   "declared": [],
   "description": "Reads of a kind's attributes where no test shows the kind (E.KindRead),\nand classes contained once that cannot be made (S.Containment).",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

@@ -1,0 +1,17 @@
+(* Module `examples` of qed's languages (step 65k). Examples: what an
+   operation gives for some values, or which texts are of a kind. *)
+? uses name, small_article, description, said_value ?
+
+(* `Examples of fault margin, checking "SRS-2 faults are seen early":` or
+   `Examples of a RunId:`, then one a line. *)
+examples = "Examples" "of" ( small_article UPPER | name ) examples_rest ;
+
+examples_rest = [ "," "checking" STRING { "and" STRING } ] ":" [ description ] "-" example { "-" example } ;
+
+(* `with 49 as the raw, it gives 0`, `"h-01" is not one`. *)
+example = ( STRING "is" [ "not" ] "one" | [ "with" example_value { "and" example_value } "," ] "it" ( "refuses" | "gives" example_item ) ) [ description ] ;
+
+(* `49 as the raw`, `3, 9 and 4 as the values`. *)
+example_value = example_item { ( "," | "and" ) example_item } "as" "the" name ;
+
+example_item = said_value | STRING ;

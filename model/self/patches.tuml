@@ -40,12 +40,14 @@ A Change is a kind of Operation and has:
 
 A Removal is a kind of Operation and has:
 > `Remove Customer.`, `Remove operation parse level.`, `Remove
-> requirement "never overdose".`, `Remove scenario "no more rounds".`
+> requirement "never overdose".`, `Remove scenario "no more rounds".`,
+> `Remove examples of fault margin.`, `Remove examples of a RunId.`
   - what: optional text
-    > `operation`, `query`, `requirement` or `scenario`; none for a
-    > class, an enumeration or an association.
+    > `operation`, `query`, `requirement`, `scenario` or `examples`; none
+    > for a class, an enumeration or an association.
   - name: text
-    > As written: `Customer`, `parse level`, `"never overdose"`.
+    > As written: `Customer`, `parse level`, `"never overdose"`, `a
+    > RunId`.
 
 A RemovalOfItems is a kind of Operation and has:
 > `Remove from an Order:` and the items removed, one per line after `-`.

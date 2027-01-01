@@ -176,6 +176,7 @@
   "declared": [],
   "description": "Operations that walk a tree of objects (step 35e): a case tests the kind\nof the object, and the operation calls itself on its parts, so that it\nends.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

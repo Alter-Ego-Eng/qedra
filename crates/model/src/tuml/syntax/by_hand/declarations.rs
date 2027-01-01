@@ -72,7 +72,7 @@ impl Parser<'_> {
             self.declaration_started(full)
         } else {
             self.error(
-                "a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\", \"Scenario\" or \"The\")",
+                "a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\", \"Scenario\", \"Examples\" or \"The\")",
             )
         }
     }
@@ -105,6 +105,7 @@ impl Parser<'_> {
             "Query" => self.query(),
             "Requirement" => self.requirement(),
             "Scenario" => self.scenario(),
+            "Examples" => self.examples(),
             _ if matches!(self.peek_at(1), Tok::Word(w) if is_upper(w)) => self.instance(),
             _ => self.derived(),
         }

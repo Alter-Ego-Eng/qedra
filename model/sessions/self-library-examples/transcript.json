@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-library-examples/before.tuml",
+  "change": "Name examples among the elements of a model (step 65k).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Library, version 1.\n\nAdd:\n  An ElementKind is one of:\n    - Examples\n      > Examples of an operation or of a kind of text.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

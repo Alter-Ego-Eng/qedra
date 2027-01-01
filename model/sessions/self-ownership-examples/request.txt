@@ -1,0 +1,1 @@
+Examples say what must happen, as scenarios do: a change to them is about a requirement (step 65k).

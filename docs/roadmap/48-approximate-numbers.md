@@ -106,3 +106,11 @@ model, never from a table in its code:
   composed), the unit in the IR, and the Lean unit gate (U.Mismatch, U.Set):
   sums, comparisons, choices and effects of one unit, products of units.
   Next: conversions by exact factor, then affine units with 1.
+- 2027-01-01: point 5 planned after step 65k, with what a program that measures
+  buildings (ink) asked for. An uncertainty belongs to each VALUE, and not only
+  to the attribute: two readings of one height have their own. It is absolute or
+  relative, and a standard deviation or a limit, and which one is stated. A rule
+  over such values has three answers: it certainly holds, it certainly fails, or
+  it cannot be told (1.20 m give or take 0.01, against `at least 1.195`). `qed
+  evaluate` already answers `undecided` for an unknown value; this extends it to
+  a value known within limits, and the lowered IR says it too.

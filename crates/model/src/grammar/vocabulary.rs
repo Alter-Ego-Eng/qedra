@@ -263,6 +263,20 @@ pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
             r("scenario_rest"),
         ]));
     }
+    let mut examples: Vec<G> = Vec::new();
+    for x in &m.examples {
+        let of = match (&x.operation, &x.format) {
+            (_, Some(kind)) => format!("{} {kind}", crate::naming::article(kind, false)),
+            (Some(op), _) => crate::tuml::names::words(op),
+            _ => continue,
+        };
+        examples.push(phrase(&of));
+        heads.push(seq(vec![
+            phrase("Examples of"),
+            phrase(&of),
+            r("examples_rest"),
+        ]));
+    }
     if !m.instances.is_empty() {
         heads.push(r("instance"));
     }
@@ -282,6 +296,9 @@ pub(super) fn vocabulary_rules(m: &Model) -> Vec<(&'static str, G)> {
     }
     if !scenarios.is_empty() {
         rules.push(("removable_scenario", alt(scenarios)));
+    }
+    if !examples.is_empty() {
+        rules.push(("removable_examples", alt(examples)));
     }
     rules
 }

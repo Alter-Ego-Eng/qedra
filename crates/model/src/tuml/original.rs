@@ -85,6 +85,7 @@ pub(crate) fn what(d: &Decl) -> String {
         Decl::Preference(p) => format!("the {kind} \"{}\" of {}", p.name, p.context.text),
         Decl::Requirement(r) => format!("the {kind} \"{}\"", r.name),
         Decl::Scenario(s) => format!("the {kind} \"{}\"", s.name),
+        Decl::Examples(x) => format!("the {kind} of {}", x.of.words()),
         Decl::StateMachine { name, context, .. } => {
             format!("the {kind} {} of {}", name.text, context.text)
         }
@@ -131,6 +132,10 @@ fn named(doc: &Document, op: &Op) -> Vec<(usize, Pos)> {
         Op::RemoveRequirement(name, pos) => all(
             &|d| matches!(d, Decl::Requirement(r) if r.name == *name),
             *pos,
+        ),
+        Op::RemoveExamples(of) => all(
+            &|d| matches!(d, Decl::Examples(x) if x.of.words() == of.words()),
+            of.pos(),
         ),
         Op::RemoveScenario(name, pos) => {
             all(&|d| matches!(d, Decl::Scenario(s) if s.name == *name), *pos)

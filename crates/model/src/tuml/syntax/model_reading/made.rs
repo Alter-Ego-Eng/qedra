@@ -9,7 +9,8 @@ use crate::model_parser::{
     ActionLineParts, ActorDeclarationParts, AssociationDeclarationParts, AttributeLineParts,
     CaseLineParts, ClassDeclarationParts, CodeDeclarationParts, DerivedDeclarationParts,
     DocumentParts, EffectKind, EffectParts, EndLineParts, EnumerationParts, EnumerationValueParts,
-    FormatDeclarationParts, GivenTextParts, HeadParts, HolderLineParts, InstanceDeclarationParts,
+    ExampleLineParts, ExampleValueTextParts, ExamplesDeclarationParts, FormatDeclarationParts,
+    GivenTextParts, HeadParts, HolderLineParts, InstanceDeclarationParts,
     OperationDeclarationParts, ParameterTextParts, PreferenceDeclarationParts,
     QueryDeclarationParts, ReadingLineParts, RequirementDeclarationParts, RightDeclarationParts,
     RuleDeclarationParts, ScenarioDeclarationParts, SlotLineParts, StateGroupParts, StateLineParts,
@@ -564,6 +565,45 @@ impl Made for GivenTextParts {
     #[inline]
     fn made(self, _: &mut Reader, _: Pos) -> Result<(Name, Expr), Error> {
         Ok((self.name.expect(READ), self.value.expect(READ)))
+    }
+}
+
+impl Made for ExamplesDeclarationParts {
+    type Object = Decl;
+    #[inline]
+    fn made(self, _: &mut Reader, _: Pos) -> Result<Decl, Error> {
+        let of = match self.operation {
+            Some(name) => ExamplesOf::Operation(name),
+            None => ExamplesOf::Format(self.format.expect(READ)),
+        };
+        Ok(Decl::Examples(Box::new(ExamplesDecl {
+            of,
+            checking: self.checking,
+            examples: self.examples,
+            description: self.description,
+        })))
+    }
+}
+
+impl Made for ExampleLineParts {
+    type Object = ExampleDecl;
+    #[inline]
+    fn made(self, _: &mut Reader, _: Pos) -> Result<ExampleDecl, Error> {
+        Ok(ExampleDecl {
+            text: self.text,
+            args: self.args,
+            gives: self.answer,
+            refused: self.refused,
+            description: self.description,
+        })
+    }
+}
+
+impl Made for ExampleValueTextParts {
+    type Object = (Name, Vec<Expr>);
+    #[inline]
+    fn made(self, _: &mut Reader, _: Pos) -> Result<(Name, Vec<Expr>), Error> {
+        Ok((self.name.expect(READ), self.example_values.expect(READ)))
     }
 }
 

@@ -358,6 +358,33 @@ pub(crate) struct StepLineParts {
     pub(crate) holds: Option<read::CaseCondition>,
 }
 
+/// What is read of a part ExamplesDeclaration.
+#[derive(Default)]
+pub(crate) struct ExamplesDeclarationParts {
+    pub(crate) format: Option<read::TumlUpper>,
+    pub(crate) operation: Option<read::TumlLower>,
+    pub(crate) checking: Vec<read::TumlRequirementName>,
+    pub(crate) description: Option<read::TumlDescription>,
+    pub(crate) examples: Vec<<ExampleLineParts as Made>::Object>,
+}
+
+/// What is read of a part ExampleLine.
+#[derive(Default)]
+pub(crate) struct ExampleLineParts {
+    pub(crate) text: Option<read::TumlString>,
+    pub(crate) refused: bool,
+    pub(crate) args: Vec<<ExampleValueTextParts as Made>::Object>,
+    pub(crate) answer: Option<read::Factor>,
+    pub(crate) description: Option<read::TumlDescription>,
+}
+
+/// What is read of a part ExampleValueText.
+#[derive(Default)]
+pub(crate) struct ExampleValueTextParts {
+    pub(crate) example_values: Option<read::ExampleValues>,
+    pub(crate) name: Option<read::TumlWords>,
+}
+
 /// What is read of a part PreferenceDeclaration.
 #[derive(Default)]
 pub(crate) struct PreferenceDeclarationParts {
@@ -488,10 +515,12 @@ pub(crate) fn read_block(r: &mut Reader) -> Result<read::Block, Error> {
         read_requirement_declaration(r)
     } else if r.is_word("Scenario") {
         read_scenario_declaration(r)
+    } else if r.is_word("Examples") {
+        read_examples_declaration(r)
     } else if r.is_word("Preference") {
         read_preference_declaration(r)
     } else {
-        Err(r.error_value("a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\", \"Scenario\" or \"The\")"))
+        Err(r.error_value("a declaration (\"A\", \"An\", \"Rule\", \"Preference\", \"State machine\", \"Association\", \"Operation\", \"Query\", \"Requirement\", \"Scenario\", \"Examples\" or \"The\")"))
     }
 }
 
@@ -1724,6 +1753,84 @@ pub(crate) fn read_step_value(r: &mut Reader) -> Result<<GivenTextParts as Made>
     parts.made(r, at)
 }
 
+pub(crate) fn read_examples_declaration(r: &mut Reader) -> Result<<ExamplesDeclarationParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ExamplesDeclarationParts::default();
+    let p = &mut parts;
+    r.word("Examples")?;
+    r.word("of")?;
+    if r.is_word("a") || r.is_word("an") {
+        r.tuml_small_article()?;
+        p.format = Some(r.tuml_upper("a kind of text")?);
+    } else {
+        p.operation = Some(r.tuml_lower("an operation name", NAME_ENDS, &[])?);
+    }
+    if r.at(&Tok::Comma) {
+        r.bump();
+        r.word("checking")?;
+        p.checking.push(r.tuml_requirement_name()?);
+        while r.is_word("and") {
+            r.bump();
+            p.checking.push(r.tuml_requirement_name()?);
+        }
+    }
+    r.punct(Tok::Colon)?;
+    p.description = r.description();
+    r.item(read_example_line, &mut p.examples)?;
+    while r.at(&Tok::Dash) {
+        r.item(read_example_line, &mut p.examples)?;
+    }
+    parts.made(r, at)
+}
+
+pub(crate) fn read_example_line(r: &mut Reader) -> Result<<ExampleLineParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ExampleLineParts::default();
+    let p = &mut parts;
+    if r.is_word("it") || r.is_word("with") {
+        if r.is_word("with") {
+            r.bump();
+            p.args.push(read_example_value(r)?);
+            while r.is_word("and") {
+                r.bump();
+                p.args.push(read_example_value(r)?);
+            }
+            r.punct(Tok::Comma)?;
+        }
+        r.word("it")?;
+        if r.is_word("refuses") {
+            r.bump();
+            p.refused = true;
+        } else if r.is_word("gives") {
+            r.bump();
+            p.answer = Some(Reader::factor(r)?);
+        } else {
+            return Err(r.error_value("\"gives\""));
+        }
+    } else {
+        p.text = Some(r.tuml_string("a text in quotes")?);
+        r.word("is")?;
+        if r.is_word("not") {
+            r.bump();
+            p.refused = true;
+        }
+        r.word("one")?;
+    }
+    p.description = r.description();
+    parts.made(r, at)
+}
+
+pub(crate) fn read_example_value(r: &mut Reader) -> Result<<ExampleValueTextParts as Made>::Object, Error> {
+    let at = r.pos();
+    let mut parts = ExampleValueTextParts::default();
+    let p = &mut parts;
+    p.example_values = Some(r.example_values()?);
+    r.word("as")?;
+    r.word("the")?;
+    p.name = Some(r.tuml_words("a parameter name", NAME_ENDS, &[])?);
+    parts.made(r, at)
+}
+
 pub(crate) fn read_preference_declaration(r: &mut Reader) -> Result<<PreferenceDeclarationParts as Made>::Object, Error> {
     let at = r.pos();
     let mut parts = PreferenceDeclarationParts::default();
@@ -1867,4 +1974,4 @@ fn read_format_declaration_or_class_declaration(r: &mut Reader) -> Result<<Class
 }
 
 /// The words a block begins with.
-pub(crate) const BLOCK_STARTS: &[&str] = &["A", "Operation", "An", "The", "Rule", "State", "Association", "Query", "Requirement", "Scenario", "Preference"];
+pub(crate) const BLOCK_STARTS: &[&str] = &["A", "Operation", "An", "The", "Rule", "State", "Association", "Query", "Requirement", "Scenario", "Examples", "Preference"];

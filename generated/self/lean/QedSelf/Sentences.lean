@@ -676,6 +676,54 @@ instance : FromJson StepLine where
       holds := (← j.getWith (Json.toOption fromJson?) "holds"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
 
+/-- `49 as the raw`, `3, 9 and 4 as the values`. -/
+structure ExampleValueText where
+  /-- All but the last. -/
+  values : Array Expr
+  lastValue : Expr
+  name : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ExampleValueText where
+  toJson x := .obj #[
+    ("values", (Json.ofArray toJson) x.values),
+    ("lastValue", toJson x.lastValue),
+    ("name", toJson x.name)]
+
+instance : FromJson ExampleValueText where
+  fromJson? j := do
+    return {
+      values := (← j.getWith (Json.toArray fromJson?) "values"),
+      lastValue := (← j.getWith fromJson? "lastValue"),
+      name := (← j.getWith fromJson? "name") }
+
+/-- `with 49 as the raw, it gives 0`, `with 3 as the values, it refuses`,
+  `"H-01" is one`, `"h-01" is not one`. -/
+structure ExampleLine where
+  text : Option String
+  args : Array ExampleValueText
+  answer : Option Expr
+  refused : Bool
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ExampleLine where
+  toJson x := .obj #[
+    ("text", (Json.ofOption toJson) x.text),
+    ("args", (Json.ofArray toJson) x.args),
+    ("answer", (Json.ofOption toJson) x.answer),
+    ("refused", toJson x.refused),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson ExampleLine where
+  fromJson? j := do
+    return {
+      text := (← j.getWith (Json.toOption fromJson?) "text"),
+      args := (← j.getWith (Json.toArray fromJson?) "args"),
+      answer := (← j.getWith (Json.toOption fromJson?) "answer"),
+      refused := (← j.getWith fromJson? "refused"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
 /-- A declaration as it is printed. -/
 inductive Block where
   /-- `A Mode is one of: Eco, Normal.`, or, when a value is described, one
@@ -732,6 +780,9 @@ inductive Block where
     "QED-SRS-1 rounds within the limit":`, what is given, then its steps,
     one a line. -/
   | ScenarioDeclaration (name : String) (article : String) (className : String) (checking : Array String) («given» : Array GivenText) (steps : Array StepLine) (description : Option String)
+  /-- `Examples of fault margin, checking "SRS-2 faults are seen early":`,
+    `Examples of a RunId:`, then one a line. -/
+  | ExamplesDeclaration (operation : Option String) (article : Option String) (format : Option String) (checking : Array String) (examples : Array ExampleLine) (description : Option String)
   deriving Repr, BEq, DecidableEq, Inhabited
 
 def Block.toJsonImpl : Block → Json
@@ -752,6 +803,7 @@ def Block.toJsonImpl : Block → Json
   | .RightDeclaration article actor actions className ownerEnd query caller description => .obj #[("RightDeclaration", .obj #[("article", toJson article), ("actor", toJson actor), ("actions", (Json.ofArray toJson) actions), ("className", (Json.ofOption toJson) className), ("ownerEnd", (Json.ofOption toJson) ownerEnd), ("query", (Json.ofOption toJson) query), ("caller", (Json.ofOption toJson) caller), ("description", (Json.ofOption toJson) description)])]
   | .TextMaximum length => .obj #[("TextMaximum", .obj #[("length", toJson length)])]
   | .ScenarioDeclaration name article className checking «given» steps description => .obj #[("ScenarioDeclaration", .obj #[("name", toJson name), ("article", toJson article), ("className", toJson className), ("checking", (Json.ofArray toJson) checking), ("given", (Json.ofArray toJson) «given»), ("steps", (Json.ofArray toJson) steps), ("description", (Json.ofOption toJson) description)])]
+  | .ExamplesDeclaration operation article format checking examples description => .obj #[("ExamplesDeclaration", .obj #[("operation", (Json.ofOption toJson) operation), ("article", (Json.ofOption toJson) article), ("format", (Json.ofOption toJson) format), ("checking", (Json.ofArray toJson) checking), ("examples", (Json.ofArray toJson) examples), ("description", (Json.ofOption toJson) description)])]
 
 instance : ToJson Block := ⟨Block.toJsonImpl⟩
 
@@ -775,6 +827,7 @@ partial def Block.fromJsonImpl (j : Json) : Except String Block := do
   | "RightDeclaration" => return .RightDeclaration (← body.getWith fromJson? "article") (← body.getWith fromJson? "actor") (← body.getWith (Json.toArray fromJson?) "actions") (← body.getWith (Json.toOption fromJson?) "className") (← body.getWith (Json.toOption fromJson?) "ownerEnd") (← body.getWith (Json.toOption fromJson?) "query") (← body.getWith (Json.toOption fromJson?) "caller") (← body.getWith (Json.toOption fromJson?) "description")
   | "TextMaximum" => return .TextMaximum (← body.getWith fromJson? "length")
   | "ScenarioDeclaration" => return .ScenarioDeclaration (← body.getWith fromJson? "name") (← body.getWith fromJson? "article") (← body.getWith fromJson? "className") (← body.getWith (Json.toArray fromJson?) "checking") (← body.getWith (Json.toArray fromJson?) "given") (← body.getWith (Json.toArray fromJson?) "steps") (← body.getWith (Json.toOption fromJson?) "description")
+  | "ExamplesDeclaration" => return .ExamplesDeclaration (← body.getWith (Json.toOption fromJson?) "operation") (← body.getWith (Json.toOption fromJson?) "article") (← body.getWith (Json.toOption fromJson?) "format") (← body.getWith (Json.toArray fromJson?) "checking") (← body.getWith (Json.toArray fromJson?) "examples") (← body.getWith (Json.toOption fromJson?) "description")
   | t => throw s!"unknown Block variant {t}"
 
 instance : FromJson Block := ⟨Block.fromJsonImpl⟩

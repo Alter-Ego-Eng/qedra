@@ -1,0 +1,72 @@
+[
+  {
+    "element": "examples.margin",
+    "hint": "write all the examples of one operation or kind together; of an operation of a class, write a scenario",
+    "message": "the examples of \"margin\" are not of one operation that reads no object, or of one kind of text, or others are of the same one",
+    "rule": "EX.Of",
+    "severity": "Error"
+  },
+  {
+    "element": "examples.nothing",
+    "hint": "write all the examples of one operation or kind together; of an operation of a class, write a scenario",
+    "message": "the examples of examples.nothing are not of one operation that reads no object, or of one kind of text, or others are of the same one",
+    "rule": "EX.Of",
+    "severity": "Error"
+  },
+  {
+    "element": "examples.zone",
+    "hint": "name a requirement of the model, or write it",
+    "message": "the examples of \"zone\" check a requirement the model does not have",
+    "rule": "EX.Checking",
+    "severity": "Error"
+  },
+  {
+    "element": "examples.median",
+    "hint": "give each parameter a value it takes, and say what the operation then gives, or that it refuses",
+    "message": "in the examples of \"median\", a value of the values is not of its type, or is outside its range or its length",
+    "rule": "EX.Value",
+    "severity": "Error"
+  },
+  {
+    "element": "examples.Label",
+    "hint": "give each parameter a value it takes, and say what the operation then gives, or that it refuses",
+    "message": "in the examples of Label, an example of a kind of text is a text, and nothing else",
+    "rule": "EX.Value",
+    "severity": "Error"
+  },
+  {
+    "element": "examples.margin",
+    "hint": "give each parameter a value it takes, and say what the operation then gives, or that it refuses",
+    "message": "in the examples of \"margin\", a value of the raw is not of its type, or is outside its range or its length",
+    "rule": "EX.Value",
+    "severity": "Error"
+  },
+  {
+    "element": "examples.zone",
+    "hint": "correct the example if it asks for the wrong thing, or the operation or the kind of text if it does the wrong thing",
+    "message": "an example of \"zone\" does not come true: with 5 as the raw and 5 as the limit, it gives Safe, not Hot",
+    "rule": "EX.Holds",
+    "severity": "Error"
+  },
+  {
+    "element": "examples.RunId",
+    "hint": "correct the example if it asks for the wrong thing, or the operation or the kind of text if it does the wrong thing",
+    "message": "an example of RunId does not come true: \"H-01\" is one",
+    "rule": "EX.Holds",
+    "severity": "Error"
+  },
+  {
+    "element": "requirement.R-1 margins",
+    "hint": "end its first line with \":\" and list the elements that meet it, or write a requirement that refines it",
+    "message": "no element of the model meets requirement \"R-1 margins\", and no requirement details it",
+    "rule": "RQ.Unmet",
+    "severity": "Warning"
+  },
+  {
+    "element": "examples.median",
+    "hint": "nothing to correct: they say what whoever provides the operation must give; write its cases in the model for the gate to run them",
+    "message": "the gate does not run the examples of \"median\": the model does not say all it does, or in a way the gate cannot evaluate",
+    "rule": "EX.Run",
+    "severity": "Warning"
+  }
+]

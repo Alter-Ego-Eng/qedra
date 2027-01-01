@@ -259,6 +259,7 @@
   "declared": [],
   "description": "An operation that calls itself (step 35b): the gate proves that its\nmeasure decreases and its contract by induction; services compute it with a\nfunction, fixed-size targets refuse it.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

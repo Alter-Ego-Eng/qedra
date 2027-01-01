@@ -330,6 +330,7 @@
   "declared": [],
   "description": "An end that may be empty (step 28d): a task may have no assignee yet, and\n`is present` says whether it has one.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

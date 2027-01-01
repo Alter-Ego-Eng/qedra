@@ -41,6 +41,9 @@ pub const DECLARED: &[&str] = &[
     "StepValue",
     "ScenarioStep",
     "Scenario",
+    "ExampleValue",
+    "Example",
+    "ExampleSet",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -190,6 +193,9 @@ pub struct Model {
     /// What happens to one object, step by step, checked against the state
     /// machine of its class (step 65h).
     pub scenarios: Vec<Scenario>,
+    /// What operations give for some values, and which texts are of a kind
+    /// (step 65k).
+    pub examples: Vec<ExampleSet>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -644,6 +650,48 @@ pub struct Scenario {
     pub description: Option<String>,
 }
 
+/// The value an example gives to a parameter of its operation: `49 as the
+/// raw`, `3, 9 and 4 as the values`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExampleValue {
+    pub name: String,
+    /// Literals: one, or those of a list.
+    pub items: Vec<Expr>,
+}
+
+/// One line of examples: `with 49 as the raw, it gives 0`, `"H-01" is one`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Example {
+    /// Of an operation, one for each parameter.
+    pub args: Vec<ExampleValue>,
+    /// Of a kind of text, the text that is one or is not one.
+    pub text: Option<String>,
+    /// What the operation gives, a literal; none when it refuses, and of a
+    /// kind of text.
+    pub answer: Option<Expr>,
+    /// `it refuses`, or `is not one`.
+    pub refused: bool,
+    pub description: Option<String>,
+}
+
+/// Examples of one operation or of one kind of text: tests that are part of
+/// the model. The gate runs those it can, and refuses a model on which one
+/// does not come true.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExampleSet {
+    pub id: Id,
+    pub operation: Option<Id>,
+    /// Of a kind of text; then the operation is absent.
+    pub format: Option<Id>,
+    /// The requirements they check.
+    pub checking: Vec<Id>,
+    pub examples: Vec<Example>,
+    pub description: Option<String>,
+}
+
 /// Operation "resolves".
 ///
 /// Whether a type names a built-in type, an enumeration or a class of the
@@ -812,6 +860,14 @@ impl Scenario {
     /// Rule "a value is set once before the first step": the targets of the given are distinct.
     pub fn a_value_is_set_once_before_the_first_step(&self) -> bool {
         crate::rule_terms::distinct(self.given.iter().map(|y| &y.target))
+    }
+}
+
+#[rustfmt::skip]
+impl ExampleSet {
+    /// Rule "examples are of one thing": the operation is absent or the format is absent.
+    pub fn examples_are_of_one_thing(&self) -> bool {
+        self.operation.is_none() || self.format.is_none()
     }
 }
 

@@ -540,6 +540,7 @@
   "declared": [],
   "description": "Values between two whole numbers: none of these is within the bounds of\nwhole numbers a decimal's range holds.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

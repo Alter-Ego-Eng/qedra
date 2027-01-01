@@ -1,0 +1,51 @@
+Model Gauges, version 1.
+> Examples of every form (step 65k): a number, a value of an enumeration, a
+> refusal, an operation called by another, a list for an operation somebody
+> else provides, and texts of a kind.
+
+A Zone is one of: Safe, Hot.
+
+A RunId is text written as an uppercase letter then "-" then 2 digits.
+
+A Label is text written as 1 to 3 letters then any number of (" " then 1 to 3 letters).
+
+Operation margin with raw (integer from negative 10 to 100) gives integer from 0 to 50 or refuses:
+  - refuses if the raw is less than 0
+  - the raw if the raw is at most 50
+  - 50 otherwise
+
+Operation zone with raw (integer from 0 to 100) and limit (integer from 0 to 100) gives Zone:
+  - Hot if the raw is greater than the limit
+  - Safe otherwise
+
+Operation median with values (list of at most 5 integer from 0 to 100) gives integer from 0 to 100 or refuses.
+
+Requirement "R-1 margins".
+> The margin is known at both ends.
+
+Examples of margin, checking "R-1 margins":
+> At both ends, and below them.
+  - with 0 as the raw, it gives 0
+  - with 51 as the raw, it gives 50
+    > No more than it may give.
+  - with negative 1 as the raw, it refuses
+
+Examples of zone:
+  - with 5 as the raw and 5 as the limit, it gives Safe
+  - with 6 as the raw and 5 as the limit, it gives Hot
+
+Examples of median:
+  - with 3, 9 and 4 as the values, it gives 4
+  - with 3 as the values, it refuses
+
+Examples of a RunId:
+  - "H-01" is one
+  - "h-01" is not one
+    > Its letter is a capital.
+  - "H-012" is not one
+
+Examples of a Label:
+  - "ab" is one
+  - "ab cde f" is one
+  - "abcd" is not one
+  - "ab " is not one

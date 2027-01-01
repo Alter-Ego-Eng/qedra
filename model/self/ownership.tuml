@@ -19,7 +19,7 @@ A Matter is one of:
     > secret or personal.
   - RequirementChange
     > A requirement: its words, what it refines, what meets it; and a
-    > scenario, which says what must happen.
+    > scenario or examples, which say what must happen.
   - RightChange
     > Who an actor is, or what an actor may do.
   - PersonalData

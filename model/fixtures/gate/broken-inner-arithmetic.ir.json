@@ -613,6 +613,7 @@
   "declared": [],
   "description": "Calculations inside a rounding, a power, a text and a condition on the\nelements of another object: each may leave 32-bit integers.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

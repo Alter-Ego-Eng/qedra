@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-qed-examples/before.tuml",
+  "change": "Let a model say examples of an operation or of a kind of text: what it gives for some values, or which texts are of the kind (step 65k).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Qed, version 1.\n\nAdd:\n  A Model has:\n    - examples: list of ExampleSet\n      > What operations give for some values, and which texts are of a kind\n      > (step 65k).\n\n  An ExampleValue has:\n  > The value an example gives to a parameter of its operation: `49 as the\n  > raw`, `3, 9 and 4 as the values`.\n    - name: text\n    - items: list of Expr\n      > Literals: one, or those of a list.\n\n  An Example has:\n  > One line of examples: `with 49 as the raw, it gives 0`, `\"H-01\" is one`.\n    - args: list of ExampleValue\n      > Of an operation, one for each parameter.\n    - text: optional text\n      > Of a kind of text, the text that is one or is not one.\n    - answer: optional Expr\n      > What the operation gives, a literal; none when it refuses, and of a\n      > kind of text.\n    - refused: boolean\n      > `it refuses`, or `is not one`.\n    - description: optional text\n\n  An ExampleSet has:\n  > Examples of one operation or of one kind of text: tests that are part of\n  > the model. The gate runs those it can, and refuses a model on which one\n  > does not come true.\n    - id: identifier\n    - operation: optional reference to Operation\n    - format: optional reference to TextFormat\n      > Of a kind of text; then the operation is absent.\n    - checking: list of references to Requirement\n      > The requirements they check.\n    - examples: one or more Example\n    - description: optional text\n\n  Rule \"examples are of one thing\" for an ExampleSet:\n    the operation is absent or the format is absent.\n  > Never of both; that they are of one is asked by the catalogue entry\n  > EX.Of.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

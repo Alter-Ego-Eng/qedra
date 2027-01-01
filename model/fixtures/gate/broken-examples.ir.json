@@ -1,0 +1,788 @@
+{
+  "actors": [],
+  "associations": [],
+  "classes": [],
+  "declared": [],
+  "description": "Examples of every form (step 65k): a number, a value of an enumeration, a\nrefusal, an operation called by another, a list for an operation somebody\nelse provides, and texts of a kind.",
+  "enums": [
+    {
+      "description": null,
+      "id": "Zone",
+      "literals": [
+        {
+          "description": null,
+          "id": "Zone.Safe",
+          "name": "Safe",
+          "synonyms": []
+        },
+        {
+          "description": null,
+          "id": "Zone.Hot",
+          "name": "Hot",
+          "synonyms": []
+        }
+      ],
+      "name": "Zone"
+    }
+  ],
+  "examples": [
+    {
+      "checking": [
+        "requirement.R-1 margins"
+      ],
+      "description": "At both ends, and below them.",
+      "examples": [
+        {
+          "answer": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "args": [
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": 0
+                  }
+                }
+              ],
+              "name": "raw"
+            }
+          ],
+          "description": null,
+          "refused": false,
+          "text": null
+        },
+        {
+          "answer": {
+            "IntLit": {
+              "value": 50
+            }
+          },
+          "args": [
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": 51
+                  }
+                }
+              ],
+              "name": "raw"
+            }
+          ],
+          "description": "No more than it may give.",
+          "refused": false,
+          "text": null
+        },
+        {
+          "answer": null,
+          "args": [
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": -1
+                  }
+                }
+              ],
+              "name": "raw"
+            }
+          ],
+          "description": null,
+          "refused": true,
+          "text": null
+        }
+      ],
+      "format": null,
+      "id": "examples.margin",
+      "operation": "margin"
+    },
+    {
+      "checking": [
+        "requirement.gone"
+      ],
+      "description": null,
+      "examples": [
+        {
+          "answer": {
+            "EnumLit": {
+              "literal": "Zone.Hot"
+            }
+          },
+          "args": [
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": 5
+                  }
+                }
+              ],
+              "name": "raw"
+            },
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": 5
+                  }
+                }
+              ],
+              "name": "limit"
+            }
+          ],
+          "description": null,
+          "refused": false,
+          "text": null
+        },
+        {
+          "answer": {
+            "EnumLit": {
+              "literal": "Zone.Hot"
+            }
+          },
+          "args": [
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": 6
+                  }
+                }
+              ],
+              "name": "raw"
+            },
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": 5
+                  }
+                }
+              ],
+              "name": "limit"
+            }
+          ],
+          "description": null,
+          "refused": false,
+          "text": null
+        }
+      ],
+      "format": null,
+      "id": "examples.zone",
+      "operation": "zone"
+    },
+    {
+      "checking": [],
+      "description": null,
+      "examples": [
+        {
+          "answer": {
+            "IntLit": {
+              "value": 4
+            }
+          },
+          "args": [
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": 0
+                  }
+                },
+                {
+                  "IntLit": {
+                    "value": 1
+                  }
+                },
+                {
+                  "IntLit": {
+                    "value": 2
+                  }
+                },
+                {
+                  "IntLit": {
+                    "value": 3
+                  }
+                },
+                {
+                  "IntLit": {
+                    "value": 4
+                  }
+                },
+                {
+                  "IntLit": {
+                    "value": 5
+                  }
+                }
+              ],
+              "name": "values"
+            }
+          ],
+          "description": null,
+          "refused": false,
+          "text": null
+        },
+        {
+          "answer": null,
+          "args": [
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": 3
+                  }
+                }
+              ],
+              "name": "values"
+            }
+          ],
+          "description": null,
+          "refused": true,
+          "text": null
+        }
+      ],
+      "format": null,
+      "id": "examples.median",
+      "operation": "median"
+    },
+    {
+      "checking": [],
+      "description": null,
+      "examples": [
+        {
+          "answer": null,
+          "args": [],
+          "description": null,
+          "refused": true,
+          "text": "H-01"
+        },
+        {
+          "answer": null,
+          "args": [],
+          "description": "Its letter is a capital.",
+          "refused": true,
+          "text": "h-01"
+        },
+        {
+          "answer": null,
+          "args": [],
+          "description": null,
+          "refused": true,
+          "text": "H-012"
+        }
+      ],
+      "format": "RunId",
+      "id": "examples.RunId",
+      "operation": null
+    },
+    {
+      "checking": [],
+      "description": null,
+      "examples": [
+        {
+          "answer": null,
+          "args": [],
+          "description": null,
+          "refused": false,
+          "text": null
+        },
+        {
+          "answer": null,
+          "args": [],
+          "description": null,
+          "refused": false,
+          "text": "ab cde f"
+        },
+        {
+          "answer": null,
+          "args": [],
+          "description": null,
+          "refused": true,
+          "text": "abcd"
+        },
+        {
+          "answer": null,
+          "args": [],
+          "description": null,
+          "refused": true,
+          "text": "ab "
+        }
+      ],
+      "format": "Label",
+      "id": "examples.Label",
+      "operation": null
+    },
+    {
+      "checking": [],
+      "description": "At both ends, and below them.",
+      "examples": [
+        {
+          "answer": {
+            "IntLit": {
+              "value": 0
+            }
+          },
+          "args": [
+            {
+              "items": [
+                {
+                  "IntLit": {
+                    "value": 101
+                  }
+                }
+              ],
+              "name": "raw"
+            }
+          ],
+          "description": null,
+          "refused": false,
+          "text": null
+        }
+      ],
+      "format": null,
+      "id": "examples.margin",
+      "operation": "margin"
+    },
+    {
+      "checking": [],
+      "description": null,
+      "examples": [
+        {
+          "answer": null,
+          "args": [],
+          "description": "Its letter is a capital.",
+          "refused": true,
+          "text": "h-01"
+        }
+      ],
+      "format": null,
+      "id": "examples.nothing",
+      "operation": null
+    }
+  ],
+  "formats": [
+    {
+      "description": null,
+      "id": "RunId",
+      "length": null,
+      "minimumLength": null,
+      "name": "RunId",
+      "pattern": {
+        "PatternSequence": {
+          "parts": [
+            {
+              "PatternCharacters": {
+                "kinds": [
+                  "Uppercase"
+                ],
+                "others": null
+              }
+            },
+            {
+              "PatternText": {
+                "text": "-"
+              }
+            },
+            {
+              "PatternRepeat": {
+                "maximum": 2,
+                "minimum": 2,
+                "pattern": {
+                  "PatternCharacters": {
+                    "kinds": [
+                      "Digit"
+                    ],
+                    "others": null
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "sensitivity": null,
+      "shipped": false,
+      "synonyms": []
+    },
+    {
+      "description": null,
+      "id": "Label",
+      "length": null,
+      "minimumLength": null,
+      "name": "Label",
+      "pattern": {
+        "PatternSequence": {
+          "parts": [
+            {
+              "PatternRepeat": {
+                "maximum": 3,
+                "minimum": 1,
+                "pattern": {
+                  "PatternCharacters": {
+                    "kinds": [
+                      "Letter"
+                    ],
+                    "others": null
+                  }
+                }
+              }
+            },
+            {
+              "PatternRepeat": {
+                "maximum": null,
+                "minimum": 0,
+                "pattern": {
+                  "PatternSequence": {
+                    "parts": [
+                      {
+                        "PatternText": {
+                          "text": " "
+                        }
+                      },
+                      {
+                        "PatternRepeat": {
+                          "maximum": 3,
+                          "minimum": 1,
+                          "pattern": {
+                            "PatternCharacters": {
+                              "kinds": [
+                                "Letter"
+                              ],
+                              "others": null
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "sensitivity": null,
+      "shipped": false,
+      "synonyms": []
+    }
+  ],
+  "instances": [],
+  "irVersion": 1,
+  "libraries": [],
+  "name": "Gauges",
+  "operations": [
+    {
+      "cases": [
+        {
+          "condition": {
+            "Binary": {
+              "lhs": {
+                "ParamRef": {
+                  "name": "raw"
+                }
+              },
+              "op": "Lt",
+              "rhs": {
+                "IntLit": {
+                  "value": 0
+                }
+              }
+            }
+          },
+          "kind": null,
+          "result": null
+        },
+        {
+          "condition": {
+            "Binary": {
+              "lhs": {
+                "ParamRef": {
+                  "name": "raw"
+                }
+              },
+              "op": "Le",
+              "rhs": {
+                "IntLit": {
+                  "value": 50
+                }
+              }
+            }
+          },
+          "kind": null,
+          "result": {
+            "ParamRef": {
+              "name": "raw"
+            }
+          }
+        },
+        {
+          "condition": null,
+          "kind": null,
+          "result": {
+            "IntLit": {
+              "value": 50
+            }
+          }
+        }
+      ],
+      "context": null,
+      "description": null,
+      "id": "margin",
+      "measure": null,
+      "name": "margin",
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "raw",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": -10,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": true,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "defaultLength": false,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "namedKind": null,
+        "range": {
+          "decimals": null,
+          "max": 50,
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false,
+          "unbounded": null
+        },
+        "sensitivity": null,
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Int"
+          }
+        },
+        "unit": null
+      }
+    },
+    {
+      "cases": [
+        {
+          "condition": {
+            "Binary": {
+              "lhs": {
+                "ParamRef": {
+                  "name": "raw"
+                }
+              },
+              "op": "Gt",
+              "rhs": {
+                "ParamRef": {
+                  "name": "limit"
+                }
+              }
+            }
+          },
+          "kind": null,
+          "result": {
+            "EnumLit": {
+              "literal": "Zone.Hot"
+            }
+          }
+        },
+        {
+          "condition": null,
+          "kind": null,
+          "result": {
+            "EnumLit": {
+              "literal": "Zone.Safe"
+            }
+          }
+        }
+      ],
+      "context": null,
+      "description": null,
+      "id": "zone",
+      "measure": null,
+      "name": "zone",
+      "params": [
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "raw",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        },
+        {
+          "capacity": null,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "limit",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": false,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "defaultLength": false,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "namedKind": null,
+        "range": null,
+        "sensitivity": null,
+        "type": {
+          "EnumTypeRef": {
+            "target": "Zone"
+          }
+        },
+        "unit": null
+      }
+    },
+    {
+      "cases": [],
+      "context": null,
+      "description": null,
+      "id": "median",
+      "measure": null,
+      "name": "median",
+      "params": [
+        {
+          "capacity": 5,
+          "decimals": null,
+          "defaultLength": false,
+          "fewest": null,
+          "format": null,
+          "length": null,
+          "minimumLength": null,
+          "name": "values",
+          "namedKind": null,
+          "range": {
+            "decimals": null,
+            "max": 100,
+            "maxExcluded": false,
+            "min": 0,
+            "minExcluded": false,
+            "unbounded": null
+          },
+          "sensitivity": null,
+          "type": {
+            "PrimTypeRef": {
+              "prim": "Int"
+            }
+          },
+          "unit": null
+        }
+      ],
+      "refuses": true,
+      "result": {
+        "capacity": null,
+        "decimals": null,
+        "defaultLength": false,
+        "fewest": null,
+        "format": null,
+        "length": null,
+        "minimumLength": null,
+        "name": "result",
+        "namedKind": null,
+        "range": {
+          "decimals": null,
+          "max": 100,
+          "maxExcluded": false,
+          "min": 0,
+          "minExcluded": false,
+          "unbounded": null
+        },
+        "sensitivity": null,
+        "type": {
+          "PrimTypeRef": {
+            "prim": "Int"
+          }
+        },
+        "unit": null
+      }
+    }
+  ],
+  "preferences": [],
+  "queries": [],
+  "requirements": [
+    {
+      "context": null,
+      "description": "The margin is known at both ends.",
+      "id": "requirement.R-1 margins",
+      "name": "R-1 margins",
+      "refines": [],
+      "satisfiedBy": []
+    }
+  ],
+  "rights": [],
+  "scenarios": [],
+  "textMaximum": null,
+  "uses": [],
+  "version": 1
+}

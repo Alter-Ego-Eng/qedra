@@ -651,6 +651,11 @@
           "const": "Scenario",
           "description": "A scenario: what happens to one object, step by step.",
           "type": "string"
+        },
+        {
+          "const": "Examples",
+          "description": "Examples of an operation or of a kind of text.",
+          "type": "string"
         }
       ]
     },

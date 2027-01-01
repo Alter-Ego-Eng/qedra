@@ -137,6 +137,14 @@ export type ScenarioId = Branded<string, "ScenarioId">;
 
 export const ScenarioId: Named<ScenarioId, string> = named("ScenarioId", text);
 
+/** The identifier of an ExampleSet. */
+export type ExampleSetId = Branded<string, "ExampleSetId">;
+
+export const ExampleSetId: Named<ExampleSetId, string> = named(
+  "ExampleSetId",
+  text,
+);
+
 /** The identifier of a TextFormat. */
 export type TextFormatId = Branded<string, "TextFormatId">;
 
@@ -450,6 +458,11 @@ export interface Model {
    * of its class (step 65h).
    */
   readonly scenarios: readonly Scenario[];
+  /**
+   * What operations give for some values, and which texts are of a kind (step
+   * 65k).
+   */
+  readonly examples: readonly ExampleSet[];
 }
 
 export const Model: Maker<
@@ -471,6 +484,7 @@ export const Model: Maker<
   | "rights"
   | "textMaximum"
   | "scenarios"
+  | "examples"
 > = record("Model", () => ({
   irVersion: bigInteger,
   name: text,
@@ -492,6 +506,7 @@ export const Model: Maker<
   rights: list(Right),
   textMaximum: optional(bigInteger),
   scenarios: list(Scenario),
+  examples: list(ExampleSet),
 }));
 
 /** An Enum. */
@@ -1287,6 +1302,79 @@ export const Scenario: Maker<Scenario, "checking" | "given" | "description"> =
     steps: limited(list(ScenarioStep), shortest(1)),
     description: optional(text),
   }));
+
+/**
+ * The value an example gives to a parameter of its operation: `49 as the raw`,
+ * `3, 9 and 4 as the values`.
+ */
+export interface ExampleValue {
+  readonly name: string;
+  /** Literals: one, or those of a list. */
+  readonly items: readonly Expr[];
+}
+
+export const ExampleValue: Maker<ExampleValue, "items"> = record(
+  "ExampleValue",
+  () => ({
+    name: text,
+    items: list(Expr),
+  }),
+);
+
+/** One line of examples: `with 49 as the raw, it gives 0`, `"H-01" is one`. */
+export interface Example {
+  /** Of an operation, one for each parameter. */
+  readonly args: readonly ExampleValue[];
+  /** Of a kind of text, the text that is one or is not one. */
+  readonly text: string | null;
+  /**
+   * What the operation gives, a literal; none when it refuses, and of a kind of
+   * text.
+   */
+  readonly answer: Expr | null;
+  /** `it refuses`, or `is not one`. */
+  readonly refused: boolean;
+  readonly description: string | null;
+}
+
+export const Example: Maker<
+  Example,
+  "args" | "text" | "answer" | "description"
+> = record("Example", () => ({
+  args: list(ExampleValue),
+  text: optional(text),
+  answer: optional(Expr),
+  refused: truth,
+  description: optional(text),
+}));
+
+/**
+ * Examples of one operation or of one kind of text: tests that are part of the
+ * model. The gate runs those it can, and refuses a model on which one does not
+ * come true.
+ */
+export interface ExampleSet {
+  readonly id: ExampleSetId;
+  readonly operation: OperationId | null;
+  /** Of a kind of text; then the operation is absent. */
+  readonly format: TextFormatId | null;
+  /** The requirements they check. */
+  readonly checking: readonly RequirementId[];
+  readonly examples: readonly Example[];
+  readonly description: string | null;
+}
+
+export const ExampleSet: Maker<
+  ExampleSet,
+  "operation" | "format" | "checking" | "description"
+> = record("ExampleSet", () => ({
+  id: ExampleSetId,
+  operation: optional(OperationId),
+  format: optional(TextFormatId),
+  checking: list(RequirementId),
+  examples: limited(list(Example), shortest(1)),
+  description: optional(text),
+}));
 
 /** A Multiplicity. */
 export interface Multiplicity {

@@ -44,7 +44,7 @@
    own parser: the declarations, types, values and conditions the next
    two words do not decide. *)
 
-? parsed uses_list, format_length, pattern, attribute_type, participant_type, factor, value, condition, value_type, list_type, result_type, kind_test, case_condition, slot_values, reading_words, set_value, call, order_key ?
+? parsed uses_list, format_length, pattern, attribute_type, participant_type, factor, value, condition, value_type, list_type, result_type, kind_test, case_condition, slot_values, example_values, reading_words, set_value, call, order_key ?
 ? names end before "followed" "by", "in" TUML_UNIT, "that" ?
 
 document returns Document =
@@ -83,8 +83,9 @@ block returns Block =
   | #QueryDeclaration query_declaration
   | #RequirementDeclaration requirement_declaration
   | #ScenarioDeclaration scenario_declaration
+  | #ExamplesDeclaration examples_declaration
   | #PreferenceDeclaration preference_declaration
-  | ? expected a declaration ("A", "An", "Rule", "Preference", "State machine", "Association", "Operation", "Query", "Requirement", "Scenario" or "The") ? ;
+  | ? expected a declaration ("A", "An", "Rule", "Preference", "State machine", "Association", "Operation", "Query", "Requirement", "Scenario", "Examples" or "The") ? ;
 
 (* `A text has at most 200 characters unless it says otherwise.`: the most
    characters of the texts that say nothing themselves. *)
@@ -715,6 +716,29 @@ step_value returns GivenText =
 step_outcome returns StepLine =
     "it" "is" ( refused?="refused" | ? expected a state name ? state=TUML_LAST [ "and" holds=case_condition ] )
   | holds=condition ;
+
+(* `Examples of fault margin, checking "SRS-2 faults are seen early":` or
+   `Examples of a RunId:`, then one a line (step 65k). *)
+examples_declaration returns ExamplesDeclaration =
+    "Examples" "of" ( article=TUML_SMALL_ARTICLE ? expected a kind of text ? format=TUML_UPPER | ? expected an operation name ? operation=TUML_LOWER )
+    [ ? glue ? "," "checking" checking+=TUML_REQUIREMENT_NAME { "and" checking+=TUML_REQUIREMENT_NAME } ] ? glue ? ":" ? newline ?
+    [ description=TUML_DESCRIPTION ? newline ? ]
+    ? indent ? "-" examples+=example_line { "-" examples+=example_line } ? dedent ? ;
+
+(* `with 49 as the raw, it gives 0`, `it refuses` of an operation that
+   takes nothing, `"h-01" is not one`. *)
+example_line returns ExampleLine =
+    ( ? expected a text in quotes ? text=TUML_STRING "is" [ refused?="not" ] "one"
+    | [ "with" args+=example_value { "and" args+=example_value } ? glue ? "," ] "it" ( refused?="refuses" | "gives" answer=factor ) )
+    ? newline ? ? indent ? [ description=TUML_DESCRIPTION ? newline ? ] ? dedent ? ;
+
+(* `49 as the raw`, `3, 9 and 4 as the values`. *)
+example_value returns ExampleValueText =
+    example_values "as" "the" ? expected a parameter name ? name=TUML_WORDS ;
+
+(* One value, or several separated by commas and `and`. *)
+example_values returns ExampleValueText =
+    [ values+=factor { ? glue ? "," values+=factor } "and" ] lastValue=factor ;
 
 (* `A Viewer is an actor.`, `An Owner is an actor and a kind of Editor,
    held by:` and who holds it, one a line (step 36). *)

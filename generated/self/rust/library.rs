@@ -534,12 +534,14 @@ pub enum ElementKind {
     Right,
     /// A scenario: what happens to one object, step by step.
     Scenario,
+    /// Examples of an operation or of a kind of text.
+    Examples,
 }
 
 impl ElementKind {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::WholeModel,
         Self::Enumeration,
         Self::TextKind,
@@ -564,6 +566,7 @@ impl ElementKind {
         Self::Actor,
         Self::Right,
         Self::Scenario,
+        Self::Examples,
     ];
 
     /// The value's name in the model.
@@ -593,6 +596,7 @@ impl ElementKind {
             Self::Actor => "Actor",
             Self::Right => "Right",
             Self::Scenario => "Scenario",
+            Self::Examples => "Examples",
         }
     }
 
@@ -625,6 +629,7 @@ impl ElementKind {
             Self::Actor => "Who has rights.",
             Self::Right => "What an actor may do.",
             Self::Scenario => "A scenario: what happens to one object, step by step.",
+            Self::Examples => "Examples of an operation or of a kind of text.",
         }
     }
 }

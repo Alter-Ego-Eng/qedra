@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-sentences-examples/before.tuml",
+  "change": "Say examples of an operation or of a kind of text as sentences (step 65k).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Sentences, version 1.\n\nAdd:\n  An ExampleValueText has:\n  > `49 as the raw`, `3, 9 and 4 as the values`.\n    - values: list of Expr\n      > All but the last.\n    - last value: Expr\n    - name: text\n\n  An ExampleLine has:\n  > `with 49 as the raw, it gives 0`, `with 3 as the values, it refuses`,\n  > `\"H-01\" is one`, `\"h-01\" is not one`.\n    - text: optional text\n    - args: list of ExampleValueText\n    - answer: optional Expr\n    - refused: boolean\n    - description: optional text\n\n  An ExamplesDeclaration is a kind of Block and has:\n  > `Examples of fault margin, checking \"SRS-2 faults are seen early\":`,\n  > `Examples of a RunId:`, then one a line.\n    - operation: optional text\n    - article: optional text\n    - format: optional text\n    - checking: list of text\n      > The names of the requirements they check.\n    - examples: one or more ExampleLine\n    - description: optional text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

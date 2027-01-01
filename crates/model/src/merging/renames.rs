@@ -179,7 +179,7 @@ fn rewrite(v: &mut Value, holds: Option<&Holds>, f: &dyn Fn(&str) -> Option<Stri
 }
 
 /// The ids made of others: a transition's of its states, a right's of its
-/// actor and what it is about.
+/// actor and what it is about, those of examples of what they are of.
 fn composed(model: &Model) -> Vec<String> {
     let mut out = Vec::new();
     for sm in model.classes.iter().filter_map(|c| c.statemachine.as_ref()) {
@@ -200,6 +200,10 @@ fn composed(model: &Model) -> Vec<String> {
         let what = what.cloned().unwrap_or_default();
         out.push(format!("right.{}.{what}{end}", r.actor));
     }
+    for x in &model.examples {
+        let of = x.operation.as_ref().or(x.format.as_ref());
+        out.push(names::examples_id(of.map_or("", String::as_str)));
+    }
     out
 }
 
@@ -212,6 +216,7 @@ fn composed_now(model: &mut Model) -> Vec<&mut String> {
         .flat_map(|m| &mut m.transitions)
         .map(|t| &mut t.id)
         .chain(model.rights.iter_mut().map(|r| &mut r.id))
+        .chain(model.examples.iter_mut().map(|x| &mut x.id))
         .collect()
 }
 

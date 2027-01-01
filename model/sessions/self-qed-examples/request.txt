@@ -1,0 +1,1 @@
+Let a model say examples of an operation or of a kind of text: what it gives for some values, or which texts are of the kind (step 65k).

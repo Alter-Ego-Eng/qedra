@@ -165,6 +165,8 @@ An ElementKind is one of:
     > What an actor may do.
   - Scenario
     > A scenario: what happens to one object, step by step.
+  - Examples
+    > Examples of an operation or of a kind of text.
 
 A Strictness is one of:
 > What a change of a bound or a condition does to what it lets through.

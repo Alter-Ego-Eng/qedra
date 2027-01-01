@@ -2129,6 +2129,69 @@ operation. qed turns the scenarios of its own processes into Rust tests
 on the generated C and Rust, or on code of your own
 ([requirements](requirements.md#scenarios-that-answer-for-a-requirement)).
 
+## Examples
+
+A scenario is about an object over time. Examples are about one answer: what an
+operation gives for some values, or which texts are of a kind. They too must
+come true: the gate runs them, and refuses a model on which one does not.
+
+```tuml
+Model Probes, version 1.
+
+A RunId is text written as an uppercase letter then "-" then 2 digits.
+
+Operation fault margin with raw (integer from 0 to 4095) gives integer from 0 to 2000:
+> How far a reading is from the nearer fault limit.
+  - 0 if the raw is less than 50 or the raw is greater than 4000
+  - the raw minus 50 if the raw is less than 2050
+  - 4000 minus the raw otherwise
+
+Operation median with values (list of at most 5 integer from 0 to 4095) gives integer from 0 to 4095 or refuses.
+
+Requirement "SRS-2 faults are seen early".
+> The margin is zero outside the limits.
+
+Examples of fault margin, checking "SRS-2 faults are seen early":
+> Around both limits.
+  - with 49 as the raw, it gives 0
+  - with 51 as the raw, it gives 1
+  - with 4001 as the raw, it gives 0
+
+Examples of median:
+  - with 3, 9 and 4 as the values, it gives 4
+  - with 3 as the values, it refuses
+
+Examples of a RunId:
+  - "H-01" is one
+  - "h-01" is not one
+    > Its letter is a capital.
+```
+
+- Each line of an operation gives **a value to every parameter** by its name; a
+  list takes several. Then `it gives` a value, or `it refuses`.
+- Each line of a kind of text says that a text `is one` or `is not one`. Its
+  length counts as well as how it is written.
+- **`checking`** and the descriptions are those of a scenario.
+- Values are written as they are, within the range of their parameter: whole
+  numbers, measures with a fixed number of decimals, truth values, values of
+  enumerations and texts. Plain decimals, which are approximate, are not read yet.
+
+An example that does not come true is an error with what happens instead:
+
+```text
+EX.Holds: an example of "fault margin" does not come true: with 51 as the raw, it gives 1, not 2
+```
+
+The gate cannot run the examples of an operation that somebody else provides,
+such as `median`, nor those of one whose cases read a list or an object. It checks
+their names, types and ranges, and warns that it did not run them (`EX.Run`):
+they say what whoever provides the operation must give. An operation of a class
+has no examples: write a scenario of the class.
+
+All the examples of one operation or kind are written together. A patch adds them
+with `Add:`, replaces them all with `Replace:`, and removes them with `Remove
+examples of fault margin.` or `Remove examples of a RunId.`
+
 ## Tolerant reading
 
 Every construct has one canonical spelling, and that is what `qed fmt`

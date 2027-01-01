@@ -1,0 +1,849 @@
+Model Library, version 1.
+> qed on named texts held in memory: what its commands do, in their words.
+> `uses` finds the other models among the texts of the same directory. What
+> is wrong with a text is a problem of the result, never an exception.
+>
+> This model is the one description of the library (step 60): the self
+> cartridge generates from it the types of the results, the operations
+> `qed_core` implements, and every binding.
+
+A Verdict is one of:
+> What a result says of a model.
+  - Passes
+    > No error was found, and a gate answered.
+  - Fails
+    > An error was found.
+  - NotChecked
+    > No error was found, but no gate was there to look for them.
+
+A Severity is one of:
+> How grave a problem is.
+  - Error
+    > The text or the model cannot be used as it is.
+  - Warning
+    > It can, and something is worth a look.
+
+A Detail is one of:
+> How much of a model a text for an LLM holds.
+  - Structure
+    > Its declarations, without descriptions.
+  - Summary
+    > The first line of each description too.
+  - Full
+    > Everything.
+
+A Metamodel is one of:
+> The language of a document, each with a JSON Schema in the reference.
+  - Qed
+    > A model: the IR.
+  - Target
+    > The conventions of a target language.
+  - Transformation
+    > A transformation of models.
+  - Platform
+    > A platform-specific model.
+  - Answer
+    > The answer to a question.
+
+A FailureKind is one of:
+> Why a call gave no result. What is wrong with a text is never a failure:
+> it is a problem of the result.
+  - Misuse
+    > The caller asked for what is not there, such as a text that the
+    > workspace does not have.
+  - TimeLimit
+    > The call took longer than the workspace allows.
+  - GateFailed
+    > The gate cannot be run, or is not of this version.
+  - Fault
+    > A fault of qed.
+
+An Outcome is one of:
+> What a rule or a preference gives on an object.
+  - Holds
+    > Whatever the unknown values are.
+  - Fails
+    > Whatever the unknown values are.
+  - Undecided
+    > It depends on a value that is not known, or cannot be computed.
+  - NotApplicable
+    > A preference that does not apply to the object.
+
+A Relation is one of:
+> What a comparison asks of the value measured.
+  - Equal
+    > To be its bound.
+  - Different
+    > Not to be its bound.
+  - Less
+    > To be below its bound; a time, before it.
+  - AtMost
+    > To be its bound or below; a time, not after it.
+  - More
+    > To be above its bound; a time, after it.
+  - AtLeast
+    > To be its bound or above; a time, not before it.
+
+A Cause is one of:
+> Why something is not decided.
+  - Unknown
+    > A value the facts say is unknown, with their reason.
+  - NotGiven
+    > A value or a link the facts do not speak of.
+  - Unfit
+    > A value given that does not fit the model: a misfit says why.
+  - TooMuchWork
+    > The rule takes more steps than the settings allow.
+  - NoValue
+    > What the rule computes has no exact value: a division by zero, a
+    > root, a number beyond 128 bits.
+  - NotDefined
+    > The rule calls an operation the model does not define, or takes
+    > parameters, which facts do not give.
+
+An Alteration is one of:
+> What a change does to an element.
+  - Added
+    > It was not there.
+  - Changed
+    > It says something else.
+  - Renamed
+    > The same element under another name. What only mentions it follows.
+  - Moved
+    > The same element in another class.
+  - Removed
+    > It is no longer there.
+
+An ElementKind is one of:
+> What kind of element of a model a change is about.
+  - WholeModel
+    > Its name, its version, the models it uses, or a rule for all its
+    > texts.
+  - Enumeration
+    > An enumeration (`A Level is one of: …`).
+  - TextKind
+    > A kind of text (`A RunId is text written as …`).
+  - Choice
+    > A value of an enumeration.
+  - Class
+    > A class (`A Step has:`), or how it is declared.
+  - Attribute
+    > An attribute (`- tread: …`).
+  - DerivedValue
+    > A value computed from others (`The area of a Room is …`).
+  - Rule
+    > A rule.
+  - StateMachine
+    > A state machine.
+  - State
+    > A state.
+  - StateAction
+    > What a state does when it is entered or left.
+  - Transition
+    > What an event does in a state.
+  - Association
+    > An association, or how it is read.
+  - AssociationEnd
+    > An end of an association.
+  - Operation
+    > An operation.
+  - Query
+    > A query.
+  - Requirement
+    > A requirement.
+  - CodeElement
+    > An element defined in code.
+  - Instance
+    > An object the model gives (`The Room Galley has:`).
+  - InstanceValue
+    > A value or a link written for an instance.
+  - Preference
+    > A preference.
+  - Actor
+    > Who has rights.
+  - Right
+    > What an actor may do.
+  - Scenario
+    > A scenario: what happens to one object, step by step.
+  - Examples
+    > Examples of an operation or of a kind of text.
+
+A Strictness is one of:
+> What a change of a bound or a condition does to what it lets through.
+  - Stricter
+    > Fewer values pass.
+  - Looser
+    > More values pass.
+  - Opposite
+    > What passed no longer does, and what did not does.
+
+A Stake is one of:
+> What a hazard puts at stake, the most serious first.
+  - Safety
+    > A rule, a condition or a right that protected something is changed.
+  - Data
+    > Stored values must be converted, or are lost.
+  - Interface
+    > Whoever calls the system sees another interface.
+  - Behaviour
+    > What happens on an event changes.
+  - Resources
+    > Targets of fixed size need more memory.
+
+A Consequence is one of:
+> What may come of a change, so that hazards alike can be told together. It
+> says no more than the sentence of the hazard does.
+  - RuleGone
+    > What a rule guaranteed is no longer checked.
+  - ConditionGone
+    > What a condition held back now always happens.
+  - ConditionReversed
+    > A condition lets through what it stopped, and stops what it let through.
+  - ConditionWeaker
+    > A condition lets more through.
+  - ConditionChanged
+    > A condition is another one, perhaps weaker.
+  - RuleChanged
+    > A rule is another one, perhaps weaker.
+  - Unbounded
+    > Nothing bounds a value any more.
+  - Exposed
+    > A value is less protected: no longer a secret, or personal data.
+  - MayDoMore
+    > Somebody may be able to do more than before.
+  - ConditionStricter
+    > A condition lets less through.
+  - Lost
+    > What is stored is lost.
+  - Converted
+    > What is stored must be converted.
+  - HoldsOthers
+    > A state now holds others, and what is stored in it must be in one of
+    > them.
+  - Missing
+    > What is stored has no value where one is needed now.
+  - MayNotFit
+    > What is stored may no longer be allowed.
+  - Withdrawn
+    > Whoever calls the system can no longer use something.
+  - Renamed
+    > Whoever calls the system, or reads its data, must use another name.
+  - CallsOtherwise
+    > Whoever calls or implements it must follow a change.
+  - NoLongerHappens
+    > An event no longer does what it did in a state.
+  - FollowsOthers
+    > A state is inside another one than before, and follows the
+    > transitions of the states around it.
+  - BehavesOtherwise
+    > What happens, or what is answered, is different.
+  - StartsOtherwise
+    > New objects start with another value.
+  - AcceptsMore
+    > Values never seen before are accepted.
+  - NeedsMemory
+    > Targets of fixed size need more memory.
+
+A Facts is text of at most 67108864 characters.
+> Facts a program knows, as JSON: a list of objects, each with its `class`,
+> its `name`, by which the results and the other objects call it, and its
+> `values`, by the name of each attribute or end. See the guide for the
+> values.
+
+Operation parse with file (text of at most 4096 characters) gives Parsed.
+> What the text of that name says, or every problem reading it.
+
+Operation fmt with file (text of at most 4096 characters) and canonical (boolean) gives Formatted.
+> The text in the canonical layout, and with the canonical phrases when
+> asked.
+
+Operation check with file (text of at most 4096 characters) and profiles (list of at most 64 text of at most 4096 characters) gives Checked.
+> The gate on a model, with what each profile refuses: a name (`local` is
+> the text `profiles/local.toml`) or a path that ends with `.toml`.
+
+Operation check all with profiles (list of at most 64 text of at most 4096 characters) gives Checked.
+> The gate on each model of the workspace, then on all of them together,
+> as `qed check DIR`.
+
+Operation apply with file (text of at most 4096 characters) and patch (text of at most 67108864 characters) and fix (boolean) gives Applied.
+> The patch on a model, as `qed apply --dry-run`; with `fix`, what has one
+> plausible correction is corrected first.
+
+Operation review with file (text of at most 4096 characters) and patch (text of at most 67108864 characters) and fix (boolean) gives Reviewed.
+> The review page of what the patch changes.
+
+Operation ir lower with file (text of at most 4096 characters) gives Lowered.
+> The model with derived values, measures and calls written out, as the
+> gate reads it. The gate is not asked.
+
+Operation lower with file (text of at most 4096 characters) and profile (text of at most 4096 characters) gives Lowered.
+> The platform model of a profile, checked by both gates.
+
+Operation generate with file (text of at most 4096 characters) and profile (text of at most 4096 characters) gives Generated.
+> The files of a profile. A profile that names programs of its own is
+> refused: the library runs none but the gate.
+
+Operation render with file (text of at most 4096 characters) gives Formatted.
+> The documentation page of a model, in Markdown.
+
+Operation context with file (text of at most 4096 characters) and detail (Detail) gives Formatted.
+> The model as an LLM should read it.
+
+Operation evaluate with file (text of at most 4096 characters) and facts (facts) and closed (boolean) and personal (boolean) gives Evaluated.
+> Every rule and preference of a checked model on each object of the facts.
+> The model is read and checked once for each workspace. With `closed`, the
+> facts hold every link there is; without, a link they do not speak of is
+> unknown. With `personal`, a result may show values that are personal
+> data; a secret is never shown.
+
+Operation merge with file (text of at most 4096 characters) and base (text of at most 67108864 characters) and theirs (text of at most 67108864 characters) and takes (list of at most 4096 text of at most 4096 characters) gives Merged.
+> The text of that name and `theirs`, both changed from `base`, as one
+> model, as `qed merge`. The models it uses are those beside it. `takes`
+> decides conflicts, each by the name of its element:
+> `Order.quantity=theirs`.
+
+Operation diff with file (text of at most 4096 characters) and text (text of at most 67108864 characters) gives Compared.
+> What changes from the model of that name to the one in `text`, which finds
+> the models it uses beside it too. The gate is not asked.
+
+Operation diff patch with file (text of at most 4096 characters) and patch (text of at most 67108864 characters) and fix (boolean) gives Compared.
+> What a patch changes in a model, without applying it. The gate is not
+> asked: `apply` says whether it accepts the result.
+
+Operation ask with file (text of at most 4096 characters) and question (text of at most 67108864 characters) and limit (integer from 0 to 1000000) gives Asked.
+> The answer to a question about a model, in the language of models. It
+> lists at most `limit` findings; with 0, as many as `qed ask` does.
+
+Operation apply all with file (text of at most 4096 characters) and patches (list of at most 4096 text of at most 67108864 characters) and fix (boolean) gives AppliedAll.
+> Patches written against one model, or each saying what it was written
+> against, applied together as `qed apply` does with several. One that
+> cannot be held with those before it is told and holds nothing up.
+
+Operation rebase with file (text of at most 4096 characters) and patch (text of at most 67108864 characters) and base (text of at most 67108864 characters) gives Rebased.
+> A patch written for an earlier model, rewritten for the model of that
+> name as it is. `base` is the model it was written against; empty when
+> the patch says it (`Written against:`).
+
+Operation read data with file (text of at most 4096 characters) and grammar (text of at most 4096 characters) and metamodel (text of at most 4096 characters) gives DataRead.
+> A data file, read by the printing grammar of its format into an instance
+> of its metamodel, as `qed read`. All three are texts of the workspace.
+> The file is read once for each workspace.
+
+Operation read records with file (text of at most 4096 characters) and grammar (text of at most 4096 characters) and metamodel (text of at most 4096 characters) and ids (list of at most 4096 text of at most 4096 characters) gives DataRead.
+> The records of these identifiers alone, each with its place and those
+> who refer to it. A large file takes less this way than whole.
+
+Operation edit data with file (text of at most 4096 characters) and grammar (text of at most 4096 characters) and metamodel (text of at most 4096 characters) and edits (text of at most 67108864 characters) gives DataEdited.
+> A data file with records changed, copied, added or removed, every other
+> byte left as it is, as `qed edit`. The guide gives the shape of the
+> edits, a JSON object whose values are those of the metamodel. Nothing is
+> written.
+
+A Failure has:
+> Why a call gave no result.
+  - kind: FailureKind
+  - message: text
+
+A Settings has:
+> How a workspace works.
+  - gate: optional text
+    > The path of the gate, the program `qed-check`; left out, the one that
+    > came with the library.
+  - gateless: boolean, initially false
+    > Work without a gate: no result then says that a model passes.
+  - milliseconds: integer from 1 to 86400000, initially 30000
+    > The most time a call may take.
+  - text bytes: integer from 1 to 67108864, initially 4194304
+    > The size of the largest text that is read.
+  - total bytes: integer from 1 to 1073741824, initially 33554432
+    > The size of all the texts of the workspace together.
+  - nesting: integer from 1 to 1000, initially 300
+    > How many operators and parentheses one sentence may hold.
+  - steps: integer from 1 to 1000000000, initially 1000000
+    > The most steps one rule may take on one object; beyond, it is
+    > undecided. A step reads one value or one part of a rule.
+
+A Location has:
+> A place in a text.
+  - file: text
+  - line: integer from 0 to 4294967295
+  - column: integer from 0 to 4294967295
+
+An Edit has:
+> A change of a text: so many characters from a place, replaced.
+  - line: integer from 0 to 4294967295
+  - column: integer from 0 to 4294967295
+  - length: integer from 0 to 4294967295
+  - text: text
+
+A Fix has:
+> A way to fix a problem.
+  - title: text
+  - automatic: boolean
+    > Whether it is the only plausible one, which `qed fix` applies.
+  - edit: Edit
+
+A Problem has:
+> What is wrong with a text or a model.
+  - rule: text
+    > The rule broken: of the diagnostics catalogue, or `Read` for a text
+    > that does not read.
+  - severity: Severity
+  - element: optional text
+    > The qualified name of the element (`Order.Lifecycle.Shipped`).
+  - message: text
+  - hint: optional text
+    > How to fix it.
+  - location: optional Location
+  - fixes: list of Fix
+
+A Document has:
+> A value in one of qed's own languages, as canonical JSON.
+  - metamodel: Metamodel
+  - json: text
+
+A TextFile has:
+> A text with its name.
+  - path: text
+  - text: text
+
+A Parsed has:
+> What a text says.
+  - reads: boolean
+    > Whether it reads; the gate is not asked.
+  - problems: list of Problem
+  - content: optional Document
+    > What it says, when it reads.
+  - json: text
+    > The result as `qed parse --format json` prints it.
+
+A Formatted has:
+> A text made from a model's, or the problems reading it.
+  - text: optional text
+  - problems: list of Problem
+
+An Evaluation has:
+> A preference on an instance.
+  - class name: text
+  - element: text
+    > The preference's id.
+  - instance: text
+  - preference: text
+  - outcome: text
+    > `holds`, `fails`, `not applicable` or `unevaluated`.
+  - weight: integer
+  - fix: optional text
+    > The patch that applies the preference's fix.
+
+A Checked has:
+> What the gate and the generators say of a model.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - evaluations: list of Evaluation
+  - json: text
+    > The result as `qed check --format json` prints it.
+
+Rule "a pass has a gate" for a Checked:
+  the verdict is not equal to Passes or the gate is present.
+> A model never passes without a gate that says so.
+
+A Correction has:
+> A correction made to a patch before it was applied.
+  - title: text
+  - line: integer from 0 to 4294967295
+  - column: integer from 0 to 4294967295
+
+An Applied has:
+> A model as a patch would leave it. Nothing is written.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - text: optional text
+    > The new text of the model; none when the patch is refused.
+  - texts: list of TextFile
+    > Every text the patch changes, the model's first: a move changes two.
+  - model: optional Document
+  - corrections: list of Correction
+  - json: text
+    > The result as `qed apply --dry-run --format json` prints it.
+  - conflicts: list of Conflict
+    > What the patch would undo of the changes made since it was written.
+  - patch: optional text
+    > The patch with what it was written against, for whoever applies it
+    > later; none when the patch does not read.
+
+Rule "an applied patch passed a gate" for an Applied:
+  the verdict is not equal to Passes or the gate is present.
+> A model never passes without a gate that says so.
+
+A Reviewed has:
+> The review page of a change, in Markdown.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - page: optional text
+    > None when the patch is refused.
+
+A Lowered has:
+> A model as generators read it.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - content: optional Document
+
+A Generated has:
+> The files a profile generates from a model.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - files: list of TextFile
+    > Each under the name of its cartridge; none when there is an error.
+
+A Conflict has:
+> Two changes that one model cannot hold together, or cannot without a
+> person's eye. Nothing is chosen: the sides are given as they are.
+  - rule: text
+    > The kind of conflict: a rule of the list `MergeRule` of the
+    > diagnostics catalogue.
+  - element: text
+    > The qualified name of the element (`Order.quantity`).
+  - property: optional text
+    > The property both changed (`range`); none: the element as a whole.
+  - sentence: text
+    > What happened, in a sentence.
+  - base: optional text
+    > The element as both had read it; none: it did not exist.
+  - ours: optional text
+    > As the first change leaves it; none: it removes it, or changes it
+    > only in part. Of a patch, the first change is the patch's.
+  - theirs: optional text
+    > As the other change leaves it; none: it removes it. Of a patch, the
+    > other change is what the model has become since.
+  - dependents: list of text
+    > The elements that use one that is removed.
+  - changes: list of text
+    > For a rule that both changes break together: the smallest set of
+    > changes found that breaks it, each in a sentence.
+  - candidates: list of text
+    > What can be taken that brings no new problem, tried with the gate:
+    > `ours`, `theirs`, or for two ranges `wider`, the one that holds
+    > both. None: write the element anew.
+
+A Merged has:
+> Two changes of one model as one model. Nothing is written, and nothing
+> is chosen: what has two answers is a conflict.
+  - verdict: Verdict
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - text: optional text
+    > The merged text, in the words of whoever wrote each part. With
+    > conflicts, both sides of each stand between the marks Git uses, which
+    > no model reads; none when a text does not read.
+  - model: optional Document
+    > None when there is a conflict or the gate refuses it.
+  - conflicts: list of Conflict
+  - surprising: list of Conflict
+    > What merges and deserves a look: one change sets or bounds what
+    > the other's reads.
+  - notes: list of text
+    > What was followed (a rename) or found alike, each in a sentence.
+  - json: text
+    > The result as `qed merge --format json` prints it.
+
+Rule "a merge that passes passed a gate" for a Merged:
+  the verdict is not equal to Passes or the gate is present.
+> A model never passes without a gate that says so.
+
+A Misfit has:
+> A fact that does not fit the model. The value is read as unknown.
+  - object: text
+  - feature: optional text
+    > The attribute or the end, as the model names it.
+  - rule: text
+    > The rule of the diagnostics catalogue it breaks (`I.Range`).
+  - message: text
+
+A Way has:
+> One way out of a choice: a rule that asks for one of several things, as
+> `or` does, is met by any one of them. To put a rule right, take one way of
+> each choice and put right every finding of that way.
+  - choice: integer
+    > Which choice of the rule, from 1.
+  - way: integer
+    > Which way out of it, from 1.
+
+A Finding has:
+> What failed: a comparison, or a condition that compares nothing.
+  - condition: text
+    > In the words of the model (`the tread is at least 28`).
+  - path: list of text
+    > What it was read on within lists, outermost first: an object by its
+    > name, a value by its place (`2`).
+  - object: optional text
+    > The object whose attribute is measured.
+  - feature: optional text
+    > The attribute measured, by its identifier (`Step.tread`), when the
+    > value is one attribute's.
+  - measured: optional text
+    > The value, as the model writes values; none for no value, and for one
+    > that is not shown.
+  - relation: optional Relation
+    > What was asked of it; none for a condition that compares nothing.
+  - bound: optional text
+  - unit: optional text
+    > Of the value and its bound (`centimetres`).
+  - difference: optional text
+    > How far the value is from its bound, for numbers.
+  - ways: list of Way
+    > The choices it is part of, outermost first; none for a comparison that
+    > has to hold whatever else does.
+  - hidden: boolean
+    > Whether the values are personal data or secrets, and not shown.
+
+A Reason has:
+> What an undecided result depends on.
+  - cause: Cause
+  - object: optional text
+  - feature: optional text
+    > The attribute or the end, as the model names it.
+  - text: text
+
+A Judgement has:
+> A rule or a preference on an object.
+  - object: text
+  - class name: text
+  - element: text
+    > The identifier of the rule or the preference (`Step.deepEnough`).
+  - name: text
+    > As the model writes it (`deep enough`).
+  - weight: optional integer
+    > A preference's; none for a rule.
+  - outcome: Outcome
+  - findings: list of Finding
+    > What failed, when it fails.
+  - reasons: list of Reason
+    > What it depends on, when it is undecided.
+
+An Evaluated has:
+> What facts give on the rules of a model. A model that fails is not
+> evaluated: its problems say why.
+  - verdict: Verdict
+    > Of the model, not of the facts.
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+    > Of the model.
+  - misfits: list of Misfit
+  - judgements: list of Judgement
+    > By object, in the order of the facts, then in the order of the model.
+  - json: text
+    > The result as `qed evaluate --format json` prints it.
+
+Rule "facts are evaluated on a model that passed a gate" for an Evaluated:
+  the verdict is not equal to Passes or the gate is present.
+> A model never passes without a gate that says so.
+
+A Stated has:
+> What a model says of one thing: a bound, a comparison or a value. Of
+> `the tread is at least 28`, the subject is `the tread`, the relation
+> `AtLeast` and the value `28`.
+  - text: text
+    > In the words of the model.
+  - subject: optional text
+    > What is compared or bounded, in the words of the model; none for what
+    > compares nothing.
+  - feature: optional text
+    > The attribute, the derived value or the end the subject is, by its
+    > identifier (`Step.tread`), when it is one.
+  - relation: optional Relation
+    > What is asked of the subject; none for what compares nothing.
+  - value: optional text
+    > The value, or the bound: a number in digits (`-4.5`), a text without
+    > its quotes, a value of an enumeration by its name, or a computation in
+    > the words of the model. None for a condition that compares nothing.
+  - unit: optional text
+    > The unit of the value (`centimetres`).
+
+A Difference has:
+> One thing said otherwise of an element: a bound of its range, a
+> comparison of its condition, its default value.
+  - property: text
+    > What is said, by its name in the metamodel (`range`, `initial`,
+    > `multiplicity`, `expr`, `description`); the guide lists them.
+  - name: text
+    > The same in words (`condition` for `expr`).
+  - old: optional Stated
+    > None: nothing was said.
+  - new: optional Stated
+    > None: nothing is said any more.
+  - effect: optional Strictness
+    > None: it cannot be told, or the question makes no sense.
+
+An Element has:
+> An element of a model, as the model writes it.
+  - id: text
+    > Its identifier (`Step.deepEnough`).
+  - owner: optional text
+    > The declaration it is a part of (`Step`); none for a declaration.
+  - name: text
+    > As the model writes it (`deep enough`).
+  - text: text
+    > Its sentence, without its description.
+  - description: optional text
+
+A Hazard has:
+> What someone who reads a change must check.
+  - stake: Stake
+  - consequence: Consequence
+  - property: optional text
+    > What of the element it is about, by its name in the metamodel, as a
+    > difference says it (`range`, `guard`); none: the element as a whole.
+  - old: optional text
+    > What that was, when it can be said in a few words (`0 to 1200`).
+  - new: optional text
+  - sentence: text
+
+A Change has:
+> What happens to one element.
+  - alteration: Alteration
+  - kind: ElementKind
+  - old: optional Element
+    > None: it is added.
+  - new: optional Element
+    > None: it is removed.
+  - sentence: text
+    > The change in a sentence, as the review page says it.
+  - wording: boolean
+    > Whether only what is told to people changes, and nothing that holds:
+    > a description, another name.
+  - differences: list of Difference
+    > What is said otherwise. Of an element added or removed, what it says.
+  - follows: list of text
+    > The elements that change only because they mention one that is
+    > renamed, by identifier.
+  - hazards: list of Hazard
+
+A Rewording has:
+> A declaration written in other words that mean the same.
+  - declaration: text
+    > Its first line in the canonical form (`A Pump has:`).
+  - old: text
+  - new: text
+
+A Compared has:
+> What changes between two states of a model.
+  - reads: boolean
+    > Whether both read, and the patch applies.
+  - problems: list of Problem
+  - changes: list of Change
+    > The most serious first, those that concern one another together.
+    > Moving text around is no change.
+  - reworded: list of Rewording
+    > What is written otherwise, and is no change.
+  - corrections: list of Correction
+    > What was corrected in the patch before, when asked.
+  - page: optional text
+    > The review page, in Markdown; none when something does not read.
+  - json: text
+    > The result as `qed diff --format json` prints it.
+
+An Asked has:
+> The answer to a question.
+  - answered: boolean
+    > Whether it is; otherwise the problems say why, and their hints the
+    > nearest questions.
+  - question: optional text
+    > The question as it was read, in the canonical form.
+  - corrections: list of text
+    > What was corrected in it, each in a sentence.
+  - problems: list of Problem
+  - answer: optional Document
+    > The answer as data.
+  - text: optional text
+    > The answer in sentences, as `qed ask` prints it.
+  - json: text
+    > The result as `qed ask --format json` prints it.
+
+A Held has:
+> A patch that was not applied with the others.
+  - patch: integer from 0 to 4294967295
+    > Its place among the patches given, from 0.
+  - together: list of integer from 0 to 4294967295
+    > The places of the patches it cannot be held with; none when it fails
+    > on its own.
+  - problems: list of Problem
+  - conflicts: list of Conflict
+
+An AppliedAll has:
+> A model as several patches would leave it. Nothing is written.
+  - verdict: Verdict
+    > Of the model with the patches that hold.
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+    > Of that model.
+  - text: optional text
+    > The new text; none when a text does not read.
+  - model: optional Document
+  - applied: list of integer from 0 to 4294967295
+    > The places of the patches applied, from 0, each after those it needs.
+  - held: list of Held
+  - json: text
+    > The result as `qed apply --dry-run --format json` prints it.
+
+Rule "patches that pass passed a gate" for an AppliedAll:
+  the verdict is not equal to Passes or the gate is present.
+> A model never passes without a gate that says so.
+
+A Rebased has:
+> A patch for the model of today.
+  - verdict: Verdict
+    > Of the model once the patch is applied.
+  - gate: optional text
+    > Which gate answered, with its version.
+  - problems: list of Problem
+  - patch: optional text
+    > None when it does not hold on the model of today.
+  - kept: boolean
+    > Whether its operations are its author's own; otherwise they are what
+    > is left to do.
+  - notes: list of text
+    > What was followed (a rename) or found done, each in a sentence.
+  - conflicts: list of Conflict
+
+Rule "a patch that passes passed a gate" for a Rebased:
+  the verdict is not equal to Passes or the gate is present.
+> A model never passes without a gate that says so.
+
+A DataRead has:
+> What a data file says.
+  - gate: optional text
+    > Which gate checked the grammar and the metamodel, with its version.
+  - problems: list of Problem
+    > Why it does not read; or, as warnings, the references that find no
+    > record.
+  - records: integer from 0 to 4294967295
+    > How many the file has.
+  - json: optional text
+    > The instance of the metamodel, or the records asked for; none when
+    > the file does not read.
+
+A DataEdited has:
+> A data file as edits would leave it.
+  - gate: optional text
+    > Which gate checked the grammar and the metamodel, with its version.
+  - problems: list of Problem
+    > Why the edits cannot be made: then nothing is.
+  - text: optional text
+    > The new text; none when there is a problem.
+  - json: optional text
+    > The numbers given to new records, the records changed and removed,
+    > and those that may no longer hold, as `qed edit --report` writes
+    > them.

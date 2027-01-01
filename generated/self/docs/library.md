@@ -703,6 +703,7 @@ What kind of element of a model a change is about.
 - `Actor`: Who has rights.
 - `Right`: What an actor may do.
 - `Scenario`: A scenario: what happens to one object, step by step.
+- `Examples`: Examples of an operation or of a kind of text.
 
 ### `Strictness`
 

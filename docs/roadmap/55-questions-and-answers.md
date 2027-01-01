@@ -148,3 +148,13 @@ Left:
 - Should questions over many instances page their answers, or summarise
   them ("12 classrooms, the first three: …")? For now the first 20 are
   listed and the rest counted (`--limit`).
+
+## Questions asked of a person (planned 2027-01-01, after step 65k)
+
+The other direction, asked for by ink: from a model and an instance that is not
+complete, the list of values it still lacks, each as a question in the controlled
+language with its type, unit and range, and a closed form that reads the answer
+back: a number, a unit, `about`, `unknown`. The parts exist (the undecided
+results of `qed evaluate` name what is missing, and the IR has the types), the
+wording and the reading do not. It serves any form or interview, by a person or
+by a small language model.

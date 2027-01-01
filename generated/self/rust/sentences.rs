@@ -35,6 +35,8 @@ pub const DECLARED: &[&str] = &[
     "ActionLine",
     "GivenText",
     "StepLine",
+    "ExampleValueText",
+    "ExampleLine",
 ];
 
 /// A model as qed's language prints it (step 56a): its head, then its
@@ -259,6 +261,16 @@ pub enum Block {
         checking: Vec<String>,
         given: Vec<GivenText>,
         steps: Vec<StepLine>,
+        description: Option<String>,
+    },
+    /// `Examples of fault margin, checking "SRS-2 faults are seen early":`,
+    /// `Examples of a RunId:`, then one a line.
+    ExamplesDeclaration {
+        operation: Option<String>,
+        article: Option<String>,
+        format: Option<String>,
+        checking: Vec<String>,
+        examples: Vec<ExampleLine>,
         description: Option<String>,
     },
 }
@@ -562,6 +574,28 @@ pub struct StepLine {
     pub refused: bool,
     pub state: Option<String>,
     pub holds: Option<Expr>,
+    pub description: Option<String>,
+}
+
+/// `49 as the raw`, `3, 9 and 4 as the values`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExampleValueText {
+    /// All but the last.
+    pub values: Vec<Expr>,
+    pub last_value: Expr,
+    pub name: String,
+}
+
+/// `with 49 as the raw, it gives 0`, `with 3 as the values, it refuses`,
+/// `"H-01" is one`, `"h-01" is not one`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExampleLine {
+    pub text: Option<String>,
+    pub args: Vec<ExampleValueText>,
+    pub answer: Option<Expr>,
+    pub refused: bool,
     pub description: Option<String>,
 }
 

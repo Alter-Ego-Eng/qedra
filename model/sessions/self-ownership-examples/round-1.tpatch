@@ -1,0 +1,34 @@
+Patch for Ownership, version 1.
+
+Replace:
+  A Matter is one of:
+  > What a change is about, as a need names it. It is read from the changes
+  > `qed diff` finds; one change may be about several matters.
+    - AnyChange
+      > Every change, one of wording too: descriptions are read by people
+      > and by agents.
+    - AnyMeaning
+      > Every change but one of wording only.
+    - SafetyRule
+      > A rule is changed or removed, or something else that protected is:
+      > the condition of a transition, a range taken away, a value no longer
+      > secret or personal.
+    - RequirementChange
+      > A requirement: its words, what it refines, what meets it; and a
+      > scenario or examples, which say what must happen.
+    - RightChange
+      > Who an actor is, or what an actor may do.
+    - PersonalData
+      > An attribute or a kind of text that is personal data or a secret,
+      > before the change or after it, and a right on what holds one.
+    - StoredData
+      > Stored values must be converted, or are lost.
+    - InterfaceChange
+      > Whoever calls the system sees another interface, or another model
+      > uses the element.
+    - WiderRange
+      > An attribute may hold values that it could not hold before.
+    - Behaviour
+      > What happens on an event, a state, or what an operation gives.
+    - Removal
+      > The element is no longer there.

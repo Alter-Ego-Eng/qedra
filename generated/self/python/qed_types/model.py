@@ -66,6 +66,9 @@ RightId = NewType("RightId", str)
 ScenarioId = NewType("ScenarioId", str)
 """The identifier of a Scenario."""
 
+ExampleSetId = NewType("ExampleSetId", str)
+"""The identifier of an ExampleSet."""
+
 TextFormatId = NewType("TextFormatId", str)
 """The identifier of a TextFormat."""
 
@@ -344,6 +347,10 @@ class Model:
     scenarios: tuple[Scenario, ...] = ()
     """What happens to one object, step by step, checked against the state machine of
     its class (step 65h).
+    """
+    examples: tuple[ExampleSet, ...] = ()
+    """What operations give for some values, and which texts are of a kind (step
+    65k).
     """
 
 
@@ -885,6 +892,57 @@ class Scenario:
     initial ones; each a literal.
     """
     steps: Annotated[tuple[ScenarioStep, ...], MinLen(1)]
+    description: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ExampleValue:
+    """The value an example gives to a parameter of its operation: `49 as the raw`,
+    `3, 9 and 4 as the values`.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    name: str
+    items: tuple[Expr, ...] = ()
+    """Literals: one, or those of a list."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Example:
+    """One line of examples: `with 49 as the raw, it gives 0`, `"H-01" is one`."""
+
+    __pydantic_config__ = CONFIG
+
+    args: tuple[ExampleValue, ...] = ()
+    """Of an operation, one for each parameter."""
+    text: str | None = None
+    """Of a kind of text, the text that is one or is not one."""
+    answer: Expr | None = None
+    """What the operation gives, a literal; none when it refuses, and of a kind of
+    text.
+    """
+    refused: bool
+    """`it refuses`, or `is not one`."""
+    description: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ExampleSet:
+    """Examples of one operation or of one kind of text: tests that are part of the
+    model. The gate runs those it can, and refuses a model on which one does not come
+    true.
+    """
+
+    __pydantic_config__ = CONFIG
+
+    id: ExampleSetId
+    operation: OperationId | None = None
+    format: TextFormatId | None = None
+    """Of a kind of text; then the operation is absent."""
+    checking: tuple[RequirementId, ...] = ()
+    """The requirements they check."""
+    examples: Annotated[tuple[Example, ...], MinLen(1)]
     description: str | None = None
 
 

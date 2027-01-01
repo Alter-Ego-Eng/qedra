@@ -926,6 +926,89 @@ instance : FromJson Scenario where
       steps := (← j.getWith (Json.toArray fromJson?) "steps"),
       description := (← j.getWith (Json.toOption fromJson?) "description") }
 
+/-- The value an example gives to a parameter of its operation: `49 as the
+  raw`, `3, 9 and 4 as the values`. -/
+structure ExampleValue where
+  name : String
+  /-- Literals: one, or those of a list. -/
+  items : Array Expr
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ExampleValue where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("items", (Json.ofArray toJson) x.items)]
+
+instance : FromJson ExampleValue where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      items := (← j.getWith (Json.toArray fromJson?) "items") }
+
+/-- One line of examples: `with 49 as the raw, it gives 0`, `"H-01" is one`. -/
+structure Example where
+  /-- Of an operation, one for each parameter. -/
+  args : Array ExampleValue
+  /-- Of a kind of text, the text that is one or is not one. -/
+  text : Option String
+  /-- What the operation gives, a literal; none when it refuses, and of a
+    kind of text. -/
+  answer : Option Expr
+  /-- `it refuses`, or `is not one`. -/
+  refused : Bool
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Example where
+  toJson x := .obj #[
+    ("args", (Json.ofArray toJson) x.args),
+    ("text", (Json.ofOption toJson) x.text),
+    ("answer", (Json.ofOption toJson) x.answer),
+    ("refused", toJson x.refused),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson Example where
+  fromJson? j := do
+    return {
+      args := (← j.getWith (Json.toArray fromJson?) "args"),
+      text := (← j.getWith (Json.toOption fromJson?) "text"),
+      answer := (← j.getWith (Json.toOption fromJson?) "answer"),
+      refused := (← j.getWith fromJson? "refused"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
+/-- Examples of one operation or of one kind of text: tests that are part of
+  the model. The gate runs those it can, and refuses a model on which one
+  does not come true. -/
+structure ExampleSet where
+  id : Id
+  operation : Option Id
+  /-- Of a kind of text; then the operation is absent. -/
+  format : Option Id
+  /-- The requirements they check. -/
+  checking : Array Id
+  examples : Array Example
+  description : Option String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson ExampleSet where
+  toJson x := .obj #[
+    ("id", toJson x.id),
+    ("operation", (Json.ofOption toJson) x.operation),
+    ("format", (Json.ofOption toJson) x.format),
+    ("checking", (Json.ofArray toJson) x.checking),
+    ("examples", (Json.ofArray toJson) x.examples),
+    ("description", (Json.ofOption toJson) x.description)]
+
+instance : FromJson ExampleSet where
+  fromJson? j := do
+    return {
+      id := (← j.getWith fromJson? "id"),
+      operation := (← j.getWith (Json.toOption fromJson?) "operation"),
+      format := (← j.getWith (Json.toOption fromJson?) "format"),
+      checking := (← j.getWith (Json.toArray fromJson?) "checking"),
+      examples := (← j.getWith (Json.toArray fromJson?) "examples"),
+      description := (← j.getWith (Json.toOption fromJson?) "description") }
+
 /-- A whole model: one package of enumerations, classes and associations. -/
 structure Model where
   /-- Version of the IR format, not of the model. -/
@@ -977,6 +1060,9 @@ structure Model where
   /-- What happens to one object, step by step, checked against the state
     machine of its class (step 65h). -/
   scenarios : Array Scenario
+  /-- What operations give for some values, and which texts are of a kind
+    (step 65k). -/
+  examples : Array ExampleSet
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson Model where
@@ -1000,7 +1086,8 @@ instance : ToJson Model where
     ("actors", (Json.ofArray toJson) x.actors),
     ("rights", (Json.ofArray toJson) x.rights),
     ("textMaximum", (Json.ofOption toJson) x.textMaximum),
-    ("scenarios", (Json.ofArray toJson) x.scenarios)]
+    ("scenarios", (Json.ofArray toJson) x.scenarios),
+    ("examples", (Json.ofArray toJson) x.examples)]
 
 instance : FromJson Model where
   fromJson? j := do
@@ -1024,7 +1111,8 @@ instance : FromJson Model where
       actors := (← j.getWith (Json.toArray fromJson?) "actors"),
       rights := (← j.getWith (Json.toArray fromJson?) "rights"),
       textMaximum := (← j.getWith (Json.toOption fromJson?) "textMaximum"),
-      scenarios := (← j.getWith (Json.toArray fromJson?) "scenarios") }
+      scenarios := (← j.getWith (Json.toArray fromJson?) "scenarios"),
+      examples := (← j.getWith (Json.toArray fromJson?) "examples") }
 
 /-- A gate finding, phrased with model words. -/
 structure Diagnostic where
@@ -1276,6 +1364,16 @@ def Scenario.aValueIsSetOnceBeforeTheFirstStep (x : Scenario) : Prop :=
 
 instance (x : Scenario) : Decidable (Scenario.aValueIsSetOnceBeforeTheFirstStep x) := by
   unfold Scenario.aValueIsSetOnceBeforeTheFirstStep; infer_instance
+
+/-- Rule "examples are of one thing": the operation is absent or the format is absent.
+
+  Never of both; that they are of one is asked by the catalogue entry
+  EX.Of. -/
+def ExampleSet.examplesAreOfOneThing (x : ExampleSet) : Prop :=
+  ((x.operation.isNone = true) ∨ (x.format.isNone = true))
+
+instance (x : ExampleSet) : Decidable (ExampleSet.examplesAreOfOneThing x) := by
+  unfold ExampleSet.examplesAreOfOneThing; infer_instance
 
 /-! ## Queries -/
 

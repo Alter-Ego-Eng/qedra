@@ -238,6 +238,8 @@ export const ElementKind = choice("ElementKind", {
   Right: "Right",
   /** A scenario: what happens to one object, step by step. */
   Scenario: "Scenario",
+  /** Examples of an operation or of a kind of text. */
+  Examples: "Examples",
 });
 
 /** What a change of a bound or a condition does to what it lets through. */

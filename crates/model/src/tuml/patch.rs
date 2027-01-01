@@ -11,6 +11,7 @@ use super::lexer::Pos;
 use super::names::{camel, move_words, trigger_words};
 use super::syntax::{Decl, Document, Ident, Name, Op, Patch, StateDecl, TraceItem, TypeItem};
 
+mod examples;
 mod instances;
 mod kinds;
 mod machines;
@@ -109,6 +110,7 @@ pub fn apply_all(mut doc: Document, patch: &Patch) -> (Document, Vec<Error>) {
                 }
                 None => note(Err(no_requirement(&doc, name, *pos))),
             },
+            Op::RemoveExamples(of) => note(examples::remove(&mut doc, of)),
             Op::RemoveScenario(name, pos) => note(scenarios::remove(&mut doc, name, *pos)),
             Op::RemoveFromType { ty, items } => {
                 for item in items {
@@ -561,6 +563,7 @@ fn add(doc: &mut Document, d: &Decl) -> Result<(), Error> {
             doc.decls.push(d.clone());
         }
         Decl::Scenario(s) => scenarios::add(doc, s)?,
+        Decl::Examples(x) => examples::add(doc, x)?,
         Decl::Requirement(r) => match find_requirement(doc, &r.name) {
             // `Add:` on an existing requirement adds what it refines and
             // the elements that meet it.
@@ -666,10 +669,15 @@ fn replace(doc: &mut Document, d: &Decl) -> Result<(), Error> {
         Decl::Preference(_) => return preferences::replace(doc, d),
         Decl::Actor(_) | Decl::Right(_) => return roles::replace(doc, d),
         Decl::Scenario(s) => return scenarios::replace(doc, s),
+        Decl::Examples(x) => return examples::replace(doc, x),
         _ => {}
     }
     let (found, pos, what) = match d {
-        Decl::Preference(_) | Decl::Actor(_) | Decl::Right(_) | Decl::Scenario(_) => {
+        Decl::Preference(_)
+        | Decl::Actor(_)
+        | Decl::Right(_)
+        | Decl::Scenario(_)
+        | Decl::Examples(_) => {
             unreachable!("replaced above")
         }
         Decl::Instance(i) => (

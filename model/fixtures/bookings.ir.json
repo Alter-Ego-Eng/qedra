@@ -272,6 +272,7 @@
   "declared": [],
   "description": "The fixture of times (docs/guide/times.md): moments and dates, compared\nwith `is before` and `is after`, and ordered in queries.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

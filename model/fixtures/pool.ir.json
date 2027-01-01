@@ -333,6 +333,7 @@
   "declared": [],
   "description": "Operations of a class (step 35d): their bodies read the attributes of the\nobject, and the class's rules and transitions call them.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

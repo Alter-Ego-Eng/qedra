@@ -176,6 +176,7 @@
   "declared": [],
   "description": "An operation over objects that calls itself on the whole object, not on a part: the gate cannot show that it ends (L.Measure).",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

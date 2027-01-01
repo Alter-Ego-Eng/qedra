@@ -24,7 +24,8 @@ inductive Operation where
   /-- `Change:` and instances whose values and links listed replace theirs. -/
   | Change (declarations : Array String)
   /-- `Remove Customer.`, `Remove operation parse level.`, `Remove
-    requirement "never overdose".`, `Remove scenario "no more rounds".` -/
+    requirement "never overdose".`, `Remove scenario "no more rounds".`,
+    `Remove examples of fault margin.`, `Remove examples of a RunId.` -/
   | Removal (what : Option String) (name : String)
   /-- `Remove from an Order:` and the items removed, one per line after `-`. -/
   | RemovalOfItems (target : String) (items : Array String)

@@ -240,10 +240,9 @@ fn with_a_vocabulary_the_schema_has_the_names_of_the_model() {
     }
     // Without one, the kinds of what is removed come from the grammar.
     let free: serde_json::Value = serde_json::from_str(&json_schema(None)).unwrap();
-    assert!(
-        free.to_string()
-            .contains(r#"{"enum":["operation","query","requirement","scenario"],"type":"string"}"#)
-    );
+    assert!(free.to_string().contains(
+        r#"{"enum":["operation","query","requirement","scenario","examples"],"type":"string"}"#
+    ));
 }
 
 #[test]

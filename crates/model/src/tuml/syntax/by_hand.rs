@@ -13,6 +13,7 @@ mod back_to_back;
 mod declarations;
 mod elements;
 mod models;
+mod scenarios;
 
 /// Reads a model by hand.
 pub(crate) fn parse_model(tokens: &[Token]) -> Result<Document, Error> {
@@ -208,6 +209,12 @@ impl Parser<'_> {
             let (name, pos) = self.scenario_name()?;
             self.punct(Tok::Period)?;
             return Ok(Op::RemoveScenario(name, pos));
+        }
+        if self.eat_word("examples") {
+            self.word("of")?;
+            let of = self.examples_of()?;
+            self.punct(Tok::Period)?;
+            return Ok(Op::RemoveExamples(of));
         }
         if !self.eat_word("from") {
             let name = self.upper("the name of a class, enumeration or association")?;

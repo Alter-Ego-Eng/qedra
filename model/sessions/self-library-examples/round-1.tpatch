@@ -1,0 +1,6 @@
+Patch for Library, version 1.
+
+Add:
+  An ElementKind is one of:
+    - Examples
+      > Examples of an operation or of a kind of text.

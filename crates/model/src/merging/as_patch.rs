@@ -133,6 +133,7 @@ fn removals(now: &Cut, after: &BTreeMap<String, String>) -> Result<Vec<Operation
             Decl::Operation { name, .. } => whole(Some("operation"), name.words.join(" ")),
             Decl::Query(q) => whole(Some("query"), q.name.words.join(" ")),
             Decl::Requirement(r) => whole(Some("requirement"), format!("\"{}\"", r.name)),
+            Decl::Examples(x) => whole(Some("examples"), x.of.words()),
             Decl::Scenario(s) => whole(Some("scenario"), format!("\"{}\"", s.name)),
             Decl::Rule { name, .. } => of(c, format!("Rule \"{name}\"")),
             Decl::Derived { name, .. } => of(c, format!("the {}", name.words.join(" "))),

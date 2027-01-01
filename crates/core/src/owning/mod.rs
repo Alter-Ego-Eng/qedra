@@ -552,7 +552,7 @@ fn matters(pair: &Pair, m: &Made) -> BTreeSet<&'static str> {
         }
     };
     put(
-        kind(&[K::Requirement, K::Scenario]),
+        kind(&[K::Requirement, K::Scenario, K::Examples]),
         Matter::RequirementChange,
     );
     put(kind(&[K::Right, K::Actor]), Matter::RightChange);

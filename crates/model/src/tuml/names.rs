@@ -130,6 +130,12 @@ impl Way {
     }
 }
 
+/// The identifier of the examples of an operation or of a kind of text, by
+/// the identifier of either: `examples.faultMargin`.
+pub fn examples_id(of: &str) -> String {
+    format!("examples.{of}")
+}
+
 /// The identifier of a scenario from its name as written: `a second patch`
 /// is `scenario.aSecondPatch`.
 pub fn scenario_id(name: &str) -> String {

@@ -279,6 +279,7 @@
   "declared": [],
   "description": "Values computed in rounds (step 35c): the gate follows the rounds, interval\nby interval, so it proves the result's range and that the stated number of\nrounds suffices; services compute them with a bounded loop.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

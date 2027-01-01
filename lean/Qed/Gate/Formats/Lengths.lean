@@ -18,7 +18,7 @@ def OfKind (c : Char) : CharacterKind → Prop
   | .Letter => c.isAlpha = true
   | .Uppercase => c.isUpper = true
   | .Lowercase => c.isLower = true
-  | .Any => True
+  | .Any => c ≠ '\n'
 
 mutual
 /-- The pattern matches the characters, all of them. -/

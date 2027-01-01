@@ -1,2 +1,3 @@
 f2f9d11920059b13a54e96f0368d62d34ecf8f43	the compiled reader of models went into production (56b): the self cartridge writes calls to a reader whose functions changed with it
 f907d75b90232095fc29fbff87241f2673972c37	scenarios entered the language (65h): the compiled reader and printer have a new declaration, and the hand-written code that makes it and asks for it changes with them
+633e570cd8a0e73129b2ae1d5df2cf33b30e4235	examples entered the language (65k): the compiled reader and printer have a new declaration, and the hand-written code that makes it and asks for it changes with them

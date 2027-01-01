@@ -244,6 +244,7 @@ fn write_models(g: &Graph, out: &Path) -> Result<usize> {
             actors: Vec::new(),
             rights: Vec::new(),
             scenarios: Vec::new(),
+            examples: Vec::new(),
         };
         let text = qed_model::tuml::print(&model).map_err(|e| format!("{file}: {e:?}"))?;
         // `x.py` gives `x.tuml`; `x.rs`, `x.c` and `x.h` keep their extension

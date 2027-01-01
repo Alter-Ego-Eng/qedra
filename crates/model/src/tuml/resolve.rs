@@ -28,6 +28,7 @@ mod document;
 
 mod machines;
 
+mod examples;
 mod requirements;
 mod scenarios;
 

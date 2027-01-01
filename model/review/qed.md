@@ -160,6 +160,18 @@ classDiagram
     name: text
     description: optional text
   }
+  class ExampleValue {
+    name: text
+  }
+  class Example {
+    text: optional text
+    refused: boolean
+    description: optional text
+  }
+  class ExampleSet {
+    id: identifier
+    description: optional text
+  }
   Model *-- "*" Enum : enums
   Model *-- "*" Class : classes
   Model *-- "*" Association : associations
@@ -173,6 +185,7 @@ classDiagram
   Model *-- "*" Actor : actors
   Model *-- "*" Right : rights
   Model *-- "*" Scenario : scenarios
+  Model *-- "*" ExampleSet : examples
   Enum *-- "*" EnumLiteral : literals
   Class --> "0..1" Class : superclass
   Class *-- "*" Attribute : attrs
@@ -234,6 +247,13 @@ classDiagram
   Scenario --> "*" Requirement : checking
   Scenario *-- "*" Assignment : given
   Scenario *-- "1..*" ScenarioStep : steps
+  ExampleValue *-- "*" Expr : items
+  Example *-- "*" ExampleValue : args
+  Example *-- "0..1" Expr : answer
+  ExampleSet --> "0..1" Operation : operation
+  ExampleSet --> "0..1" TextFormat : format
+  ExampleSet --> "*" Requirement : checking
+  ExampleSet *-- "1..*" Example : examples
   click CodeKind href "#codekind" "What an element defined in code is, at the structure level."
   click Model href "#model" "A whole model: one package of enumerations, classes and associations."
   click Attribute href "#attribute" "A property of a class: a value, or a reference to another class."
@@ -252,6 +272,9 @@ classDiagram
   click StepValue href "#stepvalue" "The value a step gives to a parameter of its event: #96;1 as the errors#96;."
   click ScenarioStep href "#scenariostep" "One event of a scenario and what holds after it: #96;on propose, then it is"
   click Scenario href "#scenario" "What happens to one object, step by step, in the words of its model: a"
+  click ExampleValue href "#examplevalue" "The value an example gives to a parameter of its operation: #96;49 as the"
+  click Example href "#example" "One line of examples: #96;with 49 as the raw, it gives 0#96;, #96;#quot;H-01#quot; is one#96;."
+  click ExampleSet href "#exampleset" "Examples of one operation or of one kind of text: tests that are part of"
 ```
 
 ## AttrKind
@@ -368,6 +391,11 @@ Attributes:
 
   What happens to one object, step by step, checked against the state
   machine of its class (step 65h).
+
+- **examples**: list of ExampleSet
+
+  What operations give for some values, and which texts are of a kind
+  (step 65k).
 
 Rules:
 
@@ -1180,6 +1208,81 @@ Rules:
 
   Two values of one attribute would leave it to chance (catalogue entry
   SC.Given).
+
+## ExampleValue
+
+*Class.*
+
+The value an example gives to a parameter of its operation: `49 as the
+raw`, `3, 9 and 4 as the values`.
+
+Attributes:
+
+- **name**: text
+
+- **items**: list of Expr
+
+  Literals: one, or those of a list.
+
+## Example
+
+*Class.*
+
+One line of examples: `with 49 as the raw, it gives 0`, `"H-01" is one`.
+
+Attributes:
+
+- **args**: list of ExampleValue
+
+  Of an operation, one for each parameter.
+
+- **text**: optional text
+
+  Of a kind of text, the text that is one or is not one.
+
+- **answer**: optional Expr
+
+  What the operation gives, a literal; none when it refuses, and of a
+  kind of text.
+
+- **refused**: boolean
+
+  `it refuses`, or `is not one`.
+
+- **description**: optional text
+
+## ExampleSet
+
+*Class.*
+
+Examples of one operation or of one kind of text: tests that are part of
+the model. The gate runs those it can, and refuses a model on which one
+does not come true.
+
+Attributes:
+
+- **id**: identifier
+
+- **operation**: optional reference to Operation
+
+- **format**: optional reference to TextFormat
+
+  Of a kind of text; then the operation is absent.
+
+- **checking**: list of references to Requirement
+
+  The requirements they check.
+
+- **examples**: one or more Example
+
+- **description**: optional text
+
+Rules:
+
+- **examples are of one thing**: the operation is absent or the format is absent.
+
+  Never of both; that they are of one is asked by the catalogue entry
+  EX.Of.
 
 ## Requirements
 

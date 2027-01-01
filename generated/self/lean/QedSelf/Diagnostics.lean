@@ -681,6 +681,33 @@ inductive ModelRule where
     each step is accepted, or refused where the scenario says so, and what
     it says holds after it -/
   | SCHolds
+  /-- Element: examples.
+    Proof: exact.
+    the examples are of one operation that reads no object, or of one
+    kind of text, and no others are of the same one -/
+  | EXOf
+  /-- Element: examples.
+    Proof: exact.
+    every requirement the examples check is a requirement of the model -/
+  | EXChecking
+  /-- Element: examples.
+    Proof: sound.
+    each example gives one value to every parameter, and its result is a
+    value or a refusal: each of its type, its range and its length; only
+    an operation that may refuse is expected to -/
+  | EXValue
+  /-- Element: examples.
+    Proof: sound.
+    the examples come true: the cases of the operation give what each
+    says, or the text is, or is not, of the kind -/
+  | EXHolds
+  /-- Element: examples; a warning.
+    Proof: sound.
+    the gate runs the examples. It does not run those of an operation
+    whose cases the model does not say, or whose cases read what the
+    semantics of values does not cover: they say what whoever provides
+    the operation must give -/
+  | EXRun
   deriving Repr, BEq, DecidableEq, Inhabited
 
 instance : ToJson ModelRule where
@@ -803,6 +830,11 @@ instance : ToJson ModelRule where
     | .SCStep => .str "SCStep"
     | .SCExpect => .str "SCExpect"
     | .SCHolds => .str "SCHolds"
+    | .EXOf => .str "EXOf"
+    | .EXChecking => .str "EXChecking"
+    | .EXValue => .str "EXValue"
+    | .EXHolds => .str "EXHolds"
+    | .EXRun => .str "EXRun"
 
 instance : FromJson ModelRule where
   fromJson?
@@ -924,11 +956,16 @@ instance : FromJson ModelRule where
     | .str "SCStep" => .ok .SCStep
     | .str "SCExpect" => .ok .SCExpect
     | .str "SCHolds" => .ok .SCHolds
+    | .str "EXOf" => .ok .EXOf
+    | .str "EXChecking" => .ok .EXChecking
+    | .str "EXValue" => .ok .EXValue
+    | .str "EXHolds" => .ok .EXHolds
+    | .str "EXRun" => .ok .EXRun
     | _ => .error "expected a ModelRule"
 
 /-- Every value, in the order of the model. -/
 def ModelRule.all : _root_.List ModelRule :=
-  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RListEmptied, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind, .RRequired, .SMNested, .SMInside, .SMFinished, .SMSequence, .SMEntered, .SMPassed, .SCName, .SCClass, .SCChecking, .SCGiven, .SCStep, .SCExpect, .SCHolds]
+  [.SIdentifier, .SSynonym, .SUniqueId, .SSuperclass, .SInheritance, .STypeResolves, .SMultiplicity, .SAssociationEnds, .SAssociationEnd, .SMInitial, .SMEndpoints, .SMReachable, .SMFinalNoExit, .SMDeterministic, .SMExclusive, .SMStuck, .SMProgress, .SMNever, .RNever, .RInitialRule, .ERuleType, .EGuardType, .EAssignTarget, .EAssignType, .RRangeType, .RRangeEmpty, .RInitialType, .RInitialRange, .REffectRange, .ROverflow, .PType, .PUnproved, .PUnsupported, .RAggregate, .RListFull, .RListEmptied, .RTextLength, .RLength, .BContract, .BCall, .BPre, .BPost, .BRefusal, .LBody, .LCover, .LMeets, .LCall, .LCallPre, .LCallType, .LMeasure, .QSource, .QType, .QProjection, .QThrough, .RQName, .RQUnique, .RQElement, .RQOrder, .RQUnmet, .EUpdateTarget, .EUpdateType, .EDerivedOrder, .EDerivedType, .SMTimed, .RListEnd, .QOrder, .IName, .IClass, .ISlot, .IType, .IRange, .IObject, .IRequired, .IMultiplicity, .IRule, .IUnevaluated, .UMismatch, .USet, .PName, .PCondition, .PWeight, .PSource, .PConflict, .PFix, .UConvert, .SFormat, .RFormat, .RTextBounds, .RListMinimum, .RRangeBound, .SContainment, .EKindTest, .EKindRead, .SOwners, .IOwner, .SActor, .SHolder, .SRight, .SCreator, .SSensitive, .RSecret, .QPage, .QWith, .RKind, .RRequired, .SMNested, .SMInside, .SMFinished, .SMSequence, .SMEntered, .SMPassed, .SCName, .SCClass, .SCChecking, .SCGiven, .SCStep, .SCExpect, .SCHolds, .EXOf, .EXChecking, .EXValue, .EXHolds, .EXRun]
 
 /-- The value's name in the model. -/
 def ModelRule.name : ModelRule → _root_.String
@@ -1050,6 +1087,11 @@ def ModelRule.name : ModelRule → _root_.String
   | .SCStep => "SCStep"
   | .SCExpect => "SCExpect"
   | .SCHolds => "SCHolds"
+  | .EXOf => "EXOf"
+  | .EXChecking => "EXChecking"
+  | .EXValue => "EXValue"
+  | .EXHolds => "EXHolds"
+  | .EXRun => "EXRun"
 
 /-- The value's description in the model (empty if it has none). -/
 def ModelRule.description : ModelRule → _root_.String
@@ -1171,6 +1213,11 @@ def ModelRule.description : ModelRule → _root_.String
   | .SCStep => "Element: scenario.\nProof: sound.\nthe event is one of the state machine, and each of its parameters has\none value, of its type and range"
   | .SCExpect => "Element: scenario.\nProof: sound.\nthe state is one of the state machine, and what must hold is a\ncondition on the attributes of the class; a refused step says neither,\nsince nothing changes"
   | .SCHolds => "Element: scenario.\nProof: sound.\nthe scenario comes true: run by the semantics of the state machine,\neach step is accepted, or refused where the scenario says so, and what\nit says holds after it"
+  | .EXOf => "Element: examples.\nProof: exact.\nthe examples are of one operation that reads no object, or of one\nkind of text, and no others are of the same one"
+  | .EXChecking => "Element: examples.\nProof: exact.\nevery requirement the examples check is a requirement of the model"
+  | .EXValue => "Element: examples.\nProof: sound.\neach example gives one value to every parameter, and its result is a\nvalue or a refusal: each of its type, its range and its length; only\nan operation that may refuse is expected to"
+  | .EXHolds => "Element: examples.\nProof: sound.\nthe examples come true: the cases of the operation give what each\nsays, or the text is, or is not, of the kind"
+  | .EXRun => "Element: examples; a warning.\nProof: sound.\nthe gate runs the examples. It does not run those of an operation\nwhose cases the model does not say, or whose cases read what the\nsemantics of values does not cover: they say what whoever provides\nthe operation must give"
 
 /-- The rules of the platform gate (`lean/Qed/PlatformGate.lean`), on the
   platform-specific model a profile lowers to. -/

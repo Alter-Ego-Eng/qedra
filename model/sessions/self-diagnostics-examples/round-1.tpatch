@@ -1,0 +1,31 @@
+Patch for Diagnostics, version 1.
+
+Add:
+  A ModelRule is one of:
+    - EXOf
+      > Element: examples.
+      > Proof: exact.
+      > the examples are of one operation that reads no object, or of one
+      > kind of text, and no others are of the same one
+    - EXChecking
+      > Element: examples.
+      > Proof: exact.
+      > every requirement the examples check is a requirement of the model
+    - EXValue
+      > Element: examples.
+      > Proof: sound.
+      > each example gives one value to every parameter, and its result is a
+      > value or a refusal: each of its type, its range and its length; only
+      > an operation that may refuse is expected to
+    - EXHolds
+      > Element: examples.
+      > Proof: sound.
+      > the examples come true: the cases of the operation give what each
+      > says, or the text is, or is not, of the kind
+    - EXRun
+      > Element: examples; a warning.
+      > Proof: sound.
+      > the gate runs the examples. It does not run those of an operation
+      > whose cases the model does not say, or whose cases read what the
+      > semantics of values does not cover: they say what whoever provides
+      > the operation must give

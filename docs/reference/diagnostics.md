@@ -317,6 +317,11 @@ patch, never in a table. `qed rules` prints the catalogue.
 | `SC.Step` | scenario | the event is one of the state machine, and each of its parameters has one value, of its type and range | sound |
 | `SC.Expect` | scenario | the state is one of the state machine, and what must hold is a condition on the attributes of the class; a refused step says neither, since nothing changes | sound |
 | `SC.Holds` | scenario | the scenario comes true: run by the semantics of the state machine, each step is accepted, or refused where the scenario says so, and what it says holds after it | sound |
+| `EX.Of` | examples | the examples are of one operation that reads no object, or of one kind of text, and no others are of the same one | exact |
+| `EX.Checking` | examples | every requirement the examples check is a requirement of the model | exact |
+| `EX.Value` | examples | each example gives one value to every parameter, and its result is a value or a refusal: each of its type, its range and its length; only an operation that may refuse is expected to | sound |
+| `EX.Holds` | examples | the examples come true: the cases of the operation give what each says, or the text is, or is not, of the kind | sound |
+| `EX.Run` (warning) | examples | the gate runs the examples. It does not run those of an operation whose cases the model does not say, or whose cases read what the semantics of values does not cover: they say what whoever provides the operation must give | sound |
 <!-- end qed rules -->
 
 Typing rules for expressions (`HasType` in `lean/Qed/Gate/Expressions.lean`):

@@ -507,6 +507,120 @@
       ],
       "type": "object"
     },
+    "Example": {
+      "additionalProperties": false,
+      "description": "One line of examples: `with 49 as the raw, it gives 0`, `\"H-01\" is one`.",
+      "properties": {
+        "answer": {
+          "anyOf": [
+            {
+              "$ref": "expressions.v1.schema.json#/$defs/Expr"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the operation gives, a literal; none when it refuses, and of a\nkind of text."
+        },
+        "args": {
+          "description": "Of an operation, one for each parameter.",
+          "items": {
+            "$ref": "#/$defs/ExampleValue"
+          },
+          "type": "array"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "refused": {
+          "description": "`it refuses`, or `is not one`.",
+          "type": "boolean"
+        },
+        "text": {
+          "description": "Of a kind of text, the text that is one or is not one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "args",
+        "refused"
+      ],
+      "type": "object"
+    },
+    "ExampleSet": {
+      "additionalProperties": false,
+      "description": "Examples of one operation or of one kind of text: tests that are part of\nthe model. The gate runs those it can, and refuses a model on which one\ndoes not come true.",
+      "properties": {
+        "checking": {
+          "description": "The requirements they check.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "examples": {
+          "items": {
+            "$ref": "#/$defs/Example"
+          },
+          "type": "array"
+        },
+        "format": {
+          "description": "Of a kind of text; then the operation is absent.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "operation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "checking",
+        "examples"
+      ],
+      "type": "object"
+    },
+    "ExampleValue": {
+      "additionalProperties": false,
+      "description": "The value an example gives to a parameter of its operation: `49 as the\nraw`, `3, 9 and 4 as the values`.",
+      "properties": {
+        "items": {
+          "description": "Literals: one, or those of a list.",
+          "items": {
+            "$ref": "expressions.v1.schema.json#/$defs/Expr"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "items"
+      ],
+      "type": "object"
+    },
     "Holder": {
       "additionalProperties": false,
       "description": "Who holds an actor: on an object of a class, the caller whose identity\nis a text of the object (`the user of a PersonalSpace`) or of an\nelement of one of its lists that meets a condition (`the user of each\nmember of the members of a Team such that the role of the member is\nequal to Editor`); or every caller (`every caller`). A caller's identity\nis the text authentication gives (the subject of a token).",
@@ -629,6 +743,13 @@
           },
           "type": "array"
         },
+        "examples": {
+          "description": "What operations give for some values, and which texts are of a kind\n(step 65k).",
+          "items": {
+            "$ref": "#/$defs/ExampleSet"
+          },
+          "type": "array"
+        },
         "formats": {
           "description": "The formats of texts the model declares (`A RunId is text written\nas an uppercase letter then \"-\" then 2 digits.`), named by its\nattributes and parameters.",
           "items": {
@@ -739,7 +860,8 @@
         "formats",
         "actors",
         "rights",
-        "scenarios"
+        "scenarios",
+        "examples"
       ],
       "title": "Model",
       "type": "object"

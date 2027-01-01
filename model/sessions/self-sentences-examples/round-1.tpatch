@@ -1,0 +1,29 @@
+Patch for Sentences, version 1.
+
+Add:
+  An ExampleValueText has:
+  > `49 as the raw`, `3, 9 and 4 as the values`.
+    - values: list of Expr
+      > All but the last.
+    - last value: Expr
+    - name: text
+
+  An ExampleLine has:
+  > `with 49 as the raw, it gives 0`, `with 3 as the values, it refuses`,
+  > `"H-01" is one`, `"h-01" is not one`.
+    - text: optional text
+    - args: list of ExampleValueText
+    - answer: optional Expr
+    - refused: boolean
+    - description: optional text
+
+  An ExamplesDeclaration is a kind of Block and has:
+  > `Examples of fault margin, checking "SRS-2 faults are seen early":`,
+  > `Examples of a RunId:`, then one a line.
+    - operation: optional text
+    - article: optional text
+    - format: optional text
+    - checking: list of text
+      > The names of the requirements they check.
+    - examples: one or more ExampleLine
+    - description: optional text

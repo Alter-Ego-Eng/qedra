@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use super::lexer::Pos;
-use super::names::{camel, scenario_id};
+use super::names::{camel, examples_id, scenario_id};
 use super::syntax::{Decl, Document};
 
 /// Element identifier to the position of the name that introduces it.
@@ -127,6 +127,7 @@ pub fn positions(doc: &Document) -> SourceMap {
             Decl::Query(q) => put(format!("query.{}", camel(&q.name.words)), q.name.pos),
             Decl::Requirement(r) => put(format!("requirement.{}", r.name), r.name_pos),
             Decl::Scenario(s) => put(scenario_id(&s.name), s.name_pos),
+            Decl::Examples(x) => put(examples_id(&x.of.id()), x.of.pos()),
             Decl::Actor(a) => put(a.name.text.clone(), a.name.pos),
             // `right.Editor.Project.team`, `right.Viewer.query.teamProjects`.
             Decl::Right(r) => {

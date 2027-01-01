@@ -37,27 +37,8 @@ impl Resolver {
             post: false,
             bound: None,
         };
-        let mut checking: Vec<String> = Vec::new();
-        for (name, pos) in &s.checking {
-            let id = format!("requirement.{name}");
-            if !model.requirements.iter().any(|r| r.id == id) {
-                let all = model.requirements.iter().map(|r| r.name.clone());
-                self.note(
-                    Error::at(
-                        inside_quotes(*pos),
-                        format!(
-                            "scenario \"{}\" checks the requirement \"{name}\", which does not exist",
-                            s.name
-                        ),
-                    )
-                    .about(name.clone(), all),
-                );
-            } else if checking.contains(&id) {
-                self.note(Error::at(*pos, format!("\"{name}\" is named twice")));
-            } else {
-                checking.push(id);
-            }
-        }
+        let said = format!("scenario \"{}\"", s.name);
+        let checking = self.checking(model, &said, "checks", &s.checking);
         let mut given = Vec::new();
         for (name, value) in &s.given {
             let attr = self.ok(self.given_attr(&scope, name));
@@ -83,6 +64,32 @@ impl Resolver {
             steps,
             description: s.description.clone(),
         })
+    }
+
+    /// The requirements that a scenario, or examples, check; `said` is who
+    /// checks them, as an error calls it.
+    pub(super) fn checking(
+        &self,
+        model: &Model,
+        said: &str,
+        checks: &str,
+        names: &[(String, Pos)],
+    ) -> Vec<String> {
+        let mut checking: Vec<String> = Vec::new();
+        for (name, pos) in names {
+            let id = format!("requirement.{name}");
+            if !model.requirements.iter().any(|r| r.id == id) {
+                let all = model.requirements.iter().map(|r| r.name.clone());
+                let why =
+                    format!("{said} {checks} the requirement \"{name}\", which does not exist");
+                self.note(Error::at(inside_quotes(*pos), why).about(name.clone(), all));
+            } else if checking.contains(&id) {
+                self.note(Error::at(*pos, format!("\"{name}\" is named twice")));
+            } else {
+                checking.push(id);
+            }
+        }
+        checking
     }
 
     /// The attribute a value is given to.

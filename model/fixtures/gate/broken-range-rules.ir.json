@@ -323,6 +323,7 @@
   "declared": [],
   "description": "Ranges, lengths and list sizes the gate refuses, back to back with the\nrules generated from model/self/types.tuml (step 56f).",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

@@ -5,7 +5,7 @@ Transformation Tuml, version 1, from Qed to Sentences.
 > It makes every declaration of a model: its head, code elements,
 > enumerations, operations, classes with their attributes and initial
 > values, derived attributes, rules, state machines, associations,
-> queries, requirements, scenarios, preferences and instances. Values and
+> queries, requirements, scenarios, examples, preferences and instances. Values and
 > conditions are the IR's own expressions, which the grammar prints. Until it makes every sentence, models are printed by
 > `crates/model/src/tuml/print.rs`, and the two printers are kept equal
 > on every model of the repository and of the documentation
@@ -54,7 +54,7 @@ Refuse a Parameter if the parameter has a fewest and the parameter has no capaci
 
 Make a Document from a Model:
   - head: a Head from the model
-  - blocks: (a TextMaximum from the model if the model has a text maximum, otherwise nothing) followed by a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by (a FormatDeclaration from each format of the formats of the model such that the shipped of the format is equal to false) followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a ScenarioDeclaration from each scenario of the scenarios of the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model followed by an ActorDeclaration from each actor of the actors of the model followed by a RightDeclaration from each right of the rights of the model
+  - blocks: (a TextMaximum from the model if the model has a text maximum, otherwise nothing) followed by a CodeDeclaration from each element of the declared of the model followed by an Enumeration from each enum of the enums of the model followed by (a FormatDeclaration from each format of the formats of the model such that the shipped of the format is equal to false) followed by (an OperationDeclaration from each operation of the operations of the model such that the operation has no context) followed by (for each class of the classes of the model, (a ClassDeclaration from the class followed by (an OperationDeclaration from each operation of the operations of the model such that the context of the operation is equal to the id of the class) followed by a DerivedDeclaration from each value of the derived of the class, and the class followed by a RuleDeclaration from each invariant of the invariants of the class, and the class followed by (a StateMachineDeclaration from the statemachine of the class, and the class if the class has a statemachine, otherwise nothing))) followed by an AssociationDeclaration from each association of the associations of the model followed by a QueryDeclaration from each query of the queries of the model followed by a RequirementDeclaration from each requirement of the requirements of the model, and the model followed by a ScenarioDeclaration from each scenario of the scenarios of the model followed by an ExamplesDeclaration from each set of the examples of the model followed by a PreferenceDeclaration from each preference of the preferences of the model followed by an InstanceDeclaration from each instance of the instances of the model followed by an ActorDeclaration from each actor of the actors of the model followed by a RightDeclaration from each right of the rights of the model
     > In the order the canonical form has: the formats of texts after the
     > enumerations, the operations of the library before the classes, and each class followed by its operations,
     > derived attributes, rules and state machine; the actors and their
@@ -369,6 +369,27 @@ Make a StepLine from a ScenarioStep:
   - state: (nothing if the number of the states of the scenario step is equal to 0, otherwise the first of the states of the scenario step)
   - holds: the holds of the scenario step
   - description: the description of the scenario step
+
+Make an ExamplesDeclaration from an ExampleSet:
+  - operation: (the words of the name of the Operation identified by the operation of the example set if the example set has an operation, otherwise nothing)
+  - article: (the article of the format of the example set if the example set has a format, otherwise nothing)
+  - format: the format of the example set
+  - checking: for each checked of the checking of the example set, the name of the Requirement identified by the checked
+  - examples: an ExampleLine from each example of the examples of the example set
+  - description: the description of the example set
+
+Make an ExampleLine from an Example:
+  - text: the text of the example
+  - args: an ExampleValueText from each argument of the args of the example
+  - answer: the answer of the example
+  - refused: the refused of the example
+  - description: the description of the example
+
+Make an ExampleValueText from an ExampleValue:
+  - name: the words of the name of the example value
+  - values: for each item of the items of the example value and each place of the numbers from 2 to the number of the items of the example value, the item
+    > All but the last, by their places: a value may come more than once.
+  - last value: the last of the items of the example value
 
 Make a PreferenceDeclaration from a Preference:
   - name: the words of the name of the preference

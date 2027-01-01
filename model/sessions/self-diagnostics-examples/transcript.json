@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-diagnostics-examples/before.tuml",
+  "change": "Add the rules of examples to the catalogue (step 65k).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Diagnostics, version 1.\n\nAdd:\n  A ModelRule is one of:\n    - EXOf\n      > Element: examples.\n      > Proof: exact.\n      > the examples are of one operation that reads no object, or of one\n      > kind of text, and no others are of the same one\n    - EXChecking\n      > Element: examples.\n      > Proof: exact.\n      > every requirement the examples check is a requirement of the model\n    - EXValue\n      > Element: examples.\n      > Proof: sound.\n      > each example gives one value to every parameter, and its result is a\n      > value or a refusal: each of its type, its range and its length; only\n      > an operation that may refuse is expected to\n    - EXHolds\n      > Element: examples.\n      > Proof: sound.\n      > the examples come true: the cases of the operation give what each\n      > says, or the text is, or is not, of the kind\n    - EXRun\n      > Element: examples; a warning.\n      > Proof: sound.\n      > the gate runs the examples. It does not run those of an operation\n      > whose cases the model does not say, or whose cases read what the\n      > semantics of values does not cover: they say what whoever provides\n      > the operation must give\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

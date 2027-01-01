@@ -511,6 +511,14 @@ impl<'t> Parser<'t> {
             self.error("\"A\" or \"An\"")
         }
     }
+    /// What examples are of: `fault margin`, or `a RunId`.
+    fn examples_of(&mut self) -> Result<ExamplesOf, Error> {
+        if self.is_word("a") || self.is_word("an") {
+            self.lower_article()?;
+            return Ok(ExamplesOf::Format(self.upper("a kind of text")?));
+        }
+        Ok(ExamplesOf::Operation(self.name("an operation name")?))
+    }
     fn lower_article(&mut self) -> Result<(), Error> {
         if self.eat_word("a") || self.eat_word("an") {
             Ok(())

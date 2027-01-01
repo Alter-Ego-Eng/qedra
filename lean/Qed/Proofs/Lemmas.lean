@@ -109,7 +109,8 @@ def parts (m : Model) : List (List ModelRule × List Diagnostic) :=
    ([SFormat, SIdentifier, RTextBounds, RFormat, RKind, RListMinimum], FormatGate.check m),
    ([SContainment], Containment.check m), ([SOwners, IOwner], Owners.check m),
    ([SCreator, SActor, SHolder, SRight], Actors.check m), ([SSensitive, RSecret], Sensitive.check m),
-   ([SCName, SCClass, SCChecking, SCGiven, SCStep, SCExpect, SCHolds], Scenarios.check m)]
+   ([SCName, SCClass, SCChecking, SCGiven, SCStep, SCExpect, SCHolds], Scenarios.check m),
+   ([EXOf, EXChecking, EXValue, EXHolds], Examples.check m)]
 
 /-- A diagnostic of a rule comes from a part that reports the rule. -/
 theorem part_of {m : Model} {d : Diagnostic} {r : ModelRule} (hd : d ∈ gate m)
@@ -124,8 +125,8 @@ theorem part_of {m : Model} {d : Diagnostic} {r : ModelRule} (hd : d ∈ gate m)
   have put : ∀ {rs : List ModelRule} {ds : List Diagnostic}, (rs, ds) ∈ parts m → Rules rs ds →
       d ∈ ds → ∃ p ∈ parts m, d ∈ p.2 ∧ r ∈ p.1 :=
     fun hp h hd => ⟨_, hp, hd, rule_in h hd⟩
-  rcases hd with ((((((((((((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
-    | h) | h) | h) | h) | h) | h) | h) | h
+  rcases hd with (((((((((((((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
+    | h) | h) | h) | h) | h) | h) | h) | h) | h
   · exact put (by simp [parts]) (told_rules (names_tells m)) h
   · exact put (by simp [parts]) (told_rules (structure_tells m)) h
   · exact put (by simp [parts]) (told_rules (machines_tells m)) h
@@ -148,6 +149,7 @@ theorem part_of {m : Model} {d : Diagnostic} {r : ModelRule} (hd : d ∈ gate m)
   · exact put (by simp [parts]) (told_rules (actors_tells m)) h
   · exact put (by simp [parts]) (told_rules (sensitive_tells m)) h
   · exact put (by simp [parts]) (told_rules (scenarios_tells m)) h
+  · exact put (by simp [parts]) (told_rules (examples_tells m)) h
 
 theorem in_gate {m : Model} {d : Diagnostic} (h : d ∈ errors m) : d ∈ gate m :=
   (List.mem_filter.mp h).1
@@ -406,6 +408,45 @@ theorem exact_RQOrder : Complete errors RQOrder fun m =>
     ∀ x ∈ Requirements.refinements m, x.2.2 ∈ x.1.map (·.id) := by
   intro m d hd hr
   says requirements_says (from_part hd hr (by homes) : d ∈ Requirements.check m), hr
+
+/-- What a report of one of the examples' exact rules says. -/
+theorem examples_say {m : Model} {d : Diagnostic} (hd : d ∈ Examples.check m) :
+    (d.rule = Rule.code EXOf → ¬ ∀ x ∈ m.examples.toList, Examples.OfOk m x)
+    ∧ (d.rule = Rule.code EXChecking → ¬ ∀ x ∈ m.examples.toList, Examples.CheckingOk m x) := by
+  obtain ⟨x, hx, h⟩ : ∃ x ∈ m.examples.toList, Examples.ofCheck m x = some d
+      ∨ Examples.checkingCheck m x = some d
+      ∨ ∃ r ∈ [EXValue, EXHolds], d.rule = Rule.code r := by
+    simp only [Examples.check, List.mem_append, or_assoc] at hd
+    rcases hd with hd | hd | hd | hd <;> obtain ⟨x, hx, h⟩ := List.mem_filterMap.mp hd
+    · exact ⟨x, hx, .inl h⟩
+    · exact ⟨x, hx, .inr (.inl h)⟩
+    · unfold Examples.valueCheck at h
+      split at h
+      · cases h
+      · simp only [Option.some.injEq] at h; subst h; exact ⟨x, hx, .inr (.inr ⟨_, by simp, rfl⟩)⟩
+    · unfold Examples.holdsCheck at h
+      rw [← require_some h]; exact ⟨x, hx, .inr (.inr ⟨_, by simp, rfl⟩)⟩
+  rcases h with h | h | ⟨r, hr, h⟩
+  · unfold Examples.ofCheck at h
+    have he : d.rule = Rule.code EXOf := by rw [← require_some h]; rfl
+    exact ⟨fun _ hp => require_not h (hp x hx),
+      fun hc => absurd (code_inj (he.symm.trans hc)) (by decide)⟩
+  · unfold Examples.checkingCheck at h
+    have he : d.rule = Rule.code EXChecking := by rw [← require_some h]; rfl
+    exact ⟨fun hc => absurd (code_inj (he.symm.trans hc)) (by decide),
+      fun _ hp => require_not h (hp x hx)⟩
+  · refine ⟨fun hc => ?_, fun hc => ?_⟩ <;>
+      (have he := code_inj (h.symm.trans hc); subst he; exact absurd hr (by decide))
+
+theorem exact_EXOf : Complete errors EXOf fun m =>
+    ∀ x ∈ m.examples.toList, Examples.OfOk m x := by
+  intro m d hd hr
+  exact (examples_say (from_part hd hr (by homes) : d ∈ Examples.check m)).1 hr
+
+theorem exact_EXChecking : Complete errors EXChecking fun m =>
+    ∀ x ∈ m.examples.toList, Examples.CheckingOk m x := by
+  intro m d hd hr
+  exact (examples_say (from_part hd hr (by homes) : d ∈ Examples.check m)).2 hr
 
 /-- What a report of one of the scenarios' exact rules says. -/
 theorem scenarios_say {m : Model} {d : Diagnostic} (hd : d ∈ Scenarios.check m) :

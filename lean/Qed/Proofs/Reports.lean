@@ -316,4 +316,12 @@ theorem scenarios_tells (m : Model) : Tells [SCName, SCClass, SCChecking, SCGive
   · exact tells_report (by tells [Scenarios.expectCheck])
   · exact tells_report (by tells [Scenarios.holdsCheck])
 
+theorem examples_tells (m : Model) : Tells [EXOf, EXChecking, EXValue, EXHolds] (Examples.check m) := by
+  unfold Examples.check
+  refine tells_append (tells_append (tells_append ?_ ?_) ?_) ?_
+  · exact tells_report (by tells [Examples.ofCheck])
+  · exact tells_report (by tells [Examples.checkingCheck])
+  · exact tells_report (by tells [Examples.valueCheck])
+  · exact tells_report (by tells [Examples.holdsCheck])
+
 end Qed.Proofs

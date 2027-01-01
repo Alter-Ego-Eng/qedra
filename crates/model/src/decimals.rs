@@ -230,6 +230,27 @@ pub fn lower(model: &Model) -> Model {
             }
         }
     }
+    // The values of examples, as the parameters and the result are.
+    for x in &mut m.examples {
+        let of = m
+            .operations
+            .iter()
+            .find(|o| Some(&o.id) == x.operation.as_ref());
+        let Some(op) = of else { continue };
+        for e in &mut x.examples {
+            for a in &mut e.args {
+                let p = op.params.iter().find(|p| p.name == a.name);
+                if let Some(d) = p.and_then(|p| p.decimals) {
+                    for v in &mut a.items {
+                        *v = scaled_expr(v, d as u32);
+                    }
+                }
+            }
+            if let (Some(v), Some(d)) = (&mut e.answer, op.result.decimals) {
+                *v = scaled_expr(v, d as u32);
+            }
+        }
+    }
     for a in m.classes.iter_mut().flat_map(|c| c.attrs.iter_mut()) {
         let Some(d) = a.decimals else { continue };
         if let Some(u) = &mut a.unit {

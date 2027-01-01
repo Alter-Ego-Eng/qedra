@@ -38,6 +38,7 @@ def expanded (m : Model) : Except String Model := fromJson? (Calls.expand m (toJ
 /-- Warnings: findings proved true, none of which refuses the model. -/
 def advice (m : Model) : List Diagnostic :=
   Exclusive.advice m ++ Coherence.advice m ++ Optional.advice m ++ Requirements.advice m
+    ++ Examples.advice m
 
 /-- The model with its nested machines made flat, and its JSON: as given when
 it has none. -/

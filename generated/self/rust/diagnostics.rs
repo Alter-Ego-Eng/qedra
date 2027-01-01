@@ -696,12 +696,39 @@ pub enum ModelRule {
     /// each step is accepted, or refused where the scenario says so, and what
     /// it says holds after it
     SCHolds,
+    /// Element: examples.
+    /// Proof: exact.
+    /// the examples are of one operation that reads no object, or of one
+    /// kind of text, and no others are of the same one
+    EXOf,
+    /// Element: examples.
+    /// Proof: exact.
+    /// every requirement the examples check is a requirement of the model
+    EXChecking,
+    /// Element: examples.
+    /// Proof: sound.
+    /// each example gives one value to every parameter, and its result is a
+    /// value or a refusal: each of its type, its range and its length; only
+    /// an operation that may refuse is expected to
+    EXValue,
+    /// Element: examples.
+    /// Proof: sound.
+    /// the examples come true: the cases of the operation give what each
+    /// says, or the text is, or is not, of the kind
+    EXHolds,
+    /// Element: examples; a warning.
+    /// Proof: sound.
+    /// the gate runs the examples. It does not run those of an operation
+    /// whose cases the model does not say, or whose cases read what the
+    /// semantics of values does not cover: they say what whoever provides
+    /// the operation must give
+    EXRun,
 }
 
 impl ModelRule {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 118] = [
+    pub const ALL: [Self; 123] = [
         Self::SIdentifier,
         Self::SSynonym,
         Self::SUniqueId,
@@ -820,6 +847,11 @@ impl ModelRule {
         Self::SCStep,
         Self::SCExpect,
         Self::SCHolds,
+        Self::EXOf,
+        Self::EXChecking,
+        Self::EXValue,
+        Self::EXHolds,
+        Self::EXRun,
     ];
 
     /// The value's name in the model.
@@ -943,6 +975,11 @@ impl ModelRule {
             Self::SCStep => "SCStep",
             Self::SCExpect => "SCExpect",
             Self::SCHolds => "SCHolds",
+            Self::EXOf => "EXOf",
+            Self::EXChecking => "EXChecking",
+            Self::EXValue => "EXValue",
+            Self::EXHolds => "EXHolds",
+            Self::EXRun => "EXRun",
         }
     }
 
@@ -1300,6 +1337,21 @@ impl ModelRule {
             }
             Self::SCHolds => {
                 "Element: scenario.\nProof: sound.\nthe scenario comes true: run by the semantics of the state machine,\neach step is accepted, or refused where the scenario says so, and what\nit says holds after it"
+            }
+            Self::EXOf => {
+                "Element: examples.\nProof: exact.\nthe examples are of one operation that reads no object, or of one\nkind of text, and no others are of the same one"
+            }
+            Self::EXChecking => {
+                "Element: examples.\nProof: exact.\nevery requirement the examples check is a requirement of the model"
+            }
+            Self::EXValue => {
+                "Element: examples.\nProof: sound.\neach example gives one value to every parameter, and its result is a\nvalue or a refusal: each of its type, its range and its length; only\nan operation that may refuse is expected to"
+            }
+            Self::EXHolds => {
+                "Element: examples.\nProof: sound.\nthe examples come true: the cases of the operation give what each\nsays, or the text is, or is not, of the kind"
+            }
+            Self::EXRun => {
+                "Element: examples; a warning.\nProof: sound.\nthe gate runs the examples. It does not run those of an operation\nwhose cases the model does not say, or whose cases read what the\nsemantics of values does not cover: they say what whoever provides\nthe operation must give"
             }
         }
     }

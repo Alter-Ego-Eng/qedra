@@ -1,0 +1,13 @@
+Patch for Patches, version 1.
+
+Replace:
+  A Removal is a kind of Operation and has:
+  > `Remove Customer.`, `Remove operation parse level.`, `Remove
+  > requirement "never overdose".`, `Remove scenario "no more rounds".`,
+  > `Remove examples of fault margin.`, `Remove examples of a RunId.`
+    - what: optional text
+      > `operation`, `query`, `requirement`, `scenario` or `examples`; none
+      > for a class, an enumeration or an association.
+    - name: text
+      > As written: `Customer`, `parse level`, `"never overdose"`, `a
+      > RunId`.

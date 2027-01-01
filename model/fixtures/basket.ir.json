@@ -362,6 +362,7 @@
   "declared": [],
   "description": "Sums over a list (step 35c): the gate bounds a sum by the number of\nelements times the interval of each element's value.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

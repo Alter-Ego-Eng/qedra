@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-patches-examples/before.tuml",
+  "change": "Examples of an operation or of a kind of text can be removed by a patch (step 65k).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Patches, version 1.\n\nReplace:\n  A Removal is a kind of Operation and has:\n  > `Remove Customer.`, `Remove operation parse level.`, `Remove\n  > requirement \"never overdose\".`, `Remove scenario \"no more rounds\".`,\n  > `Remove examples of fault margin.`, `Remove examples of a RunId.`\n    - what: optional text\n      > `operation`, `query`, `requirement`, `scenario` or `examples`; none\n      > for a class, an enumeration or an association.\n    - name: text\n      > As written: `Customer`, `parse level`, `\"never overdose\"`, `a\n      > RunId`.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

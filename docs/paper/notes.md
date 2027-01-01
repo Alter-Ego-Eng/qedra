@@ -1851,3 +1851,14 @@ English would lose what English does not mark (gender, agreement), would point e
 wrote, and would put two translations between a text and its model. What is shared, for maintenance, is the
 structure, the model, the gate and the generators. Experiment: the lines a second language adds, and how
 many sentences must change in the shared layer before it can be added.
+
+## 2027-01-01: examples are run by the meaning of the model (step 65k)
+
+- The gate decides whether a text is of a kind by a matcher proved to say exactly what the meaning of the
+  pattern states, both ways (`FormatGate.isOne_iff`): `is not one` needs completeness, not only soundness.
+  The matcher follows the ends a repetition can leave, one of each, so its work is bounded by the length of
+  the text; a repetition without a most needs no more rounds than its least and one for each character.
+- What the gate cannot run it says, as a warning, and does not count as passed: an operation somebody
+  else provides, and cases that read a list or an object. Experiment: how many examples of real models fall
+  there.
+- No name for a group of examples: they are of one operation or kind, replaced and removed whole.

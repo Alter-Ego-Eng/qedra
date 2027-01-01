@@ -489,6 +489,7 @@
   "declared": [],
   "description": "Rules that make an optional value required (`R.Required`), and rules that\ndo not.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

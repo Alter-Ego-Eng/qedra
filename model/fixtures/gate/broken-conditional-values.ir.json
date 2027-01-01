@@ -348,6 +348,7 @@
   "declared": [],
   "description": "Conditional values: each case's condition narrows the values it reads, so\nthe gate shows that a saturating effect stays within its range.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

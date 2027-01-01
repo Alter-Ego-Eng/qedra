@@ -17,7 +17,8 @@
 use std::cell::Cell;
 
 use super::{
-    Decl, Expected, Ident, MachineItem, Name, Op, Parser, Patch as Syntax, TypeItem, is_upper,
+    Decl, ExamplesOf, Expected, Ident, MachineItem, Name, Op, Parser, Patch as Syntax, TypeItem,
+    is_upper,
 };
 use crate::patch_parser::{OperationKind, OperationParts, PatchParts};
 use crate::patches::{Operation, Patch, Refusal};
@@ -43,6 +44,7 @@ pub const CLASSES: &[&str] = &[
     "TUML_SLOT",
     "TUML_TYPE_ITEM",
     "TUML_SCENARIO",
+    "TUML_EXAMPLES",
 ];
 
 /// The number of each class, as a compiled parser names it.
@@ -62,6 +64,7 @@ pub(crate) mod class {
     pub const TUML_SLOT: usize = 12;
     pub const TUML_TYPE_ITEM: usize = 13;
     pub const TUML_SCENARIO: usize = 14;
+    pub const TUML_EXAMPLES: usize = 15;
 }
 use class::*;
 
@@ -81,6 +84,7 @@ struct Parts {
     names: Vec<Name>,
     requirement: Option<(String, Pos)>,
     scenario: Option<(String, Pos)>,
+    examples: Option<ExamplesOf>,
     machine: Option<(Ident, Ident)>,
     instance: Option<Ident>,
     ty: Option<Ident>,
@@ -189,6 +193,9 @@ impl Made for OperationParts {
             OperationKind::Removal => match self.what.as_deref() {
                 Some("operation") => Op::RemoveOperation(parts.names.pop().expect("a name read")),
                 Some("query") => Op::RemoveQuery(parts.names.pop().expect("a name read")),
+                Some("examples") => {
+                    Op::RemoveExamples(parts.examples.take().expect("examples read"))
+                }
                 Some("scenario") => {
                     let (name, pos) = parts.scenario.take().expect("a scenario read");
                     Op::RemoveScenario(name, pos)
@@ -447,6 +454,7 @@ impl<'t> Reader<'t> {
             TUML_SCENARIO => {
                 parts.scenario = Some(p.tuml_quoted_words("the scenario name in quotes")?);
             }
+            TUML_EXAMPLES => parts.examples = Some(p.examples_of()?),
             TUML_DECLARATION => {
                 // Most operations have one declaration: room for one
                 // first, as a declaration is large.

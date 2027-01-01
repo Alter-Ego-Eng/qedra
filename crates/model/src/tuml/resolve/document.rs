@@ -130,6 +130,7 @@ impl Resolver {
             actors: Vec::new(),
             rights: Vec::new(),
             scenarios: Vec::new(),
+            examples: Vec::new(),
         };
         for (list, out, what) in [
             (&doc.uses, &mut model.uses, "model"),
@@ -580,6 +581,7 @@ impl Resolver {
                 | Decl::Query(_)
                 | Decl::Requirement(_)
                 | Decl::Scenario(_)
+                | Decl::Examples(_)
                 | Decl::Derived { .. }
                 | Decl::Instance(_)
                 | Decl::Preference(_)
@@ -631,6 +633,7 @@ impl Resolver {
         }
         // Scenarios after the requirements they check.
         r.scenarios(&mut model, doc);
+        r.examples(&mut model, doc);
         // Instances last: they name classes, attributes and the ends of
         // associations, of this model and of the models it uses.
         model.instances = r.instances(&model, used, doc);

@@ -1,7 +1,7 @@
 (* Module `declarations` of qed's languages (step 56). Declarations: what a
    model is made of, uses, libraries, queries, requirements, bridges, text
    formats. *)
-? uses scenario, name, enumeration, class, rule, derived, statemachine, association, instance, preference, parameter, trigger, move, condition, value, decimal_measure, typename, range, text_length, sensitivity ?
+? uses scenario, examples, name, enumeration, class, rule, derived, statemachine, association, instance, preference, parameter, trigger, move, condition, value, decimal_measure, typename, range, text_length, sensitivity ?
 
 (* A description: lines starting with `>`. *)
 description = DESCLINE { DESCLINE } ;
@@ -26,6 +26,7 @@ declaration =
   | query
   | requirement
   | scenario
+  | examples
   | code_element
   | instance
   | preference

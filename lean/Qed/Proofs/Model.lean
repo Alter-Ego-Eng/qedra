@@ -579,38 +579,61 @@ theorem RSecret : Sound errors ModelRule.RSecret fun m =>
 /-- A scenario has a name of its own, an identifier. -/
 theorem SCName : Exact errors ModelRule.SCName fun m =>
     ∀ s ∈ m.scenarios.toList, Scenarios.NameOk m s :=
-  ⟨fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, exact_SCName⟩
+  ⟨fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1.1, exact_SCName⟩
 
 /-- What `Scenarios.classFault` asks of the class a scenario runs. -/
 theorem SCClass : Sound errors ModelRule.SCClass fun m =>
     ∀ s ∈ m.scenarios.toList, Scenarios.classFault m s = none :=
-  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1.2.1
 
 /-- Every requirement a scenario checks is one of the model. -/
 theorem SCChecking : Exact errors ModelRule.SCChecking fun m =>
     ∀ s ∈ m.scenarios.toList, Scenarios.CheckingOk m s :=
-  ⟨fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, exact_SCChecking⟩
+  ⟨fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1.2.2.1, exact_SCChecking⟩
 
 /-- What `Scenarios.givenFault` asks of the object a scenario starts with. -/
 theorem SCGiven : Sound errors ModelRule.SCGiven fun m =>
     ∀ s ∈ m.scenarios.toList, Scenarios.givenFault m s = none :=
-  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1.2.2.2.1
 
 /-- What `Scenarios.stepFault` asks of each event and its values. -/
 theorem SCStep : Sound errors ModelRule.SCStep fun m =>
     ∀ s ∈ m.scenarios.toList, Scenarios.stepsFault m s = none :=
-  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1.2.2.2.2.1
 
 /-- What `Scenarios.expectFault` asks of what a step expects. -/
 theorem SCExpect : Sound errors ModelRule.SCExpect fun m =>
     ∀ s ∈ m.scenarios.toList, Scenarios.expectsFault m s = none :=
-  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1.2.2.2.2.2.1
 
 /-- Every scenario comes true: run by the semantics of the model, each step does
 what the scenario says. -/
 theorem SCHolds : Sound errors ModelRule.SCHolds fun m =>
     ∀ s ∈ m.scenarios.toList, Scenarios.ComesTrue m s :=
-  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1.2.2.2.2.2.2
+
+/-- Examples are of one operation that reads no object or of one kind of text,
+and are all of them. -/
+theorem EXOf : Exact errors ModelRule.EXOf fun m =>
+    ∀ x ∈ m.examples.toList, Examples.OfOk m x :=
+  ⟨fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, exact_EXOf⟩
+
+/-- Every requirement the examples check is one of the model. -/
+theorem EXChecking : Exact errors ModelRule.EXChecking fun m =>
+    ∀ x ∈ m.examples.toList, Examples.CheckingOk m x :=
+  ⟨fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, exact_EXChecking⟩
+
+/-- What `Examples.valueFault` asks of the values of each example. -/
+theorem EXValue : Sound errors ModelRule.EXValue fun m =>
+    ∀ x ∈ m.examples.toList, Examples.valueFault m x = none :=
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+
+/-- Every example the gate can run comes true: the cases of the operation give
+what it says, or the text is, or is not, of the kind by the meaning of its
+pattern. -/
+theorem EXHolds : Sound errors ModelRule.EXHolds fun m =>
+    ∀ x ∈ m.examples.toList, Examples.Runs m x → Examples.ComesTrue m x :=
+  fun _ h => (gate_accepted h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 
 /-- A derived value uses only those written before it. -/
 theorem EDerivedOrder : Sound Derived.order ModelRule.EDerivedOrder fun m =>
@@ -699,6 +722,11 @@ theorem SMExclusive : Sound Exclusive.advice ModelRule.SMExclusive fun m =>
 theorem RQUnmet : Sound Requirements.advice ModelRule.RQUnmet fun m =>
     ∀ r ∈ m.requirements.toList, Requirements.Met m r :=
   fun m h => Requirements.advice_sound m h
+
+/-- The gate can run every set of examples, when nothing is reported of it. -/
+theorem EXRun : Sound Examples.advice ModelRule.EXRun fun m =>
+    ∀ x ∈ m.examples.toList, Examples.Runs m x :=
+  fun m h => Examples.advice_sound m h
 
 /-- The transition makes none of the flat machine, which does what the nested
 one means: it is never taken. -/

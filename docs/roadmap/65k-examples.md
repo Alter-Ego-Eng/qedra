@@ -1,6 +1,6 @@
 # Examples: tables of tests said in a model (step 65k)
 
-**Status: proposed 2027-01-01; nothing is built.** The second form of test said in a model, after
+**Status: accepted 2027-01-01; point 1 of the order of the work is started.** The second form of test said in a model, after
 [scenarios](65h-scenarios.md). A scenario says what happens to one object over time. An example says what
 one operation gives for some values, or which texts a format takes.
 

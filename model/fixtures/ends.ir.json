@@ -365,6 +365,7 @@
   "declared": [],
   "description": "The first and last readings of a sensor (step 27).",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [],
   "irVersion": 1,

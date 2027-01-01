@@ -328,6 +328,7 @@
   "declared": [],
   "description": "Decimal ranges the gate refuses: an integer that excludes a bound or has a\nbound with decimals, an empty range, values and effects outside a range.",
   "enums": [],
+  "examples": [],
   "formats": [],
   "instances": [
     {

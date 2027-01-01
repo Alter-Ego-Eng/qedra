@@ -79,6 +79,7 @@ pub(crate) mod read {
     pub(crate) type Call = (syntax::Name, Vec<syntax::Expr>, bool);
     pub(crate) type OrderKey = syntax::Name;
     pub(crate) type SlotValues = Vec<syntax::Expr>;
+    pub(crate) type ExampleValues = Vec<syntax::Expr>;
 }
 
 /// A word or a class of words of a phrase that ends a name.
@@ -671,6 +672,11 @@ impl Parser<'_> {
             values.push(self.factor()?);
         }
         Ok(values)
+    }
+
+    /// `49`, `3, 9 and 4`: the values an example gives to a parameter.
+    pub(crate) fn example_values(&mut self) -> Result<Vec<Expr>, Error> {
+        self.slot_values()
     }
 }
 

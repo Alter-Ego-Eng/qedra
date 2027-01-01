@@ -109,6 +109,7 @@ pub const PARSED: &[&str] = &[
     "kind_test",
     "case_condition",
     "slot_values",
+    "example_values",
     "reading_words",
     "set_value",
     "call",
