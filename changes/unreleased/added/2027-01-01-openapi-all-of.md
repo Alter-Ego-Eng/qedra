@@ -1,1 +1,0 @@
-- **OpenAPI:** `qed lift --openapi` reads an `allOf` as one class with the values of each of its parts (a value said in two parts is not chosen between), and a value that is something or null takes its description from the something.

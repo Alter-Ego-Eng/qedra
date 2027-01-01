@@ -1,1 +1,0 @@
-- **Self-hosting:** the self-hosting measure is kept in `model/self/architecture.measure` and CI compares each run with it (`qed architecture --baseline`, `--bless`): the trusted base may not grow, and what is generated or written in qed may not fall by more than a point of the whole.

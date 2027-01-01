@@ -5,7 +5,7 @@
 [package]
 name = "qedra-python"
 description = "qed as a library for Python"
-version = "0.3.1"
+version = "0.4.0"
 edition = "2024"
 license = "Apache-2.0"
 rust-version = "1.88"

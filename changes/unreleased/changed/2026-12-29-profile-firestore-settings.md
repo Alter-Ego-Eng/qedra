@@ -1,1 +1,0 @@
-- **Self-hosting:** the profile's `[firestore]` settings are part of the profile metamodel (`model/self/profile.tuml`: `FirestoreSettings`, its classes and roles), as `[mcp]` is, so that a transformation can read them (step 56c).

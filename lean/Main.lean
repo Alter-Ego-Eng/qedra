@@ -69,7 +69,7 @@ def emit (diagnostics : List Diagnostic) : IO UInt32 := do
 
 /-- The version of the gate, which is qed's (`Cargo.toml`): results of the
 library say which gate answered (step 60). -/
-def version : String := "0.3.1"
+def version : String := "0.4.0"
 
 def usage : String :=
   "usage: qed-check IR.json | qed-check --roundtrip IR.json | qed-check --expand IR.json\n" ++

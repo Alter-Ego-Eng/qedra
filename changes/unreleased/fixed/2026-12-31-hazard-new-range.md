@@ -1,1 +1,0 @@
-- **Reviews and plans** warn that stored data may not fit where an attribute gets a range it did not have, a text format, or a greater minimum length. Only a range that was there and got narrower was found before.

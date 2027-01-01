@@ -1,1 +1,0 @@
-- **`qed plan`:** for a profile that generates C for a device, a plan says for each class whether what older firmware saved of it can still be read: a field that moves, a type that widens, a value or a state that gets another number (step 64b).

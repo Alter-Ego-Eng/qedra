@@ -1,1 +1,0 @@
-- **IFC:** a stretch of a wall moved by itself is cut where the room's side ends, and the wall across that stands there stays with its foot: no two rooms touch after the move that did not touch before (a long room beside two small ones, moved 200 mm toward either, gets 20.46 and 20.32 m2). Before, the stretch took the foot of the wall across with it.

@@ -1,1 +1,0 @@
-- **Web applications:** a decimal in the body of a request whose address holds a value of it is sent to a service with its own JSON as a number, not as a text.

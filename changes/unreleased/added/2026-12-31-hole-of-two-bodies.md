@@ -1,1 +1,0 @@
-- **IFC:** a window or door hole drawn as several bodies that are one box (the same rectangle extruded from one plane each way, as ArchiCAD draws it) is changed as one box: each body takes the change; bodies that are not one box are still refused.

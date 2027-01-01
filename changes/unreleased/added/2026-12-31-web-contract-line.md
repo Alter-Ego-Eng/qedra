@@ -1,1 +1,0 @@
-- **Web applications:** when the service answers something that is not in its contract, the page shows a line to copy and pass on, with the operation and the place in the answer, never a value. A page in another language needs one more text, `report`. [Guide](docs/guide/web-applications.md#the-service).

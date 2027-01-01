@@ -1,1 +1,0 @@
-- **Testing:** the structure lift is tested on a small program of each language it reads (Rust, TypeScript, Go, Java, C, C++): its concepts, visibility, dependencies and tests, where the Rust workspace's coverage showed it at 7% (step 65j).

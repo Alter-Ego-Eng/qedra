@@ -1,1 +1,0 @@
-- **Testing:** the coverage job counts the unit tests inside crates again: the version of `cargo-llvm-cov` it used did not find the test programs where Cargo 1.100 puts them. The floor is what it measures now (`crates/lift` 89%, `crates/review` 94%).

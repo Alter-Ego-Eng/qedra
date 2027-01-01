@@ -1,1 +1,0 @@
-- **`qed plan`:** for a profile that generates a service, the plan says of each route what a client written before the change meets: what it sends that may be refused, what it reads that is not as before, routes that are gone or at another address (`routes`, and `Clients written before` in its lists). [Guide](docs/guide/plan.md#clients-written-before).
