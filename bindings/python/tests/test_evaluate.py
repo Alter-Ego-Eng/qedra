@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -111,6 +112,28 @@ def test_a_number_may_be_known_within_limits() -> None:
     )
     with pytest.raises(TypeError, match="give one"):
         Within(1.2)
+
+
+def test_a_person_is_asked_and_answers() -> None:
+    workspace = qedra.Workspace({"shelves.tuml": SHELF})
+    values: dict[str, object] = {"load": 10, "checked": NOON, "owner": "Ada"}
+    given = {"class": "Board", "name": "b", "values": values}
+    (inquiry,) = workspace.inquire("shelves.tuml", [given]).inquiries
+    assert inquiry.question.startswith("What is the span of Board b, in metres")
+    assert [d.name for d in inquiry.decides] == ["short enough"]
+
+    def answer(text: str) -> qedra.Answered:
+        return workspace.answer(
+            "shelves.tuml", inquiry.class_name, inquiry.feature, text
+        )
+
+    refused = answer("long")
+    assert refused.fact is None and "write a number" in (refused.refusal or "")
+    read = answer("about 1.1")
+    assert read.said == "from 1 to 1.2 metres"
+    assert read.fact is not None
+    values["span"] = json.loads(read.fact)
+    assert not workspace.inquire("shelves.tuml", [given]).inquiries
 
 
 def test_facts_that_do_not_fit_are_data() -> None:

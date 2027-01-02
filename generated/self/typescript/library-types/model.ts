@@ -1355,3 +1355,130 @@ export const DataEdited: Maker<
   text: optional(text),
   json: optional(text),
 }));
+
+/** A rule or a preference that waits for a value. */
+export interface Awaiting {
+  readonly object: string;
+  readonly className: string;
+  /** The identifier of the rule or the preference (`Step.deepEnough`). */
+  readonly element: string;
+  /** As the model writes it (`deep enough`). */
+  readonly name: string;
+  /** A preference's; none for a rule. */
+  readonly weight: bigint | null;
+}
+
+export const Awaiting: Maker<Awaiting, "weight"> = record("Awaiting", () => ({
+  object: text,
+  className: text,
+  element: text,
+  name: text,
+  weight: optional(bigInteger),
+}));
+
+/** A value that is waited for, as a question. */
+export interface Inquiry {
+  /** `What is the weight of Parcel p3, in kilograms, from 0.01 to 80?` */
+  readonly question: string;
+  readonly object: string;
+  readonly className: string;
+  /**
+   * The attribute, in the words of the model; with the class, what `answer`
+   * asks for.
+   */
+  readonly feature: string;
+  /** What the model says of it. */
+  readonly description: string | null;
+  readonly unit: string | null;
+  /** The answers there are, when they can be listed. */
+  readonly choices: readonly string[];
+  /**
+   * Why it is waited for: `Unknown`, `NotGiven`, `Unfit`, or `Uncertain`, when
+   * a closer value would decide.
+   */
+  readonly cause: Cause;
+  readonly reason: string;
+  /** What waits for it, in the order of the results of `evaluate`. */
+  readonly decides: readonly Awaiting[];
+}
+
+export const Inquiry: Maker<
+  Inquiry,
+  "description" | "unit" | "choices" | "decides"
+> = record("Inquiry", () => ({
+  question: text,
+  object: text,
+  className: text,
+  feature: text,
+  description: optional(text),
+  unit: optional(text),
+  choices: list(text),
+  cause: Cause,
+  reason: text,
+  decides: list(Awaiting),
+}));
+
+/** What the rules of a model wait for. */
+export interface Inquired {
+  /** Of the model, not of the facts. */
+  readonly verdict: Verdict;
+  /** Which gate answered, with its version. */
+  readonly gate: string | null;
+  /** Of the model. */
+  readonly problems: readonly Problem[];
+  readonly misfits: readonly Misfit[];
+  readonly inquiries: readonly Inquiry[];
+  /**
+   * What no one answer settles: a list, a link, a secret, a division by zero.
+   */
+  readonly others: readonly Reason[];
+  /** The result as `qed ask-for --format json` prints it. */
+  readonly json: string;
+}
+
+export const Inquired: Maker<
+  Inquired,
+  "gate" | "problems" | "misfits" | "inquiries" | "others"
+> = record("Inquired", () => ({
+  verdict: Verdict,
+  gate: optional(text),
+  problems: list(Problem),
+  misfits: list(Misfit),
+  inquiries: list(Inquiry),
+  others: list(Reason),
+  json: text,
+}));
+
+/** What a person answered, as it was understood. */
+export interface Answered {
+  /** Of the model, not of the answer. */
+  readonly verdict: Verdict;
+  /** Which gate answered, with its version. */
+  readonly gate: string | null;
+  /** Of the model. */
+  readonly problems: readonly Problem[];
+  /**
+   * The value as JSON, to put among the values of the object; none when the
+   * answer is refused.
+   */
+  readonly fact: string | null;
+  /** How it was understood, to be shown to who answered. */
+  readonly said: string | null;
+  /** Why it cannot be read, and what may be written. */
+  readonly refusal: string | null;
+  /** The result as `qed read-answer --format json` prints it. */
+  readonly json: string;
+}
+
+export const Answered: Maker<
+  Answered,
+  "gate" | "problems" | "fact" | "said" | "refusal"
+> = record("Answered", () => ({
+  verdict: Verdict,
+  gate: optional(text),
+  problems: list(Problem),
+  fact: optional(text),
+  said: optional(text),
+  refusal: optional(text),
+  json: text,
+}));

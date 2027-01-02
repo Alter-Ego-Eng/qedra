@@ -260,7 +260,16 @@ fn factor(words: &[String], singular: bool) -> Result<(Unit, usize), Refusal> {
 /// The unit a phrase names (`square metres`, `millilitres per hour`), with
 /// its canonical name.
 pub fn resolve(words: &[String]) -> Result<Unit, Refusal> {
-    let (top, used) = factor(words, false)?;
+    resolved(words, false)
+}
+
+/// As [`resolve`], of what a person says: one of them too (`1 metre`).
+pub fn spoken(words: &[String]) -> Result<Unit, Refusal> {
+    resolved(words, false).or_else(|plural| resolved(words, true).map_err(|_| plural))
+}
+
+fn resolved(words: &[String], singular: bool) -> Result<Unit, Refusal> {
+    let (top, used) = factor(words, singular)?;
     let (unit, used) = if words.get(used).map(String::as_str) == Some("per") {
         let (bottom, more) = factor(&words[used + 1..], true)?;
         let unit = combine(&top, &bottom, -1, String::new()).ok_or_else(|| Refusal {

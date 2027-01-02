@@ -24,9 +24,11 @@ from qedra._errors import (
 from qedra._facts import Unknown, Within, fact
 from qedra.library_types import (
     Alteration,
+    Answered,
     Applied,
     AppliedAll,
     Asked,
+    Awaiting,
     Cause,
     Change,
     Checked,
@@ -47,6 +49,8 @@ from qedra.library_types import (
     Generated,
     Hazard,
     Held,
+    Inquired,
+    Inquiry,
     Judgement,
     Location,
     Lowered,
@@ -72,9 +76,11 @@ from qedra.library_types import (
 
 __all__ = [
     "Alteration",
+    "Answered",
     "Applied",
     "AppliedAll",
     "Asked",
+    "Awaiting",
     "Cause",
     "Change",
     "Checked",
@@ -97,6 +103,8 @@ __all__ = [
     "Generated",
     "Hazard",
     "Held",
+    "Inquired",
+    "Inquiry",
     "Judgement",
     "Location",
     "Lowered",

@@ -1831,3 +1831,35 @@ The Flag FlagLibrary has:
   - spelling: "--library"
   - placeholder: "FILE.c"
   - kind: Path
+
+The Argument ArgFeature has:
+  - placeholder: "CLASS.VALUE"
+  - kind: Phrase
+
+The Argument ArgAnswer has:
+  - placeholder: "ANSWER"
+  - kind: Phrase
+
+The Command AskFor has:
+> What the rules and preferences of `MODEL` still wait for on the objects in
+> `FACTS.json`, as [questions to a
+> person](evaluate.md#questions-to-a-person): each value with its unit and
+> its range, and the rules it decides; those that the most rules wait for
+> first. `--closed`: the facts hold every link there is. Exit 1 if the
+> model or a fact is not right
+  - words: "ask-for"
+  - synopsis: "MODEL FACTS.json [--closed] [--format text|json]"
+  - summary: "the values that the rules of a checked model still wait for on the objects of a JSON file, each as a question to a person"
+  - arguments: ArgModel and ArgFacts
+  - flags: FlagClosed and FlagFormatTextJson
+
+The Command ReadAnswer has:
+> Read what a person [answered](evaluate.md#questions-to-a-person) to the
+> question of one value (`Parcel.weight`, `"about 12 kilograms"`): the fact as
+> JSON, and how it was understood. Exit 1 if it cannot be read, with what
+> may be written
+  - words: "read-answer"
+  - synopsis: "MODEL CLASS.VALUE ANSWER [--format text|json]"
+  - summary: "what a person answered to the question of one value, read as a fact, and how it was understood"
+  - arguments: ArgModel, ArgFeature and ArgAnswer
+  - flags: FlagFormatTextJson

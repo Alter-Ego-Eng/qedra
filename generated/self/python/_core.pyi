@@ -106,3 +106,14 @@ class Workspace:
         byte left as it is, as `qed edit`. The guide gives the shape of the
         edits, a JSON object whose values are those of the metamodel. Nothing is
         written."""
+    def inquire(self, file: str, facts: Data, closed: bool = False) -> results.Inquired:
+        """What the rules and preferences of a checked model still wait for on the
+        facts, each value as a question to a person in the words of the model:
+        those that the most rules wait for first, and last those that the facts
+        say nobody knows. The same facts give the same questions."""
+    def answer(
+        self, file: str, class_name: str, feature: str, text: str
+    ) -> results.Answered:
+        """What a person answered to the question of one value, read as a fact:
+        `12.5`, `12500 grams`, `12.5 give or take 0.2`, `about 12`, `yes`, `none`,
+        `unknown, no label`. Anything else is refused with what may be written."""

@@ -18,9 +18,11 @@ export * from "./generated/errors.ts";
 export { Workspace } from "./generated/library.ts";
 export {
   Alteration,
+  type Answered,
   type Applied,
   type AppliedAll,
   type Asked,
+  type Awaiting,
   Cause,
   type Change,
   type Checked,
@@ -41,6 +43,8 @@ export {
   type Generated,
   type Hazard,
   type Held,
+  type Inquired,
+  type Inquiry,
   type Judgement,
   type Location,
   type Lowered,

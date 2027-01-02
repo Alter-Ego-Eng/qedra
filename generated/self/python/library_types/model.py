@@ -1030,3 +1030,91 @@ class DataEdited:
     """The numbers given to new records, the records changed and removed, and those
     that may no longer hold, as `qed edit --report` writes them.
     """
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Awaiting:
+    """A rule or a preference that waits for a value."""
+
+    __pydantic_config__ = CONFIG
+
+    object: str
+    class_name: str
+    element: str
+    """The identifier of the rule or the preference (`Step.deepEnough`)."""
+    name: str
+    """As the model writes it (`deep enough`)."""
+    weight: int | None = None
+    """A preference's; none for a rule."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Inquiry:
+    """A value that is waited for, as a question."""
+
+    __pydantic_config__ = CONFIG
+
+    question: str
+    """`What is the weight of Parcel p3, in kilograms, from 0.01 to 80?`"""
+    object: str
+    class_name: str
+    feature: str
+    """The attribute, in the words of the model; with the class, what `answer` asks
+    for.
+    """
+    description: str | None = None
+    """What the model says of it."""
+    unit: str | None = None
+    choices: tuple[str, ...] = ()
+    """The answers there are, when they can be listed."""
+    cause: Cause
+    """Why it is waited for: `Unknown`, `NotGiven`, `Unfit`, or `Uncertain`, when a
+    closer value would decide.
+    """
+    reason: str
+    decides: tuple[Awaiting, ...] = ()
+    """What waits for it, in the order of the results of `evaluate`."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Inquired:
+    """What the rules of a model wait for."""
+
+    __pydantic_config__ = CONFIG
+
+    verdict: Verdict
+    """Of the model, not of the facts."""
+    gate: str | None = None
+    """Which gate answered, with its version."""
+    problems: tuple[Problem, ...] = ()
+    """Of the model."""
+    misfits: tuple[Misfit, ...] = ()
+    inquiries: tuple[Inquiry, ...] = ()
+    others: tuple[Reason, ...] = ()
+    """What no one answer settles: a list, a link, a secret, a division by zero."""
+    json: str
+    """The result as `qed ask-for --format json` prints it."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Answered:
+    """What a person answered, as it was understood."""
+
+    __pydantic_config__ = CONFIG
+
+    verdict: Verdict
+    """Of the model, not of the answer."""
+    gate: str | None = None
+    """Which gate answered, with its version."""
+    problems: tuple[Problem, ...] = ()
+    """Of the model."""
+    fact: str | None = None
+    """The value as JSON, to put among the values of the object; none when the answer
+    is refused.
+    """
+    said: str | None = None
+    """How it was understood, to be shown to who answered."""
+    refusal: str | None = None
+    """Why it cannot be read, and what may be written."""
+    json: str
+    """The result as `qed read-answer --format json` prints it."""

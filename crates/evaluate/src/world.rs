@@ -703,6 +703,23 @@ fn initial<'p>(a: &'p Attribute) -> Option<Val<'p>> {
     }
 }
 
+/// Whether a value may be given for an attribute, or why not.
+pub(crate) fn fits(program: &Program, a: &Attribute, g: &Given) -> Result<(), String> {
+    let none = |_: &str, _: &str| Err(false);
+    let done = match g {
+        Given::Within {
+            value: about,
+            limit,
+            percent,
+            ..
+        } => value(program, a, about, false, &none)
+            .and_then(|v| around(a, &v, limit, *percent, false))
+            .map(|_| ()),
+        g => value(program, a, g, false, &none).map(|_| ()),
+    };
+    done.map_err(|(_, message)| message)
+}
+
 /// One value given for an attribute, or what is wrong with it.
 fn value<'p>(
     program: &'p Program,

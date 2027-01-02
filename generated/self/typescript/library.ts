@@ -319,4 +319,38 @@ export class Workspace {
       this.#native.editData(stop, file, grammar, metamodel, edits),
     );
   }
+
+  /**
+   * What the rules and preferences of a checked model still wait for on the
+   * facts, each value as a question to a person in the words of the model:
+   * those that the most rules wait for first, and last those that the facts say
+   * nobody knows. The same facts give the same questions.
+   */
+  inquire(
+    file: string,
+    facts: runtime.Facts,
+    closed: boolean = false,
+    options: runtime.Options = {},
+  ): Promise<results.Inquired> {
+    return runtime.call(results.Inquired, options, (stop) =>
+      this.#native.inquire(stop, file, runtime.facts(facts), closed),
+    );
+  }
+
+  /**
+   * What a person answered to the question of one value, read as a fact:
+   * `12.5`, `12500 grams`, `12.5 give or take 0.2`, `about 12`, `yes`, `none`,
+   * `unknown, no label`. Anything else is refused with what may be written.
+   */
+  answer(
+    file: string,
+    className: string,
+    feature: string,
+    text: string,
+    options: runtime.Options = {},
+  ): Promise<results.Answered> {
+    return runtime.call(results.Answered, options, (stop) =>
+      this.#native.answer(stop, file, className, feature, text),
+    );
+  }
 }

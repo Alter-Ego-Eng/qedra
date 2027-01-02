@@ -50,6 +50,11 @@ const PARSERS: &[(&str, &str, &[&str])] = &[
         &["Architecture"],
     ),
     ("evaluate.rs", include_str!("evaluate.rs"), &["Evaluate"]),
+    (
+        "inquire.rs",
+        include_str!("inquire.rs"),
+        &["AskFor", "ReadAnswer"],
+    ),
     ("ask.rs", include_str!("ask.rs"), &["Ask"]),
     ("agents.rs", include_str!("agents.rs"), &["AgentFiles"]),
     (
@@ -301,6 +306,13 @@ fn the_library_has_the_words_of_the_commands() {
             .iter()
             .find_map(|end| name.strip_suffix(end))
             .unwrap_or(name);
+        // `for` is a word of the language, which no operation is named with:
+        // `inquire` is `qed ask-for`, and `answer` is `qed read-answer`.
+        let name = match name {
+            "inquire" => "ask-for",
+            "answer" => "read-answer",
+            name => name,
+        };
         assert!(
             commands().iter().any(|c| c.command.words == name)
                 || tools().iter().any(|t| t.name == name),

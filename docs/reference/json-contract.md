@@ -32,7 +32,7 @@ same object, byte for byte, as the `json` of its results.
 | Key | Value |
 | --- | --- |
 | `format` | `"qed.v1"`, the version of this contract |
-| `command` | `"parse"`, `"check"`, `"apply"`, `"plan"`, `"may"`, `"merge"`, `"ask"` or `"evaluate"` |
+| `command` | `"parse"`, `"check"`, `"apply"`, `"plan"`, `"may"`, `"merge"`, `"ask"`, `"evaluate"`, `"ask-for"` or `"read-answer"` |
 | `file` | the model file the command was given |
 | `passes` | `true` when no problem is an error |
 | `checked` | only in a result of the library without a gate: `false`, with `passes` false too, since nothing was checked |
@@ -118,6 +118,10 @@ same object, byte for byte, as the `json` of its results.
   [library's results](library.md) in camel case. `problems` and `passes`
   are about the model: the exit status also tells of misfits and of rules
   that fail.
+- `ask-for`: the `misfits` of the facts, the `inquiries` and the `others`, as
+  [`Inquired`](../guide/evaluate.md#questions-to-a-person) holds them.
+- `read-answer`: the `fact` as a JSON text, and how it was `said`; or the
+  `refusal`.
 - `ask`: `question`, the [question](../guide/questions.md) in its canonical
   form; `corrections`, what was corrected in it, in words; and `answer`, by
   its [schema](answer.v1.schema.json): `verdict` (`Yes`, `No`, `Unknown` or

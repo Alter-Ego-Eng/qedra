@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-inquire/before.tuml",
+  "change": "Two commands: what the rules still wait for as questions to a person, and the reading of one answer (step 55).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nAdd:\n  The Argument ArgFeature has:\n    - placeholder: \"CLASS.VALUE\"\n    - kind: Phrase\n\n  The Argument ArgAnswer has:\n    - placeholder: \"ANSWER\"\n    - kind: Phrase\n\n  The Command AskFor has:\n  > What the rules and preferences of `MODEL` still wait for on the objects in\n  > `FACTS.json`, as [questions to a\n  > person](evaluate.md#questions-to-a-person): each value with its unit and\n  > its range, and the rules it decides; those that the most rules wait for\n  > first. `--closed`: the facts hold every link there is. Exit 1 if the\n  > model or a fact is not right\n    - words: \"ask-for\"\n    - synopsis: \"MODEL FACTS.json [--closed] [--format text|json]\"\n    - summary: \"the values that the rules of a checked model still wait for on the objects of a JSON file, each as a question to a person\"\n    - arguments: ArgModel and ArgFacts\n    - flags: FlagClosed and FlagFormatTextJson\n\n  The Command ReadAnswer has:\n  > Read what a person [answered](evaluate.md#questions-to-a-person) to the\n  > question of one value (`Parcel.weight`, `\"about 12 kilograms\"`): the fact as\n  > JSON, and how it was understood. Exit 1 if it cannot be read, with what\n  > may be written\n    - words: \"read-answer\"\n    - synopsis: \"MODEL CLASS.VALUE ANSWER [--format text|json]\"\n    - summary: \"what a person answered to the question of one value, read as a fact, and how it was understood\"\n    - arguments: ArgModel, ArgFeature and ArgAnswer\n    - flags: FlagFormatTextJson\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

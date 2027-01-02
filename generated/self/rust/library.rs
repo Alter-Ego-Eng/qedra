@@ -64,6 +64,10 @@ pub const DECLARED: &[&str] = &[
     "Rebased",
     "DataRead",
     "DataEdited",
+    "Awaiting",
+    "Inquiry",
+    "Inquired",
+    "Answered",
 ];
 
 /// What a result says of a model.
@@ -1482,6 +1486,83 @@ pub struct DataEdited {
     pub json: Option<String>,
 }
 
+/// A rule or a preference that waits for a value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Awaiting {
+    pub object: String,
+    pub class_name: String,
+    /// The identifier of the rule or the preference (`Step.deepEnough`).
+    pub element: String,
+    /// As the model writes it (`deep enough`).
+    pub name: String,
+    /// A preference's; none for a rule.
+    pub weight: Option<i64>,
+}
+
+/// A value that is waited for, as a question.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Inquiry {
+    /// `What is the weight of Parcel p3, in kilograms, from 0.01 to 80?`
+    pub question: String,
+    pub object: String,
+    pub class_name: String,
+    /// The attribute, in the words of the model; with the class, what `answer`
+    /// asks for.
+    pub feature: String,
+    /// What the model says of it.
+    pub description: Option<String>,
+    pub unit: Option<String>,
+    /// The answers there are, when they can be listed.
+    pub choices: Vec<String>,
+    /// Why it is waited for: `Unknown`, `NotGiven`, `Unfit`, or `Uncertain`, when
+    /// a closer value would decide.
+    pub cause: Cause,
+    pub reason: String,
+    /// What waits for it, in the order of the results of `evaluate`.
+    pub decides: Vec<Awaiting>,
+}
+
+/// What the rules of a model wait for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Inquired {
+    /// Of the model, not of the facts.
+    pub verdict: Verdict,
+    /// Which gate answered, with its version.
+    pub gate: Option<String>,
+    /// Of the model.
+    pub problems: Vec<Problem>,
+    pub misfits: Vec<Misfit>,
+    pub inquiries: Vec<Inquiry>,
+    /// What no one answer settles: a list, a link, a secret, a division by zero.
+    pub others: Vec<Reason>,
+    /// The result as `qed ask-for --format json` prints it.
+    pub json: String,
+}
+
+/// What a person answered, as it was understood.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Answered {
+    /// Of the model, not of the answer.
+    pub verdict: Verdict,
+    /// Which gate answered, with its version.
+    pub gate: Option<String>,
+    /// Of the model.
+    pub problems: Vec<Problem>,
+    /// The value as JSON, to put among the values of the object; none when the
+    /// answer is refused.
+    pub fact: Option<String>,
+    /// How it was understood, to be shown to who answered.
+    pub said: Option<String>,
+    /// Why it cannot be read, and what may be written.
+    pub refusal: Option<String>,
+    /// The result as `qed read-answer --format json` prints it.
+    pub json: String,
+}
+
 #[rustfmt::skip]
 impl Checked {
     /// Rule "a pass has a gate": the verdict is not equal to Passes or the gate is present.
@@ -1527,5 +1608,29 @@ impl Rebased {
     /// Rule "a patch that passes passed a gate": the verdict is not equal to Passes or the gate is present.
     pub fn a_patch_that_passes_passed_a_gate(&self) -> bool {
         (self.verdict != Verdict::Passes) || self.gate.is_some()
+    }
+}
+
+#[rustfmt::skip]
+impl Inquired {
+    /// Rule "questions come from a model that passed a gate": the verdict is not equal to Passes or the gate is present.
+    pub fn questions_come_from_a_model_that_passed_a_gate(&self) -> bool {
+        (self.verdict != Verdict::Passes) || self.gate.is_some()
+    }
+}
+
+#[rustfmt::skip]
+impl Answered {
+    /// Rule "an answer is read by a model that passed a gate": the verdict is not equal to Passes or the gate is present.
+    pub fn an_answer_is_read_by_a_model_that_passed_a_gate(&self) -> bool {
+        (self.verdict != Verdict::Passes) || self.gate.is_some()
+    }
+}
+
+#[rustfmt::skip]
+impl Answered {
+    /// Rule "an answer is read or refused": the fact is absent or the refusal is absent.
+    pub fn an_answer_is_read_or_refused(&self) -> bool {
+        self.fact.is_none() || self.refusal.is_none()
     }
 }

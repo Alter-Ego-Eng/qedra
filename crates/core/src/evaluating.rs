@@ -95,11 +95,7 @@ impl Evaluated {
     fn text(&self, checked: bool) -> String {
         let mut out = String::new();
         for m in &self.misfits {
-            let at = match &m.feature {
-                Some(f) => format!("{}.{f}", m.object),
-                None => m.object.clone(),
-            };
-            out += &format!("{at}: error[{}]: {}\n", m.rule, m.message);
+            out += &misfit(m);
         }
         for j in &self.judgements {
             let says = match j.outcome {
@@ -146,6 +142,15 @@ impl Evaluated {
         }
         out
     }
+}
+
+/// A fact that does not fit, in a line.
+pub(crate) fn misfit(m: &Misfit) -> String {
+    let at = match &m.feature {
+        Some(f) => format!("{}.{f}", m.object),
+        None => m.object.clone(),
+    };
+    format!("{at}: error[{}]: {}\n", m.rule, m.message)
 }
 
 fn words(name: &str) -> String {

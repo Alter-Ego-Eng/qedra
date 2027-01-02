@@ -162,6 +162,23 @@ written.
 
 Gives [`DataEdited`](#results).
 
+### `inquire(file: text, facts: data, closed: boolean)`
+
+What the rules and preferences of a checked model still wait for on the
+facts, each value as a question to a person in the words of the model:
+those that the most rules wait for first, and last those that the facts
+say nobody knows. The same facts give the same questions.
+
+Gives [`Inquired`](#results).
+
+### `answer(file: text, class_name: text, feature: text, text: text)`
+
+What a person answered to the question of one value, read as a fact:
+`12.5`, `12500 grams`, `12.5 give or take 0.2`, `about 12`, `yes`, `none`,
+`unknown, no label`. Anything else is refused with what may be written.
+
+Gives [`Answered`](#results).
+
 ## Settings of a workspace
 
 - `gate` (none): The path of the gate, the program `qed-check`; left out, the one that
@@ -595,6 +612,58 @@ A data file as edits would leave it.
 - `json`, optional text: The numbers given to new records, the records changed and removed,
   and those that may no longer hold, as `qed edit --report` writes
   them.
+
+### `Awaiting`
+
+A rule or a preference that waits for a value.
+
+- `object`, text.
+- `class_name`, text.
+- `element`, text: The identifier of the rule or the preference (`Step.deepEnough`).
+- `name`, text: As the model writes it (`deep enough`).
+- `weight`, optional integer: A preference's; none for a rule.
+
+### `Inquiry`
+
+A value that is waited for, as a question.
+
+- `question`, text: `What is the weight of Parcel p3, in kilograms, from 0.01 to 80?`
+- `object`, text.
+- `class_name`, text.
+- `feature`, text: The attribute, in the words of the model; with the class, what `answer`
+  asks for.
+- `description`, optional text: What the model says of it.
+- `unit`, optional text.
+- `choices`, list of text: The answers there are, when they can be listed.
+- `cause`, `Cause`: Why it is waited for: `Unknown`, `NotGiven`, `Unfit`, or `Uncertain`, when
+  a closer value would decide.
+- `reason`, text.
+- `decides`, list of `Awaiting`: What waits for it, in the order of the results of `evaluate`.
+
+### `Inquired`
+
+What the rules of a model wait for.
+
+- `verdict`, `Verdict`: Of the model, not of the facts.
+- `gate`, optional text: Which gate answered, with its version.
+- `problems`, list of `Problem`: Of the model.
+- `misfits`, list of `Misfit`.
+- `inquiries`, list of `Inquiry`.
+- `others`, list of `Reason`: What no one answer settles: a list, a link, a secret, a division by zero.
+- `json`, text: The result as `qed ask-for --format json` prints it.
+
+### `Answered`
+
+What a person answered, as it was understood.
+
+- `verdict`, `Verdict`: Of the model, not of the answer.
+- `gate`, optional text: Which gate answered, with its version.
+- `problems`, list of `Problem`: Of the model.
+- `fact`, optional text: The value as JSON, to put among the values of the object; none when the
+  answer is refused.
+- `said`, optional text: How it was understood, to be shown to who answered.
+- `refusal`, optional text: Why it cannot be read, and what may be written.
+- `json`, text: The result as `qed read-answer --format json` prints it.
 
 ## Values
 

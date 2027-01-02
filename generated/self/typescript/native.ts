@@ -83,4 +83,17 @@ export interface NativeWorkspace {
     metamodel: string,
     edits: string,
   ): Promise<Answer>;
+  inquire(
+    stop: Stop,
+    file: string,
+    facts: string,
+    closed: boolean,
+  ): Promise<Answer>;
+  answer(
+    stop: Stop,
+    file: string,
+    className: string,
+    feature: string,
+    text: string,
+  ): Promise<Answer>;
 }

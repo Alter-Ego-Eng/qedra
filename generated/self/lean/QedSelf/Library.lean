@@ -2064,6 +2064,161 @@ instance : FromJson DataEdited where
       text := (← j.getWith (Json.toOption fromJson?) "text"),
       json := (← j.getWith (Json.toOption fromJson?) "json") }
 
+/-- A rule or a preference that waits for a value. -/
+structure Awaiting where
+  object : String
+  className : String
+  /-- The identifier of the rule or the preference (`Step.deepEnough`). -/
+  element : String
+  /-- As the model writes it (`deep enough`). -/
+  name : String
+  /-- A preference's; none for a rule. -/
+  weight : Option Int
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Awaiting where
+  toJson x := .obj #[
+    ("object", toJson x.object),
+    ("className", toJson x.className),
+    ("element", toJson x.element),
+    ("name", toJson x.name),
+    ("weight", (Json.ofOption toJson) x.weight)]
+
+instance : FromJson Awaiting where
+  fromJson? j := do
+    return {
+      object := (← j.getWith fromJson? "object"),
+      className := (← j.getWith fromJson? "className"),
+      element := (← j.getWith fromJson? "element"),
+      name := (← j.getWith fromJson? "name"),
+      weight := (← j.getWith (Json.toOption fromJson?) "weight") }
+
+/-- A value that is waited for, as a question. -/
+structure Inquiry where
+  /-- `What is the weight of Parcel p3, in kilograms, from 0.01 to 80?` -/
+  question : String
+  object : String
+  className : String
+  /-- The attribute, in the words of the model; with the class, what `answer`
+    asks for. -/
+  feature : String
+  /-- What the model says of it. -/
+  description : Option String
+  unit : Option String
+  /-- The answers there are, when they can be listed. -/
+  choices : Array String
+  /-- Why it is waited for: `Unknown`, `NotGiven`, `Unfit`, or `Uncertain`, when
+    a closer value would decide. -/
+  cause : Cause
+  reason : String
+  /-- What waits for it, in the order of the results of `evaluate`. -/
+  decides : Array Awaiting
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Inquiry where
+  toJson x := .obj #[
+    ("question", toJson x.question),
+    ("object", toJson x.object),
+    ("className", toJson x.className),
+    ("feature", toJson x.feature),
+    ("description", (Json.ofOption toJson) x.description),
+    ("unit", (Json.ofOption toJson) x.unit),
+    ("choices", (Json.ofArray toJson) x.choices),
+    ("cause", toJson x.cause),
+    ("reason", toJson x.reason),
+    ("decides", (Json.ofArray toJson) x.decides)]
+
+instance : FromJson Inquiry where
+  fromJson? j := do
+    return {
+      question := (← j.getWith fromJson? "question"),
+      object := (← j.getWith fromJson? "object"),
+      className := (← j.getWith fromJson? "className"),
+      feature := (← j.getWith fromJson? "feature"),
+      description := (← j.getWith (Json.toOption fromJson?) "description"),
+      unit := (← j.getWith (Json.toOption fromJson?) "unit"),
+      choices := (← j.getWith (Json.toArray fromJson?) "choices"),
+      cause := (← j.getWith fromJson? "cause"),
+      reason := (← j.getWith fromJson? "reason"),
+      decides := (← j.getWith (Json.toArray fromJson?) "decides") }
+
+/-- What the rules of a model wait for. -/
+structure Inquired where
+  /-- Of the model, not of the facts. -/
+  verdict : Verdict
+  /-- Which gate answered, with its version. -/
+  gate : Option String
+  /-- Of the model. -/
+  problems : Array Problem
+  misfits : Array Misfit
+  inquiries : Array Inquiry
+  /-- What no one answer settles: a list, a link, a secret, a division by zero. -/
+  others : Array Reason
+  /-- The result as `qed ask-for --format json` prints it. -/
+  json : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Inquired where
+  toJson x := .obj #[
+    ("verdict", toJson x.verdict),
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("misfits", (Json.ofArray toJson) x.misfits),
+    ("inquiries", (Json.ofArray toJson) x.inquiries),
+    ("others", (Json.ofArray toJson) x.others),
+    ("json", toJson x.json)]
+
+instance : FromJson Inquired where
+  fromJson? j := do
+    return {
+      verdict := (← j.getWith fromJson? "verdict"),
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      misfits := (← j.getWith (Json.toArray fromJson?) "misfits"),
+      inquiries := (← j.getWith (Json.toArray fromJson?) "inquiries"),
+      others := (← j.getWith (Json.toArray fromJson?) "others"),
+      json := (← j.getWith fromJson? "json") }
+
+/-- What a person answered, as it was understood. -/
+structure Answered where
+  /-- Of the model, not of the answer. -/
+  verdict : Verdict
+  /-- Which gate answered, with its version. -/
+  gate : Option String
+  /-- Of the model. -/
+  problems : Array Problem
+  /-- The value as JSON, to put among the values of the object; none when the
+    answer is refused. -/
+  fact : Option String
+  /-- How it was understood, to be shown to who answered. -/
+  said : Option String
+  /-- Why it cannot be read, and what may be written. -/
+  refusal : Option String
+  /-- The result as `qed read-answer --format json` prints it. -/
+  json : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson Answered where
+  toJson x := .obj #[
+    ("verdict", toJson x.verdict),
+    ("gate", (Json.ofOption toJson) x.gate),
+    ("problems", (Json.ofArray toJson) x.problems),
+    ("fact", (Json.ofOption toJson) x.fact),
+    ("said", (Json.ofOption toJson) x.said),
+    ("refusal", (Json.ofOption toJson) x.refusal),
+    ("json", toJson x.json)]
+
+instance : FromJson Answered where
+  fromJson? j := do
+    return {
+      verdict := (← j.getWith fromJson? "verdict"),
+      gate := (← j.getWith (Json.toOption fromJson?) "gate"),
+      problems := (← j.getWith (Json.toArray fromJson?) "problems"),
+      fact := (← j.getWith (Json.toOption fromJson?) "fact"),
+      said := (← j.getWith (Json.toOption fromJson?) "said"),
+      refusal := (← j.getWith (Json.toOption fromJson?) "refusal"),
+      json := (← j.getWith fromJson? "json") }
+
 /-! ## Rules -/
 
 /-- Rule "a pass has a gate": the verdict is not equal to Passes or the gate is present.
@@ -2119,5 +2274,32 @@ def Rebased.aPatchThatPassesPassedAGate (x : Rebased) : Prop :=
 
 instance (x : Rebased) : Decidable (Rebased.aPatchThatPassesPassedAGate x) := by
   unfold Rebased.aPatchThatPassesPassedAGate; infer_instance
+
+/-- Rule "questions come from a model that passed a gate": the verdict is not equal to Passes or the gate is present.
+
+  A model never passes without a gate that says so. -/
+def Inquired.questionsComeFromAModelThatPassedAGate (x : Inquired) : Prop :=
+  ((x.verdict ≠ Verdict.Passes) ∨ (x.gate.isSome = true))
+
+instance (x : Inquired) : Decidable (Inquired.questionsComeFromAModelThatPassedAGate x) := by
+  unfold Inquired.questionsComeFromAModelThatPassedAGate; infer_instance
+
+/-- Rule "an answer is read by a model that passed a gate": the verdict is not equal to Passes or the gate is present.
+
+  A model never passes without a gate that says so. -/
+def Answered.anAnswerIsReadByAModelThatPassedAGate (x : Answered) : Prop :=
+  ((x.verdict ≠ Verdict.Passes) ∨ (x.gate.isSome = true))
+
+instance (x : Answered) : Decidable (Answered.anAnswerIsReadByAModelThatPassedAGate x) := by
+  unfold Answered.anAnswerIsReadByAModelThatPassedAGate; infer_instance
+
+/-- Rule "an answer is read or refused": the fact is absent or the refusal is absent.
+
+  Never both. -/
+def Answered.anAnswerIsReadOrRefused (x : Answered) : Prop :=
+  ((x.fact.isNone = true) ∨ (x.refusal.isNone = true))
+
+instance (x : Answered) : Decidable (Answered.anAnswerIsReadOrRefused x) := by
+  unfold Answered.anAnswerIsReadOrRefused; infer_instance
 
 end Qed.Library

@@ -158,3 +158,8 @@ back: a number, a unit, `about`, `unknown`. The parts exist (the undecided
 results of `qed evaluate` name what is missing, and the IR has the types), the
 wording and the reading do not. It serves any form or interview, by a person or
 by a small language model.
+
+**Done 2027-01-02**: `qed ask-for` and `qed read-answer`, `inquire` and `answer` of the library
+([guide](../guide/evaluate.md#questions-to-a-person)). `about` is read, as the maintainer asked, as a range of
+one unit around the value: one of the last digit that is not a zero. Not done: questions for lists and links,
+symbols of units (`kg`), several answers in one sentence, the wording as a printing grammar.

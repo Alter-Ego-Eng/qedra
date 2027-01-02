@@ -26,6 +26,7 @@ pub mod found;
 pub mod gate;
 mod gatefix;
 pub mod generating;
+pub mod inquiring;
 pub mod library;
 pub mod limits;
 pub mod merging;

@@ -14,6 +14,8 @@
 //! Its contract is `Judging` of `model/self/interpreters.tuml`, checked on
 //! every call in debug builds ([`CONTRACT`]).
 
+pub mod answering;
+mod asking;
 mod compare;
 mod eval;
 mod explain;
@@ -29,6 +31,7 @@ use qed_model::ir::Expr;
 use qed_model::library::{Cause, Judgement, Misfit, Outcome, Reason};
 use qed_model::tuml::names::words;
 
+pub use asking::Waited;
 use eval::{Eval, Truth};
 use explain::{Explain, Shown};
 pub use program::Program;
@@ -112,6 +115,11 @@ impl<'p> World<'p> {
     /// up to a limit of its own: call it on a thread with a large stack
     /// ([`STACK`]).
     pub fn judge(&self, options: Options) -> Vec<Judgement> {
+        self.judge_why(options).into_iter().map(|j| j.0).collect()
+    }
+
+    /// As [`World::judge`], each with what it depends on when undecided.
+    fn judge_why(&self, options: Options) -> Vec<(Judgement, Why)> {
         let model = self.program.model();
         let mut out = Vec::new();
         for at in 0..self.objects.len() {
@@ -144,7 +152,7 @@ impl<'p> World<'p> {
         out
     }
 
-    fn judged(&self, at: usize, asked: &Asked<'p>, options: Options) -> Judgement {
+    fn judged(&self, at: usize, asked: &Asked<'p>, options: Options) -> (Judgement, Why) {
         let eval = Eval::new(self, at, options.steps);
         let truth = |e| {
             eval.truth(&mut Vec::new(), e).unwrap_or_else(|_| {
@@ -164,6 +172,7 @@ impl<'p> World<'p> {
             maybe => Some(maybe),
         };
         let (mut findings, mut reasons) = (Vec::new(), Vec::new());
+        let mut depends = Why::Nothing;
         let outcome = match answer {
             None => Outcome::NotApplicable,
             Some(Truth::Yes) => Outcome::Holds,
@@ -186,6 +195,7 @@ impl<'p> World<'p> {
             }
             Some(Truth::Maybe(why)) => {
                 reasons = self.reasons_of(&why);
+                depends = why;
                 Outcome::Undecided
             }
         };
@@ -208,7 +218,7 @@ impl<'p> World<'p> {
                 broken.join("; ")
             );
         }
-        judgement
+        (judgement, depends)
     }
 
     fn reasons_of(&self, why: &Why) -> Vec<Reason> {

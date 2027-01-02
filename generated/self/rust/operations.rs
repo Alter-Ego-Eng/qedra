@@ -97,6 +97,21 @@ pub trait Operations {
         metamodel: &str,
         edits: &str,
     ) -> Result<DataEdited, Failure>;
+    /// What the rules and preferences of a checked model still wait for on the
+    /// facts, each value as a question to a person in the words of the model:
+    /// those that the most rules wait for first, and last those that the facts
+    /// say nobody knows. The same facts give the same questions.
+    fn inquire(&self, file: &str, facts: &str, closed: bool) -> Result<Inquired, Failure>;
+    /// What a person answered to the question of one value, read as a fact:
+    /// `12.5`, `12500 grams`, `12.5 give or take 0.2`, `about 12`, `yes`, `none`,
+    /// `unknown, no label`. Anything else is refused with what may be written.
+    fn answer(
+        &self,
+        file: &str,
+        class_name: &str,
+        feature: &str,
+        text: &str,
+    ) -> Result<Answered, Failure>;
 }
 
 /// The settings when none is given.

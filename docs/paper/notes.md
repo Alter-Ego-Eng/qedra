@@ -1873,3 +1873,13 @@ many sentences must change in the shared layer before it can be added.
   multiple and says so in its source.
 - Each value is taken by itself, so what two readings share (one tape, one offset) is not seen: an answer may be
   undecided when it need not be, and never wrong. Experiment: how often that happens on real buildings.
+
+## 2027-01-02: what a person means by "about" (step 55)
+
+- `about 12` is a number between 11 and 13: one unit of the last digit that is not a zero, so `about 1200` is
+  within 100. The maintainer's reason: people use the word, so a reasonable reading should exist. It is said
+  back to the person, who can put it right.
+- The two mistakes are not equal: a range too wide leaves a rule undecided and the value is asked for again; one
+  too narrow decides it wrongly. So where two readings are possible the wider is taken.
+- The questions are the undecided results turned round, without a second analysis of the rules. Experiment: how
+  many answers an interview needs in this order, against the order of the model.

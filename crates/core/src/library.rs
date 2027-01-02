@@ -30,7 +30,9 @@ use crate::evaluating::{self, Prepared};
 use crate::found::{self, Found};
 use crate::gate::{Gate, ProcessGate, Tools, canonical_text};
 use crate::reading::Content;
-use crate::{Error, Workspace, applying, checking, contract, generating, limits, merging, reading};
+use crate::{
+    Error, Workspace, applying, checking, contract, generating, inquiring, limits, merging, reading,
+};
 
 mod changing;
 #[cfg(feature = "records")]
@@ -805,11 +807,113 @@ impl Operations for Library {
         personal: bool,
     ) -> Result<Evaluated, Failure> {
         let (name, facts) = (file.to_string(), facts.to_string());
-        let prepared = Arc::clone(&self.prepared);
         let options = qed_evaluate::Options {
             steps: self.settings.steps.unsigned_abs(),
             personal,
         };
+        let done = self.prepared(file, move |model, tools| {
+            let e = evaluating::evaluate(model, &facts, closed, options)?;
+            let j = judged(&model.found, tools)?;
+            let json = e.render(model, &name, crate::report::Format::Json, tools)?;
+            Ok(Evaluated {
+                verdict: j.verdict,
+                gate: j.gate,
+                problems: j.problems,
+                misfits: e.misfits,
+                judgements: e.judgements,
+                json,
+            })
+        })?;
+        unread(done, "evaluate", file, |problems, json| Evaluated {
+            verdict: Verdict::Fails,
+            gate: None,
+            problems,
+            misfits: Vec::new(),
+            judgements: Vec::new(),
+            json,
+        })
+    }
+
+    fn inquire(&self, file: &str, facts: &str, closed: bool) -> Result<Inquired, Failure> {
+        let (name, facts) = (file.to_string(), facts.to_string());
+        let options = qed_evaluate::Options {
+            steps: self.settings.steps.unsigned_abs(),
+            personal: false,
+        };
+        let done = self.prepared(file, move |model, tools| {
+            let i = inquiring::inquire(model, &facts, closed, options)?;
+            let j = judged(&model.found, tools)?;
+            let json = i.render(model, &name, crate::report::Format::Json, tools)?;
+            Ok(Inquired {
+                verdict: j.verdict,
+                gate: j.gate,
+                problems: j.problems,
+                misfits: i.misfits,
+                inquiries: i.waited.inquiries,
+                others: i.waited.others,
+                json,
+            })
+        })?;
+        unread(done, "ask-for", file, |problems, json| Inquired {
+            verdict: Verdict::Fails,
+            gate: None,
+            problems,
+            misfits: Vec::new(),
+            inquiries: Vec::new(),
+            others: Vec::new(),
+            json,
+        })
+    }
+
+    fn answer(
+        &self,
+        file: &str,
+        class_name: &str,
+        feature: &str,
+        text: &str,
+    ) -> Result<Answered, Failure> {
+        let [name, class, feature, text] =
+            [file, class_name, feature, text].map(ToString::to_string);
+        let done = self.prepared(file, move |model, tools| {
+            let read = inquiring::answer(model, &class, &feature, &text);
+            let j = judged(&model.found, tools)?;
+            let json = inquiring::render(&read, model, &name, crate::report::Format::Json, tools)?;
+            let (answer, refusal) = match read {
+                Some(Ok(a)) => (Some(a), None),
+                Some(Err(why)) => (None, Some(why)),
+                None => (None, None),
+            };
+            let (fact, said) = answer.map(|a| (a.fact, a.said)).unzip();
+            Ok(Answered {
+                verdict: j.verdict,
+                gate: j.gate,
+                problems: j.problems,
+                fact,
+                said,
+                refusal,
+                json,
+            })
+        })?;
+        unread(done, "read-answer", file, |problems, json| Answered {
+            verdict: Verdict::Fails,
+            gate: None,
+            problems,
+            fact: None,
+            said: None,
+            refusal: None,
+            json,
+        })
+    }
+}
+
+impl Library {
+    /// Work on the model of that name, read and checked at the first call.
+    fn prepared<T: Send + 'static>(
+        &self,
+        file: &str,
+        work: impl FnOnce(&Prepared, &Tools<'_>) -> crate::Result<T> + Send + 'static,
+    ) -> Result<crate::Result<T>, Failure> {
+        let (name, prepared) = (file.to_string(), Arc::clone(&self.prepared));
         // A call that panicked holds nothing half made: a model is put here
         // once it is ready.
         let ready = |m: &Mutex<BTreeMap<String, Arc<Prepared>>>, name: &str| {
@@ -829,38 +933,29 @@ impl Operations for Library {
                 }
             };
             clock::look();
-            let e = evaluating::evaluate(&model, &facts, closed, options)?;
-            let j = judged(&model.found, tools)?;
-            let json = e.render(&model, &name, crate::report::Format::Json, tools)?;
-            Ok(Evaluated {
-                verdict: j.verdict,
-                gate: j.gate,
-                problems: j.problems,
-                misfits: e.misfits,
-                judgements: e.judgements,
-                json,
-            })
+            work(&model, tools)
         };
         // The texts were read within the limits when the model was.
-        let known = ready(&self.prepared, file).is_some();
-        let done = if known {
+        if ready(&self.prepared, file).is_some() {
             self.call(work)
         } else {
             self.read(&[], work)
-        };
-        match done? {
-            Err(Error::Refused { problems, .. }) => {
-                let (json, problems) = or_fault(refused(&Run::new("evaluate", file), problems))?;
-                Ok(Evaluated {
-                    verdict: Verdict::Fails,
-                    gate: None,
-                    problems,
-                    misfits: Vec::new(),
-                    judgements: Vec::new(),
-                    json,
-                })
-            }
-            done => or_fault(done),
         }
+    }
+}
+
+/// What was done with a model, or a result with what is wrong with its text.
+fn unread<T>(
+    done: crate::Result<T>,
+    command: &str,
+    file: &str,
+    fails: impl FnOnce(Vec<Problem>, String) -> T,
+) -> Result<T, Failure> {
+    match done {
+        Err(Error::Refused { problems, .. }) => {
+            let (json, problems) = or_fault(refused(&Run::new(command, file), problems))?;
+            Ok(fails(problems, json))
+        }
+        done => or_fault(done),
     }
 }

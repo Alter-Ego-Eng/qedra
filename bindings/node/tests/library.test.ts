@@ -83,6 +83,34 @@ Rule "low enough" for a Step:
   assert.match(JSON.stringify(judgements[2]), /not drawn/);
 });
 
+test("a person is asked and answers", async () => {
+  const model = `Model Shelves, version 1.
+
+A Board has:
+  - span: measure in metres with 2 decimals from 0 to 4
+
+Rule "short enough" for a Board:
+  the span is at most 1.2.
+`;
+  const workspace = new qed.Workspace({ "shelves.tuml": model });
+  const { inquiries } = await workspace.inquire("shelves.tuml", [
+    { class: "Board", name: "b", values: {} },
+  ]);
+  assert.deepEqual(
+    inquiries.map((i) => i.question),
+    ["What is the span of Board b, in metres, from 0 to 4?"],
+  );
+  const read = await workspace.answer(
+    "shelves.tuml",
+    "Board",
+    "span",
+    "about 110 centimetres",
+  );
+  assert.equal(read.said, "from 1 to 1.2 metres");
+  const refused = await workspace.answer("shelves.tuml", "Board", "span", "?");
+  assert.match(refused.refusal ?? "", /write a number/);
+});
+
 test("problems are values", async () => {
   const texts = {
     ...TEXTS,

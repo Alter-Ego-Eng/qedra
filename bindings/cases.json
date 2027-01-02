@@ -73,7 +73,8 @@
     "facts": true,
     "calls": [
       {"operation": "evaluate", "arguments": {"file": "{file}", "facts": "{facts}"}, "command": ["evaluate", "{file}", "facts.json", "--format", "json"], "gives": "json"},
-      {"operation": "evaluate", "arguments": {"file": "{file}", "facts": "{facts}", "closed": true, "personal": true}, "command": ["evaluate", "{file}", "facts.json", "--closed", "--personal", "--format", "json"], "gives": "json"}
+      {"operation": "evaluate", "arguments": {"file": "{file}", "facts": "{facts}", "closed": true, "personal": true}, "command": ["evaluate", "{file}", "facts.json", "--closed", "--personal", "--format", "json"], "gives": "json"},
+      {"operation": "inquire", "arguments": {"file": "{file}", "facts": "{facts}"}, "command": ["ask-for", "{file}", "facts.json", "--format", "json"], "gives": "json"}
     ]
   },
   {

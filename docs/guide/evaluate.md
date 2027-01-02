@@ -254,6 +254,55 @@ preferences: 1 hold, 0 fail, 0 undecided, 0 not applicable
 It exits with 1 if the model or a fact is not right, or a rule fails. With
 `--format json` it prints the [JSON contract](../reference/json-contract.md).
 
+## Questions to a person
+
+What the rules still wait for can be asked of somebody, in the words of the model:
+
+```text
+$ qed ask-for freight.tuml facts.json
+1. What is the strength of Crate c1, in kilograms, from 1 to 500?
+   The most its floor carries.
+   It decides the rule "not too heavy" of Crate c1.
+2. What is the weight of Parcel p3, in kilograms, from 0.01 to 80?
+   It is not settled: no label.
+   It decides the rule "not too heavy" of Crate c1.
+```
+
+Only what an undecided rule or [preference](preferences.md) depends on is asked, once,
+and first what the most rules wait for; last, what the facts say nobody knows. Names,
+units, ranges and choices are the model's, so the same facts always give the same
+questions. What no one answer settles (a list, a link, a secret) is told apart.
+
+`qed read-answer freight.tuml Parcel.weight "about 12"` reads an answer: how it was
+understood, to be shown to whoever gave it, and the fact to put among the values.
+
+| Answer | Read as |
+| --- | --- |
+| `12.5` | 12.5, in the unit of the question |
+| `12500 grams`, `1 tonne` | the same, converted exactly |
+| `12.5 give or take 0.2`, `12.5 kilograms give or take 200 grams`, `200 give or take 2 percent` | a number [known within limits](#facts) |
+| `about 12`, `about 12.5`, `about 1200` | give or take one of the last digit that is not a zero: 1, 0.1 and 100 |
+| `yes`, `no`; a value of the list; a date; a text | itself |
+| `none` | no value, when it is optional |
+| `unknown`, `unknown, no label` | not known, and why |
+| a number, then a comma and a few words (`12, the driver`) | the number, and who says so, kept when it has limits |
+
+Nothing is guessed: anything else is refused with what may be written. `12,5` is, since
+it is one number in some countries and two in others. `about` is wide on purpose: too
+wide, a rule stays undecided and the value is asked for again, `closer than give or take
+100`; too narrow, it would be decided wrongly. Say how much with `give or take`.
+
+In a program it is `inquire` and `answer`:
+
+```text
+for inquiry in workspace.inquire("freight.tuml", facts).inquiries:
+    said = input(inquiry.question + " ")
+    read = workspace.answer("freight.tuml", inquiry.class_name, inquiry.feature, said)
+    print(read.said or read.refusal)
+```
+
+`read.fact` is JSON: `json.loads(read.fact)` goes among the values of the object.
+
 ## The same answer as the gate
 
 `qed check` evaluates rules on the [instances](instances.md) a model writes, in

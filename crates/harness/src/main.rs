@@ -15,6 +15,7 @@ mod conform;
 mod data;
 mod evaluate;
 mod impact;
+mod inquire;
 mod lift;
 mod lsp;
 mod mcp;
@@ -167,6 +168,10 @@ fn command_line() -> ExitCode {
             "--transformed",
         ] => view(file, target, true, true),
         ["evaluate", model, facts, rest @ ..] => evaluate::run(model, facts, rest),
+        ["ask-for", model, facts, rest @ ..] => inquire::ask_for(model, facts, rest),
+        ["read-answer", model, value, answer, rest @ ..] => {
+            inquire::read_answer(model, value, answer, rest)
+        }
         ["ask", file, rest @ ..] => ask::run(file, rest),
         ["context", file] => context(file, "full"),
         ["context", file, "--detail", level] => context(file, level),

@@ -337,4 +337,38 @@ impl Workspace {
             library.edit_data(&file, &grammar, &metamodel, &edits)
         })
     }
+
+    /// What the rules and preferences of a checked model still wait for on the
+    /// facts, each value as a question to a person in the words of the model:
+    /// those that the most rules wait for first, and last those that the facts
+    /// say nobody knows. The same facts give the same questions.
+    #[napi_derive::napi]
+    pub fn inquire(
+        &self,
+        stop: &Stop,
+        file: String,
+        facts: String,
+        closed: bool,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.inquire(&file, &facts, closed)
+        })
+    }
+
+    /// What a person answered to the question of one value, read as a fact:
+    /// `12.5`, `12500 grams`, `12.5 give or take 0.2`, `about 12`, `yes`, `none`,
+    /// `unknown, no label`. Anything else is refused with what may be written.
+    #[napi_derive::napi]
+    pub fn answer(
+        &self,
+        stop: &Stop,
+        file: String,
+        class_name: String,
+        feature: String,
+        text: String,
+    ) -> AsyncTask<Call> {
+        runtime::call(&self.library, stop, move |library| {
+            library.answer(&file, &class_name, &feature, &text)
+        })
+    }
 }

@@ -365,4 +365,38 @@ impl Workspace {
             library.edit_data(&file, &grammar, &metamodel, &edits)
         })
     }
+
+    /// What the rules and preferences of a checked model still wait for on the
+    /// facts, each value as a question to a person in the words of the model:
+    /// those that the most rules wait for first, and last those that the facts
+    /// say nobody knows. The same facts give the same questions.
+    #[pyo3(signature = (file, facts, closed=false))]
+    fn inquire(
+        &self,
+        py: Python<'_>,
+        file: String,
+        facts: runtime::Data,
+        closed: bool,
+    ) -> PyResult<Py<PyAny>> {
+        runtime::call(py, &self.0, "Inquired", move |library| {
+            library.inquire(&file, &facts.0, closed)
+        })
+    }
+
+    /// What a person answered to the question of one value, read as a fact:
+    /// `12.5`, `12500 grams`, `12.5 give or take 0.2`, `about 12`, `yes`, `none`,
+    /// `unknown, no label`. Anything else is refused with what may be written.
+    #[pyo3(signature = (file, class_name, feature, text))]
+    fn answer(
+        &self,
+        py: Python<'_>,
+        file: String,
+        class_name: String,
+        feature: String,
+        text: String,
+    ) -> PyResult<Py<PyAny>> {
+        runtime::call(py, &self.0, "Answered", move |library| {
+            library.answer(&file, &class_name, &feature, &text)
+        })
+    }
 }

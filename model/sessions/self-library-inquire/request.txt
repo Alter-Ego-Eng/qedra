@@ -1,0 +1,1 @@
+A program asks a person for the values that the rules still wait for, and reads what they answer as a fact (step 55).

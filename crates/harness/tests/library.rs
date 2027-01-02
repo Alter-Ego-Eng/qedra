@@ -229,6 +229,11 @@ fn library(l: &Library, case: &Case, call: &Value) -> (String, BTreeMap<String, 
             let e = l.evaluate(file, facts, set("closed"), set("personal"));
             e.unwrap().json
         }
+        "inquire" => {
+            let facts = &case.texts["facts.json"];
+            let closed = a["closed"].as_bool().unwrap_or(false);
+            l.inquire(file, facts, closed).unwrap().json
+        }
         other => panic!("{other}"),
     };
     (said, files)
