@@ -55,7 +55,8 @@ impl Cartridge for SelfCartridge {
                 + &meta.rust_rules()?
                 + &meta.rust_queries()?
                 + &meta.rust_machines()?
-                + &meta.rust_scenarios()?,
+                + &meta.rust_scenarios()?
+                + &meta.rust_examples()?,
         )?;
         out.emit(format!("lean/QedSelf/{module}.lean"), meta.lean()?)?;
         // The sentences' printing grammar, compiled (step 56a).
@@ -813,6 +814,7 @@ impl Meta<'_> {
     }
 }
 
+mod examples;
 mod lean_rules;
 mod lean_types;
 mod library;
