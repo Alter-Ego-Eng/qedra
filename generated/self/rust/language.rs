@@ -211,3 +211,28 @@ impl Tolerance {
         self.written != self.canonical
     }
 }
+
+/// The examples of "reading": the values, and what it gives, or nothing when it refuses.
+/// What people and LLMs write for the language's own sentences.
+#[rustfmt::skip]
+pub const EXAMPLES_OF_READING: &[(&str, Option<&str>)] = &[
+    ("the level at most 90", Some("the level is at most 90")),
+    ("its level is at most 90", Some("the level is at most 90")),
+    ("level is at most 90", Some("the level is at most 90")),
+    ("the level equals 90", Some("the level is equal to 90")),
+    ("the level is greater than or equal to 10", Some("the level is at least 10")),
+    ("the level is less than or equal to 90", Some("the level is at most 90")),
+    ("the level is not 90", Some("the level is not equal to 90")),
+    ("the level is 90", Some("the level is equal to 90")),
+    ("the level is more than 10", Some("the level is greater than 10")),
+    ("the level must be at most 90", Some("the level is at most 90")),
+    ("the level is lower than the limit", Some("the level is less than the limit")),
+    ("the level must not be 90", Some("the level is not equal to 90")),
+    ("its level equals the limit and its level at least 10", Some("the level is equal to the limit and the level is at least 10")),
+    ("the level does not exceed the limit", Some("the level is at most the limit")),
+    ("the level is not greater than 5", Some("the level is at most 5")),
+    ("its level must not be greater than the limit", Some("the level is at most the limit")),
+    ("the label equals \"its level equals 9\"", Some("the label is equal to \"its level equals 9\"")),
+    // `Open` is no value of the level: no rewrite makes the line read.
+    ("the level is Open", None),
+];

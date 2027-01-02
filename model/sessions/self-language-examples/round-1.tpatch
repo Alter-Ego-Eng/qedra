@@ -1,0 +1,30 @@
+Patch for Language, version 1.
+
+Add:
+  Operation reading with sentence (text of at most 200 characters) gives text of at most 200 characters or refuses.
+  > The condition of a rule about a tank, which has a level and a limit
+  > (whole numbers) and a label (a text), as the language spells it. The
+  > reader of models does it, with the accepted phrases and the fixes it
+  > makes without asking; it refuses what it can read in no way.
+
+  Examples of reading:
+  > What people and LLMs write for the language's own sentences.
+    - with "the level at most 90" as the sentence, it gives "the level is at most 90"
+    - with "its level is at most 90" as the sentence, it gives "the level is at most 90"
+    - with "level is at most 90" as the sentence, it gives "the level is at most 90"
+    - with "the level equals 90" as the sentence, it gives "the level is equal to 90"
+    - with "the level is greater than or equal to 10" as the sentence, it gives "the level is at least 10"
+    - with "the level is less than or equal to 90" as the sentence, it gives "the level is at most 90"
+    - with "the level is not 90" as the sentence, it gives "the level is not equal to 90"
+    - with "the level is 90" as the sentence, it gives "the level is equal to 90"
+    - with "the level is more than 10" as the sentence, it gives "the level is greater than 10"
+    - with "the level must be at most 90" as the sentence, it gives "the level is at most 90"
+    - with "the level is lower than the limit" as the sentence, it gives "the level is less than the limit"
+    - with "the level must not be 90" as the sentence, it gives "the level is not equal to 90"
+    - with "its level equals the limit and its level at least 10" as the sentence, it gives "the level is equal to the limit and the level is at least 10"
+    - with "the level does not exceed the limit" as the sentence, it gives "the level is at most the limit"
+    - with "the level is not greater than 5" as the sentence, it gives "the level is at most 5"
+    - with "its level must not be greater than the limit" as the sentence, it gives "the level is at most the limit"
+    - with "the label equals \"its level equals 9\"" as the sentence, it gives "the label is equal to \"its level equals 9\""
+    - with "the level is Open" as the sentence, it refuses
+      > `Open` is no value of the level: no rewrite makes the line read.

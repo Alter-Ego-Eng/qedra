@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-language-examples/before.tuml",
+  "change": "Say as examples how a sentence of a rule is read when people write it otherwise: the tests of tolerant reading come from the model (step 65k).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Language, version 1.\n\nAdd:\n  Operation reading with sentence (text of at most 200 characters) gives text of at most 200 characters or refuses.\n  > The condition of a rule about a tank, which has a level and a limit\n  > (whole numbers) and a label (a text), as the language spells it. The\n  > reader of models does it, with the accepted phrases and the fixes it\n  > makes without asking; it refuses what it can read in no way.\n\n  Examples of reading:\n  > What people and LLMs write for the language's own sentences.\n    - with \"the level at most 90\" as the sentence, it gives \"the level is at most 90\"\n    - with \"its level is at most 90\" as the sentence, it gives \"the level is at most 90\"\n    - with \"level is at most 90\" as the sentence, it gives \"the level is at most 90\"\n    - with \"the level equals 90\" as the sentence, it gives \"the level is equal to 90\"\n    - with \"the level is greater than or equal to 10\" as the sentence, it gives \"the level is at least 10\"\n    - with \"the level is less than or equal to 90\" as the sentence, it gives \"the level is at most 90\"\n    - with \"the level is not 90\" as the sentence, it gives \"the level is not equal to 90\"\n    - with \"the level is 90\" as the sentence, it gives \"the level is equal to 90\"\n    - with \"the level is more than 10\" as the sentence, it gives \"the level is greater than 10\"\n    - with \"the level must be at most 90\" as the sentence, it gives \"the level is at most 90\"\n    - with \"the level is lower than the limit\" as the sentence, it gives \"the level is less than the limit\"\n    - with \"the level must not be 90\" as the sentence, it gives \"the level is not equal to 90\"\n    - with \"its level equals the limit and its level at least 10\" as the sentence, it gives \"the level is equal to the limit and the level is at least 10\"\n    - with \"the level does not exceed the limit\" as the sentence, it gives \"the level is at most the limit\"\n    - with \"the level is not greater than 5\" as the sentence, it gives \"the level is at most 5\"\n    - with \"its level must not be greater than the limit\" as the sentence, it gives \"the level is at most the limit\"\n    - with \"the label equals \\\"its level equals 9\\\"\" as the sentence, it gives \"the label is equal to \\\"its level equals 9\\\"\"\n    - with \"the level is Open\" as the sentence, it refuses\n      > `Open` is no value of the level: no rewrite makes the line read.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

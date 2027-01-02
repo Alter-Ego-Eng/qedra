@@ -556,6 +556,12 @@ The gate runs each on the model, and the `self` cartridge makes a Rust test of
 each, beside the code it tests (`generated/self/rust/process.rs`, module
 `scenarios`).
 
+How people's sentences are read is said by [examples](language.md#examples) of
+`language.tuml` (step 65k): `with "the level equals 90" as the sentence, it
+gives "the level is equal to 90"`. The model knows no more of the operation
+`reading` than these, for qed's reader does it, so the cartridge writes them as
+a table (`EXAMPLES_OF_READING`), and a test of the reader takes each.
+
 ### qed's own requirements
 
 qed states what it must meet as requirements of its self models (step 27),

@@ -2,8 +2,8 @@
 # A making, its lines, its test lines. Written by `qed architecture --bless`.
 # The trusted base may not grow, and what is generated or written in qed may not
 # fall by more than a point of the whole, until this file is written again.
-Generated	58689	0
-Model	26652	0
+Generated	58714	0
+Model	26680	0
 Port	9857	2570
 Trusted	26896	0
-Handwritten	143670	35860
+Handwritten	143670	35826

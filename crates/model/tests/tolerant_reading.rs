@@ -6,6 +6,7 @@
 //! of its canonical sentence.
 
 use tuml::fix;
+use tuml::language::EXAMPLES_OF_READING;
 
 const HEAD: &str = "Model Tank, version 1.\n\nA Tank has:\n  - level: integer from 0 to 100, initially 0\n  - limit: integer from 0 to 100, initially 50\n  - label: text of at most 20 characters, initially \"x\"\n\n";
 
@@ -13,64 +14,29 @@ fn rule(condition: &str) -> String {
     format!("{HEAD}Rule \"r\" for a Tank:\n  {condition}.\n")
 }
 
-/// (as written, canonical)
-const CASES: &[(&str, &str)] = &[
-    ("the level at most 90", "the level is at most 90"),
-    ("its level is at most 90", "the level is at most 90"),
-    ("level is at most 90", "the level is at most 90"),
-    ("the level equals 90", "the level is equal to 90"),
-    (
-        "the level is greater than or equal to 10",
-        "the level is at least 10",
-    ),
-    (
-        "the level is less than or equal to 90",
-        "the level is at most 90",
-    ),
-    ("the level is not 90", "the level is not equal to 90"),
-    ("the level is 90", "the level is equal to 90"),
-    ("the level is more than 10", "the level is greater than 10"),
-    ("the level must be at most 90", "the level is at most 90"),
-    (
-        "the level is lower than the limit",
-        "the level is less than the limit",
-    ),
-    ("the level must not be 90", "the level is not equal to 90"),
-    (
-        "its level equals the limit and its level at least 10",
-        "the level is equal to the limit and the level is at least 10",
-    ),
-    (
-        "the level does not exceed the limit",
-        "the level is at most the limit",
-    ),
-    ("the level is not greater than 5", "the level is at most 5"),
-    (
-        "its level must not be greater than the limit",
-        "the level is at most the limit",
-    ),
-    (
-        "the label equals \"its level equals 9\"",
-        "the label is equal to \"its level equals 9\"",
-    ),
-];
+/// The operation `reading` of `model/self/language.tuml`, as the reader of
+/// models does it.
+fn reading(sentence: &str) -> Option<String> {
+    let text = rule(sentence);
+    // A sentence of accepted phrases reads as it is (step 29c); the others
+    // are fixed, and a fix stops once the line reads.
+    let reads = tuml::parse(&text).is_ok();
+    let (fixed, applied) = fix::auto_model(&text);
+    let model = tuml::parse(&fixed).ok();
+    assert!(
+        model.is_none() || reads != !applied.is_empty(),
+        "{sentence:?}: reads {reads}, fixed {applied:?}"
+    );
+    let printed = tuml::print(&model?).unwrap();
+    let condition = printed.strip_prefix(&rule("")[..rule("").len() - 2]);
+    Some(condition.unwrap().strip_suffix(".\n").unwrap().to_string())
+}
 
+/// What the model says of it, example by example (step 65k).
 #[test]
-fn each_tolerated_sentence_gives_the_canonical_model() {
-    for (written, canonical) in CASES {
-        // A sentence of accepted phrases reads as it is (step 29c); the
-        // others are fixed, and a fix stops once the line reads.
-        let reads = tuml::parse(&rule(written)).is_ok();
-        let (fixed, applied) = fix::auto_model(&rule(written));
-        assert!(
-            reads != !applied.is_empty(),
-            "{written:?}: reads {reads}, fixed {applied:?}"
-        );
-        assert_eq!(
-            tuml::parse(&fixed).unwrap(),
-            tuml::parse(&rule(canonical)).unwrap(),
-            "{written:?}"
-        );
+fn sentences_are_read_as_the_examples_of_the_model_say() {
+    for (sentence, gives) in EXAMPLES_OF_READING {
+        assert_eq!(reading(sentence).as_deref(), *gives, "{sentence:?}");
     }
 }
 

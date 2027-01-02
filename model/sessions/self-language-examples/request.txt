@@ -1,0 +1,1 @@
+Say as examples how a sentence of a rule is read when people write it otherwise: the tests of tolerant reading come from the model (step 65k).
