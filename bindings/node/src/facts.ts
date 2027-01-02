@@ -14,6 +14,28 @@ export class Unknown {
   }
 }
 
+/**
+ * A number known within limits: `new Within(1.2, { limit: 0.01 })`, give or take
+ * 0.01 in the unit of the model, or `{ percent: 0.5 }`, a part of the value. The
+ * limits are ends that the value is never beyond, and not a standard deviation.
+ */
+export class Within {
+  readonly value: FactNumber;
+  readonly by:
+    { readonly limit: FactNumber } | { readonly percent: FactNumber };
+  /** Said where a rule is undecided because of the limits. */
+  readonly source: string;
+
+  constructor(value: FactNumber, by: Within["by"], source = "") {
+    this.value = value;
+    this.by = by;
+    this.source = source;
+  }
+}
+
+/** A number of a fact: a text or a `Decimal` loses no digit. */
+export type FactNumber = number | bigint | string | { toJSON(): string };
+
 /** An object: its class, its name, and its values by the names of the model. */
 export interface Fact {
   readonly class: string;
@@ -33,6 +55,7 @@ export type FactValue =
   | string
   | Date
   | Unknown
+  | Within
   | Fact
   | { toJSON(): string }
   | readonly FactValue[];
@@ -69,6 +92,12 @@ function object(value: object): string {
   if (Array.isArray(value)) return `[${value.map(written).join(",")}]`;
   if (value instanceof Unknown) {
     return keys({ unknown: value.reason, known: value.known });
+  }
+  if (value instanceof Within) {
+    const { by, source } = value;
+    return "limit" in by
+      ? keys({ value: value.value, within: by.limit, source })
+      : keys({ value: value.value, percent: by.percent, source });
   }
   // Personal data: the library is told, and does not repeat it.
   if ("reveal" in value && typeof value.reveal === "function") {

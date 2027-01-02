@@ -27,6 +27,25 @@ class Unknown:
     known: tuple[object, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class Within:
+    """A number known within limits: `Within(1.20, 0.01)`, give or take 0.01 in the
+    unit of the model, or `Within(1.20, percent=0.5)`, a part of the value.
+
+    The limits are ends that the value is never beyond, and not a standard
+    deviation. `source` is said where a rule is undecided because of them.
+    """
+
+    value: int | float | str | Decimal
+    limit: int | float | str | Decimal | None = None
+    percent: int | float | str | Decimal | None = None
+    source: str = ""
+
+    def __post_init__(self) -> None:
+        if (self.limit is None) == (self.percent is None):
+            raise TypeError("a number is known within a limit or a percent: give one")
+
+
 def fact(given: object, /, name: str | None = None, **values: object) -> dict[str, Any]:
     """An object of a dataclass as facts, with other values for some of its fields:
     `fact(step, riser=Unknown("not drawn"))`."""
@@ -69,6 +88,17 @@ def _written(value: Any) -> Any:
         return value
     if isinstance(value, Unknown):
         return {"unknown": value.reason, "known": [_written(v) for v in value.known]}
+    if isinstance(value, Within):
+        by, much = (
+            ("within", value.limit)
+            if value.percent is None
+            else ("percent", value.percent)
+        )
+        return {
+            "value": _written(value.value),
+            by: _written(much),
+            "source": value.source,
+        }
     if isinstance(value, Decimal):
         return format(value, "f")
     if isinstance(value, dt.datetime):

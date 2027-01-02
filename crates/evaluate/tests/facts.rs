@@ -165,6 +165,103 @@ fn numbers_known_between_bounds_decide() {
     }
 }
 
+/// A number known within limits (step 48): the rule holds when it does on both
+/// sides, fails when it fails on both, and is undecided between.
+#[test]
+fn a_number_known_within_limits_decides_when_both_ends_do() {
+    for (given, bound, outcome) in [
+        (r#"{"value": 1.2, "within": 0.01}"#, "1.19", Outcome::Holds),
+        (
+            r#"{"value": "1.20", "within": "0.01"}"#,
+            "1.195",
+            Outcome::Undecided,
+        ),
+        (r#"{"value": 1.2, "within": 0.01}"#, "1.211", Outcome::Fails),
+        (r#"{"value": 1.2, "within": 0}"#, "1.2", Outcome::Holds),
+        // 0.5 percent of 2 is 0.01.
+        (r#"{"value": 2, "percent": 0.5}"#, "1.99", Outcome::Holds),
+        (
+            r#"{"value": 2, "percent": 0.5}"#,
+            "1.991",
+            Outcome::Undecided,
+        ),
+        // The width is at least 0.1, whatever the limits are.
+        (r#"{"value": 0.2, "within": 5}"#, "0.1", Outcome::Holds),
+    ] {
+        let rule = format!("the width is at least {bound}");
+        let j = one(&rule, &boxed(&format!(r#""width": {given}"#)));
+        assert_eq!(j.outcome, outcome, "{rule} on {given}: {j:?}");
+    }
+    // It goes through what is computed: 1.19 × 2 to 1.21 × 2.
+    let values = r#""width": {"value": 1.2, "within": 0.01, "source": "a tape"}, "depth": 2"#;
+    let area = |bound: &str| {
+        let rule = format!("the width times the depth is at least {bound} square metres");
+        one(&rule, &boxed(values))
+    };
+    assert_eq!(area("2.38").outcome, Outcome::Holds);
+    assert_eq!(area("2.43").outcome, Outcome::Fails);
+    let j = area("2.4");
+    assert_eq!(j.outcome, Outcome::Undecided);
+    let [r] = j.reasons.as_slice() else {
+        panic!("{j:?}")
+    };
+    assert_eq!(
+        (&r.cause, r.feature.as_deref(), r.text.as_str()),
+        (
+            &Cause::Uncertain,
+            Some("width"),
+            "give or take 0.01, a tape"
+        )
+    );
+    let j = one(
+        "the width is at least 1.991",
+        &boxed(r#""width": {"value": 2, "percent": 0.5}"#),
+    );
+    assert_eq!(j.reasons[0].text, "give or take 0.5 percent");
+}
+
+#[test]
+fn limits_that_say_nothing_are_told() {
+    let program = Program::new(tuml::parse(BOX).unwrap());
+    for (values, rule, said) in [
+        (
+            r#""width": {"value": 1.2, "within": -1}"#,
+            "I.Type",
+            "no number of zero or more",
+        ),
+        (
+            r#""width": {"value": 1.2, "within": 1, "percent": 1}"#,
+            "I.Type",
+            "one of within and percent",
+        ),
+        (r#""width": {"within": 1}"#, "I.Type", "of no value"),
+        (
+            r#""width": {"value": 1, "value": 2, "within": 1}"#,
+            "I.Type",
+            "twice",
+        ),
+        (
+            r#""width": {"value": 99, "within": 1}"#,
+            "I.Range",
+            "the width is a number",
+        ),
+        (
+            r#""pin": {"value": "1", "within": 1}"#,
+            "I.Type",
+            "only a number is known within limits",
+        ),
+    ] {
+        let world = World::of_facts(&program, &boxed(values), false).unwrap();
+        let [m] = world.misfits() else {
+            panic!("{values}: {:?}", world.misfits())
+        };
+        assert!(
+            m.rule == rule && m.message.contains(said),
+            "{values}: {m:?}"
+        );
+    }
+}
+
 #[test]
 fn an_undecided_rule_says_what_it_depends_on_and_no_more() {
     let facts =

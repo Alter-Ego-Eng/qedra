@@ -63,7 +63,14 @@ export {
   Verdict,
   type Way,
 } from "./generated/library-types/index.ts";
-export { type Fact, type FactValue, type Facts, Unknown } from "./facts.ts";
+export {
+  type Fact,
+  type FactNumber,
+  type FactValue,
+  type Facts,
+  Unknown,
+  Within,
+} from "./facts.ts";
 export type { Options, Settings, Texts } from "./runtime.ts";
 
 /** The model a document holds, typed (`qedra/qed-types`). */

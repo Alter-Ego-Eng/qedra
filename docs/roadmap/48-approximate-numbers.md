@@ -114,3 +114,10 @@ model, never from a table in its code:
   it cannot be told (1.20 m give or take 0.01, against `at least 1.195`). `qed
   evaluate` already answers `undecided` for an unknown value; this extends it to
   a value known within limits, and the lowered IR says it too.
+- 2027-01-02: point 5 started with the facts of `qed evaluate`, which needed no
+  new sentence: a fact may be a number within absolute limits or a percentage of
+  it, with its source (`Within`), and an undecided rule names it as the cause
+  (`Uncertain`). The evaluator already computed between bounds. Not done: standard
+  deviations (only limits decide, so a program gives the multiple it trusts),
+  values that depend on each other (each is taken by itself), and sentences of a
+  model that say `certainly` or give the uncertainty of an attribute.

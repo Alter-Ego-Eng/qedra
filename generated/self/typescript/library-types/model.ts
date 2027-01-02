@@ -152,6 +152,10 @@ export type Cause = OneOf<typeof Cause>;
 export const Cause = choice("Cause", {
   /** A value the facts say is unknown, with their reason. */
   Unknown: "Unknown",
+  /**
+   * A number the facts give within limits, on both sides of what the rule asks.
+   */
+  Uncertain: "Uncertain",
   /** A value or a link the facts do not speak of. */
   NotGiven: "NotGiven",
   /** A value given that does not fit the model: a misfit says why. */

@@ -328,6 +328,9 @@ def Relation.description : Relation → _root_.String
 inductive Cause where
   /-- A value the facts say is unknown, with their reason. -/
   | Unknown
+  /-- A number the facts give within limits, on both sides of what the
+    rule asks. -/
+  | Uncertain
   /-- A value or a link the facts do not speak of. -/
   | NotGiven
   /-- A value given that does not fit the model: a misfit says why. -/
@@ -345,6 +348,7 @@ inductive Cause where
 instance : ToJson Cause where
   toJson
     | .Unknown => .str "Unknown"
+    | .Uncertain => .str "Uncertain"
     | .NotGiven => .str "NotGiven"
     | .Unfit => .str "Unfit"
     | .TooMuchWork => .str "TooMuchWork"
@@ -354,6 +358,7 @@ instance : ToJson Cause where
 instance : FromJson Cause where
   fromJson?
     | .str "Unknown" => .ok .Unknown
+    | .str "Uncertain" => .ok .Uncertain
     | .str "NotGiven" => .ok .NotGiven
     | .str "Unfit" => .ok .Unfit
     | .str "TooMuchWork" => .ok .TooMuchWork
@@ -363,11 +368,12 @@ instance : FromJson Cause where
 
 /-- Every value, in the order of the model. -/
 def Cause.all : _root_.List Cause :=
-  [.Unknown, .NotGiven, .Unfit, .TooMuchWork, .NoValue, .NotDefined]
+  [.Unknown, .Uncertain, .NotGiven, .Unfit, .TooMuchWork, .NoValue, .NotDefined]
 
 /-- The value's name in the model. -/
 def Cause.name : Cause → _root_.String
   | .Unknown => "Unknown"
+  | .Uncertain => "Uncertain"
   | .NotGiven => "NotGiven"
   | .Unfit => "Unfit"
   | .TooMuchWork => "TooMuchWork"
@@ -377,6 +383,7 @@ def Cause.name : Cause → _root_.String
 /-- The value's description in the model (empty if it has none). -/
 def Cause.description : Cause → _root_.String
   | .Unknown => "A value the facts say is unknown, with their reason."
+  | .Uncertain => "A number the facts give within limits, on both sides of what the\nrule asks."
   | .NotGiven => "A value or a link the facts do not speak of."
   | .Unfit => "A value given that does not fit the model: a misfit says why."
   | .TooMuchWork => "The rule takes more steps than the settings allow."

@@ -62,6 +62,13 @@ Rule "low enough" for a Step:
   }).evaluate("stairs.tuml", [
     { ...step(265, 180n), name: "first" },
     { ...step(new qed.Unknown("not drawn"), 200), name: "second" },
+    {
+      ...step(
+        new qed.Within(282, { limit: 5 }, "a tape"),
+        new qed.Within(180, { percent: 1 }),
+      ),
+      name: "third",
+    },
   ]);
   const said = judgements.map((j) => [j.object, j.outcome]);
   assert.deepEqual(said, [
@@ -69,7 +76,10 @@ Rule "low enough" for a Step:
     ["first", qed.Outcome.Holds],
     ["second", qed.Outcome.Undecided],
     ["second", qed.Outcome.Fails],
+    ["third", qed.Outcome.Undecided],
+    ["third", qed.Outcome.Holds],
   ]);
+  assert.match(JSON.stringify(judgements[4]), /give or take 5, a tape/);
   assert.match(JSON.stringify(judgements[2]), /not drawn/);
 });
 

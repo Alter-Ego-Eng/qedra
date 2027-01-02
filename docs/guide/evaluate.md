@@ -107,10 +107,22 @@ other objects call it, and its `values`, by the name of each attribute or end:
 | a moment, a date | a `datetime` with a time zone, a `date`, or a text (`"2026-12-24T09:30:00Z"`) |
 | an optional value that is not there | `None` |
 | a value nobody knows | `Unknown("why")` |
+| a number known within limits | `Within(1.20, 0.01)`, or `Within(1.20, percent=0.5)` |
 | a list of which only some items are known | `Unknown("why", known=(…))` |
 
 A `float` is taken for the digits Python prints: `0.1 + 0.2` is
 `0.30000000000000004`, more decimals than a measure holds. Round it first.
+
+**A number that was measured** is known within limits: `Within(1.20, 0.01,
+source="a tape")` is 1.20 give or take 0.01, in the unit of the model. A rule
+then has three answers: `the width is at least 1.19` certainly holds, `at least
+1.25` certainly fails, and `at least 1.195` is undecided, because of `give or
+take 0.01, a tape`. The limits belong to the value and not to the attribute, so two
+readings of one height have their own. They are ends that the value is never
+beyond, not a standard deviation: for one, give the multiple you trust (twice, three
+times), and say so in the `source`. In JSON it is `{"value": "1.20", "within":
+"0.01", "source": "a tape"}`, or with `"percent"`; in TypeScript, `new
+Within("1.20", { limit: "0.01" }, "a tape")`.
 
 **What is not given is unknown, never assumed**: not its initial value, not
 absent. A link is written at either end; an end nobody wrote is unknown too,
@@ -144,7 +156,7 @@ A result is decided when no value the unknown ones may have would change it:
 | one side of `and`, `or` | the other settles it: `false and …`, `true or …` |
 | an element in `for each …`, `there is …` | another element fails it, or meets it |
 | the condition of `(A if …, otherwise B)` | both values give the same result |
-| a number | its bounds do: a value nobody knows is within the range of its attribute, and what is computed from it within what that gives |
+| a number | its bounds do: a value nobody knows is within the range of its attribute, one known within limits is between them, and what is computed from it within what that gives |
 
 So numbers are known between bounds:
 
@@ -204,7 +216,7 @@ One that **fails** has `findings`, a comparison each:
   every finding of that way, and every finding that has no way.
 
 One that is **undecided** has `reasons`, what it depends on: a `cause`
-(`Unknown`, `NotGiven`, `Unfit`, `TooMuchWork`, `NoValue`, `NotDefined`), the
+(`Unknown`, `Uncertain`, `NotGiven`, `Unfit`, `TooMuchWork`, `NoValue`, `NotDefined`), the
 object and the attribute, and the reason given.
 
 A rule takes at most `steps` steps on an object, a setting of the workspace

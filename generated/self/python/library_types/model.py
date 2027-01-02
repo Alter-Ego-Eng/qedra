@@ -142,6 +142,8 @@ class Cause(str, enum.Enum):
 
     Unknown = "Unknown"
     """A value the facts say is unknown, with their reason."""
+    Uncertain = "Uncertain"
+    """A number the facts give within limits, on both sides of what the rule asks."""
     NotGiven = "NotGiven"
     """A value or a link the facts do not speak of."""
     Unfit = "Unfit"

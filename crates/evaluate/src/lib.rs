@@ -238,8 +238,12 @@ impl<'p> World<'p> {
     /// A call as its contract writes it.
     fn judging(&self, j: &Judgement, steps: u64, most: u64) -> Judging {
         let size = |n: usize| i64::try_from(n).unwrap_or(i64::MAX);
-        let blamed =
-            |r: &&Reason| matches!(r.cause, Cause::Unknown | Cause::NotGiven | Cause::Unfit);
+        let blamed = |r: &&Reason| {
+            matches!(
+                r.cause,
+                Cause::Unknown | Cause::Uncertain | Cause::NotGiven | Cause::Unfit
+            )
+        };
         Judging {
             rule: j.element.clone(),
             object: j.object.clone(),

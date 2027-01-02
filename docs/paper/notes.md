@@ -1862,3 +1862,14 @@ many sentences must change in the shared layer before it can be added.
   else provides, and cases that read a list or an object. Experiment: how many examples of real models fall
   there.
 - No name for a group of examples: they are of one operation or kind, replaced and removed whole.
+
+## 2027-01-02: an uncertain measurement is a fact between two ends (step 48, point 5)
+
+- The limits belong to the value a program gives, and not to the attribute: two readings of one height have
+  their own. So nothing in a model changes, and a rule is written once for exact and for measured values.
+- A rule has three answers because the evaluator already decides only what no value within the bounds would
+  change; a measurement narrows the bounds that an unknown value has from its attribute's range.
+- A standard deviation is refused as a limit: nothing is certain beyond it. Who gives the fact chooses the
+  multiple and says so in its source.
+- Each value is taken by itself, so what two readings share (one tape, one offset) is not seen: an answer may be
+  undecided when it need not be, and never wrong. Experiment: how often that happens on real buildings.

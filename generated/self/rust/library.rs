@@ -378,6 +378,9 @@ impl Relation {
 pub enum Cause {
     /// A value the facts say is unknown, with their reason.
     Unknown,
+    /// A number the facts give within limits, on both sides of what the
+    /// rule asks.
+    Uncertain,
     /// A value or a link the facts do not speak of.
     NotGiven,
     /// A value given that does not fit the model: a misfit says why.
@@ -395,8 +398,9 @@ pub enum Cause {
 impl Cause {
     /// Every value, in the order of the model.
     #[rustfmt::skip]
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Unknown,
+        Self::Uncertain,
         Self::NotGiven,
         Self::Unfit,
         Self::TooMuchWork,
@@ -408,6 +412,7 @@ impl Cause {
     pub fn name(&self) -> &'static str {
         match self {
             Self::Unknown => "Unknown",
+            Self::Uncertain => "Uncertain",
             Self::NotGiven => "NotGiven",
             Self::Unfit => "Unfit",
             Self::TooMuchWork => "TooMuchWork",
@@ -420,6 +425,9 @@ impl Cause {
     pub fn description(&self) -> &'static str {
         match self {
             Self::Unknown => "A value the facts say is unknown, with their reason.",
+            Self::Uncertain => {
+                "A number the facts give within limits, on both sides of what the\nrule asks."
+            }
             Self::NotGiven => "A value or a link the facts do not speak of.",
             Self::Unfit => "A value given that does not fit the model: a misfit says why.",
             Self::TooMuchWork => "The rule takes more steps than the settings allow.",

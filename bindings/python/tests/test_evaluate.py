@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 
 import qedra
-from qedra import Cause, Outcome, Unknown, fact
+from qedra import Cause, Outcome, Unknown, Within, fact
 
 SHELF = """Model Shelves, version 1.
 
@@ -90,6 +90,27 @@ def test_a_field_of_a_dataclass_may_be_unknown() -> None:
     )
     with pytest.raises(TypeError, match="Board has no depth"):
         fact(board, depth=1)
+
+
+def test_a_number_may_be_known_within_limits() -> None:
+    workspace = qedra.Workspace({"shelves.tuml": SHELF})
+    values = {"load": 10, "checked": NOON, "owner": "Ada"}
+
+    def span(given: Within) -> qedra.Judgement:
+        fact = {"class": "Board", "name": "b", "values": {**values, "span": given}}
+        return workspace.evaluate("shelves.tuml", [fact]).judgements[0]
+
+    assert span(Within(1.1, 0.01)).outcome is Outcome.Holds
+    assert span(Within(Decimal("1.30"), percent=1)).outcome is Outcome.Fails
+    undecided = span(Within("1.20", 0.01, source="a tape"))
+    assert undecided.outcome is Outcome.Undecided
+    (reason,) = undecided.reasons
+    assert (reason.cause, reason.text) == (
+        Cause.Uncertain,
+        "give or take 0.01, a tape",
+    )
+    with pytest.raises(TypeError, match="give one"):
+        Within(1.2)
 
 
 def test_facts_that_do_not_fit_are_data() -> None:

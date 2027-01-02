@@ -20,6 +20,14 @@ pub enum Given {
         why: String,
         known: Vec<Given>,
     },
+    /// `{"value": "1.20", "within": "0.01"}`: a number known within limits, or
+    /// within a part of itself, `"percent"`; with who says so, `"source"`.
+    Within {
+        value: Box<Given>,
+        limit: String,
+        percent: bool,
+        source: String,
+    },
     /// An object written where it is contained.
     Object(Box<Thing>),
     /// What cannot be read, and why.
@@ -132,6 +140,7 @@ fn given(raw: &str, depth: usize) -> Given {
         },
         Some(b'{') => match serde_json::from_str::<Pairs>(raw) {
             Ok(p) if p.0.iter().any(|(k, _)| k == "unknown") => unknown(p, depth),
+            Ok(p) if p.0.iter().any(|(k, _)| k == "within" || k == "percent") => within(p, depth),
             Ok(p) => Given::Object(Box::new(thing(p, depth))),
             Err(_) => bad("cannot be read"),
         },
@@ -153,6 +162,38 @@ fn unknown(p: Pairs, depth: usize) -> Given {
         }
     }
     Given::Unknown { why, known }
+}
+
+fn within(p: Pairs, depth: usize) -> Given {
+    let (mut value, mut limit, mut source) = (None, None, String::new());
+    let mut seen = Vec::new();
+    for (k, raw) in p.0 {
+        match (k.as_str(), given(raw.get(), depth + 1)) {
+            _ if seen.contains(&k) => {
+                return Given::Bad(format!("says \"{k}\" twice"));
+            }
+            ("value", g @ (Given::Number(_) | Given::Text(_))) => value = Some(g),
+            (by @ ("within" | "percent"), Given::Number(t) | Given::Text(t)) if limit.is_none() => {
+                limit = Some((t, by == "percent"));
+            }
+            ("source", Given::Text(t)) => source = t,
+            _ => {
+                return Given::Bad(
+                    "is known within limits with something else than a value, one of within and percent, and a source".into(),
+                );
+            }
+        }
+        seen.push(k);
+    }
+    match (value, limit) {
+        (Some(value), Some((limit, percent))) => Given::Within {
+            value: Box::new(value),
+            limit,
+            percent,
+            source,
+        },
+        _ => Given::Bad("is known within limits, but of no value".into()),
+    }
 }
 
 #[cfg(test)]

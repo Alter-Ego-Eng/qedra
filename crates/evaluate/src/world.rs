@@ -379,6 +379,22 @@ impl<'p> World<'p> {
                 let why = self.unknown_for(CauseKey::Unknown, at, &a.name, why.as_str());
                 return Ok(unknown(&single(a), why, true));
             }
+            if let Given::Within {
+                value: about,
+                limit,
+                percent,
+                source,
+            } = g
+            {
+                let about = value(self.program, a, about, typed, find)?;
+                let (span, give) = around(a, &about, limit, *percent, typed)?;
+                let text = match source.as_str() {
+                    "" => give,
+                    source => format!("{give}, {source}"),
+                };
+                let why = self.unknown_for(CauseKey::Uncertain, at, &a.name, text);
+                return Ok(Val::within(span, why));
+            }
             let v = value(self.program, a, g, typed, find);
             v.map_err(|(rule, message)| {
                 let shown = match g {
@@ -803,6 +819,53 @@ fn number<'p>(
         ));
     }
     Ok(Val::number(n))
+}
+
+/// The numbers a value known within limits may be: those the attribute may be,
+/// no further from it than the limit, or than that part of it. And the limit in
+/// words.
+fn around(
+    a: &Attribute,
+    about: &Val<'_>,
+    limit: &str,
+    percent: bool,
+    typed: bool,
+) -> Result<(Span, String), (&'static str, String)> {
+    let what = words(&a.name);
+    let wrong = |m: &str| ("I.Type", format!("the {what} {m}"));
+    let Val::Num(span, _) = about else {
+        return Err(wrong("is no number: only a number is known within limits"));
+    };
+    let n = span
+        .point()
+        .ok_or_else(|| wrong("is known within limits of no one number"))?;
+    let given = Rat::parse(limit)
+        .filter(|w| w.sign() >= 0)
+        .ok_or_else(|| wrong("is known within limits that are no number of zero or more"))?;
+    let large = || wrong("is known within limits beyond 128 bits");
+    let least = if percent {
+        let size = if n.sign() < 0 { n.neg() } else { Some(n) };
+        size.and_then(|s| s.mul(given)?.mul(Rat::new(1, 100)?))
+    } else if let (true, Some(d)) = (typed, a.decimals) {
+        // The generated types hold a count of the resolution.
+        Rat::counts(1, d).and_then(|u| u.mul(given))
+    } else {
+        Some(given)
+    };
+    let by = least.ok_or_else(large)?;
+    let ends = by.neg().and_then(|m| Some((n.add(m)?, n.add(by)?)));
+    let (lo, hi) = ends.ok_or_else(large)?;
+    let may = bounds(a);
+    let span = Span {
+        lo: End::At(lo).max(may.lo),
+        hi: End::At(hi).min(may.hi),
+    };
+    let give = if percent {
+        format!("give or take {} percent", given.text())
+    } else {
+        format!("give or take {}", by.text())
+    };
+    Ok((span, give))
 }
 
 fn text<'p>(program: &Program, a: &Attribute, t: &str) -> Result<Val<'p>, (&'static str, String)> {

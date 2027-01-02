@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-library-uncertain/before.tuml",
+  "change": "A fact may be a number known within limits: an undecided rule says that this is why (step 48, point 5).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Library, version 1.\n\nReplace:\n  A Cause is one of:\n  > Why something is not decided.\n    - Unknown\n      > A value the facts say is unknown, with their reason.\n    - Uncertain\n      > A number the facts give within limits, on both sides of what the\n      > rule asks.\n    - NotGiven\n      > A value or a link the facts do not speak of.\n    - Unfit\n      > A value given that does not fit the model: a misfit says why.\n    - TooMuchWork\n      > The rule takes more steps than the settings allow.\n    - NoValue\n      > What the rule computes has no exact value: a division by zero, a\n      > root, a number beyond 128 bits.\n    - NotDefined\n      > The rule calls an operation the model does not define, or takes\n      > parameters, which facts do not give.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

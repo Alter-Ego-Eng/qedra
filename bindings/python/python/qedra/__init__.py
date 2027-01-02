@@ -21,7 +21,7 @@ from qedra._errors import (
     QedError,
     TimeLimitError,
 )
-from qedra._facts import Unknown, fact
+from qedra._facts import Unknown, Within, fact
 from qedra.library_types import (
     Alteration,
     Applied,
@@ -122,6 +122,7 @@ __all__ = [
     "Unknown",
     "Verdict",
     "Way",
+    "Within",
     "Workspace",
     "data",
     "fact",

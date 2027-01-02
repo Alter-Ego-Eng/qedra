@@ -77,6 +77,7 @@ pub struct Reason<'p> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CauseKey {
     Unknown,
+    Uncertain,
     NotGiven,
     Unfit,
     TooMuchWork,
@@ -88,6 +89,7 @@ impl CauseKey {
     pub fn cause(self) -> Cause {
         match self {
             CauseKey::Unknown => Cause::Unknown,
+            CauseKey::Uncertain => Cause::Uncertain,
             CauseKey::NotGiven => Cause::NotGiven,
             CauseKey::Unfit => Cause::Unfit,
             CauseKey::TooMuchWork => Cause::TooMuchWork,
@@ -100,7 +102,7 @@ impl CauseKey {
     pub fn is_unknown(self) -> bool {
         matches!(
             self,
-            CauseKey::Unknown | CauseKey::NotGiven | CauseKey::Unfit
+            CauseKey::Unknown | CauseKey::Uncertain | CauseKey::NotGiven | CauseKey::Unfit
         )
     }
 }

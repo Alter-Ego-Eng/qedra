@@ -656,6 +656,8 @@ What a comparison asks of the value measured.
 Why something is not decided.
 
 - `Unknown`: A value the facts say is unknown, with their reason.
+- `Uncertain`: A number the facts give within limits, on both sides of what the
+  rule asks.
 - `NotGiven`: A value or a link the facts do not speak of.
 - `Unfit`: A value given that does not fit the model: a misfit says why.
 - `TooMuchWork`: The rule takes more steps than the settings allow.
