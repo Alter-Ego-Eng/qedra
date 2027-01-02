@@ -2,11 +2,11 @@ Transformation DocumentStores, version 1, from Qed and Profile and Target to Doc
 > The store of a model's classes as documents (step 56c), whatever the
 > language of the code: what the profile (`[firestore]`) says of it, the
 > collections with their fields and references, the objects inside
-> documents, the queries with the copies they read, and what has no form
-> there. The rights are still added by the cartridge `python-firestore`,
-> which also checks what a transformation cannot (that a
-> name is a Python name, that no class holds itself). It gives the model
-> with the pattern of each kind of text as a regular expression.
+> documents, the queries with the copies they read, the actors and their
+> rights, and what has no form there. The cartridge `python-firestore`
+> checks what a transformation cannot (that a name is a Python name, that no
+> class holds itself), and gives the model with the pattern of each kind of
+> text as a regular expression.
 
 The settings of a Profile is the firestore of the profile.
 
@@ -281,11 +281,45 @@ The copy reads of a Class are for each query of the queries of the model such th
 The copy names of a Class are the distinct field of the copy reads of the class.
 > The values of other documents its queries read, each copied once.
 
+The generals of an Actor are the actor followed by (the generals of the Actor identified by the general of the actor if the actor has a general, otherwise nothing).
+> The actor, and those it is a kind of: it has the rights of each.
+
+The specifics of an Actor are each other of the actors of the model such that there is a link of the generals of the other such that the link is equal to the actor.
+> The actors that have its rights: itself and its kinds.
+
+The anywhere of an Actor is whether there is a specific of the specifics of the actor such that (the specific has no holders or there is a holder of the holders of the specific such that the holder has no class).
+> Whether it is held by the caller's credentials, or by every caller.
+
+The held classes of an Actor are for each specific of the specifics of the actor, for each holder of the holders of the specific such that the holder has a class, the Class identified by the class of the holder.
+
+The above of a Class are the class followed by (the above of the first of the wholes of the class if the class has a wholes, otherwise nothing).
+> The class, and those whose documents its own are inside, the nearest
+> first.
+
+The places of a Right are (each place of the classes of the model such that there is an end of the ends of the place such that the id of the end is equal to the owner end of the right if the right has an owner end, otherwise the held classes of the Actor identified by the actor of the right).
+> The classes of the documents where it is looked for: those with the
+> reference it names, or those its actor is held on.
+
+The inquiries of a Right are each query of the queries of the model such that the right has a query and the id of the query is equal to the query of the right.
+> The query it lets its actor ask: one at most.
+
+The asked classes of a Query are (the Class identified by the context of the query if the query has a context, otherwise nothing) followed by (for each parameter of the params of the query such that the type of the parameter is a ClassTypeRef, the Class identified by the target of the type of the parameter).
+> The classes of the documents a query is asked about.
+
+The equated of a Binary is whether the op of the binary is equal to "Eq" and the comparable of the binary is equal to true and the stored side of the binary is a Member and the way of the stored side of the binary is equal to "Own".
+
+The equated of an Expr is false.
+
+The listed class of a Holder is (the Class identified by the target of the type of the Attribute identified by the list of the holder if the holder has a list and the type of the Attribute identified by the list of the holder is a ClassTypeRef, otherwise nothing).
+> The class of the objects that name the callers.
+
+The guarded of a Model is whether the model has an actors or the model has a rights.
+
 Refuse a StoredClassSettings at the name of the model if not (there is a class of the classes of the model such that the name of the class is equal to the name of the stored class settings): "`[firestore.classes]` names the class `" followed by the name of the stored class settings followed by "`, which the model does not have".
 
 Refuse a RoleSettings at the name of the model if there is a word of the readable of the role settings such that not (there is a class of the classes of the model such that the name of the class is equal to the word): "the role `" followed by the name of the role settings followed by "` names the class `" followed by the first of (each word of the readable of the role settings such that not (there is a class of the classes of the model such that the name of the class is equal to the word)) followed by "`, which the model does not have".
 
-Refuse a FirestoreSettings at the name of the model if the clients of the firestore settings is equal to "ClientsRead" and the firestore settings has no roles: "clients read under rules made from roles: add `[firestore.roles.NAME]`".
+Refuse a FirestoreSettings at the name of the model if the clients of the firestore settings is equal to "ClientsRead" and the firestore settings has no roles and the guarded of the model is equal to false: "clients read under rules made from roles: add `[firestore.roles.NAME]`".
 
 Refuse a Class at the id of the last of the holdings of the class if the number of the holdings of the class is greater than 1: the name of the class followed by " is already composed in " followed by the name of the first of the wholes of the class followed by ": a document has one parent collection".
 
@@ -421,6 +455,30 @@ Refuse a Query at the key of the ordering of the query if the stored query of th
 
 Refuse a Query if the stored query of the query is equal to true and the query has a page and the query has no ordering and the merged of the query is equal to false and there is a part of the direct of the query such that (the unequal of the part is equal to true and the stored side of the part has an attribute and the attribute of the stored side of the part has a sensitivity): "the query " followed by the words of the name of the query followed by " orders its pages by personal data, which the position to go on after would hold: Firestore orders by the value it filters by inequality".
 
+Refuse a Model at the name of the model if the guarded of the model is equal to true and the settings of the profile has a roles: "the model declares its actors and rights: remove `[firestore.roles]` from the profile".
+
+Refuse a Model at the name of the model if the guarded of the model is equal to true and the clients of the settings of the profile is equal to "ClientsRead": "clients cannot read under rules while rights are held through documents (memberships): keep `clients = \"none\"` and read through the store".
+
+Refuse a Class at the id of the first of (each attribute of the attrs of the class such that the creator of the attribute is equal to true) if the mapped of the class is equal to true and there is an attribute of the attrs of the class such that the creator of the attribute is equal to true: "only a document says who created it, not an object inside one".
+
+Refuse a Class at the id of the first of (each attribute of the attrs of the class such that the creator of the attribute is equal to true) if the guarded of the model is equal to false and the mapped of the class is equal to false and there is an attribute of the attrs of the class such that the creator of the attribute is equal to true: "a store knows who creates an object only when the model says who may do what: declare its actors and rights".
+
+Refuse an Actor if there is a holder of the holders of the actor such that (the holder has a class and the mapped of the Class identified by the class of the holder is equal to true): "its class is not stored".
+
+Refuse an Actor if there is a holder of the holders of the actor such that (the holder has a list and the holder has no listed class): "its list holds no objects".
+
+Refuse an Actor if there is a holder of the holders of the actor such that (the holder has a list and the holder has a listed class and the listed of the Attribute identified by the list of the holder is equal to false): "the objects of its list are not a subcollection".
+
+Refuse an Actor if there is a holder of the holders of the actor such that (the holder has a condition and there is a part of the conjuncts of the condition of the holder such that the equated of the part is equal to false): "its condition is not a conjunction of values of the element equal to literals (`the role of the member is equal to Editor`)".
+
+Refuse a Right if the right has a class and the mapped of the Class identified by the class of the right is equal to true: the class of the right followed by " is not stored".
+
+Refuse a Right if there is an action of the actions of the right such that not (there is a known of the texts "create", "read", "change" and "delete" such that the known is equal to the action): "the event `" followed by the first of (each action of the actions of the right such that not (there is a known of the texts "create", "read", "change" and "delete" such that the known is equal to the action)) followed by "`: Firestore stores have no state machines".
+
+Refuse a Right if the right has a class and the mapped of the Class identified by the class of the right is equal to false and not (there is a place of the above of the Class identified by the class of the right such that there is a spot of the places of the right such that the spot is equal to the place) and (the right has an owner end or the anywhere of the Actor identified by the actor of the right is equal to false): the actor of the right followed by " is held neither on a " followed by the class of the right followed by ", nor on an object it is in, nor everywhere: say where (`of its …`)".
+
+Refuse a Right if the right has an inquiries and the stored query of the first of the inquiries of the right is equal to true and not (there is an asked of the asked classes of the first of the inquiries of the right such that there is a place of the above of the asked such that there is a spot of the places of the right such that the spot is equal to the place) and (the right has an owner end or the anywhere of the Actor identified by the actor of the right is equal to false): the actor of the right followed by " is held neither on what the query is asked about" followed by ", nor on an object it is in, nor everywhere: say where (`of its …`)".
+
 Make a DocumentStore from a Model and a Profile and a Target:
   - model: the name of the model
   - version: the version of the model
@@ -433,7 +491,7 @@ Make a DocumentStore from a Model and a Profile and a Target:
   - parts: a StoredPart from each class of each class of each class of the classes of the model such that the mapped of the class is equal to true sorted by the round of the class
   - queries: a StoreQuery from each query of the queries of the model
   - roles: a StoreRole from each role of the roles of the settings of the profile
-  - rights: nothing
+  - rights: (a StoreRights from the model if the guarded of the model is equal to true, otherwise nothing)
   - copy limit: 499
 
 Make a StoreContext from a ContextSettings:
@@ -656,3 +714,41 @@ Make a ContractValue from a Parameter and a Query:
   - kinds: nothing
   - subject: nothing
   - marked: false
+
+Make a StoreRights from a Model:
+  - holders: an ActorHolders from each actor of the actors of the model sorted by the id of the actor
+  - generals: for each actor of each actor of the actors of the model sorted by the id of the actor, an ActorKinds with actor the id of the actor and kinds (for each kind of each kind of the specifics of the actor sorted by the id of the kind, the id of the kind)
+  - rights: for each class of each class of the stored of the model sorted by the id of the class, for each action of the texts "change", "create", "delete" and "read" such that there is a right of the rights of the model such that (the class of the right is equal to the id of the class and there is a done of the actions of the right such that the done is equal to the action), an ActionRights with target the id of the class, action the action and rights (for each right of the rights of the model such that the class of the right is equal to the id of the class and there is a done of the actions of the right such that the done is equal to the action, a StoreRight from the right, and the class)
+  - queries: for each name of each name of the distinct public name of (each query of the queries of the model such that there is a right of the rights of the model such that the query of the right is equal to the id of the query) sorted by the name, a QueryRights with query the name and rights (for each right of the rights of the model such that the right has an inquiries and the public name of the first of the inquiries of the right is equal to the name, an AskedRight from the right, and the first of the inquiries of the right)
+  - creators: for each class of each class of the stored of the model sorted by the id of the class such that there is an attribute of the attrs of the class such that the creator of the attribute is equal to true, a CreatorFields with source the id of the class and fields (for each attribute of the attrs of the class such that the creator of the attribute is equal to true, the public name of the attribute)
+
+Make an ActorHolders from an Actor:
+  - actor: the id of the actor
+  - holders: a StoreHolder from each holder of the holders of the actor
+
+Make a StoreHolder from a Holder:
+  - source: the class of the holder
+  - user: (the public name of the Attribute identified by the user of the holder if the holder has a user, otherwise nothing)
+  - parts: (the collection name of the listed class of the holder if the holder has a listed class, otherwise nothing)
+  - values: (a HolderValue from each part of the conjuncts of the condition of the holder if the holder has a condition, otherwise nothing)
+
+Make a HolderValue from a Binary:
+  - field: the public name of the attribute of the stored side of the binary
+  - value: a Constant from the binary
+
+Make a StoreRight from a Right and a Class:
+> Where the right is looked for from a document of the class: there, or on
+> one it is inside, the nearest first.
+  - actor: the actor of the right
+  - source: (the participant of the AssociationEnd identified by the owner end of the right if the right has an owner end and there is a place of the above of the class such that there is a spot of the places of the right such that the spot is equal to the place, the id of the first of (each place of the above of the class such that there is a spot of the places of the right such that the spot is equal to the place) if there is a place of the above of the class such that there is a spot of the places of the right such that the spot is equal to the place, otherwise nothing)
+  - via: (the public name of the AssociationEnd identified by the owner end of the right if the right has an owner end, otherwise nothing)
+  - up: (the number of the part of the above of the class before the first of (each place of the above of the class such that there is a spot of the places of the right such that the spot is equal to the place) if there is a place of the above of the class such that there is a spot of the places of the right such that the spot is equal to the place, otherwise 0)
+
+Make an AskedRight from a Right and a Query:
+  - actor: the actor of the right
+  - objects: (an AskedObject from the right, and the Class identified by the context of the query if the query has a context and there is a place of the above of the Class identified by the context of the query such that there is a spot of the places of the right such that the spot is equal to the place, otherwise nothing) followed by (for each parameter of the params of the query such that the type of the parameter is a ClassTypeRef and there is a place of the above of the Class identified by the target of the type of the parameter such that there is a spot of the places of the right such that the spot is equal to the place, an AskedObject with parameter the public name of the parameter and right (a StoreRight from the right, and the Class identified by the target of the type of the parameter))
+  - caller: (the public name of the first of (each parameter of the params of the query such that the name of the parameter is equal to the caller of the right) if the right has a caller, otherwise nothing)
+
+Make an AskedObject from a Right and a Class:
+  - parameter: the public name of the class
+  - right: a StoreRight from the right, and the class

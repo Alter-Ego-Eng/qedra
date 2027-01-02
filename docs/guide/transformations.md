@@ -49,7 +49,7 @@ the package in Python
 ([`python-mcp.tuml`](../../model/transformations/python-mcp.tuml)). The
 [store of documents](firestore.md) of a model, whatever its language
 ([`document-store.tuml`](../../model/self/document-store.tuml)), is made by
-one, all but its rights
+one
 ([`document-store.tuml`](../../model/transformations/document-store.tuml)),
 and read by two: one writes the package in Python
 ([`python-firestore.tuml`](../../model/transformations/python-firestore.tuml)),

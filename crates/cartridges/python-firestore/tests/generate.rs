@@ -4,50 +4,13 @@
 //! checks, and what it refuses. `scripts/check-firestore.sh` runs the
 //! Python checks.
 
-use std::path::Path;
+mod common;
 
-use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
-use qed_cartridge_python_firestore::PythonFirestore;
-
-fn root() -> &'static Path {
-    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.."))
-}
-
-fn profile(text: &str) -> qed_mda::Profile {
-    qed_mda::Profile::parse(text).unwrap()
-}
-
-fn shipped() -> qed_mda::Profile {
-    profile(&std::fs::read_to_string(root().join("profiles/firestore.toml")).unwrap())
-}
-
-fn generate_with(
-    text: &str,
-    settings: Option<&qed_mda::Profile>,
-) -> Result<Emitter, CartridgeError> {
-    // As `qed gen` gives it: lowered.
-    let model = qed_model::lowering::lower(&qed_model::tuml::parse(text).unwrap());
-    let mut out = Emitter::default();
-    PythonFirestore.generate(
-        &Input {
-            used: &[],
-            model: &model,
-            profile: "firestore",
-            platform: None,
-            cartridges: &["python-firestore".to_string()],
-            settings,
-        },
-        &mut out,
-    )?;
-    Ok(out)
-}
+use common::{BASE, file, generate_with, profile, refusal, root, shipped};
+use qed_cartridge_api::CartridgeError;
 
 fn observatory() -> String {
     std::fs::read_to_string(root().join("model/fixtures/observatory.tuml")).unwrap()
-}
-
-fn file(out: &Emitter, name: &str) -> String {
-    out.files()[name].clone()
 }
 
 #[test]
@@ -404,19 +367,6 @@ fn rules_follow_the_roles_or_deny_every_client() {
     // No context: every call goes to the default database.
     let store = file(&out, "observatory_firestore/store.py");
     assert!(store.contains("        given = None\n"), "{store}");
-}
-
-const BASE: &str = "name = \"firestore\"\ncartridges = [\"python-firestore\"]\n\n[firestore]\n";
-
-fn refusal(model: &str, settings: &str) -> String {
-    let p = profile(&format!("{BASE}{settings}"));
-    match generate_with(model, Some(&p)) {
-        Err(CartridgeError::Unsupported { reason, .. }) => reason,
-        other => panic!(
-            "expected a refusal, got {:?}",
-            other.map(|e| e.files().len())
-        ),
-    }
 }
 
 #[test]
@@ -884,44 +834,4 @@ fn personal_data_is_kept_out_of_paths_and_positions() {
         "{model}"
     );
     assert!(model.contains("    joined: date\n"), "{model}");
-}
-
-/// What a query gives beside its answers, and its parameters, are refused
-/// where no method could give or take them.
-#[test]
-fn what_is_beside_answers_and_asked_is_checked() {
-    let m = "Model M, version 1.\n\nA House has:\n  - code: identifier\n\nA Visit has:\n  - code: identifier\n  - day: date\n\nAssociation Visits:\n  - visits: list of Visit\n  - house: House\n";
-    for (query, reason) in [
-        (
-            "Query hosted:\n  each Visit with its house, ordered by the day, in pages of at most 5.",
-            "a document beside answers in pages",
-        ),
-        (
-            "Query hosted:\n  each Visit with its house such that the code is equal to \"a\" or the code is equal to \"b\".",
-            "a document beside answers merged",
-        ),
-    ] {
-        let r = refusal(&format!("{m}\n{query}\n"), "");
-        assert!(r.contains(reason), "{query}: {r}");
-    }
-}
-
-/// What a transformation cannot see is checked by the cartridge: a name
-/// Firestore could not write, and a class inside itself.
-#[test]
-fn names_and_rounds_are_refused() {
-    let m = "Model M, version 1.\n\nA Note has:\n  - code: identifier\n";
-    let round = "Model M, version 1.\n\nA Folder has:\n  - code: identifier\n  - drawers: list of Drawer\n\nA Drawer has:\n  - code: identifier\n  - folders: list of Folder\n";
-    for (model, settings, reason) in [
-        (m, "claim = \"two words\"\n", "`two words` is not a name"),
-        (
-            m,
-            "[firestore.roles.\"two words\"]\nread = [\"Note\"]\n",
-            "`two words` is not a role name",
-        ),
-        (round, "", "the class is composed in itself"),
-    ] {
-        let r = refusal(model, settings);
-        assert!(r.contains(reason), "{settings}: {r}");
-    }
 }

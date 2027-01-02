@@ -1,7 +1,7 @@
 //! The store the transformation `model/transformations/document-store.tuml`
 //! makes of a model and a profile (step 56c): its collections, their fields
-//! and references, the objects inside documents, the queries, and what has
-//! no form in Firestore. The rights are still read in this crate. What
+//! and references, the objects inside documents, the queries, the
+//! actors and their rights, and what has no form in Firestore. What
 //! it makes is checked against the Python every store of the repository was
 //! recorded to give.
 

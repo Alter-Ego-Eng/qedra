@@ -32,6 +32,16 @@
 //!   while it has parts or another refers to it.
 //! - The database of each call comes from a context function the profile
 //!   names (a named database per team), and `firestore.rules` from roles.
+//! - The model's actors and rights (step 36) are enforced on every call.
+//!   Every repository method takes the caller's identity (`caller`, the
+//!   subject authentication gave, or `access.SERVER` for the server acting
+//!   on its own; a missing identity is refused, never taken for the
+//!   server). A call is allowed when the caller holds the actor of one of
+//!   the rights, or a kind of it: on the document the right is about, on
+//!   the one a reference leads to, on one it is inside, or everywhere.
+//!   Holding is read in Firestore inside the write's transaction. A refused
+//!   call raises `DeniedError` before anything is written; a list leaves out
+//!   what the caller may not read.
 //!
 //! The transformations of `model/transformations/` do the work (step 56c):
 //! `document-store.tuml` says what the store of a model is, an instance of
@@ -44,12 +54,11 @@
 //! `qed_mda::firestore`).
 
 mod package;
-mod rights;
 mod store;
 
 use qed_cartridge_api::bounded::unsupported;
 use qed_cartridge_api::python_layout::{WIDTH, lit};
-use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, contained, targets};
+use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input, contained};
 use qed_mda::firestore::Firestore;
 use qed_model::documentstore::{DocumentStore, StoreContext};
 use qed_model::ir::{Class, Model, Sensitivity, TypeRef};
@@ -94,10 +103,7 @@ impl Cartridge for PythonFirestore {
             ));
         }
         check(model, settings)?;
-        // What the transformation reads of the model and the profile, then
-        // the rights.
-        let mut store = store::made(model, input.settings.expect("settings are checked above"))?;
-        store.rights = rights::rights(model, &store, settings)?;
+        let store = store::made(model, input.settings.expect("settings are checked above"))?;
         out.emit("pyproject.toml", pyproject(&store, width))?;
         out.emit(".gitignore", "__pycache__/\n*.egg-info/\n")?;
         for (path, text) in package::files(&store, width)? {
@@ -105,15 +111,6 @@ impl Cartridge for PythonFirestore {
         }
         Ok(())
     }
-}
-
-/// A name as Python writes it: snake case, escaped if it is a reserved
-/// word of `model/targets/python.tuml` (`lambda_`).
-pub fn py_name(name: &str) -> String {
-    targets::escape(
-        targets::python(),
-        qed_model::naming::snake(name).trim_matches('_'),
-    )
 }
 
 fn is_identifier(word: &str) -> bool {
@@ -269,8 +266,6 @@ mod tests {
 
     #[test]
     fn names_and_patterns() {
-        assert_eq!(py_name("pinnedNotes"), "pinned_notes");
-        assert_eq!(py_name("lambda"), "lambda_");
         assert!(is_collection_id("exposures") && !is_collection_id("Exposures"));
         assert!(is_plain_pattern("[0-9a-f]{64}") && !is_plain_pattern("a'b"));
     }

@@ -490,7 +490,15 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   few of them. Compared on 2,420 models and profiles, each query of that
   model alone too: the 1,589 stores are the same bytes, the 831 refused
   still refused. `StoreQuery.distinct` is now `unique`: a transformation
-  cannot set an attribute named by a word of its language. Next: the rights.
+  cannot set an attribute named by a word of its language.
+  **Done for Firestore (2027-01-02):** the actors, who holds them and their
+  rights (`rights.rs` is gone): the crate reads no model any more but for
+  the spelling of names, a class inside itself and the patterns, and is
+  529 lines of Rust where it was 3,184. Two mistakes of the Rust went with
+  it: a profile that lets clients read was told to add roles where the
+  model has rights, which forbid them; and a literal in the condition of
+  who holds an actor lost the decimals of its field (`1.5` was compared as
+  150). Next: `rust-axum`, whose printing grammar has to grow first.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and
