@@ -1,0 +1,1 @@
+Call the mark that a query of a store gives each value once `unique`: `distinct` is a word of the language of transformations, which could read the mark but not set it (step 56c).

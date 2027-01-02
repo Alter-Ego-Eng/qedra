@@ -1,0 +1,146 @@
+Model Asked, version 1.
+> Queries that Firestore cannot answer, one for each reason, beside some it
+> can: the store is made of one query at a time.
+
+A Tone is one of: Warm, Cold.
+
+A Lamp is abstract.
+
+A Bulb is a kind of Lamp and has:
+  - watts: integer from 1 to 100
+
+A Tube is a kind of Lamp and has:
+  - metres: integer from 1 to 9
+
+A Base has:
+  - height: integer from 0 to 90
+
+A House has:
+  - code: identifier
+  - city: text of at most 40 characters
+  - nickname: optional text of at most 40 characters
+  - floors: integer from 1 to 90
+  - rooms: list of Room
+
+A Room has:
+  - code: identifier
+  - area: integer from 1 to 900
+  - width: integer from 1 to 90
+  - tone: Tone
+  - note: optional text of at most 40 characters
+  - marks: list of integer from 0 to 9
+  - opened: date
+  - lamp: Lamp
+  - base: Base
+
+A Visit has:
+  - code: identifier
+  - day: date
+  - length: integer from 1 to 90
+
+Association Visits:
+  - visits: list of Visit
+  - house: House
+
+Association Guides:
+  - guided: list of Visit
+  - guide: optional House
+
+Query wide rooms with wanted (integer from 1 to 90):
+  each Room such that the width is at least the wanted.
+
+Query warm rooms:
+  each Room such that the tone is equal to Warm and the base is equal to the base.
+
+Query noted:
+  each Room such that the note is equal to "x".
+
+Query bright:
+  each Room such that the lamp is a Bulb.
+
+Query two ranges:
+  each Room such that the area is greater than 3 and the width is less than 9.
+
+Query by another:
+  each Room such that the area is greater than 3, ordered by the width.
+
+Query compared:
+  each Room such that the area is equal to the width.
+
+Query doubled:
+  each Room such that the area is equal to the width plus 1.
+
+Query nested choice:
+  each Room such that (the area is equal to 1 or the area is equal to 2) and the tone is equal to Warm.
+
+Query either range:
+  each Room such that (the area is greater than 3 and the width is less than 9) or the tone is equal to Warm.
+
+Query guided in with wanted (text of at most 40 characters):
+  each Visit such that the city of the guide is equal to the wanted.
+
+Query guided by with wanted (House):
+  each Visit such that the guide is not equal to the wanted.
+
+Query inner rooms for a House:
+  each room of the rooms such that the area of the room is greater than 3 or the width of the room is less than 9.
+
+Query kept marks for a Room:
+  each mark of the marks such that the mark is greater than 3.
+
+Query create:
+  each Room such that the tone is equal to Warm.
+
+Query cities:
+  the distinct city of each House.
+
+Query cities of some:
+  the city of each House such that the floors is equal to 1 or the floors is equal to 2.
+
+Query notes:
+  the note of each Room.
+
+Query visits by nickname:
+  each Visit with its house, ordered by the nickname of the house.
+
+Query every room small:
+  each Visit such that (for each room of the rooms of the house, the area of the room is less than 9) or the length is equal to 3.
+
+Query some room small with least (integer from 1 to 900):
+  each Visit such that there is a room of the rooms of the house such that the area of the room is at most the least and the tone of the room is equal to Warm.
+
+Query some room noted:
+  each Visit such that there is a room of the rooms of the house such that the note of the room is equal to "x".
+
+Query some room even:
+  each Visit such that there is a room of the rooms of the house such that the area of the room is equal to the width of the room.
+
+Query three ways:
+  each Room such that the area is equal to 1 or the width is equal to 2 or (the tone is equal to Cold and the area is greater than 5), ordered by the area, highest first, in pages of at most 4.
+
+Query ordered by note:
+  each Room such that the tone is equal to Warm, ordered by the note.
+
+Query city visits with wanted (text of at most 40 characters):
+  each Visit such that the city of the house is equal to the wanted.
+
+Query nickname visits with wanted (text of at most 40 characters):
+  each Visit such that the nickname of the house is equal to the wanted.
+
+Query large visits with wanted (text of at most 40 characters):
+  each Visit such that the city of the house is equal to the wanted or the length is equal to 3, ordered by the length.
+
+Query bright wide:
+  each Room such that the lamp is a Bulb or the width is equal to 3.
+
+Query later visits with earliest (date):
+  each Visit such that the day is after the earliest.
+
+Query rooms noted merged:
+  each Room such that the width is equal to 3 or the area is equal to 4, ordered by the note.
+
+Query marked rooms:
+  each Room such that the width is equal to 3 or there is a mark of the marks such that the mark is equal to 2.
+
+Query floors product:
+  each House such that the floors times 2 is at least 4.

@@ -532,6 +532,26 @@ fn what_firestore_cannot_hold_safely_is_refused() {
         "",
     );
     assert!(r.contains("state machines"), "{r}");
+    // Every reason at once, each with its element.
+    let r = refusal(
+        "Model M, version 1.\n\nA Box has:\n  - size: integer from 0 to 9\n\nA Tag has:\n  - size: integer from 0 to 9\n\nAssociation Labels:\n  - boxes: list of Box\n  - tags: list of Tag\n",
+        "",
+    );
+    let lines: Vec<&str> = r.lines().collect();
+    assert_eq!(lines.len(), 3, "{r}");
+    assert!(lines[1].starts_with("Tag: the class has no key"), "{r}");
+    assert!(lines[2].starts_with("Labels: a many-to-many"), "{r}");
+    // A class that holds itself, and one that another model defines.
+    let r = refusal(
+        "Model M, version 1.\n\nA Box has:\n  - code: identifier\n  - lid: Lid\n\nA Lid has:\n  - spare: optional Lid\n",
+        "",
+    );
+    assert!(r.contains("an object of its own class"), "{r}");
+    let r = refusal(
+        "Model M, version 1.\n\nA Lid is defined in Lids.\n\nA Box has:\n  - code: identifier\n  - lid: reference to Lid\n",
+        "",
+    );
+    assert!(r.contains("Lid is not in the model"), "{r}");
 }
 
 #[test]
@@ -850,6 +870,12 @@ fn personal_data_is_kept_out_of_paths_and_positions() {
     let generated = "[firestore.classes.Person]\nkey = \"generated\"\n";
     let r = refusal(&paged("born"), generated);
     assert!(r.contains("the position to go on after would hold"), "{r}");
+    // Filtered by inequality and not ordered: Firestore orders by that value.
+    let filtered = format!(
+        "{m}\nQuery born later with earliest (date):\n  each Person such that the born is after the earliest, in pages of at most 50.\n"
+    );
+    let r = refusal(&filtered, generated);
+    assert!(r.contains("the position to go on after would hold"), "{r}");
     let p = profile(&format!("{BASE}{generated}"));
     let out = generate_with(&paged("joined"), Some(&p)).unwrap();
     let model = file(&out, "m_firestore/model.py");
@@ -858,4 +884,44 @@ fn personal_data_is_kept_out_of_paths_and_positions() {
         "{model}"
     );
     assert!(model.contains("    joined: date\n"), "{model}");
+}
+
+/// What a query gives beside its answers, and its parameters, are refused
+/// where no method could give or take them.
+#[test]
+fn what_is_beside_answers_and_asked_is_checked() {
+    let m = "Model M, version 1.\n\nA House has:\n  - code: identifier\n\nA Visit has:\n  - code: identifier\n  - day: date\n\nAssociation Visits:\n  - visits: list of Visit\n  - house: House\n";
+    for (query, reason) in [
+        (
+            "Query hosted:\n  each Visit with its house, ordered by the day, in pages of at most 5.",
+            "a document beside answers in pages",
+        ),
+        (
+            "Query hosted:\n  each Visit with its house such that the code is equal to \"a\" or the code is equal to \"b\".",
+            "a document beside answers merged",
+        ),
+    ] {
+        let r = refusal(&format!("{m}\n{query}\n"), "");
+        assert!(r.contains(reason), "{query}: {r}");
+    }
+}
+
+/// What a transformation cannot see is checked by the cartridge: a name
+/// Firestore could not write, and a class inside itself.
+#[test]
+fn names_and_rounds_are_refused() {
+    let m = "Model M, version 1.\n\nA Note has:\n  - code: identifier\n";
+    let round = "Model M, version 1.\n\nA Folder has:\n  - code: identifier\n  - drawers: list of Drawer\n\nA Drawer has:\n  - code: identifier\n  - folders: list of Folder\n";
+    for (model, settings, reason) in [
+        (m, "claim = \"two words\"\n", "`two words` is not a name"),
+        (
+            m,
+            "[firestore.roles.\"two words\"]\nread = [\"Note\"]\n",
+            "`two words` is not a role name",
+        ),
+        (round, "", "the class is composed in itself"),
+    ] {
+        let r = refusal(model, settings);
+        assert!(r.contains(reason), "{settings}: {r}");
+    }
 }

@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-store-unique/before.tuml",
+  "change": "Call the mark that a query of a store gives each value once `unique`: `distinct` is a word of the language of transformations, which could read the mark but not set it (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for DocumentStore, version 1.\n\nReplace:\n  A StoreQuery has:\n  > A query of the model.\n    - name: text\n    - title: text\n      > Its name in words.\n    - description: optional text\n      > What it gives, on one line, without its last period.\n    - owner: reference to Collection\n      > The class it is asked of.\n    - target: reference to Collection\n      > The documents it gives.\n    - scope: QueryScope\n    - parameters: list of ContractValue\n    - filters: list of StoreFilter\n    - order: optional StoreOrder\n    - page: optional integer\n      > The most answers given at once.\n    - beside: optional BesideDocument\n    - projection: optional StoredField\n      > The value given instead of the document.\n    - unique: boolean\n      > Whether each value is given once.\n    - branches: list of QueryBranch\n      > The queries whose answers are merged into its own; its filters are\n      > then theirs.\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

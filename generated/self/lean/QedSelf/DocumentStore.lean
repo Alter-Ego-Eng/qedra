@@ -526,7 +526,7 @@ structure StoreQuery where
   /-- The value given instead of the document. -/
   projection : Option StoredField
   /-- Whether each value is given once. -/
-  distinct : Bool
+  unique : Bool
   /-- The queries whose answers are merged into its own; its filters are
     then theirs. -/
   branches : Array QueryBranch
@@ -546,7 +546,7 @@ instance : ToJson StoreQuery where
     ("page", (Json.ofOption toJson) x.page),
     ("beside", (Json.ofOption toJson) x.beside),
     ("projection", (Json.ofOption toJson) x.projection),
-    ("distinct", toJson x.distinct),
+    ("unique", toJson x.unique),
     ("branches", (Json.ofArray toJson) x.branches)]
 
 instance : FromJson StoreQuery where
@@ -564,7 +564,7 @@ instance : FromJson StoreQuery where
       page := (← j.getWith (Json.toOption fromJson?) "page"),
       beside := (← j.getWith (Json.toOption fromJson?) "beside"),
       projection := (← j.getWith (Json.toOption fromJson?) "projection"),
-      distinct := (← j.getWith fromJson? "distinct"),
+      unique := (← j.getWith fromJson? "unique"),
       branches := (← j.getWith (Json.toArray fromJson?) "branches") }
 
 /-- A role of the profile, and the classes it reads and writes. -/

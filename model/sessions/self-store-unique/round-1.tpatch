@@ -1,0 +1,28 @@
+Patch for DocumentStore, version 1.
+
+Replace:
+  A StoreQuery has:
+  > A query of the model.
+    - name: text
+    - title: text
+      > Its name in words.
+    - description: optional text
+      > What it gives, on one line, without its last period.
+    - owner: reference to Collection
+      > The class it is asked of.
+    - target: reference to Collection
+      > The documents it gives.
+    - scope: QueryScope
+    - parameters: list of ContractValue
+    - filters: list of StoreFilter
+    - order: optional StoreOrder
+    - page: optional integer
+      > The most answers given at once.
+    - beside: optional BesideDocument
+    - projection: optional StoredField
+      > The value given instead of the document.
+    - unique: boolean
+      > Whether each value is given once.
+    - branches: list of QueryBranch
+      > The queries whose answers are merged into its own; its filters are
+      > then theirs.

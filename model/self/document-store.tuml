@@ -163,7 +163,7 @@ A StoreQuery has:
   - beside: optional BesideDocument
   - projection: optional StoredField
     > The value given instead of the document.
-  - distinct: boolean
+  - unique: boolean
     > Whether each value is given once.
   - branches: list of QueryBranch
     > The queries whose answers are merged into its own; its filters are

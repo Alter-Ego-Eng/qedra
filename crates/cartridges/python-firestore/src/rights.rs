@@ -20,10 +20,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use qed_cartridge_api::CartridgeError;
 use qed_cartridge_api::bounded::unsupported;
 use qed_mda::firestore::{Firestore, FirestoreClients};
-use qed_model::documentstore::Constant;
+use qed_model::documentstore as d;
+use qed_model::documentstore::{Constant, DocumentStore};
 use qed_model::ir::{BinaryOp, Expr, Model, TypeRef};
 
-use crate::{Schema, py_name};
+use crate::py_name;
 
 /// Who holds an actor (`access.Holder`).
 pub(crate) struct Holder {
@@ -76,7 +77,10 @@ pub(crate) struct Rights {
 
 /// `- author: text …, the caller who creates it`: per class of documents,
 /// the fields.
-fn creators(model: &Model, s: &Schema) -> Result<BTreeMap<String, Vec<String>>, CartridgeError> {
+fn creators(
+    model: &Model,
+    s: &DocumentStore,
+) -> Result<BTreeMap<String, Vec<String>>, CartridgeError> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for a in model.classes.iter().flat_map(|c| &c.attrs) {
         if !a.creator {
@@ -84,11 +88,11 @@ fn creators(model: &Model, s: &Schema) -> Result<BTreeMap<String, Vec<String>>, 
         }
         let mut held = false;
         for c in &s.collections {
-            if let Some(f) = c.fields.iter().find(|f| f.id == a.id) {
+            if let Some(f) = field(c, &a.id) {
                 held = true;
-                out.entry(c.class.clone())
+                out.entry(c.id.clone())
                     .or_default()
-                    .push(f.value.name.clone());
+                    .push(f.contract.name.clone());
             }
         }
         if !held {
@@ -123,9 +127,9 @@ fn generals(model: &Model, a: &str) -> Vec<String> {
 /// The rights of the model, or none when it declares no actors.
 pub(crate) fn rights(
     model: &Model,
-    s: &Schema,
+    s: &DocumentStore,
     settings: &Firestore,
-) -> Result<Option<Rights>, CartridgeError> {
+) -> Result<Option<d::StoreRights>, CartridgeError> {
     let creators = creators(model, s)?;
     if model.actors.is_empty() && model.rights.is_empty() {
         // Without them no method knows its caller.
@@ -188,16 +192,17 @@ pub(crate) fn rights(
     // Where a right looks from the documents of a collection: there or on one
     // they are in, the nearest first.
     let reach = |actor: &str, end: Option<&String>, ci: usize| {
-        let above = std::iter::successors(Some(ci), |&c| s.collections[c].parent);
+        let above =
+            std::iter::successors(Some(ci), |&c| find(s, s.collections[c].parent.as_ref()?));
         let mut above = above.map(|c| &s.collections[c]).enumerate();
         let (on, via, up) = match end {
             Some(end) => above.find_map(|(up, c)| {
-                let f = c.fields.iter().find(|f| &f.id == end)?;
-                Some((f.value.target.clone()?, Some(f.value.name.clone()), up))
+                let f = &field(c, end)?.contract;
+                Some((f.holds.clone()?, Some(f.name.clone()), up))
             })?,
             None => {
-                let (up, c) = above.find(|(_, c)| held_on(actor, &c.class))?;
-                (c.class.clone(), None, up)
+                let (up, c) = above.find(|(_, c)| held_on(actor, &c.id))?;
+                (c.id.clone(), None, up)
             }
         };
         Some(ClassRight {
@@ -228,7 +233,7 @@ pub(crate) fn rights(
             let asked = q
                 .context
                 .iter()
-                .map(|c| (s.collections[query.owner].var.clone(), c));
+                .filter_map(|c| Some((s.collections[find(s, &query.owner)?].variable.clone(), c)));
             let params = q.params.iter().filter_map(|p| match &p.r#type {
                 TypeRef::ClassTypeRef { target } => Some((py_name(&p.name), target)),
                 _ => None,
@@ -236,7 +241,7 @@ pub(crate) fn rights(
             let objects: Vec<(String, ClassRight)> = asked
                 .chain(params)
                 .filter_map(|(name, class)| {
-                    let place = reach(&r.actor, r.owner_end.as_ref(), s.find(class)?)?;
+                    let place = reach(&r.actor, r.owner_end.as_ref(), find(s, class)?)?;
                     Some((name, place))
                 })
                 .collect();
@@ -254,7 +259,7 @@ pub(crate) fn rights(
             continue;
         }
         let Some(class) = &r.class else { continue };
-        let Some(ci) = s.find(class) else {
+        let Some(ci) = find(s, class) else {
             return Err(unsupported(&r.id, format!("{class} is not stored")));
         };
         let place = match reach(&r.actor, r.owner_end.as_ref(), ci) {
@@ -282,13 +287,13 @@ pub(crate) fn rights(
     }
     out.rights = rights;
     out.queries = queries;
-    Ok(Some(out))
+    Ok(Some(stated(&out)))
 }
 
 /// Who holds an actor, as the store reads it: a field of the class's
 /// documents, or of the documents of one of its subcollections whose
 /// fields equal literals.
-fn holder(model: &Model, s: &Schema, h: &qed_model::ir::Holder) -> Result<Holder, String> {
+fn holder(model: &Model, s: &DocumentStore, h: &qed_model::ir::Holder) -> Result<Holder, String> {
     let field = |id: &str| py_name(last(id));
     let Some(class) = &h.class else {
         return Ok(Holder {
@@ -307,7 +312,7 @@ fn holder(model: &Model, s: &Schema, h: &qed_model::ir::Holder) -> Result<Holder
             values: Vec::new(),
         });
     };
-    let owner = s.find(class).ok_or("its class is not stored")?;
+    let owner = find(s, class).ok_or("its class is not stored")?;
     let element = model
         .classes
         .iter()
@@ -321,15 +326,16 @@ fn holder(model: &Model, s: &Schema, h: &qed_model::ir::Holder) -> Result<Holder
     let parts = s.collections[owner]
         .parts
         .iter()
-        .map(|&p| &s.collections[p])
-        .find(|c| c.class == element)
+        .find(|p| **p == element)
+        .and_then(|p| find(s, p))
+        .map(|i| &s.collections[i])
         .ok_or("the objects of its list are not a subcollection")?
-        .name
+        .collection
         .clone();
     let mut values = Vec::new();
     if let Some(c) = &h.condition {
         let mut all = Vec::new();
-        crate::queries::conjuncts(c, &mut all);
+        conjuncts(c, &mut all);
         for e in all {
             values.push(equality(model, h.element.as_deref(), e).ok_or(
                 "its condition is not a conjunction of values of the element equal to literals (`the role of the member is equal to Editor`)",
@@ -364,7 +370,7 @@ fn equality(model: &Model, element: Option<&str>, e: &Expr) -> Option<(String, C
         if Some(name.as_str()) != element {
             return None;
         }
-        let value = crate::marks::literal(model, b, None)?;
+        let value = literal(model, b)?;
         Some((py_name(last(attr)), value))
     };
     side(lhs, rhs).or_else(|| side(rhs, lhs))
@@ -373,4 +379,137 @@ fn equality(model: &Model, element: Option<&str>, e: &Expr) -> Option<(String, C
 /// The last part of an id (`Member.user` is `user`).
 fn last(id: &str) -> &str {
     id.rsplit('.').next().unwrap_or(id)
+}
+
+/// A right, and where it is held.
+fn right(r: &ClassRight) -> d::StoreRight {
+    d::StoreRight {
+        actor: r.actor.clone(),
+        source: r.on.clone(),
+        via: r.via.clone(),
+        up: r.up as i64,
+    }
+}
+
+/// The rights as the store's metamodel has them.
+fn stated(r: &Rights) -> d::StoreRights {
+    let holder = |h: &Holder| d::StoreHolder {
+        source: h.cls.clone(),
+        user: h.user.clone(),
+        parts: h.parts.clone(),
+        values: h
+            .values
+            .iter()
+            .map(|(field, value)| d::HolderValue {
+                field: field.clone(),
+                value: value.clone(),
+            })
+            .collect(),
+    };
+    d::StoreRights {
+        holders: r
+            .holders
+            .iter()
+            .map(|(actor, hs)| d::ActorHolders {
+                actor: actor.clone(),
+                holders: hs.iter().map(holder).collect(),
+            })
+            .collect(),
+        generals: r
+            .specific
+            .iter()
+            .map(|(actor, kinds)| d::ActorKinds {
+                actor: actor.clone(),
+                kinds: kinds.iter().cloned().collect(),
+            })
+            .collect(),
+        rights: r
+            .rights
+            .iter()
+            .map(|((class, action), rs)| d::ActionRights {
+                target: class.clone(),
+                action: action.clone(),
+                rights: rs.iter().map(right).collect(),
+            })
+            .collect(),
+        queries: r
+            .queries
+            .iter()
+            .map(|(query, rs)| d::QueryRights {
+                query: query.clone(),
+                rights: rs
+                    .iter()
+                    .map(|x| d::AskedRight {
+                        actor: x.actor.clone(),
+                        objects: x
+                            .objects
+                            .iter()
+                            .map(|(p, place)| d::AskedObject {
+                                parameter: p.clone(),
+                                right: right(place),
+                            })
+                            .collect(),
+                        caller: x.caller.clone(),
+                    })
+                    .collect(),
+            })
+            .collect(),
+        creators: r
+            .creators
+            .iter()
+            .map(|(class, fields)| d::CreatorFields {
+                source: class.clone(),
+                fields: fields.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// Where the collection of a class is among a store's.
+fn find(store: &DocumentStore, class: &str) -> Option<usize> {
+    store.collections.iter().position(|c| c.id == class)
+}
+
+/// The field of an attribute or an end.
+fn field<'s>(c: &'s d::Collection, element: &str) -> Option<&'s d::StoredField> {
+    c.fields.iter().find(|f| f.contract.element == element)
+}
+
+/// The conditions that an `and` joins.
+fn conjuncts<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
+    match e {
+        Expr::Binary {
+            op: BinaryOp::And,
+            lhs,
+            rhs,
+        } => {
+            conjuncts(lhs, out);
+            conjuncts(rhs, out);
+        }
+        other => out.push(other),
+    }
+}
+
+/// The value of a literal of the model.
+fn literal(model: &Model, e: &Expr) -> Option<Constant> {
+    let (kind, text) = match e {
+        Expr::BoolLit { value } => (d::ConstantKind::Truth, value.to_string()),
+        Expr::IntLit { value } => (d::ConstantKind::Number, value.to_string()),
+        Expr::DecimalLit { value } => (d::ConstantKind::Number, value.to_string()),
+        Expr::StringLit { value } => (d::ConstantKind::Text, value.clone()),
+        Expr::EnumLit { literal } => {
+            let mut literals = model.enums.iter().flat_map(|e| &e.literals);
+            let named = literals.find(|l| &l.id == literal)?;
+            (d::ConstantKind::Text, named.name.clone())
+        }
+        Expr::Unary {
+            op: qed_model::ir::UnaryOp::Neg,
+            operand,
+        } => {
+            let c = literal(model, operand)?;
+            (c.kind, format!("-{}", c.text))
+        }
+        _ => return None,
+    };
+    Some(Constant { kind, text })
 }

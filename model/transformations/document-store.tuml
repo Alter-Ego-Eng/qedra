@@ -1,15 +1,425 @@
 Transformation DocumentStores, version 1, from Qed and Profile and Target to DocumentStore.
 > The store of a model's classes as documents (step 56c), whatever the
-> language of the code: what the profile (`[firestore]`) says of it, and,
-> as the reading of the model moves here from the cartridge, the
-> collections, their fields, the queries and the rights. The cartridge
-> `python-firestore` checks what a transformation cannot (that a name is a
-> Python name) and writes the rest from this.
+> language of the code: what the profile (`[firestore]`) says of it, the
+> collections with their fields and references, the objects inside
+> documents, the queries with the copies they read, and what has no form
+> there. The rights are still added by the cartridge `python-firestore`,
+> which also checks what a transformation cannot (that a
+> name is a Python name, that no class holds itself). It gives the model
+> with the pattern of each kind of text as a regular expression.
 
 The settings of a Profile is the firestore of the profile.
 
 The readable of a RoleSettings are the read of the role settings followed by the write of the role settings.
 > A role that writes a class also reads it.
+
+The public name of a Class is (the snake case of the name of the class followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the class, otherwise the snake case of the name of the class).
+
+The public name of an Attribute is (the snake case of the name of the attribute followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the attribute, otherwise the snake case of the name of the attribute).
+
+The public name of an AssociationEnd is (the snake case of the name of the association end followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the association end, otherwise the snake case of the name of the association end).
+
+The chain of a Class are (the chain of the Class identified by the superclass of the class followed by the class if the class has a superclass, otherwise the class).
+> The class and its ancestors, the most general first.
+
+The all attributes of a Class are the attrs of the chain of the class.
+
+The subclasses of a Class are each kind of the classes of the model such that the superclass of the kind is equal to the id of the class.
+
+The kinds of a Class are each kind of the classes of the model such that the abstract of the kind is equal to false and there is a link of the chain of the kind such that the link is equal to the class.
+> The classes an object of the class may be of.
+
+The contained of an Attribute is whether the kind of the attribute is equal to "Value" and the type of the attribute is a ClassTypeRef.
+
+The listed of an Attribute is whether the upper of the multiplicity of the attribute is not equal to 1.
+
+The contents of a Class are for each attribute of the all attributes of the class such that the contained of the attribute is equal to true, the Class identified by the target of the type of the attribute.
+> The classes its objects hold, as the model names them.
+
+The inside of a Class are the class followed by the distinct inside of (the subclasses of the class followed by the contents of the class).
+> The class, its kinds, and the classes their objects hold, directly or
+> not. No class holds itself, which the cartridge checks.
+
+The held of a Model are the distinct inside of (for each class of the classes of the model, for each attribute of the attrs of the class such that the contained of the attribute is equal to true and the listed of the attribute is equal to false, the Class identified by the target of the type of the attribute).
+
+The mapped of a Class is whether there is a held of the held of the model such that there is a link of the chain of the held such that the link is equal to the class.
+> Whether its objects are maps inside documents: it is contained once, or a
+> kind or an ancestor of a class that is.
+
+The stored of a Model are each class of the classes of the model such that the mapped of the class is equal to false.
+> The classes whose objects are documents.
+
+The place of a Class is the number of the part of the classes of the model before the class.
+
+The rounds of a Class are for each content of the kinds of the contents of the class, (the round of the content if the place of the content is less than the place of the class, otherwise the round of the content minus negative 1).
+
+The round of a Class is (0 if the class has no rounds, otherwise the last of (each round of the rounds of the class sorted by the round)).
+> Reading the classes again and again in the model's order, the round in
+> which every class it holds is already written: a class is written after
+> those it holds.
+
+The holdings of a Class are for each holder of the classes of the model, each attribute of the attrs of the holder such that the contained of the attribute is equal to true and the listed of the attribute is equal to true and the target of the type of the attribute is equal to the id of the class.
+
+The wholes of a Class are each holder of the classes of the model such that there is an attribute of the attrs of the holder such that (the contained of the attribute is equal to true and the listed of the attribute is equal to true and the target of the type of the attribute is equal to the id of the class).
+> The class whose documents its documents are inside: one at most.
+
+The components of a Class are each component of each component of the classes of the model such that there is a whole of the wholes of the component such that the whole is equal to the class sorted by the id of the component.
+
+The entries of a Class are each entry of the classes of the settings of the profile such that the name of the entry is equal to the name of the class.
+> What the profile says of the class.
+
+The stated key of a Class is (the key of the first of the entries of the class if the class has an entries, otherwise nothing).
+
+The stated pattern of a Class is (the key pattern of the first of the entries of the class if the class has an entries, otherwise nothing).
+
+The identifiers of a Class are each attribute of the attrs of the class such that the type of the attribute is a PrimTypeRef and the prim of the type of the attribute is equal to "Id".
+
+The keys of a Class are (nothing if the stated key of the class is equal to "generated", each attribute of the attrs of the class such that the snake case of the name of the attribute is equal to the snake case of the stated key of the class if the class has a stated key, the identifiers of the class if the number of the identifiers of the class is equal to 1, otherwise nothing).
+> The attribute whose value is the identifier of a document: one at most.
+
+The format pattern of an Attribute is (the text of the pattern of the TextFormat identified by the format of the attribute if the attribute has a format, otherwise nothing).
+
+The key pattern of a Class is (the stated pattern of the class if the class has a stated pattern, the format pattern of the first of the keys of the class if the class has a keys, otherwise nothing).
+
+The check of a Class is (the concurrency of the first of the entries of the class if the class has an entries and the first of the entries of the class has a concurrency, otherwise the concurrency of the settings of the profile).
+
+The collection name of a Class is (the collection of the first of the entries of the class if the class has an entries and the first of the entries of the class has a collection, otherwise the plural of the public name of the class).
+
+The path of a Class is (the path of the first of the wholes of the class followed by "/" if the class has a wholes, otherwise "") followed by the collection name of the class followed by "/" followed by ("(?:" followed by the key pattern of the class followed by ")" if the class has a key pattern, otherwise "[^/]+").
+> The regular expression of the paths of its documents: a reference of
+> another form is refused when it is written, not later as missing.
+
+The ends of a Class are for each association of the associations of the model such that the number of the ends of the association is equal to 2, each end of the ends of the association such that the upper of the multiplicity of the end is equal to 1 and there is an other of the ends of the association such that (not (the other is equal to the end) and the participant of the other is equal to the id of the class and the upper of the multiplicity of the other is not equal to 1).
+> The ends at one object of its associations: each of its documents holds
+> the path of that object.
+
+The owner ends of a Class are each end of the ends of the class such that there is an owner of the owners of the class such that the participant of the end is equal to the owner.
+
+The shape of a PrimTypeRef is ("Integer" if the prim of the prim type ref is equal to "Int", "Number" if the prim of the prim type ref is equal to "Decimal", "Boolean" if the prim of the prim type ref is equal to "Bool", "Moment" if the prim of the prim type ref is equal to "Moment", "Date" if the prim of the prim type ref is equal to "Date", otherwise "Text").
+
+The shape of an EnumTypeRef is "Choice".
+
+The shape of a ClassTypeRef is ("Object" if the number of the kinds of the Class identified by the target of the class type ref is equal to 1 and the first of the kinds of the Class identified by the target of the class type ref is equal to the Class identified by the target of the class type ref, otherwise "Union").
+> An object of one of several kinds names its kind.
+
+The held name of a ClassTypeRef is the name of the Class identified by the target of the class type ref.
+
+The held name of a TypeRef is nothing.
+
+The held kinds of a ClassTypeRef are the name of the kinds of the Class identified by the target of the class type ref.
+
+The held kinds of a TypeRef are nothing.
+
+The chosen of an EnumTypeRef are the name of the literals of the Enum identified by the target of the enum type ref.
+
+The chosen of a TypeRef are nothing.
+
+The enumeration of an EnumTypeRef is the name of the Enum identified by the target of the enum type ref.
+
+The enumeration of a TypeRef is nothing.
+
+The keyable of an Attribute is whether the kind of the attribute is equal to "Value" and the lower of the multiplicity of the attribute is equal to 1 and the upper of the multiplicity of the attribute is equal to 1 and (the shape of the type of the attribute is equal to "Text" or (the shape of the type of the attribute is equal to "Integer" and the attribute has no decimals)).
+
+The stated of an Attribute is (the operand of the initial of the attribute if the initial of the attribute is a Unary, otherwise the initial of the attribute).
+> The literal it starts as, without its sign.
+
+The public name of a Query is (the snake case of the name of the query followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the query, otherwise the snake case of the name of the query).
+
+The public name of a Parameter is (the snake case of the name of the parameter followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the parameter, otherwise the snake case of the name of the parameter).
+
+The public name of a ParamRef is (the snake case of the name of the param ref followed by the escape suffix of the target if there is a word of the reserved of the target such that the word is equal to the snake case of the name of the param ref, otherwise the snake case of the name of the param ref).
+
+The owner class of a Query is the Class identified by (the selects of the query if the query has a selects, otherwise the context of the query).
+> The class whose repository has the method.
+
+The given class of a Query is (the Class identified by the selects of the query if the query has a selects, the Class identified by the target of the type of the Attribute identified by the list of the query if the query has a list and the type of the Attribute identified by the list of the query is a ClassTypeRef, otherwise nothing).
+> The class of the documents queried; nothing when the query reads a list
+> of values.
+
+The stored query of a Query is whether the query has no follows and the query has a given class and the mapped of the owner class of the query is equal to false and the mapped of the given class of the query is equal to false.
+
+The scope of a Class is ("Group" if the class has a wholes, otherwise "Whole").
+
+The conjuncts of a Binary are (the conjuncts of the lhs of the binary followed by the conjuncts of the rhs of the binary if the op of the binary is equal to "And", otherwise the binary).
+
+The conjuncts of an Expr are the expr.
+
+The disjuncts of a Binary are (the disjuncts of the lhs of the binary followed by the disjuncts of the rhs of the binary if the op of the binary is equal to "Or", otherwise the binary).
+
+The disjuncts of an Expr are the expr.
+
+The merged of a Query is whether the query has a condition and (the condition of the query is an ElementsOf or (the condition of the query is a Binary and the op of the condition of the query is equal to "Or")).
+> Whether several Firestore queries answer it, their answers merged:
+> Firestore has no joins, and no disjunction over different fields.
+
+The attribute of an AttrRef is the Attribute identified by the attr of the attr ref.
+
+The attribute of a Member is the Attribute identified by the attr of the member.
+
+The attribute of an Expr is nothing.
+
+The reference of a Linked is the public name of the AssociationEnd identified by the end of the linked.
+
+The reference of a Member is the public name of the attribute of the member.
+
+The reference of an Expr is (the public name of the AssociationEnd identified by the end of the first of (each LinkedFrom within the expr such that the expr is a LinkedFrom) if the expr is a LinkedFrom, otherwise nothing).
+
+The reference end of a Linked is the end of the linked.
+
+The reference end of a Member is the attr of the member.
+
+The reference end of an Expr is (the end of the first of (each LinkedFrom within the expr such that the expr is a LinkedFrom) if the expr is a LinkedFrom, otherwise nothing).
+
+The absent of a Linked is whether the lower of the multiplicity of the AssociationEnd identified by the end of the linked is equal to 0.
+
+The absent of a Member is whether the lower of the multiplicity of the attribute of the member is equal to 0.
+
+The absent of an Expr is whether the expr is a LinkedFrom and the lower of the multiplicity of the AssociationEnd identified by the end of the first of (each LinkedFrom within the expr such that the expr is a LinkedFrom) is equal to 0.
+
+The leads of a Linked is true.
+
+The leads of a Member is whether the object of the member is a ParamRef and the kind of the attribute of the member is equal to "Ref".
+
+The leads of an Expr is whether the expr is a LinkedFrom and the object of the first of (each LinkedFrom within the expr such that the expr is a LinkedFrom) is a ParamRef.
+> Whether it is one reference of the queried document, whose document a
+> value may be read from.
+
+The way of an AttrRef is "Own".
+
+The way of a Linked is "End".
+
+The way of a ParamRef is "Given".
+
+The way of an IntLit is "Given".
+
+The way of a DecimalLit is "Given".
+
+The way of a BoolLit is "Given".
+
+The way of a StringLit is "Given".
+
+The way of an EnumLit is "Given".
+
+The way of a Unary is ("Given" if the operand of the unary is an IntLit, otherwise "Computed").
+
+The way of a Member is ("Own" if the object of the member is a ParamRef, "Far" if the leads of the object of the member is equal to true, "Inner" if the object of the member has an attribute and not (the way of the object of the member is equal to "Deep") and the contained of the attribute of the object of the member is equal to true and the listed of the attribute of the object of the member is equal to false, otherwise "Deep").
+
+The way of an Expr is "Computed".
+> How a filter reads a value: a field of the queried document; the path of
+> a reference; a field of a map inside; a value of the document one
+> reference leads to, copied; one farther away; or no field, a value given.
+
+The read of an Expr is whether not (the way of the expr is equal to "Given" or the way of the expr is equal to "Computed").
+
+The field of an AttrRef is the public name of the attribute of the attr ref.
+
+The field of a Member is (the reference of the object of the member followed by "__" if the way of the member is equal to "Far", the field of the object of the member followed by "." if the way of the member is equal to "Inner", otherwise "") followed by the public name of the attribute of the member.
+
+The field of an Expr is the reference of the expr.
+
+The reads of a Member are (the reads of the object of the member followed by the member if the way of the member is equal to "Inner", otherwise the member).
+
+The reads of an Expr are the expr.
+> The value read, after the maps it is inside.
+
+The stored side of a Binary is (the lhs of the binary if the read of the lhs of the binary is equal to true, otherwise the rhs of the binary).
+
+The given side of a Binary is (the rhs of the binary if the read of the lhs of the binary is equal to true, otherwise the lhs of the binary).
+
+The flipped of a Binary is whether the read of the lhs of the binary is equal to false.
+
+The filter operator of a Binary is ("Equal" if the op of the binary is equal to "Eq", "NotEqual" if the op of the binary is equal to "Ne", "Less" if ((the op of the binary is equal to "Lt" or the op of the binary is equal to "Earlier") and the flipped of the binary is equal to false) or ((the op of the binary is equal to "Gt" or the op of the binary is equal to "Later") and the flipped of the binary is equal to true), "LessOrEqual" if (the op of the binary is equal to "Le" and the flipped of the binary is equal to false) or (the op of the binary is equal to "Ge" and the flipped of the binary is equal to true), "GreaterOrEqual" if (the op of the binary is equal to "Ge" and the flipped of the binary is equal to false) or (the op of the binary is equal to "Le" and the flipped of the binary is equal to true), otherwise "Greater").
+
+The unequal of a Binary is whether the op of the binary is not equal to "Eq".
+
+The unequal of an Expr is false.
+
+The unequal fields of an Expr are the distinct field of the stored side of (each part of the conjuncts of the expr such that the unequal of the part is equal to true).
+> The fields compared by inequality: Firestore filters one by range.
+
+The comparable of a Binary is whether not (the op of the binary is equal to "Or") and (the read of the lhs of the binary is equal to true or the read of the rhs of the binary is equal to true) and not (the read of the lhs of the binary is equal to true and the read of the rhs of the binary is equal to true) and not (the way of the lhs of the binary is equal to "Computed") and not (the way of the rhs of the binary is equal to "Computed").
+> One value of a document and one given.
+
+The comparable of an Expr is false.
+
+The far end of a Binary is (the end of the object of the lhs of the binary if the lhs of the binary is a Member and the object of the lhs of the binary is a Linked, the end of the object of the rhs of the binary if the rhs of the binary is a Member and the object of the rhs of the binary is a Linked, otherwise nothing).
+
+The far end of an Expr is nothing.
+
+The looked end of an Expr is (nothing if the expr is an ElementsOf and not (the object of the first of (each ElementsOf within the expr such that the expr is an ElementsOf) is a Linked), the end of the object of the first of (each ElementsOf within the expr such that the expr is an ElementsOf) if the expr is an ElementsOf, the far end of the first of the conjuncts of the expr if the far end of the first of the conjuncts of the expr is not equal to nothing and not (there is a part of the conjuncts of the expr such that the far end of the part is not equal to the far end of the first of the conjuncts of the expr), otherwise nothing).
+> The reference whose document alone a branch reads: looked up first.
+
+The comparisons of an Expr are (the conjuncts of the body of the first of (each ElementsOf within the expr such that the expr is an ElementsOf) if the expr is an ElementsOf, otherwise the conjuncts of the expr).
+
+The branches of a Query are (the disjuncts of the condition of the query if the merged of the query is equal to true, otherwise nothing).
+
+The direct of a Query are (for each branch of the branches of the query such that not (the branch is an ElementsOf) and the branch has no looked end, the conjuncts of the branch if the merged of the query is equal to true, the conjuncts of the condition of the query if the query has a condition, otherwise nothing).
+> The conditions on the queried documents themselves.
+
+The looked up of a Query are for each branch of the branches of the query such that the branch is an ElementsOf or the branch has a looked end, the comparisons of the branch.
+> Those on documents looked up first.
+
+The direct reads of a Query are for each part of the direct of the query, ((the reads of the value of the part if the part is a KindTest, otherwise nothing) followed by (the reads of the stored side of the part if the part is a Binary and the comparable of the part is equal to true, otherwise nothing)).
+
+The stored attribute of an Attribute is whether not (the contained of the attribute is equal to true and the listed of the attribute is equal to true).
+
+The plain attribute of an Attribute is whether the listed of the attribute is equal to false and the lower of the multiplicity of the attribute is not equal to 0.
+> Neither a list nor optional: what Firestore compares and orders by as
+> the model does.
+
+The joined end of a Query are each end of the ends of the given class of the query such that the id of the end is equal to the joined of the query.
+
+The order key of a Query is (the Attribute identified by the key of the ordering of the query if the query has an ordering and the ordering of the query has a key, otherwise nothing).
+
+The beside order of a Query is whether the query has an ordering and the ordering of the query has an end.
+
+The answer of a Query is (the snake case of the element of the query if the query has an element, otherwise the public name of the given class of the query).
+> What an answer is called beside another document.
+
+The copy reads of a Class are for each query of the queries of the model such that the stored query of the query is equal to true and the given class of the query is equal to the class, each read of the direct reads of the query such that the way of the read is equal to "Far".
+
+The copy names of a Class are the distinct field of the copy reads of the class.
+> The values of other documents its queries read, each copied once.
+
+Refuse a StoredClassSettings at the name of the model if not (there is a class of the classes of the model such that the name of the class is equal to the name of the stored class settings): "`[firestore.classes]` names the class `" followed by the name of the stored class settings followed by "`, which the model does not have".
+
+Refuse a RoleSettings at the name of the model if there is a word of the readable of the role settings such that not (there is a class of the classes of the model such that the name of the class is equal to the word): "the role `" followed by the name of the role settings followed by "` names the class `" followed by the first of (each word of the readable of the role settings such that not (there is a class of the classes of the model such that the name of the class is equal to the word)) followed by "`, which the model does not have".
+
+Refuse a FirestoreSettings at the name of the model if the clients of the firestore settings is equal to "ClientsRead" and the firestore settings has no roles: "clients read under rules made from roles: add `[firestore.roles.NAME]`".
+
+Refuse a Class at the id of the last of the holdings of the class if the number of the holdings of the class is greater than 1: the name of the class followed by " is already composed in " followed by the name of the first of the wholes of the class followed by ": a document has one parent collection".
+
+Refuse a Class at the id of the first of (each attribute of the attrs of the class such that the contained of the attribute is equal to true and the listed of the attribute is equal to true) if the mapped of the class is equal to true and there is an attribute of the attrs of the class such that (the contained of the attribute is equal to true and the listed of the attribute is equal to true): "a list of objects inside a contained object is not stored yet: contain the list in the document's class".
+
+Refuse a Class at the id of the first of (each attribute of the attrs of the class such that the kind of the attribute is equal to "Ref") if the mapped of the class is equal to true and there is an attribute of the attrs of the class such that the kind of the attribute is equal to "Ref": "a reference inside a contained object is not stored yet".
+
+Refuse a Class if the mapped of the class is equal to true and the class has a wholes: "the class is contained once in an object and in a list too: a map and a document are not one object".
+
+Refuse a Class if the mapped of the class is equal to true and (the class has a superclass or the abstract of the class is equal to true or the class has a subclasses) and there is an attribute of the all attributes of the class such that the public name of the attribute is equal to "kind": "an attribute named `kind` would hide the key that names the kind of the map".
+
+Refuse an Attribute if the contained of the attribute is equal to true and the listed of the attribute is equal to false and the number of the kinds of the Class identified by the target of the type of the attribute is equal to 0: the target of the type of the attribute followed by " has no kind that is not abstract: no object can be stored".
+
+Refuse a Model at the name of the model if the number of the stored of the model is equal to 0: "the model has no class: nothing to store".
+
+Refuse a Class if the mapped of the class is equal to false and (the abstract of the class is equal to true or the class has a superclass): "inheritance is not stored yet: a class with a superclass, or an abstract one".
+
+Refuse a Class if the mapped of the class is equal to false and the class has a statemachine: "state machines are not stored yet: their events would be writes of their own".
+
+Refuse a Class at the id of the first of (each attribute of the attrs of the class such that the kind of the attribute is equal to "Ref" and the listed of the attribute is equal to true) if the mapped of the class is equal to false and there is an attribute of the attrs of the class such that (the kind of the attribute is equal to "Ref" and the listed of the attribute is equal to true): "a list of references is not stored yet: use an association with one end to one object".
+
+Refuse an Attribute if the attribute has an initial and the creator of the attribute is equal to false and not (the stated of the attribute is a BoolLit or the stated of the attribute is an IntLit or the stated of the attribute is a DecimalLit or the stated of the attribute is a StringLit or the stated of the attribute is an EnumLit): "its initial value is not a literal".
+
+Refuse a Class if the mapped of the class is equal to false and the class has a stated key and the stated key of the class is not equal to "generated" and the class has no keys: "the key `" followed by the stated key of the class followed by "` is not an attribute of the class".
+
+Refuse a Class if the mapped of the class is equal to false and the class has no stated key and the class has no keys: "the class has no key: give it one `identifier` attribute, or name its key in `[firestore.classes]` (`key = \"ATTRIBUTE\"`, or `\"generated\"`)".
+
+Refuse a Class at the id of the first of the keys of the class if the mapped of the class is equal to false and the class has a keys and the keyable of the first of the keys of the class is equal to false: "a key is one text, identifier or integer, never optional".
+
+Refuse a Class at the id of the first of the keys of the class if the mapped of the class is equal to false and the class has a stated pattern and the class has a keys and not (the shape of the type of the first of the keys of the class is equal to "Text"): "a key pattern is a regular expression on a text key, without quotes".
+
+Refuse a Class at the id of the first of the keys of the class if the mapped of the class is equal to false and the class has a stated pattern and the class has a keys and the first of the keys of the class has a format and the format pattern of the first of the keys of the class is not equal to the stated pattern of the class: "the key is written as " followed by the name of the TextFormat identified by the format of the first of the keys of the class followed by " (`" followed by the format pattern of the first of the keys of the class followed by "`), and `key_pattern` gives another pattern: leave `key_pattern` out, the format serves as the key's pattern".
+
+Refuse a Class if the mapped of the class is equal to false and the class has a stated pattern and the stated key of the class is equal to "generated": "generated keys have no pattern".
+
+Refuse a Class at the id of the first of the keys of the class if the mapped of the class is equal to false and the class has a keys and the first of the keys of the class has a sensitivity: "personal data as the key of a document is in its path, which errors and logs hold: use another key, or a generated one".
+
+Refuse a Class if the mapped of the class is equal to false and there is an other of the part of the classes of the model before the class such that (the mapped of the other is equal to false and the collection name of the other is equal to the collection name of the class): "two classes are stored in collections named `" followed by the collection name of the class followed by "`: name one in `[firestore.classes]` (`collection`)".
+
+Refuse an Association if the number of the ends of the association is not equal to 2: "an association of more than two ends is not stored".
+
+Refuse an Association if the number of the ends of the association is equal to 2 and not (there is an end of the ends of the association such that the upper of the multiplicity of the end is not equal to 1): "a one-to-one association is not stored yet: write it as a reference on one class".
+
+Refuse an Association if the number of the ends of the association is equal to 2 and not (there is an end of the ends of the association such that the upper of the multiplicity of the end is equal to 1): "a many-to-many association needs a collection of links, not stored yet".
+
+Refuse a Class at the id of the first of (each end of the ends of the class such that there is an attribute of the attrs of the class such that the public name of the attribute is equal to the public name of the end) if the mapped of the class is equal to false and there is an end of the ends of the class such that there is an attribute of the attrs of the class such that the public name of the attribute is equal to the public name of the end: "the end `" followed by the name of the first of (each end of the ends of the class such that there is an attribute of the attrs of the class such that the public name of the attribute is equal to the public name of the end) followed by "` has the name of an attribute of " followed by the name of the class.
+
+Refuse a Class at the id of the first of (each attribute of the attrs of the class such that the kind of the attribute is equal to "Ref" and the mapped of the Class identified by the target of the type of the attribute is equal to true) if the mapped of the class is equal to false and there is an attribute of the attrs of the class such that (the kind of the attribute is equal to "Ref" and the mapped of the Class identified by the target of the type of the attribute is equal to true): the target of the type of the first of (each attribute of the attrs of the class such that the kind of the attribute is equal to "Ref" and the mapped of the Class identified by the target of the type of the attribute is equal to true) followed by " is not a stored class".
+
+Refuse a Class at the id of the first of (each end of the ends of the class such that the mapped of the Class identified by the participant of the end is equal to true) if the mapped of the class is equal to false and there is an end of the ends of the class such that the mapped of the Class identified by the participant of the end is equal to true: the participant of the first of (each end of the ends of the class such that the mapped of the Class identified by the participant of the end is equal to true) followed by " is not a stored class".
+
+Refuse a Query if the query has a follows: "a query that follows an association again and again has no Firestore form: it would read one document per step".
+
+Refuse a Query if the query has no follows and the query has no given class: "a query of a list of values reads one document: not generated yet, read the document".
+
+Refuse a Query if the query has no follows and the query has a given class and (the mapped of the owner class of the query is equal to true or the mapped of the given class of the query is equal to true): "its class is not stored".
+
+Refuse a Query if the stored query of the query is equal to true and there is a parameter of the params of the query such that (the type of the parameter is a ClassTypeRef and the mapped of the Class identified by the target of the type of the parameter is equal to true): "the parameter `" followed by the name of the first of (each parameter of the params of the query such that the type of the parameter is a ClassTypeRef and the mapped of the Class identified by the target of the type of the parameter is equal to true) followed by "`: its class is not stored".
+
+Refuse a Query if the stored query of the query is equal to true and there is a parameter of the params of the query such that the parameter has a capacity: "the parameter `" followed by the name of the first of (each parameter of the params of the query such that the parameter has a capacity) followed by "`: a list is not a query's parameter here".
+
+Refuse a Query if the stored query of the query is equal to true and the query has a joined and the query has a page: "a document beside answers in pages is not generated yet".
+
+Refuse a Query if the stored query of the query is equal to true and the query has a joined and the query has no joined end: the joined of the query followed by " is not a reference its answers hold".
+
+Refuse a Query if the stored query of the query is equal to true and the query has a joined and the beside order of the query is equal to true and the query has an order key and the plain attribute of the order key of the query is equal to false: "it is ordered by an optional value or a list".
+
+Refuse a Query if the stored query of the query is equal to true and the query has a joined end and the public name of the first of the joined end of the query is equal to the answer of the query: "its answers and what is beside them are both named `" followed by the answer of the query followed by "`".
+
+Refuse a Query if the stored query of the query is equal to true and the merged of the query is equal to true and the query has a joined: "a document beside answers merged from several Firestore queries is not generated yet".
+
+Refuse a Query if the stored query of the query is equal to true and the merged of the query is equal to true and the query has no selects: "a disjunction or a quantifier over another document's list is answered for finders only".
+
+Refuse a Query if the stored query of the query is equal to true and the merged of the query is equal to true and the query has a projection: "a projection of answers merged from several Firestore queries is not generated yet".
+
+Refuse a Query if the stored query of the query is equal to true and the merged of the query is equal to true and the query has an ordering and (the query has no order key or the plain attribute of the order key of the query is equal to false): "it is ordered by an optional value, a list or something not stored".
+
+Refuse a Query if the stored query of the query is equal to true and the merged of the query is equal to false and the query has an ordering and the beside order of the query is equal to false and the query has no order key: "it is ordered by something not stored".
+
+Refuse a Query if the stored query of the query is equal to true and the merged of the query is equal to false and the query has an order key and the beside order of the query is equal to false and the plain attribute of the order key of the query is equal to false: "it is ordered by an optional value or a list: Firestore leaves out documents without the value".
+
+Refuse a Query if the stored query of the query is equal to true and the query has a projection and the stored attribute of the Attribute identified by the projection of the query is equal to false: "it gives a value that is not stored".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the direct of the query such that (the part is a KindTest and not (the value of the part has an attribute and not (the way of the value of the part is equal to "Deep") and the contained of the attribute of the value of the part is equal to true and the shape of the type of the attribute of the value of the part is equal to "Union")): "a kind test filters an object contained once in the queried documents".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the direct of the query such that not (the part is a KindTest or the part is a Binary): "its condition is not a comparison of a stored value with a value: Firestore filters compare a field with a value".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the direct of the query such that (the part is a Binary and the op of the part is equal to "Or"): "a disjunction (`or`) inside a conjunction is not translated to Firestore filters: write the condition as `… or …`, whose branches are queried apart and merged".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the direct of the query such that (the part is a Binary and not (the op of the part is equal to "Or") and (the way of the lhs of the part is equal to "Computed" or the way of the rhs of the part is equal to "Computed")): "a filter compares a stored value with a parameter or a literal, not a computed value".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the direct of the query such that (the part is a Binary and not (the op of the part is equal to "Or") and not (the way of the lhs of the part is equal to "Computed" or the way of the rhs of the part is equal to "Computed") and the comparable of the part is equal to false): "a comparison compares one stored value with a parameter or a literal".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the direct of the query such that (the part is a Binary and the comparable of the part is equal to true and the filter operator of the part is equal to "NotEqual" and the way of the stored side of the part is equal to "End" and the absent of the stored side of the part is equal to true): "`" followed by the field of the stored side of the first of (each part of the direct of the query such that the part is a Binary and the comparable of the part is equal to true and the filter operator of the part is equal to "NotEqual" and the way of the stored side of the part is equal to "End" and the absent of the stored side of the part is equal to true) followed by "` may be absent: Firestore's `!=` leaves out the documents without it, which differ from every object in the model".
+
+Refuse a Query if the stored query of the query is equal to true and (there is a read of the direct reads of the query such that (the way of the read is equal to "Deep" or (the read is a Member and the object of the read is a ParamRef and not (the name of the object of the read is equal to the element of the query)))): "a value read through more than one association is not copied yet: a copy of a copy would have to be kept in step at every step".
+
+Refuse a Query if the stored query of the query is equal to true and there is a read of the direct reads of the query such that (the way of the read is equal to "Far" and the absent of the object of the read is equal to true): the reference end of the object of the first of (each read of the direct reads of the query such that the way of the read is equal to "Far" and the absent of the object of the read is equal to true) followed by " may be absent: a copy of a value of no object is not filtered yet".
+
+Refuse a Query if the stored query of the query is equal to true and there is a read of the direct reads of the query such that (the way of the read is equal to "Far" and the kind of the attribute of the read is equal to "Ref"): the attr of the first of (each read of the direct reads of the query such that the way of the read is equal to "Far" and the kind of the attribute of the read is equal to "Ref") followed by " is a reference: not copied".
+
+Refuse a Query if the stored query of the query is equal to true and there is a read of the direct reads of the query such that (the read has an attribute and the listed of the attribute of the read is equal to true): "`" followed by the public name of the attribute of the first of (each read of the direct reads of the query such that the read has an attribute and the listed of the attribute of the read is equal to true) followed by "` is a list: membership is not a filter yet".
+
+Refuse a Query if the stored query of the query is equal to true and there is a read of the direct reads of the query such that (the read has an attribute and the listed of the attribute of the read is equal to false and the plain attribute of the attribute of the read is equal to false): "`" followed by the public name of the attribute of the first of (each read of the direct reads of the query such that the read has an attribute and the listed of the attribute of the read is equal to false and the plain attribute of the attribute of the read is equal to false) followed by "` is optional: Firestore's comparisons leave out documents without it, which the model's do not".
+
+Refuse a Query if the stored query of the query is equal to true and the merged of the query is equal to false and the query has a condition and the number of the unequal fields of the condition of the query is greater than 1: "it compares two fields by inequality: Firestore filters one field by range (write one of them as an equality)".
+
+Refuse a Query if the stored query of the query is equal to true and the merged of the query is equal to true and there is a branch of the branches of the query such that (not (the branch is an ElementsOf) and the branch has no looked end and the number of the unequal fields of the branch is greater than 1): "a branch compares two fields by inequality: Firestore filters one field by range".
+
+Refuse a Query if the stored query of the query is equal to true and the merged of the query is equal to false and the query has a condition and the number of the unequal fields of the condition of the query is equal to 1 and the query has an order key and the beside order of the query is equal to false and the public name of the order key of the query is not equal to the first of the unequal fields of the condition of the query: "it filters `" followed by the first of the unequal fields of the condition of the query followed by "` by inequality and is ordered by `" followed by the public name of the order key of the query followed by "`: Firestore orders by `" followed by the first of the unequal fields of the condition of the query followed by "` first".
+
+Refuse a Query if the stored query of the query is equal to true and there is a branch of the branches of the query such that (the branch is an ElementsOf and the all of the branch is equal to true): "`for each` over the list of another document has no Firestore form: it would read every element".
+
+Refuse a Query if the stored query of the query is equal to true and there is a branch of the branches of the query such that (the branch is an ElementsOf and the all of the branch is equal to false and the branch has no looked end): "a quantifier over a list reads the list of the document one reference of the queried documents leads to".
+
+Refuse a Query if the stored query of the query is equal to true and there is a branch of the branches of the query such that (the branch is an ElementsOf and the branch has a looked end and not (the contained of the Attribute identified by the list of the branch is equal to true)): the list of the first of (each branch of the branches of the query such that the branch is an ElementsOf and the branch has a looked end and not (the contained of the Attribute identified by the list of the branch is equal to true)) followed by " is not stored as a subcollection: a quantifier over a list of values is not a Firestore query".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the looked up of the query such that not (the part is a Binary): "a condition on the documents looked up is a comparison of one of their values with a parameter or a literal".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the looked up of the query such that (the part is a Binary and the comparable of the part is equal to false): "a comparison compares one stored value with a parameter or a literal".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the looked up of the query such that (the part is a Binary and the comparable of the part is equal to true and the stored side of the part has no attribute): "a comparison compares one stored value with a parameter or a literal".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the looked up of the query such that (the part is a Binary and the comparable of the part is equal to true and the stored side of the part has an attribute and the kind of the attribute of the stored side of the part is equal to "Ref"): the attr of the stored side of the first of (each part of the looked up of the query such that the part is a Binary and the comparable of the part is equal to true and the stored side of the part has an attribute and the kind of the attribute of the stored side of the part is equal to "Ref") followed by " is not a value stored in the documents looked up".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the looked up of the query such that (the part is a Binary and the comparable of the part is equal to true and the stored side of the part has an attribute and the listed of the attribute of the stored side of the part is equal to true): "`" followed by the public name of the attribute of the stored side of the first of (each part of the looked up of the query such that the part is a Binary and the comparable of the part is equal to true and the stored side of the part has an attribute and the listed of the attribute of the stored side of the part is equal to true) followed by "` is a list: membership is not a filter yet".
+
+Refuse a Query if the stored query of the query is equal to true and there is a part of the looked up of the query such that (the part is a Binary and the comparable of the part is equal to true and the stored side of the part has an attribute and the listed of the attribute of the stored side of the part is equal to false and the plain attribute of the attribute of the stored side of the part is equal to false): "`" followed by the public name of the attribute of the stored side of the first of (each part of the looked up of the query such that the part is a Binary and the comparable of the part is equal to true and the stored side of the part has an attribute and the listed of the attribute of the stored side of the part is equal to false and the plain attribute of the attribute of the stored side of the part is equal to false) followed by "` is optional: Firestore's comparisons leave out documents without it, which the model's do not".
+
+Refuse a Query if the stored query of the query is equal to true and ((there is a word of the texts "create", "get", "list", "update" and "delete" such that the word is equal to the public name of the query) or (there is an other of the part of the queries of the model before the query such that (the stored query of the other is equal to true and the owner class of the other is equal to the owner class of the query and the public name of the other is equal to the public name of the query))): "`" followed by the public name of the query followed by "` is already a method of the " followed by the name of the owner class of the query followed by " repository: rename the query".
+
+Refuse a Query at the key of the ordering of the query if the stored query of the query is equal to true and the query has a page and the query has an order key and the beside order of the query is equal to false and the order key of the query has a sensitivity: "the query " followed by the words of the name of the query followed by " orders its pages by personal data, which the position to go on after would hold: order it by another attribute".
+
+Refuse a Query if the stored query of the query is equal to true and the query has a page and the query has no ordering and the merged of the query is equal to false and there is a part of the direct of the query such that (the unequal of the part is equal to true and the stored side of the part has an attribute and the attribute of the stored side of the part has a sensitivity): "the query " followed by the words of the name of the query followed by " orders its pages by personal data, which the position to go on after would hold: Firestore orders by the value it filters by inequality".
 
 Make a DocumentStore from a Model and a Profile and a Target:
   - model: the name of the model
@@ -19,9 +429,9 @@ Make a DocumentStore from a Model and a Profile and a Target:
   - context: (a StoreContext from the context of the settings of the profile if the settings of the profile has a context, otherwise nothing)
   - readable: whether the clients of the settings of the profile is equal to "ClientsRead"
   - claim: (the claim of the settings of the profile if the settings of the profile has a claim, otherwise "roles")
-  - collections: nothing
-  - parts: nothing
-  - queries: nothing
+  - collections: a Collection from each class of the stored of the model
+  - parts: a StoredPart from each class of each class of each class of the classes of the model such that the mapped of the class is equal to true sorted by the round of the class
+  - queries: a StoreQuery from each query of the queries of the model
   - roles: a StoreRole from each role of the roles of the settings of the profile
   - rights: nothing
   - copy limit: 499
@@ -34,3 +444,215 @@ Make a StoreRole from a RoleSettings:
   - name: the name of the role settings
   - reads: each word of the distinct readable of the role settings sorted by the word
   - writes: each word of the distinct write of the role settings sorted by the word
+
+Make a Collection from a Class:
+  - id: the name of the class
+  - constant: the constant case of the public name of the class
+  - collection: the collection name of the class
+  - title: the collection name of the class
+    > The cartridge writes its underscores as spaces.
+  - variable: the public name of the class
+  - description: the single line of the description of the class
+  - parent: (the name of the first of the wholes of the class if the class has a wholes, otherwise nothing)
+  - parts: the name of the components of the class
+  - key: (the public name of the first of the keys of the class if the class has a keys, otherwise nothing)
+  - immutable: whether the class has an entries and the immutable of the first of the entries of the class is equal to true
+  - concurrency: ("LastWrite" if the check of the class is equal to "NoCheck", otherwise the check of the class)
+  - fields: (for each attribute of each attribute of the attrs of the class such that not (the contained of the attribute is equal to true and the listed of the attribute is equal to true), a StoredField from the attribute, and the class) followed by a StoredField from each end of the ends of the class
+  - copies: for each name of the copy names of the class, a CopiedValue from the first of (each read of the copy reads of the class such that the field of the read is equal to the name)
+  - owners: an OwnerReference from each end of the owner ends of the class
+
+Make an OwnerReference from an AssociationEnd:
+  - field: the public name of the association end
+  - owner: the name of the Class identified by the participant of the association end
+
+Make a StoredPart from a Class:
+  - name: the name of the class
+  - constant: the constant case of the public name of the class
+  - description: the single line of the description of the class
+  - general: (the name of the Class identified by the superclass of the class if the class has a superclass, otherwise nothing)
+  - abstract: the abstract of the class
+  - own: for each attribute of the attrs of the class, a StoredField from the attribute, and the class
+  - fields: for each attribute of the all attributes of the class, a StoredField from the attribute, and the class
+
+Make a StoredField from an Attribute and a Class:
+  - contract: a ContractValue from the attribute, and the class
+  - initial: (a Constant from the attribute if the attribute has an initial or the creator of the attribute is equal to true, otherwise nothing)
+  - refers: (the held name of the type of the attribute if the kind of the attribute is equal to "Ref", otherwise nothing)
+
+Make a StoredField from an AssociationEnd:
+  - contract: a ContractValue from the association end
+  - initial: nothing
+  - refers: the name of the Class identified by the participant of the association end
+
+Make a Constant from an Attribute:
+> The value of a new object; of an attribute that holds its creator, which
+> the store writes, a text left empty.
+  - kind: ("Text" if the creator of the attribute is equal to true, "Truth" if the stated of the attribute is a BoolLit, "Number" if the stated of the attribute is an IntLit or the stated of the attribute is a DecimalLit, otherwise "Text")
+  - text: ("" if the creator of the attribute is equal to true, otherwise ("-" if the initial of the attribute is a Unary, otherwise "") followed by ("true" if the stated of the attribute is a BoolLit and the value of the stated of the attribute is equal to true, "false" if the stated of the attribute is a BoolLit, the decimal of the value of the stated of the attribute with decimals (the decimals of the attribute if the attribute has a decimals, otherwise 0) if the stated of the attribute is an IntLit, the name of the EnumLiteral identified by the literal of the stated of the attribute if the stated of the attribute is an EnumLit, otherwise the value of the stated of the attribute))
+
+Make a ContractValue from an Attribute and a Class:
+  - element: the id of the attribute
+  - role: "`" followed by the public name of the attribute followed by "`"
+  - title: the words of the name of the attribute
+  - name: the public name of the attribute
+  - keyword: the public name of the attribute
+  - kind: ("Reference" if the kind of the attribute is equal to "Ref", "Number" if the shape of the type of the attribute is equal to "Integer" and the attribute has a decimals, otherwise the shape of the type of the attribute)
+  - unit: (the name of the unit of the attribute if the attribute has a unit, otherwise nothing)
+  - minimum: (the decimal of the min of the range of the attribute with decimals (the decimals of the range of the attribute if the range of the attribute has a decimals, the decimals of the attribute if the attribute has a decimals, otherwise 0) if the attribute has a range and the unbounded of the range of the attribute is not equal to "Below", otherwise nothing)
+  - maximum: (the decimal of the max of the range of the attribute with decimals (the decimals of the range of the attribute if the range of the attribute has a decimals, the decimals of the attribute if the attribute has a decimals, otherwise 0) if the attribute has a range and the unbounded of the range of the attribute is not equal to "Above", otherwise nothing)
+  - minimum excluded: whether the attribute has a range and the min excluded of the range of the attribute is equal to true
+  - maximum excluded: whether the attribute has a range and the max excluded of the range of the attribute is equal to true
+  - decimals: the decimals of the attribute
+  - minimum length: the minimum length of the attribute
+  - length: the length of the attribute
+  - format: (the name of the TextFormat identified by the format of the attribute if the attribute has a format, otherwise nothing)
+  - pattern: (the path of the Class identified by the target of the type of the attribute if the kind of the attribute is equal to "Ref", the key pattern of the class if the mapped of the class is equal to false and there is a key of the keys of the class such that the key is equal to the attribute, otherwise the format pattern of the attribute)
+  - listed: the listed of the attribute
+  - fewest: (the lower of the multiplicity of the attribute if the listed of the attribute is equal to true and the lower of the multiplicity of the attribute is greater than 0, otherwise nothing)
+  - capacity: (the upper of the multiplicity of the attribute if the listed of the attribute is equal to true, otherwise nothing)
+  - choices: the chosen of the type of the attribute
+  - enumeration: the enumeration of the type of the attribute
+  - optional: whether the listed of the attribute is equal to false and the lower of the multiplicity of the attribute is equal to 0
+  - holds: the held name of the type of the attribute
+  - kinds: (the held kinds of the type of the attribute if the kind of the attribute is equal to "Value", otherwise nothing)
+  - subject: nothing
+  - marked: whether the attribute has a sensitivity
+
+Make a ContractValue from an AssociationEnd:
+  - element: the id of the association end
+  - role: "`" followed by the public name of the association end followed by "`"
+  - title: the words of the name of the association end
+  - name: the public name of the association end
+  - keyword: the public name of the association end
+  - kind: "Reference"
+  - unit: nothing
+  - minimum: nothing
+  - maximum: nothing
+  - minimum excluded: false
+  - maximum excluded: false
+  - decimals: nothing
+  - minimum length: nothing
+  - length: nothing
+  - format: nothing
+  - pattern: the path of the Class identified by the participant of the association end
+  - listed: false
+  - fewest: nothing
+  - capacity: nothing
+  - choices: nothing
+  - enumeration: nothing
+  - optional: whether the lower of the multiplicity of the association end is equal to 0
+  - holds: the name of the Class identified by the participant of the association end
+  - kinds: nothing
+  - subject: nothing
+  - marked: false
+
+Make a CopiedValue from a Member:
+  - field: the field of the member
+  - reference: the reference of the object of the member
+  - source: (the name of the Class identified by the participant of the AssociationEnd identified by the reference end of the object of the member if not (the object of the member is a Member), otherwise the held name of the type of the attribute of the object of the member)
+  - copied: the public name of the attribute of the member
+
+Make a StoreQuery from a Query:
+  - name: the public name of the query
+  - title: the words of the name of the query
+  - description: the single line of the description of the query
+    > The cartridge leaves out its last period.
+  - owner: the name of the owner class of the query
+  - target: the name of the given class of the query
+  - scope: ("Parent" if the query has no selects, otherwise the scope of the given class of the query)
+  - parameters: for each parameter of the params of the query, a ContractValue from the parameter, and the query
+  - filters: (a StoreFilter from each part of the direct of the query if the merged of the query is equal to false, otherwise nothing)
+  - order: (a StoreOrder from the ordering of the query if the query has an order key and the beside order of the query is equal to false, a StoreOrder with field the first of the unequal fields of the condition of the query and descending false if the merged of the query is equal to false and the query has a condition and the condition of the query has a unequal fields, a StoreOrder with field the public name of the Attribute identified by the projection of the query and descending false if the query has a projection and the distinct of the query is equal to true, otherwise nothing)
+    > Firestore orders by the field compared by inequality; distinct values
+    > come in their own order.
+  - page: the page of the query
+  - beside: (a BesideDocument from the query if the query has a joined, otherwise nothing)
+  - projection: (a StoredField from the Attribute identified by the projection of the query, and the given class of the query if the query has a projection, otherwise nothing)
+  - unique: whether the query has a projection and the distinct of the query is equal to true
+  - branches: a QueryBranch from each branch of the branches of the query, and the query
+
+Make a StoreOrder from an Ordering:
+  - field: the public name of the Attribute identified by the key of the ordering
+  - descending: the descending of the ordering
+
+Make a BesideDocument from a Query:
+  - row: the pascal case of the name of the query followed by "Row"
+  - answer: the answer of the query
+  - field: the public name of the first of the joined end of the query
+  - source: the name of the Class identified by the participant of the first of the joined end of the query
+  - optional: whether the lower of the multiplicity of the first of the joined end of the query is equal to 0
+  - order: (a StoreOrder from the ordering of the query if the beside order of the query is equal to true, otherwise nothing)
+
+Make a QueryBranch from an Expr and a Query:
+  - lookup: (a StoreLookup from the expr if the expr has a looked end, otherwise nothing)
+  - filters: (a StoreFilter, the looked, from each part of the comparisons of the expr if the expr has a looked end, otherwise a StoreFilter from each part of the conjuncts of the expr)
+
+Make a StoreLookup from an ElementsOf (the quantifier):
+> The elements that match, across every parent, whose parents the
+> reference leads to.
+  - reference: the public name of the AssociationEnd identified by the looked end of the quantifier
+  - source: the held name of the type of the Attribute identified by the list of the quantifier
+  - scope: "Group"
+  - parent: true
+
+Make a StoreLookup from an Expr:
+  - reference: the public name of the AssociationEnd identified by the looked end of the expr
+  - source: the name of the Class identified by the participant of the AssociationEnd identified by the looked end of the expr
+  - scope: the scope of the Class identified by the participant of the AssociationEnd identified by the looked end of the expr
+  - parent: false
+
+Make a StoreFilter from a KindTest:
+  - field: the field of the value of the kind test followed by ".kind"
+  - operator: ("Equal" if the number of the kinds of the Class identified by the kind of the kind test is equal to 1, otherwise "OneOf")
+  - parameter: nothing
+  - constants: for each one of the kinds of the Class identified by the kind of the kind test, a Constant with kind "Text" and text the name of the one
+  - day: false
+
+Make a StoreFilter from a Binary:
+  - field: the field of the stored side of the binary
+  - operator: the filter operator of the binary
+  - parameter: (the public name of the given side of the binary if the given side of the binary is a ParamRef, otherwise nothing)
+  - constants: (a Constant from the binary if not (the given side of the binary is a ParamRef), otherwise nothing)
+  - day: whether the given side of the binary is a ParamRef and the stored side of the binary has an attribute and the shape of the type of the attribute of the stored side of the binary is equal to "Date"
+    > A date is stored as its text: compared as text, in order.
+
+Make a StoreFilter, the looked, from a Binary:
+  - field: the public name of the attribute of the stored side of the binary
+  - operator: the filter operator of the binary
+  - parameter: (the public name of the given side of the binary if the given side of the binary is a ParamRef, otherwise nothing)
+  - constants: (a Constant from the binary if not (the given side of the binary is a ParamRef), otherwise nothing)
+  - day: whether the given side of the binary is a ParamRef and the shape of the type of the attribute of the stored side of the binary is equal to "Date"
+
+Make a Constant from a Binary:
+> What a field is compared with, in the decimals of the field.
+  - kind: ("Truth" if the given side of the binary is a BoolLit, "Text" if the given side of the binary is a StringLit or the given side of the binary is an EnumLit, otherwise "Number")
+  - text: ("true" if the given side of the binary is a BoolLit and the value of the given side of the binary is equal to true, "false" if the given side of the binary is a BoolLit, the name of the EnumLiteral identified by the literal of the given side of the binary if the given side of the binary is an EnumLit, "-" followed by the decimal of the value of the operand of the given side of the binary with decimals (the decimals of the attribute of the stored side of the binary if the stored side of the binary has an attribute and the attribute of the stored side of the binary has a decimals, otherwise 0) if the given side of the binary is a Unary, the decimal of the value of the given side of the binary with decimals (the decimals of the attribute of the stored side of the binary if the stored side of the binary has an attribute and the attribute of the stored side of the binary has a decimals, otherwise 0) if the given side of the binary is an IntLit, otherwise the value of the given side of the binary)
+
+Make a ContractValue from a Parameter and a Query:
+  - element: the public name of the query
+  - role: "`" followed by the public name of the parameter followed by "`"
+  - title: the words of the name of the parameter
+  - name: the public name of the parameter
+  - keyword: the public name of the parameter
+  - kind: ("Reference" if the type of the parameter is a ClassTypeRef, "Number" if the shape of the type of the parameter is equal to "Integer" and the parameter has a decimals, otherwise the shape of the type of the parameter)
+  - unit: (the name of the unit of the parameter if the parameter has a unit, otherwise nothing)
+  - minimum: (the decimal of the min of the range of the parameter with decimals (the decimals of the range of the parameter if the range of the parameter has a decimals, the decimals of the parameter if the parameter has a decimals, otherwise 0) if the parameter has a range and the unbounded of the range of the parameter is not equal to "Below", otherwise nothing)
+  - maximum: (the decimal of the max of the range of the parameter with decimals (the decimals of the range of the parameter if the range of the parameter has a decimals, the decimals of the parameter if the parameter has a decimals, otherwise 0) if the parameter has a range and the unbounded of the range of the parameter is not equal to "Above", otherwise nothing)
+  - minimum excluded: whether the parameter has a range and the min excluded of the range of the parameter is equal to true
+  - maximum excluded: whether the parameter has a range and the max excluded of the range of the parameter is equal to true
+  - decimals: the decimals of the parameter
+  - minimum length: the minimum length of the parameter
+  - length: the length of the parameter
+  - format: (the name of the TextFormat identified by the format of the parameter if the parameter has a format, otherwise nothing)
+  - pattern: (the path of the Class identified by the target of the type of the parameter if the type of the parameter is a ClassTypeRef, the text of the pattern of the TextFormat identified by the format of the parameter if the parameter has a format, otherwise nothing)
+  - listed: false
+  - fewest: nothing
+  - capacity: nothing
+  - choices: the chosen of the type of the parameter
+  - enumeration: the enumeration of the type of the parameter
+  - optional: false
+  - holds: the held name of the type of the parameter
+  - kinds: nothing
+  - subject: nothing
+  - marked: false

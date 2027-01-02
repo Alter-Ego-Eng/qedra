@@ -470,6 +470,27 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   and the recorded Python of every store (1,429) is unchanged. The
   collections, fields, queries and rights follow, each moved into the same
   transformation when the record says it writes the same bytes.
+  **Second part (2027-01-02):** the collections with their keys, fields,
+  references and owners, the objects inside documents, and the 28 reasons
+  a model has no store are in `document-store.tuml`; the queries and the
+  rights, still in Rust, read the store it makes, so the Rust reading
+  (`documents.rs`, `embedded.rs` and most of `lib.rs`) is gone. Compared on
+  2,256 models and profiles, each alone: the 1,541 stores are the same
+  bytes, and the 715 refused are still refused, now with every reason at
+  once where the Rust stopped at the first. Measure: the crate 3,184 to
+  2,041 lines of Rust. Left in Rust besides the queries and the rights:
+  whether a name is one Python or Firestore can write, and a class that
+  holds itself.
+  **Third part (2027-01-02):** the queries: their filters, order and pages,
+  the document beside each answer, the values copied from other documents,
+  the several queries whose answers are merged, and the reasons a query has
+  no Firestore form (`queries.rs`, `fanout.rs` and `marks.rs` are gone). A
+  model made for it (`tests/stores/asked.tuml`) asks what Firestore cannot
+  answer, one query for a reason, since the repository's own models reached
+  few of them. Compared on 2,420 models and profiles, each query of that
+  model alone too: the 1,589 stores are the same bytes, the 831 refused
+  still refused. `StoreQuery.distinct` is now `unique`: a transformation
+  cannot set an attribute named by a word of its language. Next: the rights.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and

@@ -365,7 +365,7 @@ pub struct StoreQuery {
     /// The value given instead of the document.
     pub projection: Option<StoredField>,
     /// Whether each value is given once.
-    pub distinct: bool,
+    pub unique: bool,
     /// The queries whose answers are merged into its own; its filters are
     /// then theirs.
     pub branches: Vec<QueryBranch>,
