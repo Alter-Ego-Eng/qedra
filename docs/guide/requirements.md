@@ -170,8 +170,11 @@ conform` calls the function of the generated C with the values of each:
 
 ```text
 examples of fault margin, checking "SRS-2 faults are seen early": come true on the C (3 examples)
-examples of median: not run: the integrator provides the operation, and the C only calls it
+examples of median: not run: the integrator provides the operation: name the C that does with --library
 ```
+
+With `--library median.c`, the file that defines `probe_median`, the examples of
+`median` run on that code: they are the contract's tests for whoever writes it.
 
 ## Limits
 

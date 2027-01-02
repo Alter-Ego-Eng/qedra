@@ -1,0 +1,26 @@
+Patch for Commands, version 1.
+
+Add:
+  The Flag FlagLibrary has:
+    - spelling: "--library"
+    - placeholder: "FILE.c"
+    - kind: Path
+
+Replace:
+  The Command Conform has:
+  > Run tests derived from the model on the embedded C in DIR (as
+  > generated or edited), or on the generated `no_std` Rust when DIR holds
+  > its `Cargo.toml`, and on the model's interpreter; print the shortest
+  > test where they differ (needs gcc or rustc). With `--binding`,
+  > hand-written C or Python, through the binding `qed translate` wrote;
+  > `--learn` also learns what that code does, by active automata
+  > learning with the model as the oracle (`--extra K`: a final suite
+  > complete for K more states; `--machine FILE`: the learned machine as a
+  > diagram). `--library FILE.c` runs the
+  > [examples](language.md#examples) of the operations the integrator
+  > provides on the C that provides them
+    - words: "conform"
+    - synopsis: "DIR --model MODEL [--binding BINDING.json [--learn [--extra K] [--machine FILE]] | --library FILE.c]"
+    - summary: "run tests derived from MODEL on the embedded C in DIR (generated or edited), or the no_std Rust crate DIR, and on the model; the first step where they differ (needs gcc or rustc); with --binding, hand-written C or Python (qed translate), and with --learn, what that code does, learned; with --library, the examples of the operations FILE.c provides"
+    - arguments: ArgDir
+    - flags: FlagModel, FlagBinding, FlagLearn, FlagExtra, FlagMachine and FlagLibrary

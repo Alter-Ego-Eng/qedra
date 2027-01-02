@@ -170,18 +170,22 @@ Operation zone with raw (integer from 0 to 100) and strict (boolean) gives Zone:
 Operation unused with raw (integer from 0 to 100) gives integer from 0 to 100:
   - the raw otherwise
 
-Operation median with raw (integer from 0 to 100) gives integer from 0 to 100.
+Operation median with values (list of at most 3 integer from 0 to 100) gives integer from 0 to 100 or refuses.
+
+Operation doubled with raw (integer from 0 to 50) gives integer from 0 to 100.
 
 A Gauge has:
   - level: integer from 0 to 10, initially 0
   - zone: Zone, initially Safe
   - middle: integer from 0 to 100, initially 0
+  - seen: list of at most 3 integer from 0 to 100
 
 State machine Life for a Gauge:
   - states: On (initial)
   - on halve with by (integer from negative 10 to 10), On becomes On, then set the level to the result of halved with (the by) or refuse
   - on look with raw (integer from 0 to 100), On becomes On, then set the zone to the result of zone with (the raw, false)
-  - on filter with raw (integer from 0 to 100), On becomes On, then set the middle to the result of median with (the raw)
+  - on filter, On becomes On, then set the middle to the result of median with (the seen) or refuse
+  - on double with raw (integer from 0 to 50), On becomes On, then set the middle to the result of doubled with (the raw)
 
 Requirement "R-1 halves".
 > A level is halved.
@@ -199,7 +203,11 @@ Examples of unused:
   - with 1 as the raw, it gives 1
 
 Examples of median:
-  - with 1 as the raw, it gives 1
+  - with 3, 9 and 4 as the values, it gives 4
+  - with 3 as the values, it refuses
+
+Examples of doubled:
+  - with 21 as the raw, it gives 42
 
 Examples of a RunId:
   - "H-01" is one
@@ -223,6 +231,27 @@ fn examples_run_on_the_generated_c_and_an_edit_breaks_one() {
     ] {
         assert!(told.contains(line), "{line}\n{told}");
     }
+
+    // What the integrator provides, on the integrator's own C.
+    let library = out.join("library.c");
+    let good = "#include \"gauge.h\"\n#define MIDDLE 1\nbool gauge_median(const int32_t values[], uint32_t values_count, int32_t *result)\n{\n    if (values_count < 3U) return false;\n    int32_t a = values[0], b = values[1], c = values[2];\n    *result = a > b ? (b > c ? b : (a > c ? c : a)) : (a > c ? a : (b > c ? c : b));\n    return true;\n}\nint32_t gauge_doubled(int32_t raw) { return raw * 2; }\n";
+    std::fs::write(&library, good).unwrap();
+    let given = ["--library", library.to_str().unwrap()];
+    let with_library = || qed(&[&["conform", dir, "--model", &model][..], &given[..]].concat());
+    let (ok, told) = with_library();
+    assert!(ok, "{told}");
+    for line in [
+        "\nexamples of median: come true on the C (2 examples)\n",
+        "\nexamples of doubled: come true on the C (1 examples)\n",
+    ] {
+        assert!(told.contains(line), "{line}\n{told}");
+    }
+    std::fs::write(&library, good.replace("return false", "values_count = 3U")).unwrap();
+    let (ok, told) = with_library();
+    assert!(!ok, "{told}");
+    let line = "examples of median: do not come true on the C:\n  median [3 9 4]\n  median [3]\n  model: refuses\n";
+    let alone = "examples of median: do not come true on the C:\n  median [3]\n  model: refuses\n";
+    assert!(told.contains(line) || told.contains(alone), "{told}");
 
     let file = out.join("c-embedded/gauge.c");
     let c = std::fs::read_to_string(&file).unwrap();

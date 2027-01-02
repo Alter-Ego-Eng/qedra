@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-commands-library/before.tuml",
+  "change": "qed conform runs the examples of an operation the integrator provides on the C of whoever provides it, --library FILE.c (step 65k).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Commands, version 1.\n\nAdd:\n  The Flag FlagLibrary has:\n    - spelling: \"--library\"\n    - placeholder: \"FILE.c\"\n    - kind: Path\n\nReplace:\n  The Command Conform has:\n  > Run tests derived from the model on the embedded C in DIR (as\n  > generated or edited), or on the generated `no_std` Rust when DIR holds\n  > its `Cargo.toml`, and on the model's interpreter; print the shortest\n  > test where they differ (needs gcc or rustc). With `--binding`,\n  > hand-written C or Python, through the binding `qed translate` wrote;\n  > `--learn` also learns what that code does, by active automata\n  > learning with the model as the oracle (`--extra K`: a final suite\n  > complete for K more states; `--machine FILE`: the learned machine as a\n  > diagram). `--library FILE.c` runs the\n  > [examples](language.md#examples) of the operations the integrator\n  > provides on the C that provides them\n    - words: \"conform\"\n    - synopsis: \"DIR --model MODEL [--binding BINDING.json [--learn [--extra K] [--machine FILE]] | --library FILE.c]\"\n    - summary: \"run tests derived from MODEL on the embedded C in DIR (generated or edited), or the no_std Rust crate DIR, and on the model; the first step where they differ (needs gcc or rustc); with --binding, hand-written C or Python (qed translate), and with --learn, what that code does, learned; with --library, the examples of the operations FILE.c provides\"\n    - arguments: ArgDir\n    - flags: FlagModel, FlagBinding, FlagLearn, FlagExtra, FlagMachine and FlagLibrary\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

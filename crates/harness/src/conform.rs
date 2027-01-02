@@ -11,6 +11,8 @@
 //! automata learning with the model as mapper and equivalence oracle
 //! (`qed_sim::learn`); `--extra K` makes the final suite complete for K
 //! more states; `--machine FILE` writes the learned machine as a diagram.
+//! `--library FILE.c`: also run the examples of the operations that file
+//! provides to the generated C (step 65k).
 
 use std::path::Path;
 
@@ -29,6 +31,7 @@ pub fn run(dir: &str, args: &[&str]) -> Result<()> {
     let mut learn = false;
     let mut extra = 0;
     let mut machine_file = None;
+    let mut library = None;
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match *a {
@@ -42,6 +45,7 @@ pub fn run(dir: &str, args: &[&str]) -> Result<()> {
                     .ok_or("--extra needs a number")?;
             }
             "--machine" => machine_file = Some(*it.next().ok_or("--machine needs a file")?),
+            "--library" => library = Some(*it.next().ok_or("--library needs a file")?),
             other => return Err(format!("qed conform: unexpected argument {other:?}").into()),
         }
     }
@@ -118,8 +122,13 @@ pub fn run(dir: &str, args: &[&str]) -> Result<()> {
         }
         ran.extend(r.scenarios);
     }
+    if library.is_some() && (binding.is_some() || lang != "C") {
+        return Err("--library goes with the generated C".into());
+    }
     let examples = match (&binding, lang) {
-        (None, "C") => qed_sim::examples::on_c(&model, &sims, &dir, &prefix)?,
+        (None, "C") => {
+            qed_sim::examples::on_c(&model, &sims, &dir, &prefix, library.map(Path::new))?
+        }
         (None, _) => {
             qed_sim::examples::not_run(&model, "the operations of the generated Rust are private")
         }

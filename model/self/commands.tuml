@@ -1017,12 +1017,14 @@ The Command Conform has:
 > `--learn` also learns what that code does, by active automata
 > learning with the model as the oracle (`--extra K`: a final suite
 > complete for K more states; `--machine FILE`: the learned machine as a
-> diagram)
+> diagram). `--library FILE.c` runs the
+> [examples](language.md#examples) of the operations the integrator
+> provides on the C that provides them
   - words: "conform"
-  - synopsis: "DIR --model MODEL [--binding BINDING.json [--learn [--extra K] [--machine FILE]]]"
-  - summary: "run tests derived from MODEL on the embedded C in DIR (generated or edited), or the no_std Rust crate DIR, and on the model; the first step where they differ (needs gcc or rustc); with --binding, hand-written C or Python (qed translate), and with --learn, what that code does, learned"
+  - synopsis: "DIR --model MODEL [--binding BINDING.json [--learn [--extra K] [--machine FILE]] | --library FILE.c]"
+  - summary: "run tests derived from MODEL on the embedded C in DIR (generated or edited), or the no_std Rust crate DIR, and on the model; the first step where they differ (needs gcc or rustc); with --binding, hand-written C or Python (qed translate), and with --learn, what that code does, learned; with --library, the examples of the operations FILE.c provides"
   - arguments: ArgDir
-  - flags: FlagModel, FlagBinding, FlagLearn, FlagExtra and FlagMachine
+  - flags: FlagModel, FlagBinding, FlagLearn, FlagExtra, FlagMachine and FlagLibrary
 
 The Command Context has:
 > Print the model as an LLM should see it: `structure` drops
@@ -1824,3 +1826,8 @@ The Flag FlagBaseline has:
 
 The Flag FlagBless has:
   - spelling: "--bless"
+
+The Flag FlagLibrary has:
+  - spelling: "--library"
+  - placeholder: "FILE.c"
+  - kind: Path

@@ -1,6 +1,6 @@
 # Examples: tables of tests said in a model (step 65k)
 
-**Status: accepted 2027-01-01; point 1 of the order of the work is done 2027-01-02.** The second form of test said in a model, after
+**Status: accepted 2027-01-01; points 1 and 2 of the order of the work are done 2027-01-02.** The second form of test said in a model, after
 [scenarios](65h-scenarios.md). A scenario says what happens to one object over time. An example says what
 one operation gives for some values, or which texts a format takes.
 
@@ -71,7 +71,8 @@ their examples would be tests of the Rust that does it.
    This is the part useful to every model, and the gate proves it. **Done**, with these limits: plain
    decimals, which are approximate, are not read; the gate warns about cases that read a list, which it cannot
    run; `qed conform` runs the examples of operations on the generated C only.
-2. Operations somebody else provides: a generated test of the library.
+2. Operations somebody else provides: a generated test of the library. **Done** for C: `qed conform DIR --model
+   MODEL --library FILE.c` calls the functions of the file with the values of the examples.
 3. qed's own: the tests of tolerant reading first, which are a table in Rust already.
 4. The measure of step 65g again, and a decision on the third form.
 
