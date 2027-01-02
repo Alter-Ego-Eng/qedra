@@ -30,17 +30,25 @@ pub fn list(indent: usize, open: &str, items: &[String], close: &str, inner: usi
 }
 
 /// A `use` with a list of names, laid out as rustfmt does: on one line if it
-/// fits, otherwise filling lines of four-space-indented names.
+/// fits, otherwise filling lines of four-space-indented names. One name has
+/// no braces; no name, no `use`.
 pub fn use_list(prefix: &str, names: &[String]) -> String {
+    match names {
+        [] => return String::new(),
+        [name] => return format!("use {prefix}{name};"),
+        _ => {}
+    }
     let one = format!("use {prefix}{{{}}};", names.join(", "));
     if one.len() <= WIDTH {
         return one;
     }
     let mut s = format!("use {prefix}{{\n");
     let mut line = String::new();
-    for name in names {
+    for (i, name) in names.iter().enumerate() {
         let item = format!("{name},");
-        if !line.is_empty() && 4 + line.len() + 1 + item.len() > WIDTH {
+        // The space after a name counts, but for the last.
+        let space = usize::from(i + 1 < names.len());
+        if !line.is_empty() && 4 + line.len() + 1 + item.len() + space > WIDTH {
             s.push_str(&format!("    {line}\n"));
             line.clear();
         }

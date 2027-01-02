@@ -1,6 +1,6 @@
 //! The layout of generated Rust expressions agrees with rustfmt: random
 //! expressions of every kind the generators write, laid out as statements,
-//! are left unchanged by `rustfmt --check` (when rustfmt is installed, as in
+//! are left unchanged by rustfmt (when rustfmt is installed, as in
 //! CI). The expressions are random but fixed by a seed, so a failure repeats.
 
 use std::io::Write;
@@ -119,7 +119,11 @@ fn random(r: &mut Rng, depth: u32) -> Doc {
             Some(random(r, depth - 1)),
         ),
         8 if r.below(2) == 0 => Doc::wrap("!", operand(random(r, depth - 1), 6), ""),
-        8 => Doc::wrap("(", random(r, depth - 1), ")"),
+        // rustfmt removes parentheses around parentheses.
+        8 => match random(r, depth - 1) {
+            d @ Doc::Wrap(..) => d,
+            d => Doc::wrap("(", d, ")"),
+        },
         _ => Doc::Repeat {
             var: "p".to_string(),
             start: Box::new(random(r, depth - 1)),
@@ -137,9 +141,10 @@ fn rustfmt_available() -> bool {
         .is_ok_and(|o| o.status.success())
 }
 
-fn rustfmt_diff(code: &str) -> Option<String> {
+/// The functions of `code` that rustfmt writes otherwise, both ways.
+fn rewritten(code: &str) -> Vec<String> {
     let mut child = Command::new("rustfmt")
-        .args(["--edition", "2024", "--check"])
+        .args(["--edition", "2024", "--emit", "stdout"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -152,9 +157,18 @@ fn rustfmt_diff(code: &str) -> Option<String> {
         .write_all(code.as_bytes())
         .unwrap();
     let out = child.wait_with_output().unwrap();
-    (!out.status.success()).then(|| {
-        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
-    })
+    // `--check` succeeds on what it reads from standard input, even when it
+    // finds differences: compare what rustfmt writes.
+    let written = String::from_utf8_lossy(&out.stdout);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{errors}");
+    let functions = |s: &str| -> Vec<String> { s.split("\n    fn ").map(String::from).collect() };
+    let (have, want) = (functions(code), functions(&written));
+    assert_eq!(have.len(), want.len(), "{written}");
+    let pairs = have.iter().zip(&want).filter(|(a, b)| a != b);
+    pairs
+        .map(|(a, b)| format!("generated:\n{a}\nrustfmt:\n{b}"))
+        .collect()
 }
 
 /// Statements at the two depths the generators write them: a rule's
@@ -195,11 +209,16 @@ fn random_expressions_are_laid_out_as_rustfmt_does() {
         };
         statements.push((indent, statement(indent, head, &d, ";")));
     }
-    // A file per hundred statements: rustfmt's diff names the lines.
-    for chunk in statements.chunks(100) {
-        if let Some(diff) = rustfmt_diff(&file(chunk)) {
-            let end = diff.char_indices().nth(6000).map_or(diff.len(), |(i, _)| i);
-            panic!("rustfmt lays these out differently:\n{}", &diff[..end]);
-        }
-    }
+    // A file per hundred statements.
+    let chunks = statements.chunks(100);
+    let mut wrong: Vec<String> = chunks.flat_map(|c| rewritten(&file(c))).collect();
+    wrong.sort_by_key(String::len);
+    let shown = wrong.iter().take(8).cloned().collect::<Vec<_>>();
+    assert!(
+        wrong.is_empty(),
+        "rustfmt lays {} of {} out differently:\n{}",
+        wrong.len(),
+        statements.len(),
+        shown.join("\n\n")
+    );
 }

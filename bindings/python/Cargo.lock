@@ -218,6 +218,8 @@ version = "0.4.0"
 dependencies = [
  "qedra-cartridge-api",
  "qedra-cartridge-sql-postgres",
+ "qedra-transform",
+ "serde_json",
  "tuml",
 ]
 

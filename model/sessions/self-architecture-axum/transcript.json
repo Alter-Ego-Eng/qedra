@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-axum/before.tuml",
+  "change": "Record that the storage module of a Rust service is made by a transformation, and what it runs on (step 56c).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nReplace:\n  The Part AxumCartridge has:\n  > Rust services with axum. A transformation makes the storage module, but\n  > for its queries; the crate still writes the rest.\n    - path: \"crates/cartridges/rust-axum\"\n    - making: Handwritten\n    - models: \"model/transformations/rust-store.tuml\" and \"model/grammar/rust.print.ebnf\"\n    - uses: \"crates/cartridge-api\", \"crates/cartridges/sql-postgres\", \"crates/model\" and \"crates/transform\"\n    - next: \"56c\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

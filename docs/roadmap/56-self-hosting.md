@@ -499,6 +499,20 @@ Parsers, interpreters and the Lean kernel need more than that. So:
   model has rights, which forbid them; and a literal in the condition of
   who holds an actor lost the decimals of its field (`1.5` was compared as
   150). Next: `rust-axum`, whose printing grammar has to grow first.
+  **`rust-axum`, the order changed (2027-01-02):** `error.rs`, `main.rs`, `db.rs`, `limits.rs`, `page.rs`, `auth.rs` and
+  `date.rs` are templates with at most a few lines filled in: no model decides what they say, and writing them as trees of
+  expressions would make them longer and no safer. They stay templates, as the fixed parts of a Firestore store did. What a
+  model decides is in `store.rs` (354 lines of generator), `api.rs` (652), `query.rs` (970) and `model.rs` (`domain`, 2,292
+  with its parts), and in the functions of `secret.rs`. The platform model already has the tables, columns and operations,
+  so no metamodel of a service is needed between it and the Rust.
+  **The tables are done (2027-01-02):** `rust-store.tuml` makes the storage module, and leaves the places of its imports,
+  of the lookups by a reference and of the queries, which the crate still writes. Rust gained constants of text, `match`,
+  `if` as a value, `.await` and arrays. Found on the way: no test had ever checked that the services are rustfmt-clean,
+  since `rustfmt --check` succeeds on what it reads from standard input whatever it finds. 280 distinct files of the 294
+  services were not; the tests now compare what rustfmt writes, and the layout agrees with it on 400 random expressions.
+  Next: the lookups and the queries, with example models for secrets and paged queries first (four services each), then
+  `api.rs` and `model.rs`; and a clear reason where a class is defined in another model, which now says `no Class has the
+  id "Enum"`.
 - **56d. Commands as a model.** The commands, their arguments, help texts,
   MCP tools and their schemas generated from a model of the command line
   (`model/self/commands.tuml`). Today `main.rs`, `docs/guide/cli.md` and

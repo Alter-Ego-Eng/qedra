@@ -1,0 +1,1 @@
+Give Rust's metamodel what the storage module of a service is written with (step 56c): constants of text, an item of one line, `match` and `if` as values, `.await`, arrays and texts, and a place for items that are still written elsewhere.

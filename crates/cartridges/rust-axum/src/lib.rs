@@ -15,6 +15,7 @@ mod query;
 mod secrets;
 mod store;
 
+use qed_cartridge_api::rust_layout::{self, Doc};
 use qed_cartridge_api::{Cartridge, CartridgeError, Emitter, Input};
 use qed_model::ir::Sensitivity;
 use qed_model::psm::{AuthKind, Exporter, Platform};
@@ -397,9 +398,10 @@ fn telemetry(service: &str, traces: bool, metrics: bool) -> String {
     }
     s.push_str("}\n\npub fn init() -> Result<Telemetry, Box<dyn std::error::Error>> {\n");
     if traces || metrics {
-        s.push_str(&format!(
-            "    let service = std::env::var(\"OTEL_SERVICE_NAME\").unwrap_or_else(|_| \"{service}\".to_string());\n"
-        ));
+        let named = Doc::atom(format!("\"{service}\".to_string()"));
+        let value = Doc::call("std::env::var", vec![Doc::atom("\"OTEL_SERVICE_NAME\"")])
+            .method("unwrap_or_else", vec![Doc::closure("|_|", named)]);
+        s.push_str(&rust_layout::statement(4, "let service =", &value, ";"));
         s.push_str(
             "    let resource = Resource::builder()\n        .with_service_name(service.clone())\n        .build();\n",
         );

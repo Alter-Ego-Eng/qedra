@@ -1,0 +1,112 @@
+Transformation RustStore, version 1, from Qed and Psm and Target to Rust.
+> The storage module of a service (`src/store.rs`, step 56c), made for the
+> `rust-axum` cartridge and printed by `model/grammar/rust.print.ebnf`: the
+> text form of the enumerations and of the objects kept as JSON, then for
+> each table its statements of SQL and the functions that run them. The
+> imports, the lookups by a reference and the queries are still written by
+> the cartridge, where a Written names them.
+
+The chain of a Class are the class followed by (the chain of the Class identified by the superclass of the class if the class has a superclass, otherwise nothing).
+> The class, then those it is a kind of, the nearest first.
+
+The stored class of a Table is the first of (each class of the classes of the model such that the id of the class is equal to the source of the table).
+
+The held of a Platform are each table of the tables of the database of the platform such that there is a class of the classes of the model such that the id of the class is equal to the source of the table.
+> The tables of the model's classes: others belong to them.
+
+The moving of a Table is whether there is a link of the chain of the stored class of the table such that the link has a statemachine.
+> Whether its objects have a life cycle: none is then deleted.
+
+The type name of a Table is the pascal case of the name of the stored class of the table.
+
+The constant of a Table is the constant case of the name of the table.
+
+The identifier of a Column is (the escape prefix of the target followed by the name of the column if there is a word of the reserved of the target such that the word is equal to the name of the column, otherwise the name of the column).
+
+The attributes of a Table are the attrs of the chain of the stored class of the table.
+
+The kept of a Table are for each column of the columns of the table, each attribute of the attributes of the table such that the column has a source and the id of the attribute is equal to the source of the column and the kind of the attribute is equal to "Value".
+> The attributes its columns store.
+
+The chosen of a Platform are for each attribute of the kept of the held of the platform such that the type of the attribute is an EnumTypeRef, the target of the type of the attribute.
+
+The documents of a Platform are for each name of the distinct name of (for each attribute of the kept of the held of the platform such that the type of the attribute is a ClassTypeRef and the upper of the multiplicity of the attribute is equal to 1, the Class identified by the target of the type of the attribute), the pascal case of the name.
+> The types of the objects kept as JSON, each once.
+
+The enumerated of a Platform are (for each enum of the enums of the model such that there is a name of the chosen of the platform such that the name is equal to the id of the enum, the pascal case of the name of the enum) followed by (for each table of the held of the platform, for each machine of the machines of the table, (the type name of the table followed by the pascal case of the name of the machine)).
+> The enumerations stored in a column: the model's, then the states.
+
+The machines of a Table are (the statemachine of the first of (each link of the chain of the stored class of the table such that the link has a statemachine) if the moving of the table is equal to true, otherwise nothing).
+
+The listed of a Table is the concatenation of (for each column of the columns of the table, ((", " if the number of the part of the columns of the table before the column is greater than 0, otherwise "") followed by "\"" followed by the name of the column followed by "\"")).
+> `"id", "name"`: the columns, quoted.
+
+The selection of a Table is "SELECT " followed by the listed of the table followed by " FROM \"" followed by the name of the table followed by "\"".
+
+The places of a Table is the concatenation of (for each column of the columns of the table, ((", " if the number of the part of the columns of the table before the column is greater than 0, otherwise "") followed by "$" followed by the number of the part of the columns of the table before the column minus negative 1)).
+> `$1, $2`: a parameter for each column.
+
+The changes of a Table is ("\"id\" = $1" if the number of the columns of the table is equal to 1, otherwise the concatenation of (for each column of the columns of the table such that the number of the part of the columns of the table before the column is greater than 0, ((", " if the number of the part of the columns of the table before the column is greater than 1, otherwise "") followed by "\"" followed by the name of the column followed by "\" = $" followed by the number of the part of the columns of the table before the column minus negative 1))).
+> `"name" = $2`: every column but the key, which comes first.
+
+Make a SourceFile from a Model and a Platform and a Target:
+  - banner: "@generated by qed cartridge `rust-axum` from model " followed by the name of the model followed by " version " followed by the version of the model followed by ", profile `" followed by the profile of the platform followed by "`." followed by a new line followed by "Do not edit: change the model, then run `qed gen`."
+  - documentation: "Storage in PostgreSQL: one table per class, as in `schema.sql`." followed by a new line followed by "Identifiers are always quoted: a table may be called `order`."
+  - attributes: nothing
+  - items: (a Written with text "imports") followed by (an ItemLine with text "type BoxError = Box<dyn std::error::Error + Sync + Send>;" if the platform has an enumerated or the platform has a documents, otherwise nothing) followed by (for each name of the enumerated of the platform, ((an ImplBlock with generics nothing, trait name "ToSql", target the name, bounds nothing and items ((a Function with documentation nothing, attributes nothing, head "fn to_sql", parameters (the texts "&self", "ty: &Type" and "out: &mut BytesMut"), result "Result<IsNull, BoxError>" and body (a Tail with value (an Atom with text "self.as_str().to_sql(ty, out)"))) followed by (a Function with documentation nothing, attributes nothing, head "fn accepts", parameters "ty: &Type", result "bool" and body (a Tail with value (an Atom with text "<&str as ToSql>::accepts(ty)"))) followed by an ItemLine with text "to_sql_checked!();")) followed by an ImplBlock with generics "<'a>", trait name "FromSql<'a>", target the name, bounds nothing and items ((a Function with documentation nothing, attributes nothing, head "fn from_sql", parameters (the texts "ty: &Type" and "raw: &'a [u8]"), result "Result<Self, BoxError>" and body (a Tail with value (an Atom with text "Ok(<&str as FromSql>::from_sql(ty, raw)?.parse()?)"))) followed by a Function with documentation nothing, attributes nothing, head "fn accepts", parameters "ty: &Type", result "bool" and body (a Tail with value (an Atom with text "<&str as FromSql>::accepts(ty)"))))) followed by (for each name of the documents of the platform, ((an ImplBlock with generics nothing, trait name "ToSql", target the name, bounds nothing and items ((a Function with documentation nothing, attributes nothing, head "fn to_sql", parameters (the texts "&self", "ty: &Type" and "out: &mut BytesMut"), result "Result<IsNull, BoxError>" and body (a Tail with value (an Atom with text "Json(self).to_sql(ty, out)"))) followed by (a Function with documentation nothing, attributes nothing, head "fn accepts", parameters "ty: &Type", result "bool" and body (a Tail with value (an Atom with text "<Json<Self> as ToSql>::accepts(ty)"))) followed by an ItemLine with text "to_sql_checked!();")) followed by an ImplBlock with generics "<'a>", trait name "FromSql<'a>", target the name, bounds nothing and items ((a Function with documentation nothing, attributes nothing, head "fn from_sql", parameters (the texts "ty: &Type" and "raw: &'a [u8]"), result "Result<Self, BoxError>" and body (a Tail with value (an Atom with text "Ok(<Json<Self> as FromSql>::from_sql(ty, raw)?.0)"))) followed by a Function with documentation nothing, attributes nothing, head "fn accepts", parameters "ty: &Type", result "bool" and body (a Tail with value (an Atom with text "<Json<Self> as FromSql>::accepts(ty)"))))) followed by (for each table of the held of the platform, (a TextConstants from the table followed by a Function, the row, from the table followed by a Function, the page, from the table followed by a Function, the one, from the table followed by a Function, the new, from the table followed by a Function, the changed, from the table followed by (a Function, the deleted, from the table if the moving of the table is equal to false, otherwise nothing) followed by a Written with text the name of the table))
+
+Make a TextConstants from a Table:
+> Its statements. A page asks for one object more than it holds (`MOST` in
+> the template `page.rs`), which says whether another page follows.
+  - constants: (a TextConstant with name (the constant of the table followed by "_LIST") and value (the selection of the table followed by " ORDER BY \"id\" LIMIT 101")) followed by (a TextConstant with name (the constant of the table followed by "_LIST_AFTER") and value (the selection of the table followed by " WHERE \"id\" > $1 ORDER BY \"id\" LIMIT 101")) followed by (a TextConstant with name (the constant of the table followed by "_GET") and value (the selection of the table followed by " WHERE \"id\" = $1")) followed by (a TextConstant with name (the constant of the table followed by "_GET_FOR_UPDATE") and value (the selection of the table followed by " WHERE \"id\" = $1 FOR UPDATE")) followed by (a TextConstant with name (the constant of the table followed by "_INSERT") and value ("INSERT INTO \"" followed by the name of the table followed by "\" (" followed by the listed of the table followed by ") VALUES (" followed by the places of the table followed by ")")) followed by (a TextConstant with name (the constant of the table followed by "_UPDATE") and value ("UPDATE \"" followed by the name of the table followed by "\" SET " followed by the changes of the table followed by " WHERE \"id\" = $1")) followed by (a TextConstant with name (the constant of the table followed by "_DELETE") and value ("DELETE FROM \"" followed by the name of the table followed by "\"" followed by " WHERE \"id\" = $1") if the moving of the table is equal to false, otherwise nothing)
+
+Make a Function, the row, from a Table:
+> A row as an object.
+  - documentation: nothing
+  - attributes: nothing
+  - head: "fn " followed by the name of the table followed by "_from"
+  - parameters: "row: &Row"
+  - result: "Result<" followed by the type name of the table followed by ", tokio_postgres::Error>"
+  - body: a Tail with value (a Call with function "Ok" and arguments (a StructLiteral with name the type name of the table and fields (for each column of the columns of the table, a FieldValue with name the identifier of the column and value (a Try with operand (a MethodCall with receiver (an Atom with text "row"), name "try_get" and arguments (a Text with value the name of the column))))))
+
+Make a Function, the page, from a Table:
+  - documentation: "A page of every " followed by the name of the stored class of the table followed by ", by id, after the one given."
+  - attributes: nothing
+  - head: "pub async fn " followed by the name of the table followed by "_list"
+  - parameters: the texts "db: &(impl GenericClient + Sync)" and "after: Option<Uuid>"
+  - result: "Result<page::Page<" followed by the type name of the table followed by ">, ApiError>"
+  - body: (a Let with name "rows" and value (a Match with value (an Atom with text "after") and arms ((a MatchArm with pattern "Some(after)" and value (a Try with operand (an Await with operand (a MethodCall with receiver (an Atom with text "db"), name "query" and arguments ((an Atom with text (the constant of the table followed by "_LIST_AFTER")) followed by a Unary with operator "Borrow" and operand (an Array with elements (a Unary with operator "Borrow" and operand (an Atom with text "after")))))))) followed by a MatchArm with pattern "None" and value (a Try with operand (an Await with operand (a MethodCall with receiver (an Atom with text "db"), name "query" and arguments ((an Atom with text (the constant of the table followed by "_LIST")) followed by a Unary with operator "Borrow" and operand (an Array with elements nothing)))))))) followed by (a Let with name "items" and value (a Chain with root (an Atom with text "rows") and links ((a Call with function "iter" and arguments nothing) followed by (a Call with function "map" and arguments (an Atom with text (the name of the table followed by "_from"))) followed by a Try with operand (a Call with function "collect::<Result<_, _>>" and arguments nothing)))) followed by a Tail with value (a Call with function "Ok" and arguments (a Call with function "page::Page::of" and arguments ((an Atom with text "items") followed by (an Atom with text "page::MOST") followed by a Closure with parameter ("|item: &" followed by the type name of the table followed by "|") and body (an Atom with text "item.id"))))
+
+Make a Function, the one, from a Table:
+  - documentation: "One " followed by the name of the stored class of the table followed by "; `lock` holds it until the transaction ends."
+  - attributes: nothing
+  - head: "pub async fn " followed by the name of the table followed by "_get"
+  - parameters: the texts "db: &(impl GenericClient + Sync)", "id: Uuid" and "lock: bool"
+  - result: "Result<" followed by the type name of the table followed by ", ApiError>"
+  - body: (a Let with name "sql" and value (a Choice with condition (an Atom with text "lock"), chosen (an Atom with text (the constant of the table followed by "_GET_FOR_UPDATE")) and other (an Atom with text (the constant of the table followed by "_GET")))) followed by a Tail with value (a Match with value (a Try with operand (an Await with operand (a MethodCall with receiver (an Atom with text "db"), name "query_opt" and arguments ((an Atom with text "sql") followed by a Unary with operator "Borrow" and operand (an Array with elements (a Unary with operator "Borrow" and operand (an Atom with text "id"))))))) and arms ((a MatchArm with pattern "Some(row)" and value (a Call with function "Ok" and arguments (a Try with operand (a Call with function (the name of the table followed by "_from") and arguments (a Unary with operator "Borrow" and operand (an Atom with text "row")))))) followed by a MatchArm with pattern "None" and value (an Atom with text "Err(ApiError::NotFound)")))
+
+Make a Function, the new, from a Table:
+  - documentation: "Store a new " followed by the name of the stored class of the table followed by "."
+  - attributes: nothing
+  - head: "pub async fn " followed by the name of the table followed by "_insert"
+  - parameters: for each place of the numbers from 0 to 1, ("db: &(impl GenericClient + Sync)" if the place is equal to 0, otherwise "item: &" followed by the type name of the table)
+    > One text each: texts that follow one another would be one.
+  - result: "Result<(), ApiError>"
+  - body: (a Let with name ("params: [&(dyn ToSql + Sync); " followed by the number of the columns of the table followed by "]") and value (an Array with elements (for each column of the columns of the table, a Unary with operator "Borrow" and operand (an Atom with text ("item." followed by the identifier of the column))))) followed by (an ExpressionStatement with expression (a Try with operand (an Await with operand (a MethodCall with receiver (an Atom with text "db"), name "execute" and arguments ((an Atom with text (the constant of the table followed by "_INSERT")) followed by a Unary with operator "Borrow" and operand (an Atom with text "params")))))) followed by a Tail with value (an Atom with text "Ok(())")
+
+Make a Function, the changed, from a Table:
+  - documentation: "Store the changes of a " followed by the name of the stored class of the table followed by "."
+  - attributes: nothing
+  - head: "pub async fn " followed by the name of the table followed by "_update"
+  - parameters: for each place of the numbers from 0 to 1, ("db: &(impl GenericClient + Sync)" if the place is equal to 0, otherwise "item: &" followed by the type name of the table)
+    > One text each: texts that follow one another would be one.
+  - result: "Result<(), ApiError>"
+  - body: (a Let with name ("params: [&(dyn ToSql + Sync); " followed by the number of the columns of the table followed by "]") and value (an Array with elements (for each column of the columns of the table, a Unary with operator "Borrow" and operand (an Atom with text ("item." followed by the identifier of the column))))) followed by (an ExpressionStatement with expression (a Try with operand (an Await with operand (a MethodCall with receiver (an Atom with text "db"), name "execute" and arguments ((an Atom with text (the constant of the table followed by "_UPDATE")) followed by a Unary with operator "Borrow" and operand (an Atom with text "params")))))) followed by a Tail with value (an Atom with text "Ok(())")
+
+Make a Function, the deleted, from a Table:
+  - documentation: "Delete a " followed by the name of the stored class of the table followed by "; false if there was none."
+  - attributes: nothing
+  - head: "pub async fn " followed by the name of the table followed by "_delete"
+  - parameters: the texts "db: &(impl GenericClient + Sync)" and "id: Uuid"
+  - result: "Result<bool, ApiError>"
+  - body: a Tail with value (a Call with function "Ok" and arguments (a Binary with left (a Try with operand (an Await with operand (a MethodCall with receiver (an Atom with text "db"), name "execute" and arguments ((an Atom with text (the constant of the table followed by "_DELETE")) followed by a Unary with operator "Borrow" and operand (an Array with elements (a Unary with operator "Borrow" and operand (an Atom with text "id"))))))), operator "Equal" and right (an Integer with value 1)))

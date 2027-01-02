@@ -1,0 +1,53 @@
+Patch for Rust, version 1.
+
+Add:
+  A TextConstants is a kind of Item and has:
+  > Constants of text that follow one another without an empty line.
+    - constants: one or more TextConstant
+
+  A TextConstant has:
+  > `const CUSTOMER_GET: &str = r#"SELECT …"#;`: the value on the next line
+  > when that alone makes it fit.
+    - name: text
+    - value: text
+
+  An ItemLine is a kind of Item and has:
+  > An item of one line, as it is written: `to_sql_checked!();`,
+  > `type BoxError = …;`.
+    - text: text
+
+  A Written is a kind of Item and has:
+  > Items a cartridge still writes itself, already laid out. The
+  > transformation says where they stand; the cartridge gives their text.
+    - text: text
+
+  A Match is a kind of Expression and has:
+  > `match after { Some(after) => …, None => …, }`, an arm a line.
+    - value: Expression
+    - arms: one or more Expression
+      > Each a MatchArm.
+
+  A MatchArm is a kind of Expression and has:
+  > `Some(after) => …,`, only in a `match`.
+    - pattern: text
+    - value: Expression
+
+  A Choice is a kind of Expression and has:
+  > `if lock { A } else { B }`, a value: on one line when it fits rustfmt's
+  > width for it (50), else a branch a line.
+    - condition: Expression
+    - chosen: Expression
+    - other: Expression
+
+  An Await is a kind of Expression and has:
+  > `db.query(…).await`.
+    - operand: Expression
+
+  An Array is a kind of Expression and has:
+  > `[&item.id, &item.name]`: on one line when its elements fit 60 columns,
+  > else one a line.
+    - elements: list of Expression
+
+  A Text is a kind of Expression and has:
+  > `"credit_limit"`, a literal in quotes.
+    - value: text

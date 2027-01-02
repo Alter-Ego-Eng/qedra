@@ -21,6 +21,7 @@ pub const DECLARED: &[&str] = &[
     "Field",
     "Statement",
     "Expression",
+    "TextConstant",
 ];
 
 /// `!`, `-` and `&`.
@@ -191,6 +192,14 @@ pub enum Item {
         parameters: Vec<String>,
         result: Option<String>,
     },
+    /// Constants of text that follow one another without an empty line.
+    TextConstants { constants: Vec<TextConstant> },
+    /// An item of one line, as it is written: `to_sql_checked!();`,
+    /// `type BoxError = …;`.
+    ItemLine { text: String },
+    /// Items a cartridge still writes itself, already laid out. The
+    /// transformation says where they stand; the cartridge gives their text.
+    Written { text: String },
 }
 
 /// A value of an enumeration, after its documentation.
@@ -323,6 +332,45 @@ pub enum Expression {
         name: String,
         value: Box<Expression>,
     },
+    /// `match after { Some(after) => …, None => …, }`, an arm a line.
+    Match {
+        value: Box<Expression>,
+        arms: Vec<Expression>,
+    },
+    /// `Some(after) => …,`, only in a `match`.
+    MatchArm {
+        pattern: String,
+        value: Box<Expression>,
+    },
+    /// `if lock { A } else { B }`, a value: on one line when it fits rustfmt's
+    /// width for it (50), else a branch a line.
+    Choice {
+        condition: Box<Expression>,
+        chosen: Box<Expression>,
+        other: Box<Expression>,
+    },
+    /// `db.query(…).await`.
+    Await {
+        operand: Box<Expression>,
+    },
+    /// `[&item.id, &item.name]`: on one line when its elements fit 60 columns,
+    /// else one a line.
+    Array {
+        elements: Vec<Expression>,
+    },
+    /// `"credit_limit"`, a literal in quotes.
+    Text {
+        value: String,
+    },
+}
+
+/// `const CUSTOMER_GET: &str = r#"SELECT …"#;`: the value on the next line
+/// when that alone makes it fit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TextConstant {
+    pub name: String,
+    pub value: String,
 }
 
 impl Item {
@@ -389,6 +437,11 @@ impl Expression {
             Expression::Closure { body, .. } => vec![&**body],
             Expression::StructLiteral { fields, .. } => fields.iter().collect(),
             Expression::FieldValue { value, .. } => vec![&**value],
+            Expression::Match { value, arms, .. } => std::iter::once(&**value).chain(arms.iter()).collect(),
+            Expression::MatchArm { value, .. } => vec![&**value],
+            Expression::Choice { condition, chosen, other, .. } => vec![&**condition, &**chosen, &**other],
+            Expression::Await { operand, .. } => vec![&**operand],
+            Expression::Array { elements, .. } => elements.iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -408,6 +461,11 @@ impl Expression {
             Expression::Closure { body, .. } => vec![&mut **body],
             Expression::StructLiteral { fields, .. } => fields.iter_mut().collect(),
             Expression::FieldValue { value, .. } => vec![&mut **value],
+            Expression::Match { value, arms, .. } => std::iter::once(&mut **value).chain(arms.iter_mut()).collect(),
+            Expression::MatchArm { value, .. } => vec![&mut **value],
+            Expression::Choice { condition, chosen, other, .. } => vec![&mut **condition, &mut **chosen, &mut **other],
+            Expression::Await { operand, .. } => vec![&mut **operand],
+            Expression::Array { elements, .. } => elements.iter_mut().collect(),
             _ => Vec::new(),
         }
     }

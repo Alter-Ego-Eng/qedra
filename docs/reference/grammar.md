@@ -253,7 +253,8 @@ text written `*\/`), `C_COMMENT` the same with `/*`, `SQL_NAME` and
 inside doubled), `SQL_COMMENT` as `--` lines, `SV_COMMENT` and `RUST_COMMENT` as
 `//` before each line (alone on an empty line), `RUST_DOC` as `///` and
 `RUST_INNER_DOC` as `//!` the same way, `RUST_INT` as an integer whose digits
-are grouped by three from six on (`240_000`), `PYTHON_STRING` as a Python literal,
+are grouped by three from six on (`240_000`), `RUST_STRING` and `RUST_RAW` as a literal in quotes and a raw one (`r#"…"#`),
+`PYTHON_STRING` as a Python literal,
 `PYTHON_PATTERN` as a raw one when the text has no quote (a regular expression),
 `PYTHON_DOC` as a docstring, `PYTHON_MODULE_DOC` as a module's, and `PYTHON_PARTS` as a long text in several
 literals, one a line, both broken by the layout where their lines are full

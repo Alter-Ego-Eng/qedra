@@ -335,7 +335,9 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
     let mut methods: Vec<&str> = ops.iter().map(|o| method(&o.method)).collect();
     methods.sort_unstable();
     methods.dedup();
-    s.push_str(&format!("use axum::routing::{{{}}};\n", methods.join(", ")));
+    let methods: Vec<String> = methods.into_iter().map(String::from).collect();
+    s.push_str(&layout::use_list("axum::routing::", &methods));
+    s.push('\n');
     // Names the service takes for itself; deadpool's `Pool` is written in
     // full, so a class may be called Pool.
     for c in &view.classes {
@@ -378,8 +380,10 @@ pub fn api_rs(view: &View<'_>, metrics_or_logs: bool) -> Result<String, Cartridg
     }
     names.sort_unstable();
     names.dedup();
-    s.push_str(&layout::use_list("crate::model::", &names));
-    s.push('\n');
+    if !names.is_empty() {
+        s.push_str(&layout::use_list("crate::model::", &names));
+        s.push('\n');
+    }
     let secret = view.classes.iter().any(|c| !c.secrets.is_empty());
     s.push_str(if secret {
         "use crate::{limits, page, secret, store, telemetry};\n"
@@ -417,7 +421,8 @@ fn ensure(violations: Vec<Violation>) -> Result<(), ApiError> {
 "#,
     );
     // The router: authenticated operations behind the authentication layer.
-    s.push_str("\npub fn router(app: App) -> Router {\n    let api = Router::new()\n");
+    s.push_str("\npub fn router(app: App) -> Router {\n");
+    let mut closed = String::new();
     let mut open = Vec::new();
     for op in ops {
         let line = format!(
@@ -435,20 +440,26 @@ fn ensure(violations: Vec<Violation>) -> Result<(), ApiError> {
                 handler_name(view, op)?
             );
             if line.len() > WIDTH + 1 || args.len() > layout::CALL {
-                s.push_str(&format!(
+                closed.push_str(&format!(
                     "        .route(\n            {},\n            {}({}),\n        )\n",
                     rust::string(&op.path),
                     method(&op.method),
                     handler_name(view, op)?
                 ));
             } else {
-                s.push_str(&line);
+                closed.push_str(&line);
             }
         } else {
             open.push(line);
         }
     }
-    s.push_str("        .route_layer(middleware::from_fn_with_state(\n            app.clone(),\n            auth::authenticate,\n        ));\n");
+    // A router with no operation of its own is a chain of one call, which
+    // rustfmt keeps on its line.
+    s.push_str(&if closed.is_empty() {
+        "    let api = Router::new().route_layer(middleware::from_fn_with_state(\n        app.clone(),\n        auth::authenticate,\n    ));\n".to_string()
+    } else {
+        format!("    let api = Router::new()\n{closed}        .route_layer(middleware::from_fn_with_state(\n            app.clone(),\n            auth::authenticate,\n        ));\n")
+    });
     s.push_str("    Router::new()\n");
     for line in open {
         s.push_str(&line);

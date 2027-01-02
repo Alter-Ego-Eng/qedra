@@ -1,208 +1,44 @@
-//! The storage module of the service (`src/store.rs`): SQL for each class
-//! table of the platform model, and the text form of stored enumerations.
+//! The storage module of the service (`src/store.rs`), made by the
+//! transformation `model/transformations/rust-store.tuml` and printed by
+//! `model/grammar/rust.print.ebnf` (step 56c). Its imports, the lookups of
+//! objects by a reference and the queries are still written here, and take
+//! the places the transformation leaves them.
 
-use qed_cartridge_api::{CartridgeError, rust};
+use std::sync::LazyLock;
+
+use qed_cartridge_api::{CartridgeError, rust, targets};
 use qed_cartridge_sql_postgres::quote;
+use qed_model::grammar::printing::parse_ebnf;
+use qed_model::grammars::PrintingGrammar;
+use qed_model::metamodels;
+use qed_model::transformation::Transformation;
+use serde_json::{Value, json};
 
-use crate::domain::{ClassView, View, header_for};
-use crate::layout::{self, ARRAY, CALL};
+use crate::domain::{ClassView, View};
+use crate::layout;
 
-/// One more object than a page holds (`MOST` in `templates/page.rs`).
-const ASKED: usize = 101;
+static STORE: LazyLock<Transformation> = LazyLock::new(|| {
+    qed_transform::shipped(include_str!(
+        "../../../../model/transformations/rust-store.tuml"
+    ))
+    .unwrap_or_else(|e| panic!("model/transformations/rust-store.tuml: {e}"))
+});
+
+static GRAMMAR: LazyLock<PrintingGrammar> = LazyLock::new(|| {
+    parse_ebnf(
+        "rust.print",
+        include_str!("../../../../model/grammar/rust.print.ebnf"),
+    )
+    .unwrap_or_else(|e| panic!("model/grammar/rust.print.ebnf: {e}"))
+});
+
+fn fail(e: impl std::fmt::Display) -> CartridgeError {
+    CartridgeError::Transformation(format!("rust-axum: {e}"))
+}
 
 fn constant(name: &str, sql: &str) -> String {
     layout::const_str(name, &rust::raw(sql))
 }
-
-fn table(c: &ClassView<'_>) -> String {
-    let t = c.table;
-    let up = c.var.to_ascii_uppercase();
-    let cols: Vec<String> = c.fields.iter().map(|f| quote(&f.column.name)).collect();
-    let select = format!("SELECT {} FROM {}", cols.join(", "), quote(&t.name));
-    let mut s = String::from("\n");
-    s.push_str(&constant(
-        &format!("{up}_LIST"),
-        &format!("{select} ORDER BY \"id\" LIMIT {ASKED}"),
-    ));
-    s.push_str(&constant(
-        &format!("{up}_LIST_AFTER"),
-        &format!("{select} WHERE \"id\" > $1 ORDER BY \"id\" LIMIT {ASKED}"),
-    ));
-    s.push_str(&constant(
-        &format!("{up}_GET"),
-        &format!("{select} WHERE \"id\" = $1"),
-    ));
-    s.push_str(&constant(
-        &format!("{up}_GET_FOR_UPDATE"),
-        &format!("{select} WHERE \"id\" = $1 FOR UPDATE"),
-    ));
-    let placeholders: Vec<String> = (1..=cols.len()).map(|i| format!("${i}")).collect();
-    s.push_str(&constant(
-        &format!("{up}_INSERT"),
-        &format!(
-            "INSERT INTO {} ({}) VALUES ({})",
-            quote(&t.name),
-            cols.join(", "),
-            placeholders.join(", ")
-        ),
-    ));
-    let sets: Vec<String> = c
-        .fields
-        .iter()
-        .enumerate()
-        .skip(1)
-        .map(|(i, f)| format!("{} = ${}", quote(&f.column.name), i + 1))
-        .collect();
-    let sets = if sets.is_empty() {
-        "\"id\" = $1".to_string()
-    } else {
-        sets.join(", ")
-    };
-    s.push_str(&constant(
-        &format!("{up}_UPDATE"),
-        &format!("UPDATE {} SET {sets} WHERE \"id\" = $1", quote(&t.name)),
-    ));
-    if c.machine.is_none() {
-        s.push_str(&constant(
-            &format!("{up}_DELETE"),
-            &format!("DELETE FROM {} WHERE \"id\" = $1", quote(&t.name)),
-        ));
-    }
-
-    let name = &c.name;
-    let var = &c.var;
-    // Row to object.
-    s.push_str(&format!(
-        "\nfn {var}_from(row: &Row) -> Result<{name}, tokio_postgres::Error> {{\n"
-    ));
-    let inits: Vec<String> = c
-        .fields
-        .iter()
-        .map(|f| {
-            format!(
-                "{}: row.try_get({})?",
-                f.ident,
-                rust::string(&f.column.name)
-            )
-        })
-        .collect();
-    s.push_str(&format!(
-        "    Ok({})\n}}\n",
-        layout::struct_lit(4, name, &inits)
-    ));
-
-    let db = "db: &(impl GenericClient + Sync)".to_string();
-    s.push_str(&format!(
-        "\n/// A page of every {}, by id, after the one given.\n",
-        c.class.name
-    ));
-    s.push_str(&layout::signature(
-        0,
-        &format!("pub async fn {var}_list"),
-        &[db.clone(), "after: Option<Uuid>".into()],
-        &format!(" -> Result<page::Page<{name}>, ApiError>"),
-    ));
-    s.push_str(&format!(
-        "    let rows = match after {{\n        Some(after) => db.query({up}_LIST_AFTER, &[&after]).await?,\n        None => db.query({up}_LIST, &[]).await?,\n    }};\n    let items = rows.iter().map({var}_from).collect::<Result<_, _>>()?;\n    Ok(page::Page::of(items, page::MOST, |item: &{name}| item.id))\n}}\n"
-    ));
-
-    s.push_str(&format!(
-        "\n/// One {}; `lock` holds it until the transaction ends.\n",
-        c.class.name
-    ));
-    s.push_str(&layout::signature(
-        0,
-        &format!("pub async fn {var}_get"),
-        &[db.clone(), "id: Uuid".into(), "lock: bool".into()],
-        &format!(" -> Result<{name}, ApiError>"),
-    ));
-    let choice = format!("if lock {{ {up}_GET_FOR_UPDATE }} else {{ {up}_GET }}");
-    if choice.len() <= 50 {
-        s.push_str(&format!("    let sql = {choice};\n"));
-    } else {
-        s.push_str(&format!(
-            "    let sql = if lock {{\n        {up}_GET_FOR_UPDATE\n    }} else {{\n        {up}_GET\n    }};\n"
-        ));
-    }
-    s.push_str(&format!(
-        "    match db.query_opt(sql, &[&id]).await? {{\n        Some(row) => Ok({var}_from(&row)?),\n        None => Err(ApiError::NotFound),\n    }}\n}}\n"
-    ));
-
-    let params: Vec<String> = c
-        .fields
-        .iter()
-        .map(|f| format!("&item.{}", f.ident))
-        .collect();
-    let array = layout::list(4, "[", &params, "]", ARRAY);
-    let n = params.len();
-    for (what, doc) in [
-        ("INSERT", "Store a new"),
-        ("UPDATE", "Store the changes of a"),
-    ] {
-        let fname = if what == "INSERT" { "insert" } else { "update" };
-        s.push_str(&format!("\n/// {doc} {}.\n", c.class.name));
-        s.push_str(&layout::signature(
-            0,
-            &format!("pub async fn {var}_{fname}"),
-            &[db.clone(), format!("item: &{name}")],
-            " -> Result<(), ApiError>",
-        ));
-        let used = if what == "UPDATE" && c.fields.len() == 1 {
-            "[&item.id]".to_string()
-        } else {
-            array.clone()
-        };
-        let count = if what == "UPDATE" && c.fields.len() == 1 {
-            1
-        } else {
-            n
-        };
-        s.push_str(&format!(
-            "    let params: [&(dyn ToSql + Sync); {count}] = {used};\n    db.execute({up}_{what}, &params).await?;\n    Ok(())\n}}\n"
-        ));
-    }
-
-    if c.machine.is_none() {
-        s.push_str(&format!(
-            "\n/// Delete a {}; false if there was none.\n",
-            c.class.name
-        ));
-        s.push_str(&layout::signature(
-            0,
-            &format!("pub async fn {var}_delete"),
-            &[db.clone(), "id: Uuid".into()],
-            " -> Result<bool, ApiError>",
-        ));
-        s.push_str(&format!(
-            "    Ok(db.execute({up}_DELETE, &[&id]).await? == 1)\n}}\n"
-        ));
-    }
-    s
-}
-
-const ENUM_SQL: &str = r#"
-impl ToSql for NAME {
-    fn to_sql(&self, ty: &Type, out: &mut BytesMut) -> Result<IsNull, BoxError> {
-        self.as_str().to_sql(ty, out)
-    }
-
-    fn accepts(ty: &Type) -> bool {
-        <&str as ToSql>::accepts(ty)
-    }
-
-    to_sql_checked!();
-}
-
-impl<'a> FromSql<'a> for NAME {
-    fn from_sql(ty: &Type, raw: &'a [u8]) -> Result<Self, BoxError> {
-        Ok(<&str as FromSql>::from_sql(ty, raw)?.parse()?)
-    }
-
-    fn accepts(ty: &Type) -> bool {
-        <&str as FromSql>::accepts(ty)
-    }
-}
-"#;
 
 /// The objects whose rules read another object, by its key (step 28d): the
 /// handlers of that object check their rules again when it changes. Locked
@@ -288,41 +124,29 @@ fn lookups(view: &View<'_>, c: &ClassView<'_>) -> Result<Vec<(String, String)>, 
     Ok(keys)
 }
 
-/// `src/store.rs`.
-pub fn store_rs(view: &View<'_>) -> Result<String, CartridgeError> {
-    let mut s = header_for(view);
-    s.push_str(
-        "//! Storage in PostgreSQL: one table per class, as in `schema.sql`.\n\
-         //! Identifiers are always quoted: a table may be called `order`.\n\n",
-    );
-    let stored: Vec<&str> = view
-        .enums
-        .iter()
-        .filter(|e| e.stored)
-        .map(|e| e.name.as_str())
-        .collect();
+/// The names the module imports: what its tables store, and what the
+/// queries still written here take.
+fn imports(view: &View<'_>) -> String {
+    let stored = view.enums.iter().filter(|e| e.stored);
+    let stored: Vec<String> = stored.map(|e| e.name.clone()).collect();
     let json: Vec<String> = crate::nested::roots(view)
         .iter()
         .map(|t| crate::nested::type_name(view.model, t))
         .collect();
-    let typed = !stored.is_empty() || !json.is_empty();
-    if typed {
-        s.push_str("use bytes::BytesMut;\n");
-    }
-    if !typed {
+    let mut s = String::new();
+    if stored.is_empty() && json.is_empty() {
         s.push_str("use tokio_postgres::types::ToSql;\n");
-    } else if json.is_empty() {
-        s.push_str("use tokio_postgres::types::{FromSql, IsNull, ToSql, Type, to_sql_checked};\n");
     } else {
-        s.push_str(
-            "use tokio_postgres::types::{FromSql, IsNull, Json, ToSql, Type, to_sql_checked};\n",
-        );
+        let json = if json.is_empty() { "" } else { "Json, " };
+        s.push_str(&format!(
+            "use bytes::BytesMut;\nuse tokio_postgres::types::{{FromSql, IsNull, {json}ToSql, Type, to_sql_checked}};\n"
+        ));
     }
     s.push_str("use tokio_postgres::{GenericClient, Row};\nuse uuid::Uuid;\n\n");
     s.push_str("use crate::error::ApiError;\n");
     let mut names: Vec<String> = view.classes.iter().map(|c| c.name.clone()).collect();
-    names.extend(stored.iter().map(|n| n.to_string()));
-    names.extend(json.iter().cloned());
+    names.extend(stored);
+    names.extend(json);
     for c in &view.classes {
         for q in crate::query::of(view, c) {
             if q.selects.is_some() && crate::query::asked(q) {
@@ -331,24 +155,45 @@ pub fn store_rs(view: &View<'_>) -> Result<String, CartridgeError> {
         }
     }
     names.sort_unstable();
-    let import = layout::use_list("crate::model::", &names);
-    s.push_str(&import);
-    s.push('\n');
-    s.push_str("use crate::page;\n");
-    if typed {
-        s.push_str("\ntype BoxError = Box<dyn std::error::Error + Sync + Send>;\n");
+    if !names.is_empty() {
+        s.push_str(&layout::use_list("crate::model::", &names));
+        s.push('\n');
     }
-    for e in &stored {
-        s.push_str(&ENUM_SQL.replace("NAME", e));
+    s.push_str("use crate::page;");
+    s
+}
+
+/// `src/store.rs`.
+pub fn store_rs(view: &View<'_>) -> Result<String, CartridgeError> {
+    let mut file = qed_transform::run(
+        &STORE,
+        &[metamodels::qed(), metamodels::psm(), metamodels::target()],
+        metamodels::rust(),
+        &[
+            serde_json::to_value(view.model).map_err(fail)?,
+            serde_json::to_value(view.platform).map_err(fail)?,
+            serde_json::to_value(targets::rust()).map_err(fail)?,
+        ],
+    )
+    .map_err(CartridgeError::Transformation)?;
+    let items = file["items"]
+        .as_array_mut()
+        .ok_or_else(|| fail("no items"))?;
+    for item in items.iter_mut() {
+        let Some(place) = item["Written"]["text"].as_str() else {
+            continue;
+        };
+        let text = match view.classes.iter().find(|c| c.var == place) {
+            Some(c) => by_link(c, &lookups(view, c)?) + &crate::query::store_part(view, c)?,
+            None => imports(view),
+        };
+        // An empty line already stands between two items.
+        let text = text
+            .strip_prefix('\n')
+            .unwrap_or(&text)
+            .trim_end_matches('\n');
+        *item = json!({ "Written": { "text": text } });
     }
-    for t in &json {
-        s.push_str(&crate::nested::JSON_SQL.replace("NAME", t));
-    }
-    for c in &view.classes {
-        s.push_str(&table(c));
-        s.push_str(&by_link(c, &lookups(view, c)?));
-        s.push_str(&crate::query::store_part(view, c)?);
-    }
-    let _ = CALL;
-    Ok(s)
+    items.retain(|i: &Value| i["Written"]["text"] != "");
+    qed_model::grammar::unparse::print(&GRAMMAR, "source_file", &file).map_err(fail)
 }

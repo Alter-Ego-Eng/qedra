@@ -365,6 +365,14 @@ and the notes of a structure's fields line up (`? align ?`). The
 `Cargo.toml`. What the Rust printer they replaced wrote is recorded, as for
 C.
 
+The same grammar prints the storage module of a Rust service
+(`src/store.rs`), made by
+[`model/transformations/rust-store.tuml`](../../model/transformations/rust-store.tuml)
+from the model, the platform model and the Rust target: the statements of SQL
+of each table and the functions that run them. Where the `rust-axum`
+cartridge still writes a part itself (the imports, the lookups by a reference
+and the queries), the transformation leaves it a place.
+
 What the C, the `no_std` Rust and the SystemVerilog transformations read
 of a model alike (the class an event belongs to, the type an integer is
 stored in, the names a value reads) is written once, in
@@ -774,6 +782,7 @@ transformation and the canonical files for `tuml.tuml`, the SQL printer it
 replaced for `sql.tuml`, the C run back to back with the simulator and
 the recorded outputs of the C printer it replaced for `c-embedded.tuml`,
 the same of the Rust for `rust-no-std.tuml`,
+the services recorded, compiled and run for `rust-store.tuml`,
 the builder of the package it replaces for `verilog.tuml`, and the
 printing tests for `alf.tuml`.
 

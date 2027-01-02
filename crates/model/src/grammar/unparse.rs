@@ -847,6 +847,15 @@ pub(crate) fn word_text(class: &str, text: String) -> Option<String> {
         // An integer as clippy (pedantic) asks: from six digits on, its
         // digits grouped by three (`240_000`), as rustfmt leaves them.
         "RUST_INT" => grouped(&text),
+        // A literal in quotes, and a raw one with as many `#` as it takes
+        // for no quote of the text to end it.
+        "RUST_STRING" => format!("{text:?}"),
+        "RUST_RAW" => {
+            let run = |after: &str| after.chars().take_while(|&c| c == '#').count();
+            let most = text.split('"').skip(1).map(run).max().unwrap_or(0);
+            let hashes = "#".repeat(most + 1);
+            format!("r{hashes}\"{text}\"{hashes}")
+        }
         "PYTHON_STRING" => crate::grammar::python::literal(&text),
         "PYTHON_PATTERN" => crate::grammar::python::pattern(&text),
         // TypeScript's words (step 60g): a name of several words, given in

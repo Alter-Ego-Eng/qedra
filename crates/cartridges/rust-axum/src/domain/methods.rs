@@ -54,7 +54,10 @@ pub(super) fn gen_impl(view: &View<'_>, c: &ClassView<'_>) -> Result<String, Car
                     format!("{0}: new.{0}.unwrap_or_default()", f.ident)
                 }
                 Some((value, true)) => {
-                    format!("{0}: new.{0}.unwrap_or_else(|| {value})", f.ident)
+                    let given = Doc::atom("new")
+                        .field(f.ident.clone())
+                        .method("unwrap_or_else", vec![Doc::closure("||", Doc::atom(value))]);
+                    rust_layout::field(12, &f.ident, &given)
                 }
                 None => format!("{}: new.{}", f.ident, f.ident),
             },

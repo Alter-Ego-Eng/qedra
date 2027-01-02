@@ -159,28 +159,3 @@ fn doc_at(text: Option<&str>, indent: usize) -> String {
     text.map(|t| qed_cartridge_api::doc::rust(t, &" ".repeat(indent)))
         .unwrap_or_default()
 }
-
-/// `ToSql` and `FromSql` of a JSON column's type: its JSON document.
-pub const JSON_SQL: &str = r#"
-impl ToSql for NAME {
-    fn to_sql(&self, ty: &Type, out: &mut BytesMut) -> Result<IsNull, BoxError> {
-        Json(self).to_sql(ty, out)
-    }
-
-    fn accepts(ty: &Type) -> bool {
-        <Json<Self> as ToSql>::accepts(ty)
-    }
-
-    to_sql_checked!();
-}
-
-impl<'a> FromSql<'a> for NAME {
-    fn from_sql(ty: &Type, raw: &'a [u8]) -> Result<Self, BoxError> {
-        Ok(<Json<Self> as FromSql>::from_sql(ty, raw)?.0)
-    }
-
-    fn accepts(ty: &Type) -> bool {
-        <Json<Self> as FromSql>::accepts(ty)
-    }
-}
-"#;

@@ -547,6 +547,8 @@ dependencies = [
  "qedra-cartridge-api",
  "qedra-cartridge-sql-postgres",
  "qedra-mda",
+ "qedra-transform",
+ "serde_json",
  "tuml",
 ]
 

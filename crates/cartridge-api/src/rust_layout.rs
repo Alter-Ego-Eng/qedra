@@ -68,6 +68,11 @@ impl Doc {
 
     /// `self.method(args)`: extends a chain, or starts one. A dotted path
     /// (`self.readings`) is a chain of fields, as rustfmt reads it.
+    /// `self.name`, a field read.
+    pub fn field(self, name: impl Into<String>) -> Doc {
+        self.link(Link::Field(name.into()))
+    }
+
     pub fn method(self, name: impl Into<String>, args: Vec<Doc>) -> Doc {
         self.link(Link::Method(name.into(), args))
     }
@@ -249,7 +254,7 @@ fn fmt(d: &Doc, sh: Shape) -> Option<String> {
         }
         Doc::Binary(..) => binary(d, sh),
         Doc::Call(f, args) => {
-            let inside = args_list(args, sh.offset_left(f.len())?)?;
+            let inside = args_list(f.len(), args, sh.offset_left(f.len())?)?;
             Some(format!("{f}{inside}"))
         }
         Doc::Chain(root, links) => chain(root, links, sh),
@@ -257,7 +262,7 @@ fn fmt(d: &Doc, sh: Shape) -> Option<String> {
             let one = sh
                 .offset_left(p.len() + 1)
                 .and_then(|s| fmt(body, s))
-                .filter(|b| !b.contains('\n'));
+                .filter(|b| !b.contains('\n') || matches!(**body, Doc::Repeat { .. }));
             match one {
                 Some(b) => Some(format!("{p} {b}")),
                 None => {
@@ -290,12 +295,12 @@ fn fmt(d: &Doc, sh: Shape) -> Option<String> {
                 ";",
             ));
             s.push_str(&format!("{}for _ in 0..{rounds} {{\n", pad(i + TAB)));
-            let cond = fmt(stop, body.offset_left(3)?.sub_width(2)?)?;
             s.push_str(&format!(
-                "{}if {cond} {{\n{}break;\n{}}}\n",
-                pad(i + 2 * TAB),
-                pad(i + 3 * TAB),
-                pad(i + 2 * TAB)
+                "{}{}{}break;\n{}}}\n",
+                pad(body.indent),
+                condition(stop, body)?,
+                pad(body.indent + TAB),
+                pad(body.indent)
             ));
             s.push_str(&statement_in(body, "let next =", step, ";"));
             s.push_str(&format!("{}{var} = next;\n", pad(i + 2 * TAB)));
@@ -409,84 +414,111 @@ fn fits(s: &str, sh: Shape) -> bool {
     first_width(s) <= sh.width && s.lines().skip(1).all(|l| l.len() <= MAX)
 }
 
-/// The parenthesised arguments of a call that starts `sh` (after the
-/// callee), as rustfmt's `overflow.rs`: on one line, with the last argument
-/// overflowing, or one per line.
-fn args_list(args: &[Doc], sh: Shape) -> Option<String> {
-    if args.is_empty() {
+/// The parenthesised arguments of a call that starts `sh` (after its name,
+/// of `callee` columns), as rustfmt's `overflow.rs`: on one line, with the
+/// last argument overflowing, or one per line.
+fn args_list(callee: usize, args: &[Doc], sh: Shape) -> Option<String> {
+    let Some((last, before)) = args.split_last() else {
         return (sh.width >= 2).then(|| "()".to_string());
-    }
-    let nested = sh.nested()?.sub_width(1)?;
-    let one_line_width = sh.width.checked_sub(2)?.min(CALL);
-    let items: Vec<Option<String>> = args.iter().map(|a| fmt(a, nested)).collect();
-    let single = |i: &Option<String>| i.as_ref().is_some_and(|s| !s.contains('\n'));
-    let total = |items: &[Option<String>]| {
-        items
-            .iter()
-            .map(|i| i.as_ref().map_or(0, |s| first_width(s)))
-            .sum::<usize>()
-            + 2 * (items.len() - 1)
     };
-    // The last argument overflowing: a closure, or a lone call.
-    let last = &args[args.len() - 1];
-    if overflows(last, args.len()) && items[..items.len() - 1].iter().all(single) {
-        let before: usize = if args.len() > 1 {
-            total(&items[..items.len() - 1]) + 2
-        } else {
-            0
-        };
-        let rw = sh
-            .offset_left(1 + before)
-            .and_then(|s| s.sub_width(1))
-            .and_then(|s| fmt(last, s));
-        if let Some(rw) = rw {
-            let mut chosen = rw.clone();
-            if args.len() == 1 && newlines(&rw) == 1 {
-                // A lone argument broken once: placed whole when it fits.
-                if let Some(n) = &items[0]
-                    && !n.contains('\n')
-                {
-                    chosen = n.clone();
-                }
-            }
-            let mut all: Vec<Option<String>> = items[..items.len() - 1].to_vec();
-            all.push(Some(chosen.clone()));
-            if total(&all) <= one_line_width
-                && (!chosen.contains('\n') || args.len() > 1 || chosen == rw)
-            {
-                let inside = all.iter().map(|i| i.clone().unwrap_or_default());
-                let inside = inside.collect::<Vec<_>>().join(", ");
-                if !inside.contains('\n') || chosen == rw {
-                    return Some(format!("({inside})"));
-                }
-            }
-        }
+    let nested = Shape::indented(sh.indent + TAB).sub_width(1)?;
+    let line = sh.width.checked_sub(2)?;
+    let single = |s: &String| !s.contains('\n');
+    let before: Option<Vec<String>> = before.iter().map(|a| fmt(a, nested)).collect();
+    let before = before?;
+    let offset: usize = before.iter().map(|s| s.len() + 2).sum();
+    // The last argument overflowing: a closure, a lone call or block, or
+    // the lone argument of a function with a short name (`Ok`).
+    let lone = before.is_empty();
+    if before.iter().all(single)
+        && (lone && callee < TAB || overflows(last, args.len()))
+        && let Some(s) = overflowing(last, lone && callee < TAB, offset, sh)
+        && offset + first_width(&s) <= line.min(CALL)
+    {
+        // Broken once only, it is whole on a line of its own if it can be.
+        let whole = (lone && newlines(&s) == 1)
+            .then(|| fmt(last, nested))
+            .flatten()
+            .filter(single);
+        let mut all = before;
+        all.push(whole.unwrap_or(s));
+        return Some(format!("({})", all.join(", ")));
     }
-    if items.iter().all(single) && total(&items) <= one_line_width {
-        let inside = items.iter().map(|i| i.clone().unwrap_or_default());
-        return Some(format!("({})", inside.collect::<Vec<_>>().join(", ")));
+    let mut all = before;
+    all.push(fmt(last, nested)?);
+    let width = offset + all.last().map_or(0, String::len);
+    // A lone argument has the whole line.
+    let most = if lone { line } else { line.min(CALL) };
+    if all.iter().all(single) && width <= most {
+        return Some(format!("({})", all.join(", ")));
     }
     let mut s = "(\n".to_string();
-    for i in &items {
-        s.push_str(&format!("{}{},\n", pad(nested.indent), i.clone()?));
+    for a in &all {
+        s.push_str(&format!("{}{a},\n", pad(nested.indent)));
     }
     s.push_str(&format!("{})", pad(sh.indent)));
     Some(s)
 }
 
+/// The last argument in the place it has on the line of its call, after
+/// `offset` columns of others: the inside of the parentheses is as wide as
+/// a call's may be, but for a lone argument that is no call itself. A chain
+/// must then be on one line (`beside` a short name it need not).
+fn overflowing(last: &Doc, beside: bool, offset: usize, sh: Shape) -> Option<String> {
+    let mut inside = sh.offset_left(1)?.sub_width(1)?;
+    if offset > 0 || is_call(last) {
+        inside.width = inside.width.min(CALL);
+    }
+    let inside = inside.offset_left(offset)?;
+    if let Doc::If(cond, ..) = last {
+        let cond = fmt(cond, inside.offset_left(3)?)?;
+        if cond.contains('\n') {
+            return None;
+        }
+    }
+    let s = fmt(last, inside)?;
+    (beside || on_one_line(last, &s)).then_some(s)
+}
+
+/// Whether the links of a chain of calls laid out as `s` are all on one
+/// line (the arguments of the last may go on), behind a `!` too; true of
+/// what is no such chain.
+fn on_one_line(d: &Doc, s: &str) -> bool {
+    match d {
+        Doc::Wrap(o, inner, _) if o == "!" || o == "-" || o == "&" => s
+            .strip_prefix(o.as_str())
+            .is_some_and(|s| on_one_line(inner, s)),
+        Doc::Chain(root, links) if matches!(links.last(), Some(Link::Method(..))) => {
+            let flat: String = links[..links.len() - 1].iter().map(link_flat).collect();
+            s.starts_with(&(root.flat() + &flat + "."))
+        }
+        _ => true,
+    }
+}
+
+fn is_call(d: &Doc) -> bool {
+    match d {
+        Doc::Call(..) => true,
+        Doc::Wrap(o, inner, _) if o == "!" || o == "-" || o == "&" => is_call(inner),
+        _ => false,
+    }
+}
+
 fn overflows(d: &Doc, count: usize) -> bool {
     match d {
         Doc::Closure(..) | Doc::Repeat { .. } => true,
-        Doc::Call(..) => count == 1,
+        Doc::Call(..) | Doc::If(..) => count == 1,
         Doc::Chain(_, links) => count == 1 && matches!(links.last(), Some(Link::Method(..))),
-        Doc::Wrap(o, inner, _) if o == "!" || o == "-" => overflows(inner, count),
+        Doc::Wrap(o, inner, _) if o == "!" || o == "-" || o == "&" => overflows(inner, count),
         _ => false,
     }
 }
 
 /// A method chain, as rustfmt's `chains.rs` (block indentation): on one line
-/// up to `chain_width`, otherwise one link per line.
+/// up to `chain_width`, its last link going on below when that is better,
+/// otherwise one link per line.
 fn chain(root: &Doc, links: &[Link], sh: Shape) -> Option<String> {
+    let count = links.len();
     let mut root_rw = fmt(root, sh)?;
     let mut links = links;
     // A short root takes the next links (`self.readings`) when the chain
@@ -497,43 +529,49 @@ fn chain(root: &Doc, links: &[Link], sh: Shape) -> Option<String> {
         root_rw.push_str(&link_fmt(&links[0], s)?);
         links = &links[1..];
     }
-    if links.is_empty() {
+    let Some((last, others)) = links.split_last() else {
         return Some(root_rw);
-    }
-    // Every link on the line of the root, within `chain_width` when there
-    // is more than one.
-    let budget = if links.len() == 1 {
+    };
+    let child = sh.nested()?;
+    let others: Option<Vec<String>> = others.iter().map(|l| link_fmt(l, child)).collect();
+    let others = others?;
+    let broken = |last: &str| {
+        let mut s = root_rw.clone();
+        for l in others.iter().map(String::as_str).chain([last]) {
+            s.push_str(&format!("\n{}{l}", pad(child.indent)));
+        }
+        s
+    };
+    // The links before the last on the line of the root, within
+    // `chain_width` when there is more than one link.
+    let before = format!("{root_rw}{}", others.concat());
+    let width = if count == 1 {
         sh.width
     } else {
         sh.width.min(CHAIN)
     };
-    let mut one = root_rw.clone();
-    for l in links {
-        match sh.offset_left(one.len()).and_then(|s| link_fmt(l, s)) {
-            Some(rw) if !rw.contains('\n') && !one.contains('\n') => one.push_str(&rw),
-            _ => {
-                one.clear();
-                break;
+    let budget = width.saturating_sub(before.len());
+    let beside = (!before.contains('\n') && budget > 0)
+        .then(|| sh.offset_left(before.len()).and_then(|s| link_fmt(last, s)))
+        .flatten();
+    let below = || link_fmt(last, child);
+    match beside {
+        Some(rw) if first_width(&rw) <= budget => {
+            let lines = rw.lines().count();
+            match below() {
+                Some(b) if lines < 5 && b.lines().count() < lines => Some(broken(&b)),
+                _ => Some(before + &rw),
             }
         }
+        _ => below().map(|b| broken(&b)),
     }
-    if !one.is_empty() && one.len() <= budget {
-        return Some(one);
-    }
-    let child = sh.nested()?;
-    let mut s = root_rw;
-    for l in links {
-        let rw = link_fmt(l, child)?;
-        s.push_str(&format!("\n{}{rw}", pad(child.indent)));
-    }
-    Some(s)
 }
 
 fn link_fmt(l: &Link, sh: Shape) -> Option<String> {
     match l {
         Link::Field(f) => (f.len() < sh.width).then(|| format!(".{f}")),
         Link::Method(m, args) => {
-            let inside = args_list(args, sh.offset_left(m.len() + 1)?)?;
+            let inside = args_list(m.len() + 1, args, sh.offset_left(m.len() + 1)?)?;
             Some(format!(".{m}{inside}"))
         }
     }
@@ -555,8 +593,7 @@ fn if_else(d: &Doc, sh: Shape) -> Option<String> {
         }
     }
     let inner = Shape::indented(sh.indent + TAB);
-    let cond = fmt(c, sh.offset_left(3)?.sub_width(2)?)?;
-    let mut s = format!("if {cond} {{\n");
+    let mut s = condition(c, sh)?;
     s.push_str(&format!("{}{}\n", pad(inner.indent), fmt(t, inner)?));
     match o.as_deref() {
         None => s.push_str(&format!("{}}}", pad(sh.indent))),
@@ -573,6 +610,27 @@ fn if_else(d: &Doc, sh: Shape) -> Option<String> {
         )),
     }
     Some(s)
+}
+
+/// `if cond {` and the end of its line: the brace on a line of its own when
+/// the condition is broken, or so long that the brace passes the line,
+/// unless it ends with a line of closing brackets no further in than the `if`.
+fn condition(cond: &Doc, sh: Shape) -> Option<String> {
+    let start = sh.used();
+    let sh = sh.offset_left(3)?;
+    let c = fmt(cond, sh)?;
+    let closes = c.contains('\n')
+        && leading_spaces(&c) <= start
+        && c.rsplit('\n').next().is_some_and(|last| {
+            let mut last = last.trim_start().chars();
+            last.all(|c| "()]}?>".contains(c))
+        });
+    let brace = if !closes && (c.contains('\n') || c.len() + 2 > sh.width) {
+        format!("\n{}", pad(sh.indent))
+    } else {
+        " ".to_string()
+    };
+    Some(format!("if {c}{brace}{{\n"))
 }
 
 /// Expressions rustfmt keeps in a one-line `if … else …`.
@@ -645,14 +703,23 @@ fn prefer_next_line(orig: &str, next: &str) -> bool {
 /// broken as rustfmt breaks it and the `{` on a line of its own.
 pub fn if_head(indent: usize, cond: &Doc) -> String {
     let i = pad(indent);
+    let head = condition(cond, Shape::indented(indent));
+    format!(
+        "{i}{}",
+        head.unwrap_or_else(|| format!("if {} {{\n", cond.flat()))
+    )
+}
+
+/// A field of a structure on a line of its own at `indent`, `name: value`,
+/// without its comma and the first line's indentation.
+pub fn field(indent: usize, name: &str, value: &Doc) -> String {
     let sh = Shape::indented(indent)
-        .offset_left(3)
-        .and_then(|s| s.sub_width(2));
-    match sh.and_then(|sh| fmt(cond, sh)) {
-        Some(c) if !c.contains('\n') => format!("{i}if {c} {{\n"),
-        Some(c) => format!("{i}if {c}\n{i}{{\n"),
-        None => format!("{i}if {} {{\n", cond.flat()),
-    }
+        .offset_left(name.len() + 2)
+        .and_then(|s| s.sub_width(1));
+    let value = sh
+        .and_then(|sh| fmt(value, sh))
+        .unwrap_or_else(|| value.flat());
+    format!("{name}: {value}")
 }
 
 /// An expression laid out at the start of a line at `indent` (a function's

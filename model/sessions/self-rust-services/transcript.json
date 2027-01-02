@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-rust-services/before.tuml",
+  "change": "Give Rust's metamodel what the storage module of a service is written with (step 56c): constants of text, an item of one line, `match` and `if` as values, `.await`, arrays and texts, and a place for items that are still written elsewhere.",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Rust, version 1.\n\nAdd:\n  A TextConstants is a kind of Item and has:\n  > Constants of text that follow one another without an empty line.\n    - constants: one or more TextConstant\n\n  A TextConstant has:\n  > `const CUSTOMER_GET: &str = r#\"SELECT …\"#;`: the value on the next line\n  > when that alone makes it fit.\n    - name: text\n    - value: text\n\n  An ItemLine is a kind of Item and has:\n  > An item of one line, as it is written: `to_sql_checked!();`,\n  > `type BoxError = …;`.\n    - text: text\n\n  A Written is a kind of Item and has:\n  > Items a cartridge still writes itself, already laid out. The\n  > transformation says where they stand; the cartridge gives their text.\n    - text: text\n\n  A Match is a kind of Expression and has:\n  > `match after { Some(after) => …, None => …, }`, an arm a line.\n    - value: Expression\n    - arms: one or more Expression\n      > Each a MatchArm.\n\n  A MatchArm is a kind of Expression and has:\n  > `Some(after) => …,`, only in a `match`.\n    - pattern: text\n    - value: Expression\n\n  A Choice is a kind of Expression and has:\n  > `if lock { A } else { B }`, a value: on one line when it fits rustfmt's\n  > width for it (50), else a branch a line.\n    - condition: Expression\n    - chosen: Expression\n    - other: Expression\n\n  An Await is a kind of Expression and has:\n  > `db.query(…).await`.\n    - operand: Expression\n\n  An Array is a kind of Expression and has:\n  > `[&item.id, &item.name]`: on one line when its elements fit 60 columns,\n  > else one a line.\n    - elements: list of Expression\n\n  A Text is a kind of Expression and has:\n  > `\"credit_limit\"`, a literal in quotes.\n    - value: text\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

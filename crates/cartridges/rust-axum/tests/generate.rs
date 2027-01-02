@@ -53,7 +53,7 @@ fn rustfmt_available() -> bool {
 
 fn rustfmt_clean(code: &str) -> Result<(), String> {
     let mut child = Command::new("rustfmt")
-        .args(["--edition", "2024", "--check"])
+        .args(["--edition", "2024", "--emit", "stdout"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -66,11 +66,23 @@ fn rustfmt_clean(code: &str) -> Result<(), String> {
         .write_all(code.as_bytes())
         .unwrap();
     let out = child.wait_with_output().unwrap();
-    if out.status.success() {
-        Ok(())
-    } else {
-        Err(String::from_utf8_lossy(&out.stdout).into_owned())
+    // `--check` succeeds on what it reads from standard input, even when it
+    // finds differences: compare what rustfmt writes.
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).into_owned());
     }
+    let written = String::from_utf8_lossy(&out.stdout);
+    let same = code.lines().zip(written.lines());
+    let at = same.take_while(|(a, b)| a == b).count();
+    if written == code {
+        return Ok(());
+    }
+    let from = |s: &str| s.lines().skip(at).take(6).collect::<Vec<_>>().join("\n");
+    Err(format!(
+        "generated:\n{}\nrustfmt:\n{}",
+        from(code),
+        from(&written)
+    ))
 }
 
 #[test]
@@ -316,7 +328,7 @@ fn decimal_ranges_are_checked_exactly_with_their_excluded_bounds() {
     // An excluded bound: comparisons, laid out as rustfmt does.
     assert!(
         model.contains(
-            "        if self.stiffness_factor <= Decimal::new(0, 0)\n            || self.stiffness_factor > Decimal::new(1, 0)\n        {\n"
+            "        if self.stiffness_factor <= Decimal::new(0, 0) || self.stiffness_factor > Decimal::new(1, 0)\n        {\n"
         ),
         "{model}"
     );

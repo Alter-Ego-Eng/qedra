@@ -191,6 +191,20 @@ inductive Expression where
   | StructLiteral (name : String) (fields : ExpressionList)
   /-- `rate: 0,`, only in a structure's literal. -/
   | FieldValue (name : String) (value : Expression)
+  /-- `match after { Some(after) => …, None => …, }`, an arm a line. -/
+  | Match (value : Expression) (arms : ExpressionList)
+  /-- `Some(after) => …,`, only in a `match`. -/
+  | MatchArm (pattern : String) (value : Expression)
+  /-- `if lock { A } else { B }`, a value: on one line when it fits rustfmt's
+    width for it (50), else a branch a line. -/
+  | Choice (condition : Expression) (chosen : Expression) (other : Expression)
+  /-- `db.query(…).await`. -/
+  | Await (operand : Expression)
+  /-- `[&item.id, &item.name]`: on one line when its elements fit 60 columns,
+    else one a line. -/
+  | Array (elements : ExpressionList)
+  /-- `"credit_limit"`, a literal in quotes. -/
+  | Text (value : String)
 /-- A list of an Expression, defined with it. -/
 inductive ExpressionList where
   | nil
@@ -225,6 +239,12 @@ def Expression.toJsonImpl : Expression → Json
   | .Closure parameter body => .obj #[("Closure", .obj #[("parameter", toJson parameter), ("body", Expression.toJsonImpl body)])]
   | .StructLiteral name fields => .obj #[("StructLiteral", .obj #[("name", toJson name), ("fields", .arr (ExpressionList.toJsonItems fields).toArray)])]
   | .FieldValue name value => .obj #[("FieldValue", .obj #[("name", toJson name), ("value", Expression.toJsonImpl value)])]
+  | .Match value arms => .obj #[("Match", .obj #[("value", Expression.toJsonImpl value), ("arms", .arr (ExpressionList.toJsonItems arms).toArray)])]
+  | .MatchArm pattern value => .obj #[("MatchArm", .obj #[("pattern", toJson pattern), ("value", Expression.toJsonImpl value)])]
+  | .Choice condition chosen other => .obj #[("Choice", .obj #[("condition", Expression.toJsonImpl condition), ("chosen", Expression.toJsonImpl chosen), ("other", Expression.toJsonImpl other)])]
+  | .Await operand => .obj #[("Await", .obj #[("operand", Expression.toJsonImpl operand)])]
+  | .Array elements => .obj #[("Array", .obj #[("elements", .arr (ExpressionList.toJsonItems elements).toArray)])]
+  | .Text value => .obj #[("Text", .obj #[("value", toJson value)])]
 termination_by structural x => x
 def ExpressionList.toJsonItems : ExpressionList → List Json
   | .nil => []
@@ -250,6 +270,12 @@ partial def Expression.fromJsonImpl (j : Json) : Except String Expression := do
   | "Closure" => return .Closure (← body.getWith fromJson? "parameter") (← body.getWith Expression.fromJsonImpl "body")
   | "StructLiteral" => return .StructLiteral (← body.getWith fromJson? "name") (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "fields")
   | "FieldValue" => return .FieldValue (← body.getWith fromJson? "name") (← body.getWith Expression.fromJsonImpl "value")
+  | "Match" => return .Match (← body.getWith Expression.fromJsonImpl "value") (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "arms")
+  | "MatchArm" => return .MatchArm (← body.getWith fromJson? "pattern") (← body.getWith Expression.fromJsonImpl "value")
+  | "Choice" => return .Choice (← body.getWith Expression.fromJsonImpl "condition") (← body.getWith Expression.fromJsonImpl "chosen") (← body.getWith Expression.fromJsonImpl "other")
+  | "Await" => return .Await (← body.getWith Expression.fromJsonImpl "operand")
+  | "Array" => return .Array (← body.getWith (fun j => ExpressionList.ofArray <$> Json.toArray Expression.fromJsonImpl j) "elements")
+  | "Text" => return .Text (← body.getWith fromJson? "value")
   | t => throw s!"unknown Expression variant {t}"
 
 instance : FromJson Expression := ⟨Expression.fromJsonImpl⟩
@@ -344,6 +370,24 @@ partial def Statement.fromJsonImpl (j : Json) : Except String Statement := do
 
 instance : FromJson Statement := ⟨Statement.fromJsonImpl⟩
 
+/-- `const CUSTOMER_GET: &str = r#"SELECT …"#;`: the value on the next line
+  when that alone makes it fit. -/
+structure TextConstant where
+  name : String
+  value : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+instance : ToJson TextConstant where
+  toJson x := .obj #[
+    ("name", toJson x.name),
+    ("value", toJson x.value)]
+
+instance : FromJson TextConstant where
+  fromJson? j := do
+    return {
+      name := (← j.getWith fromJson? "name"),
+      value := (← j.getWith fromJson? "value") }
+
 mutual
 /-- An item of a file or of an `impl` block. -/
 inductive Item where
@@ -365,6 +409,14 @@ inductive Item where
   /-- A function declared by its signature alone, ended by `;` (in a trait):
     its parameters on one line when the signature fits, else one per line. -/
   | FunctionDeclaration (documentation : Option String) (head : String) (parameters : Array String) (result : Option String)
+  /-- Constants of text that follow one another without an empty line. -/
+  | TextConstants (constants : Array TextConstant)
+  /-- An item of one line, as it is written: `to_sql_checked!();`,
+    `type BoxError = …;`. -/
+  | ItemLine (text : String)
+  /-- Items a cartridge still writes itself, already laid out. The
+    transformation says where they stand; the cartridge gives their text. -/
+  | Written (text : String)
 /-- A list of an Item, defined with it. -/
 inductive ItemList where
   | nil
@@ -392,6 +444,9 @@ def Item.toJsonImpl : Item → Json
   | .Function documentation attributes head parameters result body => .obj #[("Function", .obj #[("documentation", (Json.ofOption toJson) documentation), ("attributes", (Json.ofArray toJson) attributes), ("head", toJson head), ("parameters", (Json.ofArray toJson) parameters), ("result", (Json.ofOption toJson) result), ("body", (Json.ofArray toJson) body)])]
   | .Trait documentation name items => .obj #[("Trait", .obj #[("documentation", (Json.ofOption toJson) documentation), ("name", toJson name), ("items", .arr (ItemList.toJsonItems items).toArray)])]
   | .FunctionDeclaration documentation head parameters result => .obj #[("FunctionDeclaration", .obj #[("documentation", (Json.ofOption toJson) documentation), ("head", toJson head), ("parameters", (Json.ofArray toJson) parameters), ("result", (Json.ofOption toJson) result)])]
+  | .TextConstants constants => .obj #[("TextConstants", .obj #[("constants", (Json.ofArray toJson) constants)])]
+  | .ItemLine text => .obj #[("ItemLine", .obj #[("text", toJson text)])]
+  | .Written text => .obj #[("Written", .obj #[("text", toJson text)])]
 termination_by structural x => x
 def ItemList.toJsonItems : ItemList → List Json
   | .nil => []
@@ -410,6 +465,9 @@ partial def Item.fromJsonImpl (j : Json) : Except String Item := do
   | "Function" => return .Function (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith (Json.toArray fromJson?) "attributes") (← body.getWith fromJson? "head") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith (Json.toOption fromJson?) "result") (← body.getWith (Json.toArray fromJson?) "body")
   | "Trait" => return .Trait (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith fromJson? "name") (← body.getWith (fun j => ItemList.ofArray <$> Json.toArray Item.fromJsonImpl j) "items")
   | "FunctionDeclaration" => return .FunctionDeclaration (← body.getWith (Json.toOption fromJson?) "documentation") (← body.getWith fromJson? "head") (← body.getWith (Json.toArray fromJson?) "parameters") (← body.getWith (Json.toOption fromJson?) "result")
+  | "TextConstants" => return .TextConstants (← body.getWith (Json.toArray fromJson?) "constants")
+  | "ItemLine" => return .ItemLine (← body.getWith fromJson? "text")
+  | "Written" => return .Written (← body.getWith fromJson? "text")
   | t => throw s!"unknown Item variant {t}"
 
 instance : FromJson Item := ⟨Item.fromJsonImpl⟩

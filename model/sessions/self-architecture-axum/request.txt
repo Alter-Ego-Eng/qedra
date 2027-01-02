@@ -1,0 +1,1 @@
+Record that the storage module of a Rust service is made by a transformation, and what it runs on (step 56c).

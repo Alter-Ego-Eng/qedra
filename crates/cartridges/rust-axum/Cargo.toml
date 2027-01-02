@@ -18,6 +18,8 @@ name = "qed_cartridge_rust_axum"
 qed-model.workspace = true
 qed-cartridge-api.workspace = true
 qed-cartridge-sql-postgres.workspace = true
+qed-transform.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 # Path only: cargo leaves these out of the published crate.

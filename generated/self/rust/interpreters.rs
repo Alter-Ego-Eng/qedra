@@ -289,7 +289,11 @@ pub struct Slot {
 /// crate it gives, compiled, linted and tested
 /// (`scripts/check-embedded.sh`), and by that crate run back to back with the
 /// simulator (`qed conform`); `bounded-reading.tuml`, which only adds
-/// attributes to the inputs, by the three that use it.
+/// attributes to the inputs, by the three that use it. `rust-store.tuml` is
+/// checked by the services recorded when it replaced the Rust printer of
+/// their tables, and by those services, compiled and linted
+/// (`scripts/check-generated-services.sh`) and run with a database
+/// (`scripts/e2e-local.sh`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Run {

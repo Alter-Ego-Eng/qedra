@@ -1,0 +1,11 @@
+Patch for Architecture, version 1.
+
+Replace:
+  The Part AxumCartridge has:
+  > Rust services with axum. A transformation makes the storage module, but
+  > for its queries; the crate still writes the rest.
+    - path: "crates/cartridges/rust-axum"
+    - making: Handwritten
+    - models: "model/transformations/rust-store.tuml" and "model/grammar/rust.print.ebnf"
+    - uses: "crates/cartridge-api", "crates/cartridges/sql-postgres", "crates/model" and "crates/transform"
+    - next: "56c"

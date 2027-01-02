@@ -1883,3 +1883,11 @@ many sentences must change in the shared layer before it can be added.
   too narrow decides it wrongly. So where two readings are possible the wider is taken.
 - The questions are the undecided results turned round, without a second analysis of the rules. Experiment: how
   many answers an interview needs in this order, against the order of the model.
+
+## 2027-01-02: a check that could not fail (step 56c)
+
+- The tests of rustfmt-clean Rust ran `rustfmt --check` on standard input, which exits 0 whatever it finds. They
+  had passed since they were written, and 280 distinct files of 294 services were not clean. They were found only by
+  comparing two generators: the new one differed from the old, and neither was what rustfmt writes.
+- So a check is itself tested with a case it must refuse. Experiment: how many checks of a project still pass
+  when what they check is broken on purpose.

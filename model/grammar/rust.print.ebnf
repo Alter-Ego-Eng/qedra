@@ -10,7 +10,8 @@
 
    RUST_COMMENT is `//` before each line, RUST_DOC `///` and
    RUST_INNER_DOC `//!` (alone on an empty line); RUST_INT an integer, its
-   digits grouped by three from six on; WORD is written as it is. *)
+   digits grouped by three from six on; RUST_STRING a literal in quotes and
+   RUST_RAW a raw one, `r#"…"#`; WORD is written as it is. *)
 
 ? indentation 4 ?
 ? width 100 ?
@@ -39,7 +40,18 @@ item returns Item =
         ? indent ? [ items+=item { ? newline ? items+=item } ] ? dedent ? "}" ? newline ?
     | #FunctionDeclaration [ documentation=RUST_DOC ? newline ? ]
         head=WORD ? glue ? "(" ? glue ? declared_parameters ? glue ? ")" [ "->" result=WORD ]
-        ? glue ? ";" ? newline ? ;
+        ? glue ? ";" ? newline ?
+    | #TextConstants constants+=text_constant { constants+=text_constant }
+    | #ItemLine text=WORD ? newline ?
+    | #Written text=WORD ? newline ? ;
+
+(* `const NAME: &str = r#"…"#;`, the value on the next line only when that
+   makes it fit. *)
+text_constant returns TextConstant =
+      ? fits ? "const" name=WORD ? glue ? ":" "&str" "=" value=RUST_RAW ? glue ? ";" ? newline ?
+    | ? fits ? "const" name=WORD ? glue ? ":" "&str" "=" ? indent ? ? newline ? value=RUST_RAW ? glue ? ";"
+        ? dedent ? ? newline ?
+    | "const" name=WORD ? glue ? ":" "&str" "=" value=RUST_RAW ? glue ? ";" ? newline ? ;
 
 variant returns Variant =
     [ documentation=RUST_DOC ? newline ? ] name=WORD ? glue ? "," ? newline ? ;
@@ -82,9 +94,11 @@ statement returns Statement =
     | #Else "else" "{" ? newline ? ? indent ? { body+=statement } ? dedent ? "}" ;
 
 (* `let name = value;`: a chain or a structure too long for the line is
-   broken in its place, another value goes to the next line, indented. *)
+   broken in its place, another value goes to the next line, indented; an
+   array goes there too when that keeps it in one piece. *)
 binding returns Let =
       ? fits ? "let" name=WORD "=" value=expression ? glue ? ";"
+    | ? fits ? "let" name=WORD "=" ? indent ? ? newline ? value=short_array ? glue ? ";" ? dedent ?
     | "let" name=WORD "=" value=broken ? glue ? ";"
     | "let" name=WORD "=" ? indent ? ? newline ? value=expression ? glue ? ";" ? dedent ? ;
 
@@ -116,18 +130,56 @@ expression returns Expression =
     | #Call function=WORD ? glue ? arguments
     | #MethodCall receiver=expression ? glue ? "." ? glue ? name=WORD ? glue ? method_arguments
     | #Try operand=expression ? glue ? "?"
+    | #Await operand=expression ? glue ? ".await"
+    | #Text value=RUST_STRING
     | #Closure parameter=WORD body=expression
-    | #FieldValue name=WORD ? glue ? ":" value=expression ? glue ? "," ? newline ? ;
+    | #FieldValue name=WORD ? glue ? ":" value=expression ? glue ? "," ? newline ?
+    | #MatchArm pattern=WORD "=>" value=expression ? glue ? "," ? newline ? ;
 
 (* What is broken in its place: a chain, one link per line unless it is
-   within 60 columns, and a structure, always one field per line. *)
+   within 60 columns, a structure, always one field per line, a `match`,
+   one arm per line, and a choice of two values longer than 50. *)
 broken returns Expression =
       #Chain ? group 60 ? root=expression ? indent ?
         { ? line ? ? glue ? "." ? glue ? links+=expression } ? dedent ? ? end ?
-    | #StructLiteral name=WORD "{" ? newline ? ? indent ? { fields+=expression } ? dedent ? "}" ;
+    | #StructLiteral name=WORD "{" ? newline ? ? indent ? { fields+=expression } ? dedent ? "}"
+    | #Match "match" value=expression "{" ? newline ? ? indent ? { arms+=expression } ? dedent ? "}"
+    | #Array "[" ? glue ? elements ? glue ? "]"
+    | #Choice ? group 50 ? "if" condition=expression "{" ? indent ? ? line ? chosen=expression ? dedent ?
+        ? line ? "}" "else" "{" ? indent ? ? line ? other=expression ? dedent ? ? line ? "}" ? end ? ;
 
+(* The elements of an array on one line within 60 columns, else one a
+   line: a group no line holds, so that what holds it does not fit one. *)
+elements returns Array =
+      ? fits ? ? group 60 ? [ elements+=expression { ? glue ? "," elements+=expression } ] ? end ?
+    | ? group 1 ? ? indent ? { ? line ? elements+=expression ? glue ? "," } ? dedent ? ? line ? ? end ? ;
+
+short_array returns Expression = #Array "[" ? glue ? elements ? glue ? "]" ;
+
+(* The arguments of a call on its line within 60 columns. One alone stays
+   there, broken itself: a call of several arguments, which has 60 columns
+   with its name, by the block of the closure that ends it or else an
+   argument a line. Else one a line. *)
 arguments returns Call =
-    "(" ? glue ? [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? glue ? ")" ;
+      ? fits ? "(" ? glue ? ? group 60 ? [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? end ? ? glue ? ")"
+    | ? fits ? "(" ? glue ? arguments+=call_with_block arguments+=END ? glue ? ")"
+    | "(" ? glue ? arguments+=call_per_line arguments+=END ? glue ? ")"
+    | "(" ? glue ? arguments+=expression arguments+=END ? glue ? ")"
+    | "(" ? glue ? ? group 1 ? ? indent ? { ? line ? arguments+=expression ? glue ? "," } ? dedent ? ? line ? ? end ? ? glue ? ")" ;
+
+call_per_line returns Expression =
+    #Call function=WORD ? glue ? "(" ? glue ? ? group 1 ? ? indent ? ? line ? arguments+=expression ? glue ? ","
+      ? line ? arguments+=expression ? glue ? "," { ? line ? arguments+=expression ? glue ? "," }
+      ? dedent ? ? line ? ? end ? ? glue ? ")" ;
+
+(* `page::Page::of(items, page::MOST, |item: &Order| {`: the group ends
+   with the line, after the closure's brace. *)
+call_with_block returns Expression =
+    #Call ? group 60 ? function=WORD ? glue ? "(" ? glue ? arguments+=expression ? glue ? ","
+      arguments+=expression ? glue ? "," arguments+=closure_block arguments+=END ? glue ? ")" ;
+
+closure_block returns Expression =
+    #Closure parameter=WORD "{" ? end ? ? indent ? ? newline ? body=expression ? newline ? ? dedent ? "}" ;
 
 method_arguments returns MethodCall =
     "(" ? glue ? [ arguments+=expression { ? glue ? "," arguments+=expression } ] ? glue ? ")" ;

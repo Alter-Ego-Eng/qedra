@@ -150,7 +150,15 @@ levels of detail. Planned additions:
   and lay out calls and binary chains as rustfmt does (as
   `crates/cartridges/rust-axum/src/layout.rs` already does for lists and
   signatures), checked by running rustfmt on generated crates of every
-  model in CI.
+  model in CI. Done for services on 2027-01-02: every file of every service is as
+  rustfmt writes it, and the tests that should have said so now do. The
+  `no_std` crates still have ten places rustfmt would write otherwise, among
+  the crates of every model of the repository (a short `if` as a function's
+  value, a condition of `&&` and `||` over 100 columns).
+- **A class called `Crate` in Rust** (found 2027-01-02): a variable named
+  after it is written `r#crate`, which Rust does not allow (nor `r#self` and
+  `r#super`), so the `no_std` crate does not compile. Fix: another escape for
+  these words in `model/targets/rust.tuml`, or a refusal.
 - **`clippy::trivially_copy_pass_by_ref` on tiny states** (found
   2026-12-12): fixed the same day; the no_std `commit` takes the next state
   by reference with the lint allowed, since a state with lists is too large
