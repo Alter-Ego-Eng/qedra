@@ -1,0 +1,1 @@
+Count the examples of the operations of qed's own models among its tests (step 65k).

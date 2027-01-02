@@ -1,6 +1,6 @@
 # Examples: tables of tests said in a model (step 65k)
 
-**Status: accepted 2027-01-01; points 1 to 3 of the order of the work are done 2027-01-02.** The second form of test said in a model, after
+**Status: accepted 2027-01-01; done 2027-01-02, but for the decision on a third form (point 4).** The second form of test said in a model, after
 [scenarios](65h-scenarios.md). A scenario says what happens to one object over time. An example says what
 one operation gives for some values, or which texts a format takes.
 
@@ -75,7 +75,32 @@ their examples would be tests of the Rust that does it.
    MODEL --library FILE.c` calls the functions of the file with the values of the examples.
 3. qed's own: the tests of tolerant reading first, which are a table in Rust already. **Done** for these: 18
    examples of the operation `reading` in `model/self/language.tuml`, a generated table, and one test that takes each.
-4. The measure of step 65g again, and a decision on the third form.
+4. The measure of step 65g again, and a decision on the third form. **Measured 2027-01-02**, below.
+
+## The measure again (2027-01-02)
+
+`qed architecture` counts each example of an operation of qed as a case: 8 derived, 317 said (18%), 1,440 written by
+hand (82%). Before scenarios and examples: 0, 264 (16%) and 1,425 (84%). Most of the new ones are recorded sessions.
+
+## What the tests of the language are, read again
+
+The estimate above counted checks. Counting the test functions of `crates/model/tests` by what they give qed (by
+pattern again, with a few read), 110 of 361 check that something is refused:
+
+| What the function gives qed | Functions |
+| --- | ---: |
+| a committed model with some words replaced | 36 |
+| a whole model | 37 |
+| a patch | 19 |
+| one sentence in a fixed model | 18 |
+
+Only the last row is an example in the sense of this step, and some of those look inside the error as well. So
+the form is worth having for what it says of a user's model, and it will move fewer of qed's own tests than the
+250 expected.
+
+**Third form: proposed none for now.** A test that gives qed a whole model or a patch, and compares the error, is
+already a recorded session (`model/sessions/`: a model, a patch, and the result or the problems) or a fixture of
+the gate. What is left to move can go there, without a new kind of sentence that only qed would use.
 
 ## Questions of form, with the choice proposed
 

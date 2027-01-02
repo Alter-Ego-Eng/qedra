@@ -1,0 +1,15 @@
+{
+  "model": "model/sessions/self-architecture-examples/before.tuml",
+  "change": "Count the examples of the operations of qed's own models among its tests (step 65k).",
+  "source": "patches",
+  "accepted": true,
+  "rounds": [
+    {
+      "round": 1,
+      "patch": "Patch for Architecture, version 1.\n\nAdd:\n  The TestGroup ReadingExamples has:\n    - paths: \"model/self/language.tuml\"\n    - origin: Said\n    - reason: \"sentences as people write them and as qed reads them: a test takes each from the table made of them\"\n",
+      "outcome": "accepted",
+      "rules": [],
+      "feedback": ""
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+- `qed architecture` counts the **examples** of qed's own operations among its tests (step 65k).

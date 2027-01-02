@@ -2,19 +2,21 @@
 //! `model/self/architecture.tuml`, each with its origin and its reason,
 //! checked against the repository and counted. A case is what its runner
 //! calls one: a `#[test]` of Rust, a `test(…)` of TypeScript, a `def test_`
-//! of Python, an `example` or a `#guard` of Lean, a recorded session.
+//! of Python, an `example` or a `#guard` of Lean, a recorded session, an
+//! example of an operation in a model of qed (step 65k).
 
 use super::{MODEL, slot, text_of, texts, thousands};
 use qed_model::ir::Model;
 use std::path::Path;
 
 /// Where the tests of qed are.
-const ROOTS: [&str; 6] = [
+const ROOTS: [&str; 7] = [
     "bindings",
     "components",
     "crates",
     "generated/self",
     "lean",
+    "model/self",
     "model/sessions",
 ];
 
@@ -90,6 +92,18 @@ pub fn cases(path: &str, text: &str) -> usize {
         Some("py") if name.starts_with("test_") => count(&["def test_", "async def test_"]),
         Some("ts") if name.ends_with(".test.ts") => count(&["test("]),
         Some("lean") => count(&["example ", "#guard "]),
+        Some("tuml") => {
+            // The lines of each `Examples of …:`, up to the next declaration.
+            let mut inside = false;
+            text.lines()
+                .filter(|l| {
+                    if !l.is_empty() && !l.starts_with([' ', '>']) {
+                        inside = l.starts_with("Examples of ");
+                    }
+                    inside && l.starts_with("  - ")
+                })
+                .count()
+        }
         Some("txt") if path.starts_with("model/sessions/") && name == "request.txt" => 1,
         _ => 0,
     }
@@ -107,7 +121,7 @@ fn files(root: &Path) -> Vec<(String, usize)> {
                 }
                 continue;
             }
-            let known = [".rs", ".py", ".ts", ".lean"]
+            let known = [".rs", ".py", ".ts", ".lean", ".tuml"]
                 .iter()
                 .any(|e| name.ends_with(e));
             if !known && name != "request.txt" {
@@ -237,6 +251,8 @@ mod tests {
         assert_eq!(cases("x/a.ts", "test(\"a\", f);\n"), 0);
         assert_eq!(cases("lean/A.lean", "example : 1 = 1 := rfl\n"), 1);
         assert_eq!(cases("model/sessions/a/request.txt", "Do it.\n"), 1);
+        let model = "Examples of f:\n> Both.\n  - with 1 as the x, it gives 2\n    > So.\n  - with 2 as the x, it refuses\n\nA Tank has:\n  - level: integer\n";
+        assert_eq!(cases("model/self/a.tuml", model), 2);
     }
 
     #[test]

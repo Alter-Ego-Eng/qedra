@@ -1,0 +1,7 @@
+Patch for Architecture, version 1.
+
+Add:
+  The TestGroup ReadingExamples has:
+    - paths: "model/self/language.tuml"
+    - origin: Said
+    - reason: "sentences as people write them and as qed reads them: a test takes each from the table made of them"
